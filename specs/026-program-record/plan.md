@@ -71,7 +71,7 @@ FR-017 (one feature, one PR) is a delivery rule: this branch and its one PR meet
 
 - **Committed user words (data model).** Program decisions hold the user's quoted words and go into git, as feature `decisions.md` files do today. No personal or minors' data is asked for; the rule text adds none. Secrets never go in a decision line: the existing rule of each agent stays.
 - **Contracts.** The `Program:` line and the report headings are a contract between Define, Plan, Inspect and Close. They are fixed in contracts/rule-text.md and data-model.md.
-- **Paths from user input.** The program name becomes part of a read and write path (`specs/programs/<name>/`). Define puts the description words and the answer in the form lower-case words joined by hyphens. A `Program:` line whose name is not in that form means no program: Define, Plan and Inspect read no program file, Define and Close write nothing under `specs/programs/`, and each says so. This keeps `/`, `..` and spaces out of the path.
+- **Paths from user input.** The program name becomes part of a read and write path (`specs/programs/<name>/`). Define puts the description words and the answer in the form lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`). A `Program:` line whose name is not in that form means no program: Define, Plan and Inspect read no program file, Define and Close write nothing under `specs/programs/`, and each says so. This keeps `/`, `..` and spaces out of the path.
 - **Access.** Close writes only its own report in `specs/programs/` (FR-018), and only in Full Close. The `st-close` agent's `## Never` list stays: no `.stratum/` state, no product code.
 - No sign-in, no secrets, no external service.
 

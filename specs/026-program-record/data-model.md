@@ -4,7 +4,7 @@ All data is committed Markdown. No state file holds a program (FR-005, D70).
 
 ## Program folder
 
-- Path: `specs/programs/<name>/` (D68). `<name>` is lower-case words joined by hyphens, as a feature short name (spec Assumptions), from every source: description words and the answer to the program question are put in that form. A `Program:` line whose name is not in that form means no program: Define, Plan and Inspect read no program file for it, Define and Close write nothing under `specs/programs/`, and each says so.
+- Path: `specs/programs/<name>/` (D68). `<name>` is lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`), as a feature short name (spec Assumptions), from every source: description words and the answer to the program question are put in that form. A `Program:` line whose name is not in that form means no program: Define, Plan and Inspect read no program file for it, Define and Close write nothing under `specs/programs/`, and each says so.
 - Holds: one `decisions.md` and one `<NNN-feature>-report.md` per closed phase (FR-001).
 - Made by: Define (`skills/st-define/SKILL.md` step 0.4) when a program has no folder yet (FR-003).
 - Committed: at the Define gate (`decisions.md`) and at Close (the report), with exact paths.

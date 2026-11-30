@@ -170,7 +170,7 @@ Define on a third feature of the program. Check that it shows `027-F2` and `028-
 
 ## Assumptions
 
-- The program name follows the feature short-name rule: lower-case words joined by hyphens.
+- The program name follows the feature short-name rule: lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`).
 - "Live" `P` decision means a line that starts with `- P`. A line that starts with `- CHANGED by` is history.
 - Release status is free text written at Close: the state of the feature's branch at Close (for example "not merged, PR open").
 - Close writes the report as part of its existing doc work, only on a Full-lane Close (a Fast-lane Close writes none), and it is committed with the other Close files.
