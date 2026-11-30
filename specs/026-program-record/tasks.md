@@ -78,8 +78,8 @@ None.
 
 **Independent Test**: T008 rows red, then green after T009; quickstart.md M7.
 
-- [ ] T008 [US4] Tests for FR-016 (and FR-012 at Define) in tests/test_plan_rules.sh, red until T009. Add 4 rows (Row rules) after `PG11`: `PG12` C1 step 5 line 1; `PG13` C1 step 5 line 2 (live decisions, history not shown); `PG14` C1 step 5 line 3 (open items, unknown closed ID); `PG15` C1 step 5 line 4 (no open items). Needs T002 (same file). Test: bash tests/test_plan_rules.sh.
-- [ ] T009 [US4] Build FR-016 in skills/st-define/SKILL.md: insert contracts/rule-text.md C1 step 5 (all 4 lines) right after the last line of step 4. Needs T003 and T008. Test: `<RD>`.
+- [X] T008 [US4] Tests for FR-016 (and FR-012 at Define) in tests/test_plan_rules.sh, red until T009. Add 4 rows (Row rules) after `PG11`: `PG12` C1 step 5 line 1; `PG13` C1 step 5 line 2 (live decisions, history not shown); `PG14` C1 step 5 line 3 (open items, unknown closed ID); `PG15` C1 step 5 line 4 (no open items). Needs T002 (same file). Test: bash tests/test_plan_rules.sh.
+- [X] T009 [US4] Build FR-016 in skills/st-define/SKILL.md: insert contracts/rule-text.md C1 step 5 (all 4 lines) right after the last line of step 4. Needs T003 and T008. Test: `<RD>`.
 
 **Checkpoint**: PG1 to PG15 green; `<RD>` green.
 

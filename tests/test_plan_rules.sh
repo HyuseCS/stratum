@@ -31,6 +31,10 @@ PG8|skills/st-define/SKILL.md|Write a program decision as `- P<n> (<YYYY-MM-DD>)
 PG9|skills/st-define/SKILL.md|To change program decision `P<m>`, add `- P<n> (<YYYY-MM-DD>) CHANGES P<m>: <decision>. Your words: "<quote>". Rejected: <other>.`, and change the start of the `P<m>` line from `- P<m> ` to `- CHANGED by P<n>. P<m> `. Keep the rest of the `P<m>` line.
 PG10|skills/st-define/SKILL.md|For a feature with a program, `spec.md` gets the line `Program: <name>` after its `**Input**` line, with a blank line before it. It is the only line in `spec.md` that starts with `Program: `.
 PG11|skills/st-define/SKILL.md|For a feature with a program, the commit also has `specs/programs/<name>/decisions.md` when this run made or changed it.
+PG12|skills/st-define/SKILL.md|5. **Program record.** For a feature with a program, before the first grill question, read `specs/programs/<name>/decisions.md` and each `specs/programs/<name>/*-report.md`.
+PG13|skills/st-define/SKILL.md|Show each live `P` decision: each line that starts with `- P`. A line that starts with `- CHANGED by` is history and is not shown.
+PG14|skills/st-define/SKILL.md|Show each open forward item with its ID and its report: a line `- <NNN>-F<n>: <item>` under `## Forward items` of a report, whose ID no report lists under `## Closed forward items`. An ID under `## Closed forward items` that no report has changes nothing.
+PG15|skills/st-define/SKILL.md|With no open forward item, say "No open forward items."
 ROWS
 
 while IFS='|' read -r file phrase; do

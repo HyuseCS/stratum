@@ -22,6 +22,10 @@ In every procedure file, `<PLUGIN_ROOT>` means this plugin root.
    With no folder in `specs/programs/` and no program words, ask nothing: the feature has no program and Define runs as before.
    A program name is lower-case words joined by hyphens: put the description words or the answer in that form. If a `Program:` line holds a name not in that form, write nothing under `specs/programs/` and say so.
    If the program has no folder, make `specs/programs/<name>/decisions.md` with the line `# Program decisions: <name>`, a blank line, and the line `A line that starts with "- CHANGED by" is history: follow the decision it names.` Then show the names of the other folders in `specs/programs/`, if any, so a typo shows.
+5. **Program record.** For a feature with a program, before the first grill question, read `specs/programs/<name>/decisions.md` and each `specs/programs/<name>/*-report.md`.
+   Show each live `P` decision: each line that starts with `- P`. A line that starts with `- CHANGED by` is history and is not shown.
+   Show each open forward item with its ID and its report: a line `- <NNN>-F<n>: <item>` under `## Forward items` of a report, whose ID no report lists under `## Closed forward items`. An ID under `## Closed forward items` that no report has changes nothing.
+   With no open forward item, say "No open forward items."
 
 ## Steps
 
