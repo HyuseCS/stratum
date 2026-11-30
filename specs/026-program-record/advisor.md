@@ -15,3 +15,6 @@ summary: US2 small decisions OK; spec US2 AC5, plan st-plan row and security not
 
 ## decisions | 2026-11-30T15:23:45Z | /advisor
 summary: US3/US4 decisions OK except own-report wording in Close open-item rule: name the excluded report; check M6, M8, M10
+
+## diff | 2026-11-30T15:28:15Z | /advisor
+summary: Close open-item line reads two ways; revert to plain rule plus a separate 'ignore this feature's own old report' sentence

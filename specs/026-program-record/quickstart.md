@@ -42,7 +42,7 @@ After the last build task: `<RD>` exits 0, and `git diff --name-only f5f980d -- 
 
 ## 4. Operator check by hand
 
-It gates the first release: the merge of the #83 PR into main. Run it in one scratch git project that has `.stratum/` (from `/stratum:st-init`) and this branch as the live plugin. Run the rows in this order: M3 first, while the project has no `specs/programs/`, then M1 to M11.
+It gates the first release: the merge of the #83 PR into main. Run it in one scratch git project that has `.stratum/` (from `/stratum:st-init`) and this branch as the live plugin. Start that session with `claude --plugin-dir <path of the stratum-83 checkout>`, so it loads the rules of this branch, not of the main checkout. Run the rows in this order: M3 first, while the project has no `specs/programs/`, then M1 to M11.
 
 | ID | Steps | Expected |
 |----|-------|----------|
