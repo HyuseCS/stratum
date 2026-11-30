@@ -79,10 +79,10 @@ No `research/` folder and no st-research file for this feature. Sources are the 
 
 - Decision: the lines of `specs/011-custom-design-mode/contracts/custom-mode.md` that quote a text
   this feature changes get the new text. Sections 1, 2, 3, 4, 8, 9 and 10. It is its own
-  `docs(011)` commit, after the `feat` commits that change the built text (T011, Inspect F7).
+  `docs(011)` commit, after the `feat` commits that change the built text (T010, Inspect F7).
 - Rationale: #89 changed the same contract in place when it moved to one file per project
   (commit `2a725fd`). A separate `docs(011)` commit keeps the old feature's docs apart from this
-  feature's code, and T011 runs after every build task, so the contract never quotes text that
+  feature's code, and T010 runs after every build task, so the contract never quotes text that
   is not built yet.
 
 ### R8. Phrase rows that break
@@ -162,22 +162,28 @@ Probe on this machine, `figcraft-cli 0.18.1`, in the scratchpad (commands from
 
 - Decision: the audit gives a `design-move` candidate row when the main checkout has a
   `design/app.figcraft` that is not empty and at least one folder in `apps/` has no `*.figcraft`
-  file directly in its `design/`. Only then does the skill run `cli info` (Inspect F21). It
-  lists the pages and their apps, and asks nothing when no page moves. No marker file.
-- Page to app (Inspect F20): the screen is the page name after the last ` / `, in kebab case,
-  keeping only `a-z`, `0-9` and `-`, so the name is safe in a `find` pattern. Its app is the one
-  app with a path under `apps/<app>/` that holds that name, outside `design/` (FR-004). No match
-  or more than one app: the page stays and is listed, with no question per page.
+  file directly in its `design/`. Only then does the skill run `st-update.sh moves`, which runs
+  `cli info` (Inspect F21). The skill asks nothing when no page moves. No marker file.
+- Page to app (Inspect F20), computed once by `moves` (Codex plan review): the screen is the
+  page name after the last ` / `, in kebab case, keeping only `a-z`, `0-9` and `-`. Its app is
+  the one app with a path under `apps/<app>/` that holds that name; each app's paths are read
+  once with `os.walk`, leaving out `design`, `node_modules` and dot folders (FR-004). No match or
+  more than one app: the page stays and is listed, with no question per page. The same output
+  feeds the question and each `trim.json`, so they cannot disagree, and fixture cases MV-a to
+  MV-h test the grouping with a fake `info` output.
+- Alternatives considered for the grouping: the skill maps pages itself with one `find` per page
+  (no test can check it, and the question and the trim could disagree).
 - A failed `cli info`, also with no FigCraft CLI: one line, `Design migration not checked: ...`,
   and no question (Inspect F21).
 - One-time: the root file never changes, so "done" is read from the app files. After a yes,
   each app that got pages has its own saved design, and D2 = A moves nothing into such an app.
   So the next run has no page to move: no question, and once every app has a saved design, no
-  row at all (contracts/update-text.md DM-d, DM9).
+  row at all (contracts/update-text.md DM-d, MV-f, DM6).
 - Rationale: the page-to-app rule needs the screen's files (FR-004), which is a judgment the
   skill makes, not the script. Without a marker, a project whose root file holds only root
   screens shows no row (acceptance 4). A no writes nothing (acceptance 3), so the next run asks
-  again (DM11); the PR text says so. The script stays free of FigCraft calls.
+  again (DM8); the PR text says so. The audit stays free of FigCraft calls; only `moves` makes
+  one.
 - Alternatives considered: a committed marker after the answer (shows the row once in a project
   with only root screens, which acceptance 4 forbids).
 

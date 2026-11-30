@@ -83,11 +83,11 @@ agents/st-design.md                # Inputs; Never
 scripts/st-figcraft.sh             # start: write roots, record, restart line
 tests/test_design_lane.sh          # 8 replaced rows, new AD- rows, one check
 tests/test_figcraft.sh             # F1 record line, F13 to F18
-scripts/st-update.sh               # audit: design-move and figcraft-app rows
+scripts/st-update.sh               # audit: design-move and figcraft-app rows; read-only moves subcommand
 skills/st-update/SKILL.md          # step 1 own questions, Never exception, new Design migration section
 skills/st-sync/SKILL.md            # step 4: FigCraft release, next to graphify (no step moves)
 README.md                          # one line after line 112: old app screens stay until the migration
-tests/test_st_update.sh            # DM and FV cases
+tests/test_st_update.sh            # DM, FV and MV cases
 tests/test_update_rules.sh         # DM, FV, SY rows and the README row
 specs/011-custom-design-mode/contracts/custom-mode.md   # quoted text follows (research.md R7)
 ```
@@ -148,17 +148,21 @@ section 10 (F1 record line and F13 to F18). This is its own `docs(011)` commit, 
 [contracts/update-text.md](contracts/update-text.md) sections 1 and 2. The audit gives a
 `design-move` candidate row only for a root file that is not empty (research.md R12). The row
 never goes to the step 3 gate: step 1 runs a new Design migration section once per run, which
-asks one yes or no of its own and commits its own files (research.md R14, Inspect F16). It maps
-each page to an app by the screen name found as a path under `apps/<app>/`; unclear pages stay
-and are listed, with no question per page (Inspect F20). A failed `cli info` gives one line and
-no question (Inspect F21). On yes, it trims a copy of `design/app.figcraft` to one app's pages,
+asks one yes or no of its own and commits its own files (research.md R14, Inspect F16). The
+grouping is one read-only script call, `st-update.sh moves <checkout>` (Codex plan review): it
+reads `cli info` once, walks each app's paths once, maps each page to an app by the screen name
+found as a path under `apps/<app>/`, and prints `move` and `stay` lines with page ids and
+reasons. The skill shows that output for its one question and builds each `trim.json` from the
+same lines, so the question and the trim cannot disagree, and the grouping has fixture tests
+(MV-a to MV-h). Unclear pages stay and are listed, with no question per page (Inspect F20). A
+failed `cli info` gives one line and no question (Inspect F21). On yes, it trims a copy of `design/app.figcraft` to one app's pages,
 picked by page id (Inspect F15), and writes it as that app's new saved design, one
 `figcraft-cli run` per app (research.md R10, probed on 0.18.1). The root file is only read, and
 its `sha256sum` is checked. An app that already has a saved design, or whose folder name holds
 `'`, gets nothing and is listed (D2 = A, Inspect F18). One-time: the audit gives the row only
 while an app folder has no saved design, and the skill asks nothing when no page moves, so a run
-after a yes asks nothing (contracts/update-text.md DM-d, DM9). A no writes nothing, so the next
-run asks again (DM11).
+after a yes asks nothing (contracts/update-text.md DM-d, MV-f, DM6). A no writes nothing, so the
+next run asks again (DM8).
 
 ### P-7. FigCraft version (FR-015, FR-016, US7)
 
@@ -211,7 +215,8 @@ The PR body must name these changes in behavior:
   yes, root file never changed and checked by `sha256sum` (research.md R13). The FigCraft CLI
   runs with the project as read root and only `apps/<app>/design` as write root. Page names are
   data: no page name goes into a command. `trim.json` holds page ids only and is written with the
-  Write tool. The screen name in the `find` pattern keeps only `a-z`, `0-9` and `-`. Every path
+  Write tool. `moves` matches page names against paths in Python, with no shell, and prints
+  them through `clean()`. Every path
   is in single quotes, and an app whose folder name holds `'` is skipped and listed, so no name
   can end a quote (Inspect F18). The migration's own commit names its files and ends with
   `-- <files>`, as step 7 does.
@@ -238,7 +243,7 @@ The PR body must name these changes in behavior:
   second collection of the same name (research.md R10), and nothing can be overwritten.
   Rejected: B (import, skipping page names the file has). This also makes the migration
   one-time: after a yes, each app that got pages has its own saved design, so the audit gives no
-  row once every app has one (DM-d), and the skill asks nothing when no page moves (DM9).
+  row once every app has one (DM-d), and the skill asks nothing when no page moves (DM6, MV-f).
 - D3 (answered: A). The Install line stays at v0.16.0. st-sync reports newer releases (v0.19.0
   on 2026-11-30), and the maintainer moves the version after a test (FR-016). Rejected: B (move
   to v0.19.0 in this feature).

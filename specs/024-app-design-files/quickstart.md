@@ -81,7 +81,7 @@ after the named point; the build after it is not part of this check.
 
 Not run here: the FR-009 commit (`git rm` of `apps/admin/design/audit.figcraft` and the add of
 `admin.figcraft` in the screen's commit). It needs the full lane through the build and the gate.
-The `AD-FR-009` and `C-FR-009` rows pin its text. T012 names it as not run.
+The `AD-FR-009` and `C-FR-009` rows pin its text. T011 names it as not run.
 
 ## 3. Live st-update migration (US6, operator check, gates the first release)
 
@@ -103,12 +103,12 @@ The `AD-FR-009` and `C-FR-009` rows pin its text. T012 names it as not run.
    when no other row needs it (Inspect F16). Answer no. Expected: no file changed
    (`git status --short` shows nothing new under `design/` or `apps/`).
 4. Run `/stratum:st-update` again. Expected: the same moves and the same one question (a no asks
-   again, DM11). Answer yes. Expected: `figcraft-cli info` of
+   again, DM8). Answer yes. Expected: `figcraft-cli info` of
    `apps/admin/design/admin.figcraft` lists only `Admin / settings`, and of
    `apps/web/design/web.figcraft` only `Rider / booking`. `sha256sum design/app.figcraft` is the
    same as in step 2. `git log -1 --stat` shows the migration's own commit with both app files.
 5. Run `/stratum:st-update` a third time. Expected: no migration row and no question (one-time:
-   both apps now have their own saved design, DM-d and DM9).
+   both apps now have their own saved design, DM-d, MV-f and DM6).
 6. Remove the scratch project.
 
 ## 4. FigCraft version (US7)
@@ -121,4 +121,4 @@ The `AD-FR-009` and `C-FR-009` rows pin its text. T012 names it as not run.
    no. Nothing changes.
 
 Write the result of each step of sections 2 to 4 in `specs/024-app-design-files/research.md`
-under `## Live run (T012)`.
+under `## Live run (T011)`.
