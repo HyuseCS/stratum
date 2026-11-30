@@ -78,11 +78,12 @@ No `research/` folder and no st-research file for this feature. Sources are the 
 ### R7. The 011 contract changes in place
 
 - Decision: the lines of `specs/011-custom-design-mode/contracts/custom-mode.md` that quote a text
-  this feature changes get the new text, in the same commit as the text (lessons L14). Sections
-  1, 2, 3, 4, 8, 9 and 10.
+  this feature changes get the new text. Sections 1, 2, 3, 4, 8, 9 and 10. It is its own
+  `docs(011)` commit, after the `feat` commits that change the built text (T011, Inspect F7).
 - Rationale: #89 changed the same contract in place when it moved to one file per project
-  (commit `2a725fd`). Its header says a change to any text in it changes the contract and the
-  phrase table in the same commit.
+  (commit `2a725fd`). A separate `docs(011)` commit keeps the old feature's docs apart from this
+  feature's code, and T011 runs after every build task, so the contract never quotes text that
+  is not built yet.
 
 ### R8. Phrase rows that break
 
@@ -107,7 +108,8 @@ No `research/` folder and no st-research file for this feature. Sources are the 
   test for link targets (more code, and the spec does not ask to keep inside links); skipping
   a linked root `design/` (launch with no write root).
 - The Saved design line runs the same check on `apps/<app>` and an existing `<dir>` before its
-  `mkdir -p` (Inspect F2). So a linked app folder stops the lane before the draw, with
+  `mkdir -p` (Inspect F2), against `$(cd <project> && pwd -P)/<folder>`, the real project path,
+  as Start does (Inspect F19). So a linked app folder stops the lane before the draw, with
   `<dir> is a link. Make it a folder, then say go.`, not at Save after a full draw.
 
 ### R10. Copying pages from one `.figcraft` file into another (US6)
@@ -120,7 +122,11 @@ Probe on this machine, `figcraft-cli 0.18.1`, in the scratchpad (commands from
 2. `figcraft-cli run trim.json --in design/app.figcraft --out apps/admin/design/.read/migrate/part.figcraft`
    with `page.select {index: 2}`, `page.delete {}`, `page.select {index: 1}`, `page.delete {}`:
    the copy holds only `Admin / settings`, and the variable. `sha256sum` of the root file did not
-   change. `page.select` takes a 0-based index; `info` numbers pages from 1.
+   change. This file was new, so its page ids equalled their places. Inspect F15 then showed
+   that `info` prints the page id (`page <id> "<name>"`), not the place: in a file whose page 1
+   was deleted, `info` lists pages 2 and 3, `{"index": <n - 1>}` picks the wrong page or fails
+   with `no such page`, and `page.select {"id": 3}` picks the right one. So `trim.json` uses
+   `{"id": <id>}`; ids do not change after a delete, so the order of the pairs does not matter.
 3. `file.import {path: part.figcraft}` run `--in` and `--out` the app file: the app file holds
    `reports` and `Admin / settings`, and `tokens/brand`.
 4. `--automation-read-root <proj> --automation-write-root <proj>/apps/admin/design` works for
@@ -154,20 +160,41 @@ Probe on this machine, `figcraft-cli 0.18.1`, in the scratchpad (commands from
 
 ### R12. How st-update finds the migration (US6)
 
-- Decision: the audit gives a `design-move` candidate row when the main checkout has
-  `design/app.figcraft` and at least one folder in `apps/` has no `*.figcraft` file directly in
-  its `design/`. The skill then lists the pages and their apps before the table, reading only,
-  and drops the row, with no question, when no page moves. No marker file.
+- Decision: the audit gives a `design-move` candidate row when the main checkout has a
+  `design/app.figcraft` that is not empty and at least one folder in `apps/` has no `*.figcraft`
+  file directly in its `design/`. Only then does the skill run `cli info` (Inspect F21). It
+  lists the pages and their apps, and asks nothing when no page moves. No marker file.
+- Page to app (Inspect F20): the screen is the page name after the last ` / `, in kebab case,
+  keeping only `a-z`, `0-9` and `-`, so the name is safe in a `find` pattern. Its app is the one
+  app with a path under `apps/<app>/` that holds that name, outside `design/` (FR-004). No match
+  or more than one app: the page stays and is listed, with no question per page.
+- A failed `cli info`, also with no FigCraft CLI: one line, `Design migration not checked: ...`,
+  and no question (Inspect F21).
 - One-time: the root file never changes, so "done" is read from the app files. After a yes,
   each app that got pages has its own saved design, and D2 = A moves nothing into such an app.
   So the next run has no page to move: no question, and once every app has a saved design, no
-  row at all (contracts/update-text.md DM-d, DM13).
+  row at all (contracts/update-text.md DM-d, DM9).
 - Rationale: the page-to-app rule needs the screen's files (FR-004), which is a judgment the
   skill makes, not the script. Without a marker, a project whose root file holds only root
   screens shows no row (acceptance 4). A no writes nothing (acceptance 3), so the next run asks
-  again (DM14); the PR text says so. The script stays free of FigCraft calls.
+  again (DM11); the PR text says so. The script stays free of FigCraft calls.
 - Alternatives considered: a committed marker after the answer (shows the row once in a project
   with only root screens, which acceptance 4 forbids).
+
+### R14. The two st-update rows have their own question (Inspect F16)
+
+- Decision: step 1 asks one question for each of the `figcraft-app` and `design-move` rows, once
+  per run, before the step 3 gate and before step 1's stop rules, then leaves both rows out of
+  every later step. The FigCraft question shows the install command on yes. The migration asks
+  its one yes or no, and on yes moves and commits its own files.
+- Rationale: through the gate, a no at "OK to update all" would hide the install command
+  (FR-015), a run with only these rows would ask "update all" for rows with no fix, and the
+  migration would get two questions where FR-013 says once. Its own commit removes the need for
+  step 7, which a gate no would skip.
+- An app folder name with `'` is skipped and listed (Inspect F18): every path the migration
+  passes is in single quotes, and a `'` in the name would end the quote.
+- Alternatives considered: through the gate (the three problems above); escaping `'` as `'\''`
+  (more text for a rare name).
 
 ### R13. st-update's "never change a user data file" rule
 

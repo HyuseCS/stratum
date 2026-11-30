@@ -29,8 +29,8 @@ The text below is the final text. The `mkdir -p` sentence follows decision D1 = 
   For an app, count the `*.figcraft` files directly in `apps/<app>/design/`, not in its subfolders.
   One: that file. None: `apps/<app>/design/<app>.figcraft`. More: ask the user one time which file.
   Keep each answer for the rest of the run.
-  Link check for an app: when `cd <folder> && pwd -P` does not print `<project>/<folder>` for
-  `apps/<app>` or for `<dir>` when it exists, say `<dir> is a link. Make it a folder, then say go.` and stop.
+  Link check for an app: when `cd <folder> && pwd -P` does not print `$(cd <project> && pwd -P)/<folder>`
+  for `apps/<app>` or for `<dir>` when it exists, say `<dir> is a link. Make it a folder, then say go.` and stop.
   Make `<dir>` with `mkdir -p` before Start.
 ```
 
@@ -177,7 +177,7 @@ AD-FR-007 agent	agents/st-design.md	name, its saved design and, for change and s
 AD-FR-008 design-tool.md	skills/st-design/design-tool.md	--automation-write-root <project>/<dir>
 AD-FR-008 design-tool.md	skills/st-design/design-tool.md	`<fc> cli run <dir>/.read/<screen>/export.json --in <file>`.
 AD-FR-009 design-tool.md	skills/st-design/design-tool.md	`<file>` is committed with each screen. An old `<dir>/<screen>.figcraft`
-AD-FR-012 design-tool.md	skills/st-design/design-tool.md	Link check for an app: when `cd <folder> && pwd -P` does not print `<project>/<folder>` for
+AD-FR-012 design-tool.md	skills/st-design/design-tool.md	Link check for an app: when `cd <folder> && pwd -P` does not print `$(cd <project> && pwd -P)/<folder>`
 AD-FR-012 design-tool.md	skills/st-design/design-tool.md	say `<dir> is a link. Make it a folder, then say go.` and stop.
 ```
 

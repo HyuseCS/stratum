@@ -88,20 +88,27 @@ The `AD-FR-009` and `C-FR-009` rows pin its text. T012 names it as not run.
 1. Make a scratch Stratum project: `q=$(mktemp -d)`, `cd "$q" && git init -q`, run
    `/stratum:st-init` there, and `mkdir -p apps/web/src apps/admin/src design`.
    `touch apps/admin/src/settings.ts apps/web/src/booking.ts`.
-2. Make `design/app.figcraft` with three pages: write `design/.read/mk.json` as
-   `[{"command": "page.rename", "params": {"name": "Admin / settings"}}, {"command": "page.add", "params": {"name": "Rider / booking"}}, {"command": "page.add", "params": {"name": "landing"}}]`
-   and run `figcraft-cli run design/.read/mk.json --out design/app.figcraft`. Commit it. Record
+2. Make `design/app.figcraft` with four pages, then delete the first, so page ids differ from
+   page places (Inspect F15). Write `design/.read/mk.json` as
+   `[{"command": "page.rename", "params": {"name": "old"}}, {"command": "page.add", "params": {"name": "Admin / settings"}}, {"command": "page.add", "params": {"name": "Rider / booking"}}, {"command": "page.add", "params": {"name": "landing"}}]`
+   and run `figcraft-cli run design/.read/mk.json --out design/app.figcraft`. Write
+   `design/.read/del.json` as
+   `[{"command": "page.select", "params": {"id": 1}}, {"command": "page.delete", "params": {}}]`
+   and run `figcraft-cli run design/.read/del.json --in design/app.figcraft --out design/app.figcraft`.
+   `figcraft-cli info design/app.figcraft` lists pages 2, 3 and 4. Commit the file. Record
    `sha256sum design/app.figcraft`.
-3. Run `/stratum:st-update`. Expected: the moves are listed: `admin` gets `Admin / settings`,
-   `web` gets `Rider / booking`, `landing` stays. One question. Answer no. Expected: no file
-   changed (`git status --short` shows nothing new under `design/` or `apps/`).
+3. Run `/stratum:st-update`. Expected: the moves are listed: `admin` gets `Admin / settings`
+   (screen `settings`, found as `apps/admin/src/settings.ts`), `web` gets `Rider / booking`,
+   `landing` stays. Exactly one question, the migration's, and no "OK to update all" question
+   when no other row needs it (Inspect F16). Answer no. Expected: no file changed
+   (`git status --short` shows nothing new under `design/` or `apps/`).
 4. Run `/stratum:st-update` again. Expected: the same moves and the same one question (a no asks
-   again, DM14). Answer yes. Expected: `figcraft-cli info` of
+   again, DM11). Answer yes. Expected: `figcraft-cli info` of
    `apps/admin/design/admin.figcraft` lists only `Admin / settings`, and of
    `apps/web/design/web.figcraft` only `Rider / booking`. `sha256sum design/app.figcraft` is the
-   same as in step 2. The commit holds both app files.
+   same as in step 2. `git log -1 --stat` shows the migration's own commit with both app files.
 5. Run `/stratum:st-update` a third time. Expected: no migration row and no question (one-time:
-   both apps now have their own saved design, DM-d and DM13).
+   both apps now have their own saved design, DM-d and DM9).
 6. Remove the scratch project.
 
 ## 4. FigCraft version (US7)
@@ -109,7 +116,7 @@ The `AD-FR-009` and `C-FR-009` rows pin its text. T012 names it as not run.
 1. In any Stratum project on this machine (`figcraft-cli 0.18.1`, Install line v0.16.0), run
    `/stratum:st-update`. Expected: no FigCraft version row and no question (acceptance 2). The
    `outdated` case is covered by FV-a and FV-d of `tests/test_st_update.sh`.
-2. Maintainer, in the Stratum repo: run `/stratum:st-sync`. Expected: its step 5 reports the
+2. Maintainer, in the Stratum repo: run `/stratum:st-sync`. Expected: its step 4 reports the
    newest FigCraft release (v0.19.0 on 2026-11-30) and the supported v0.16.0, and asks. Answer
    no. Nothing changes.
 

@@ -84,9 +84,9 @@ scripts/st-figcraft.sh             # start: write roots, record, restart line
 tests/test_design_lane.sh          # 8 replaced rows, new AD- rows, one check
 tests/test_figcraft.sh             # F1 record line, F13 to F18
 scripts/st-update.sh               # audit: design-move and figcraft-app rows
-skills/st-update/SKILL.md          # step 1, step 6 migration, step 7 paths, step 8 report, Never exception
-skills/st-sync/SKILL.md            # new step 5: FigCraft release
-README.md                          # one line: old app screens stay until the migration (Inspect F1)
+skills/st-update/SKILL.md          # step 1 own questions, Never exception, new Design migration section
+skills/st-sync/SKILL.md            # step 4: FigCraft release, next to graphify (no step moves)
+README.md                          # one line after line 112: old app screens stay until the migration
 tests/test_st_update.sh            # DM and FV cases
 tests/test_update_rules.sh         # DM, FV, SY rows and the README row
 specs/011-custom-design-mode/contracts/custom-mode.md   # quoted text follows (research.md R7)
@@ -109,8 +109,8 @@ and the answer is kept for the run (SC-004). The two questions count as setup st
 
 Right after the pick, the skill makes the app's design folder with `mkdir -p`, before Start
 (D1 = A, below). Start then gives it a write root, or says to restart FigCraft when FigCraft
-already runs. Before the `mkdir -p`, a link check on `apps/<app>` and an existing `<dir>` stops
-the lane with `<dir> is a link. Make it a folder, then say go.` (Inspect F2, research.md R9). The
+already runs. Before the `mkdir -p`, a link check on `apps/<app>` and an existing `<dir>`,
+against the real project path `$(cd <project> && pwd -P)` (Inspect F19), stops the lane with `<dir> is a link. Make it a folder, then say go.` (Inspect F2, research.md R9). The
 line also says what "the task names an app" means (Inspect F13, CHK002).
 
 ### P-2. Paths follow the saved design (FR-007 to FR-009, US1)
@@ -146,27 +146,34 @@ section 10 (F1 record line and F13 to F18). This is its own `docs(011)` commit, 
 ### P-6. st-update migration (FR-013, FR-014, US6)
 
 [contracts/update-text.md](contracts/update-text.md) sections 1 and 2. The audit gives a
-`design-move` candidate row; the skill lists the pages and their apps before the table and drops
-the row when nothing moves (research.md R12). After the gate and its own question, it trims a
-copy of `design/app.figcraft` to one app's pages and writes it as that app's new saved design,
-with one `figcraft-cli run` per app (research.md R10, probed on 0.18.1). The root file is only
-read, and its `sha256sum` is checked. An app that already has a saved design gets nothing and is
-listed as `has its own saved design` (D2 = A). One-time: the audit gives the row only while an
-app folder has no saved design, and the skill asks nothing when no page moves, so a run after a
-yes asks nothing (contracts/update-text.md, DM-d, DM13). A no writes nothing, so the next run
-asks again (DM14).
+`design-move` candidate row only for a root file that is not empty (research.md R12). The row
+never goes to the step 3 gate: step 1 runs a new Design migration section once per run, which
+asks one yes or no of its own and commits its own files (research.md R14, Inspect F16). It maps
+each page to an app by the screen name found as a path under `apps/<app>/`; unclear pages stay
+and are listed, with no question per page (Inspect F20). A failed `cli info` gives one line and
+no question (Inspect F21). On yes, it trims a copy of `design/app.figcraft` to one app's pages,
+picked by page id (Inspect F15), and writes it as that app's new saved design, one
+`figcraft-cli run` per app (research.md R10, probed on 0.18.1). The root file is only read, and
+its `sha256sum` is checked. An app that already has a saved design, or whose folder name holds
+`'`, gets nothing and is listed (D2 = A, Inspect F18). One-time: the audit gives the row only
+while an app folder has no saved design, and the skill asks nothing when no page moves, so a run
+after a yes asks nothing (contracts/update-text.md DM-d, DM9). A no writes nothing, so the next
+run asks again (DM11).
 
 ### P-7. FigCraft version (FR-015, FR-016, US7)
 
 The supported version is the `v<N.N.N>` on the Install line of `design-tool.md`, one place
 (research.md R11). The audit gives a `figcraft-app` machine row, `outdated` when the installed
-`figcraft-cli` is lower. The report gives the install command for this machine and never runs it.
-st-sync's new step 5 checks `gh release view -R storytold/figcraft`, and on the maintainer's OK
+`figcraft-cli` is lower. Step 1 asks one question of its own, outside the gate, "Update FigCraft
+<installed> to the supported <supported>?"; on yes it gives the install command for this machine
+and never runs it (research.md R14). st-sync step 4 checks `gh release view -R storytold/figcraft`
+next to the graphify check, so no step number moves (Inspect F14), and on the maintainer's OK
 moves the version on the Install line. This feature leaves it at v0.16.0 (D3 = A).
 
 ### P-8. Upgrade note (Inspect F1, F5)
 
-`README.md` gets one line after the Design lane paragraph: app screens still in
+`README.md` gets one line of its own after line 112, the end of the Design lane paragraph
+(Inspect F23): app screens still in
 `design/app.figcraft` stay there until `/stratum:st-update` moves them. See PR text below.
 
 ## PR text
@@ -180,6 +187,8 @@ The PR body must name these changes in behavior:
   writes nothing and asks again on its next run (FR-013, Inspect F1).
 - An app that already has its own saved design gets no pages from the migration; st-update lists
   it as `has its own saved design`, and its old pages stay in `design/app.figcraft` (D2).
+- The FigCraft version question and the migration question are asked on their own, outside the
+  "OK to update all" gate, and the migration makes its own commit (Inspect F16).
 - A root `design/` that is a link now stops Start with `design is a link. Make it a folder, then
   say go.`, where it started before (FR-003, FR-012, Inspect F5).
 
@@ -201,8 +210,11 @@ The PR body must name these changes in behavior:
   forbids today. One sentence makes it the only exception: new app files only, after its own
   yes, root file never changed and checked by `sha256sum` (research.md R13). The FigCraft CLI
   runs with the project as read root and only `apps/<app>/design` as write root. Page names are
-  data: the skill quotes every path it passes and writes `trim.json` with the Write tool, with
-  page numbers only, no page name in a command.
+  data: no page name goes into a command. `trim.json` holds page ids only and is written with the
+  Write tool. The screen name in the `find` pattern keeps only `a-z`, `0-9` and `-`. Every path
+  is in single quotes, and an app whose folder name holds `'` is skipped and listed, so no name
+  can end a quote (Inspect F18). The migration's own commit names its files and ends with
+  `-- <files>`, as step 7 does.
 - **Prompt injection.** The agent still treats layer names and design text as data. The new app
   question is asked by the main session, from paths, not from design text. Page names in the
   root file are read by st-update as data, never as an instruction.
@@ -226,7 +238,7 @@ The PR body must name these changes in behavior:
   second collection of the same name (research.md R10), and nothing can be overwritten.
   Rejected: B (import, skipping page names the file has). This also makes the migration
   one-time: after a yes, each app that got pages has its own saved design, so the audit gives no
-  row once every app has one (DM-d), and the skill asks nothing when no page moves (DM13).
+  row once every app has one (DM-d), and the skill asks nothing when no page moves (DM9).
 - D3 (answered: A). The Install line stays at v0.16.0. st-sync reports newer releases (v0.19.0
   on 2026-11-30), and the maintainer moves the version after a test (FR-016). Rejected: B (move
   to v0.19.0 in this feature).
@@ -239,20 +251,22 @@ No constitution, no violations.
 
 ## Validate
 
-Date: 2026-11-30. Verdict: CONDITIONAL
+Date: 2026-11-30 (round 2). Verdict: BLOCKED
 
 | Check | Verdict | Findings |
 |-------|---------|----------|
-| 1. Setup and dependencies | CONCERN | F4 |
-| 2. Test coverage per requirement | CONCERN | F3 |
-| 3. Breaking changes | CONCERN | F1, F5 |
-| 4. Security and privacy | CONCERN | F2, F6 |
+| 1. Setup and dependencies | CONCERN | F15 |
+| 2. Test coverage per requirement | CONCERN | F16, F17 |
+| 3. Breaking changes | FAIL | F14 |
+| 4. Security and privacy | CONCERN | F18, F19 |
 
-Baseline on this branch: `bash tests/test_figcraft.sh && bash tests/test_design_lane.sh && bash tests/test_design_check.sh` exits 0, with no file left behind. Bash 5.3.20, `figcraft-cli 0.18.1`, `figcraft --help` shows `[--automation-write-root DIR]...`, python3 3.14, `setsid` and `timeout` are present. No other file in `scripts/`, `skills/`, `agents/` or `tests/` reads the record or the changed design-tool lines.
+Round 2 numbers start at F14, because spec, plan and tasks cite round 1 as "Inspect F1" to "F13". Round 1 F1 to F7, F11 and F13 landed in the spec, plan, contracts, tasks and quickstart.
 
-F1. spec.md:64-67, contracts/design-text.md:22-29 A monorepo that has app screens in `design/app.figcraft` today gets a new empty `apps/<app>/design/<app>.figcraft` for those screens after the update. Draw imports only `<dir>/<screen>.figcraft`, so it redraws each screen from code, and the user's hand edits stay in the root file with no path to the app file. The root file does not change, so no data is lost. The issue's done line says "a project with only `design/app.figcraft` works as before", and US3 narrows that to "no app folders". -> User decision: (a) accept and add an upgrade note to the README, or (b) Draw imports the screen's page from `design/app.figcraft` when the app's file has no page for it.
-F2. contracts/design-text.md:20-30 and 75, plan.md:133-137 FR-012 is in Start only. The pick and its `mkdir -p` follow a linked app design folder, Start then exits 0 with no root for it, and the failure shows at Save after a full draw, as a FigCraft error. Read passes `--automation-write-root <project>/<dir>` with no link check. -> st-plan: the Saved design line stops on a linked `<dir>` with the line `<dir> is a link. Make it a folder, then say go.`, plus a phrase row.
-F3. quickstart.md:23-55 The phrase rows pin text, not behavior. The live run does not run US1 scenarios 2, 3 and 5 (one existing file, two files ask, old screen import), US3 scenario 2 (a root screen in a monorepo), US4 scenario 1 (files in two apps), or the FR-009 commit with `git rm`. -> st-plan: add these as steps in quickstart.md section 2, or name them as not run in T007.
-F4. spec.md:163, research.md:16-17 The repeated `--automation-write-root` is proven on 0.18.1 only. The floor is 0.16.0 (`scripts/st-figcraft.sh:51`). The spec Assumption cites `figcraft --help` as proof for 0.16.0, which research R1 says it is not. On a version that keeps only the last root, the root `design/` loses its write root in a project with apps. -> User decision: raise the floor to 0.18 in `check`, or prove 0.16.0 with its `--help`, then fix the Assumption text.
-F5. spec.md:134 and 143 FR-003 says a project with no app design folder gets the same launch and lines as today. FR-012 says a linked root `design/` exits 1 with no launch. A project with a linked root `design/` and no `apps/` now stops at Start, where today it starts. -> st-plan: FR-003 adds "and a root `design/` that is not a link", and the PR text names this as a change in behavior.
-F6. contracts/figcraft-start.md:31-32 The record compare matches each root as a whole line. In `[[ == ]]` an unquoted root is a glob pattern, so an app folder name with `*`, `?` or `[` can give a false "running" (Save then fails) or a false restart. F13 tests a space only. -> st-plan: the contract says to quote the root in the match, and F13 adds an app folder such as `a[1]`.
+Baseline on this branch, with `PYTHONDONTWRITEBYTECODE=1`: `test_figcraft`, `test_design_lane`, `test_design_check`, `test_st_update`, `test_update_items`, `test_update_rules`, `test_test_scope` and `test_lane_steps` exit 0, with no file left behind. Bash 5.3.20, `figcraft-cli 0.18.1` (also through `st-figcraft.sh cli --version`), `gh` 2.106.0 (`gh release view -R storytold/figcraft` prints `v0.19.0`), python3 3.14, `sha256sum`, `timeout` and `pacman` are present. The R10 trim (`run --in` the root file `--out` an app file, with the read and write roots) works on 0.18.1, and the root file keeps its `sha256sum`. `state - figcraft-app figcraft-cli` works with the `rowsof` helper of `tests/test_st_update.sh`. The supported version is in one place: README.md:63 and the tests hold the floor 0.16.0 only.
+
+F14. contracts/update-text.md:86-96, tests/test_test_scope.sh:11, skills/st-design/engine.md:5 The new st-sync step 5 renumbers steps 5 to 7. Row S6 pins the text `7. Run the tests that check the ported files ...`, so `test_test_scope.sh` goes red after T009. A copy of the repo with the contract's step 5 inserted gives `FAIL S6 skills/st-sync/SKILL.md`, and no other row fails. T009 runs this test but owns only the two skill files, so no task can make it green. `engine.md:5` names "`skills/st-sync/SKILL.md` step 5" for the detector map, which becomes step 6. -> st-plan: (a) put the FigCraft check into step 4 (both are tool version checks), so no step moves, and change SY1 and contract section 3 to match; or (b) T003 also owns `tests/test_test_scope.sh` and changes S6 to `8. Run the tests`, and a Phase 2 task owns `engine.md:5` and changes it to step 6.
+F15. contracts/update-text.md:59, research.md:123 (DM6 at update-text.md:114) `figcraft-cli info` prints the page id, not the page position. Probe on 0.18.1: a file made from the root file with page 1 deleted lists `page 2 "Rider / booking"` and `page 3 "landing"`. With `{"index": <n - 1>}`, `landing` gives index 2, and `page.select` fails with `no such page` (exit 1, rolled back, no file written). `Rider / booking` gives index 1, which is `landing`, so the wrong page is deleted. `page.select {"id": 3}` deletes `landing` as it should. The migration fails safe: the root file is only read, and the post-check catches a wrong page set. But it fails for every root file that had a page deleted or imported. The quickstart section 3 file is new, so ids equal positions there, and DM6 pins the wrong text. Neither can show the defect. -> st-plan: trim.json uses `page.select` with `{"id": <n>}`, and the "highest number first" order is not needed. Change contract section 2, DM6 and research R10 step 2. Quickstart 3.2 deletes a page before the run, so ids differ from positions.
+F16. contracts/update-text.md:38-39 and 73-75, skills/st-update/SKILL.md:13-25, quickstart.md:272-276 The `design-move` (`new`) and `figcraft-app` (`outdated`) rows are not in step 1's "No gate" list, so the step 3 gate asks first. (a) A "no" at the gate stops before step 8, so the FigCraft install command is never shown (FR-015, US7 scenario 1). (b) When one of these is the only row, the gate asks "OK to update all" for rows that have no fix. (c) A `design-move` row gets two questions, the gate and the migration question, but FR-013 says "ask the user once". Quickstart 3.3 and 3.4 expect "One question". US7 scenario 1 says "asks the user to update", but the step 8 text only tells. -> st-plan: step 1 handles these two rows outside the gate (the install command shows with the table, and the migration question is its own gate when no other row needs one), or the spec and quickstart name both questions.
+F17. contracts/update-text.md:108-126 Rows DM1 to DM14 and FV1 to FV2 grep the whole `SKILL.md`. DM1 must be in step 1 (list only, before the gate), DM3 to DM8 in step 6 (after the gate), FV1 and FV2 in step 8. A sentence moved to another step still passes. Lesson L3 (`.stratum/lessons.md`) says a row that pins a sentence to one step searches only that step. -> st-plan: check these rows in their step's range, as L3 says.
+F18. contracts/update-text.md:58-61, skills/st-update/SKILL.md:9-10 The migration puts the app folder name into single-quoted Bash arguments (`mkdir -p`, `cli run`). The name comes from the repo, and the spec Edge Cases allow odd characters. A name with `'` breaks out of the quotes. The Security notes say "the skill quotes every path it passes", which does not hold for this name. -> st-plan: the migration skips an app whose folder name holds `'` and reports it, or the text says to write each `'` as `'\''`.
+F19. contracts/design-text.md:32-33 The Saved design link check compares `cd <folder> && pwd -P` with `<project>/<folder>`. When the session's project path itself goes through a link, every app fails the check and the lane stops. Start compares against `cd <project> && pwd -P`. -> st-plan: compare with the real project path, `$(cd <project> && pwd -P)/<folder>`.

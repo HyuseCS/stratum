@@ -137,7 +137,7 @@ unchanged.
 2. **Given** the user says yes, **When** the migration runs, **Then** `apps/web/design/web.figcraft` holds those pages with their variables, and `design/app.figcraft` is byte for byte the same as before.
 3. **Given** the user says no, **When** st-update ends, **Then** no design file changed.
 4. **Given** a project with no app screens in `design/app.figcraft`, or no `design/app.figcraft`, **When** st-update runs, **Then** it shows no migration row and asks nothing about it.
-5. **Given** an app file that already has a page of the same name, **When** the migration runs, **Then** it does not overwrite that page and reports it.
+5. **Given** an app that already has any saved design (a `*.figcraft` file directly in `apps/<app>/design/`), **When** the migration runs, **Then** it moves no page into it, changes no page of it, and lists it as `has its own saved design` (D2).
 
 ---
 
@@ -157,7 +157,7 @@ FigCraft release: it reports the release.
 
 **Acceptance Scenarios**:
 
-1. **Given** an installed FigCraft older than the latest supported version, **When** st-update runs, **Then** it shows the installed and supported versions and asks the user to update, with the install command for this machine. It never runs the install itself.
+1. **Given** an installed FigCraft older than the latest supported version, **When** st-update runs, **Then** it asks one question of its own, "Update FigCraft <installed> to the supported <supported>?", outside the "OK to update all" gate and also when the user says no there. On yes it gives the install command for this machine. It never runs the install itself.
 2. **Given** FigCraft is at the supported version or newer, or not installed, **When** st-update runs, **Then** it asks nothing about FigCraft.
 3. **Given** FigCraft has a release newer than the supported version, **When** st-sync runs in the Stratum repo, **Then** it reports the new release, and on the maintainer's OK the supported version moves to it.
 
