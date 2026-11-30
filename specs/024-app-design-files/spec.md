@@ -115,6 +115,54 @@ the same design file, not to `design/app.figcraft` only.
 
 ---
 
+### User Story 6 - st-update moves old app screens into their app files (Priority: P2)
+
+A monorepo that used the lane before this change keeps the screens of its apps in
+`design/app.figcraft`. After this change the lane looks for them in each app's own file. A
+one-time migration in `/stratum:st-update` finds the app screens in `design/app.figcraft` and,
+after the user's yes, moves each app's screens into `apps/<app>/design/<app>.figcraft`. The root
+file stays as it is, so no data is lost.
+
+**Why this priority**: Without it, the hand edits of old app screens stay in the root file, and
+the lane redraws those screens from code (Inspect F1).
+
+**Independent Test**: In a project with `design/app.figcraft` that has pages for screens of
+`apps/web/` and `apps/admin/`, run st-update. Check that it lists the screens per app, asks
+before any change, and after yes each app file holds its screens' pages and the root file is
+unchanged.
+
+**Acceptance Scenarios**:
+
+1. **Given** `design/app.figcraft` with pages of screens whose files are under `apps/web/`, **When** st-update runs, **Then** it lists those screens under `web` and asks the user before it changes any file.
+2. **Given** the user says yes, **When** the migration runs, **Then** `apps/web/design/web.figcraft` holds those pages with their variables, and `design/app.figcraft` is byte for byte the same as before.
+3. **Given** the user says no, **When** st-update ends, **Then** no design file changed.
+4. **Given** a project with no app screens in `design/app.figcraft`, or no `design/app.figcraft`, **When** st-update runs, **Then** it shows no migration row and asks nothing about it.
+5. **Given** an app file that already has a page of the same name, **When** the migration runs, **Then** it does not overwrite that page and reports it.
+
+---
+
+### User Story 7 - FigCraft stays on the latest supported version (Priority: P3)
+
+Each `/stratum:st-update` run checks the installed FigCraft version. When it is older than the
+latest version Stratum supports, it asks the user to update and gives the install command. In
+the Stratum repo, `/stratum:st-sync` checks FigCraft for a new release, so the supported version
+stays current.
+
+**Why this priority**: The multi-root launch is proven on one FigCraft version only (Inspect F4).
+Keeping users on the supported version lowers that risk.
+
+**Independent Test**: With a fake FigCraft older than the supported version, run st-update:
+it shows the version row and asks to update. In the Stratum repo, run st-sync with a newer
+FigCraft release: it reports the release.
+
+**Acceptance Scenarios**:
+
+1. **Given** an installed FigCraft older than the latest supported version, **When** st-update runs, **Then** it shows the installed and supported versions and asks the user to update, with the install command for this machine. It never runs the install itself.
+2. **Given** FigCraft is at the supported version or newer, or not installed, **When** st-update runs, **Then** it asks nothing about FigCraft.
+3. **Given** FigCraft has a release newer than the supported version, **When** st-sync runs in the Stratum repo, **Then** it reports the new release, and on the maintainer's OK the supported version moves to it.
+
+---
+
 ### Edge Cases
 
 - An `apps/<app>/` folder with no `design/` folder: when the lane picks that app for a screen, it makes `apps/<app>/design/` before Start. Start then gives it a write root, or says to restart FigCraft when it already runs (User Story 2, scenario 4).
@@ -131,7 +179,7 @@ the same design file, not to `design/app.figcraft` only.
 
 - **FR-001**: Start MUST give FigCraft one write root for `<project>/design` and one for each `<project>/apps/*/design` folder that exists, and no write root outside a design folder (D59).
 - **FR-002**: Start MUST say to close FigCraft and start it again, and exit 1, when FigCraft runs for this project and a design folder exists that it has no write root for (D59).
-- **FR-003**: With no app design folder, Start MUST launch FigCraft with the same arguments and print the same lines as today.
+- **FR-003**: With no app design folder and a root `design/` that is not a link, Start MUST launch FigCraft with the same arguments and print the same lines as today.
 - **FR-004**: The lane MUST give a screen to the app whose `apps/<app>/` folder holds, or will hold, its files. A screen with no files under `apps/` MUST use `design/app.figcraft` (D60).
 - **FR-005**: When the screen's files are under more than one app, or a new screen names no app in a project with an `apps/` folder, the lane MUST ask the user one time which app (D60).
 - **FR-006**: For an app, the lane MUST use the one `*.figcraft` file directly in `apps/<app>/design/` when there is exactly one, MUST make `apps/<app>/design/<app>.figcraft` when there is none, and MUST ask the user which file when there is more than one. There is no setting (D61).
@@ -141,6 +189,10 @@ the same design file, not to `design/app.figcraft` only.
 - **FR-010**: Two screen tasks MUST never be `[P]` together when they change the same design file. Screens of different design files MAY be `[P]` (D62).
 - **FR-011**: FigCraft MUST still never write outside a design folder.
 - **FR-012**: Start MUST skip each app design folder whose real path differs from its path (it is a link, or it sits under a link): it gives it no write root, and the restart check does not count it. When the root `design/` is such a folder, Start MUST say to make it a folder and exit 1, with no launch. So FigCraft never gets a write root through a link.
+- **FR-013**: `/stratum:st-update` MUST find pages in `design/app.figcraft` whose screens belong to an app (the FR-004 rule), show them per app, and ask the user once before it changes any file (Inspect F1).
+- **FR-014**: On yes, the migration MUST copy each app's pages and the variables they use into that app's saved design (found or made by the FR-006 rule), MUST leave `design/app.figcraft` unchanged, and MUST never overwrite a page that the app file already has.
+- **FR-015**: Each `/stratum:st-update` run MUST compare the installed FigCraft version with the latest supported version and, when it is older, ask the user to update and give the install command. It MUST never run the install.
+- **FR-016**: `/stratum:st-sync` MUST check FigCraft for a release newer than the supported version, report it, and on the maintainer's OK move the supported version to it.
 
 ### Key Entities
 
@@ -160,7 +212,8 @@ the same design file, not to `design/app.figcraft` only.
 ## Assumptions
 
 - Apps live in `apps/<app>/`, one level deep, the same form `agents/st-close.md` uses for lessons. Other monorepo forms (`packages/`, `services/`) are out of scope.
-- FigCraft 0.16.0 accepts `--automation-write-root` more than one time (`figcraft --help`, D59).
+- FigCraft accepts `--automation-write-root` more than one time. This is tested on 0.18.1 only (`figcraft --help`, D59). The floor stays 0.16.0. The release notes name "automation roots" since 0.8.0, which is a hint, not proof (Inspect F4).
+- Old app screens in `design/app.figcraft` stay there after the update until the user runs the st-update migration. The lane redraws such a screen from code in the app file when it is not migrated. The PR text and the README say so (Inspect F1).
 - The read root stays the whole project.
 - The running-instance record of Start keeps the write roots FigCraft got, so a later Start can see a missing one.
 - Only the custom mode uses a design file. The new-look and autonomous modes do not change.

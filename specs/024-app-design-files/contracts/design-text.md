@@ -21,13 +21,17 @@ The text below is the final text. The `mkdir -p` sentence follows decision D1 = 
   screen's saved design and `<dir>` its folder, both from the project root.
   A screen belongs to the app whose `apps/<app>/` folder holds, or will hold, its files.
   `<app>` is the folder name as it is. A new screen whose task names an app: that app.
+  The task names an app when its text holds `apps/<app>/` or the app's folder name as a word.
   A screen whose files are all outside `apps/`, or any screen while `apps/` has no folder:
   `<file>` is `design/app.figcraft`.
   Files under more than one app, or a new screen whose task names no app while `apps/` has a folder:
   ask the user one time which app, or none.
   For an app, count the `*.figcraft` files directly in `apps/<app>/design/`, not in its subfolders.
   One: that file. None: `apps/<app>/design/<app>.figcraft`. More: ask the user one time which file.
-  Keep each answer for the rest of the run. Make `<dir>` with `mkdir -p` before Start.
+  Keep each answer for the rest of the run.
+  Link check for an app: when `cd <folder> && pwd -P` does not print `<project>/<folder>` for
+  `apps/<app>` or for `<dir>` when it exists, say `<dir> is a link. Make it a folder, then say go.` and stop.
+  Make `<dir>` with `mkdir -p` before Start.
 ```
 
 ### 1b. **Start.**, its first three lines become four (FR-001, FR-002)
@@ -67,7 +71,7 @@ The other Draw lines do not change.
 - **Save.** `save_file` with `document` and the path `<project>/<file>`.
 ```
 
-### 1e. **Read.** first six lines (FR-007, FR-008)
+### 1e. **Read.** first seven lines (FR-007, FR-008)
 
 ```text
 - **Read.** In the project root, write `<dir>/.read/<screen>/export.json` as
@@ -107,7 +111,7 @@ Section 6, step 2 (line 115) becomes:
    Run the design tool's Start from the project root. Exit 1: print its line and stop.
 ```
 
-Section 4, step 1, lines 72 to 74 become:
+Section 4, step 1, lines 72 to 74 become (line 72 keeps its text; lines 73 and 74 change):
 
 ```text
    tone, material and theme), every answer you assumed, the dev server URL if any, in the custom
@@ -159,6 +163,7 @@ AD-FR-001 design-tool.md	skills/st-design/design-tool.md	Make `<dir>` with `mkdi
 AD-FR-002 design-tool.md	skills/st-design/design-tool.md	When FigCraft runs with no write root for a design folder that now exists
 AD-FR-004 design-tool.md	skills/st-design/design-tool.md	A screen belongs to the app whose `apps/<app>/` folder holds, or will hold, its files.
 AD-FR-004 design-tool.md	skills/st-design/design-tool.md	A new screen whose task names an app: that app.
+AD-FR-004 design-tool.md	skills/st-design/design-tool.md	The task names an app when its text holds `apps/<app>/` or the app's folder name as a word.
 AD-FR-004 design-tool.md	skills/st-design/design-tool.md	A screen whose files are all outside `apps/`, or any screen while `apps/` has no folder:
 AD-FR-004 design-tool.md	skills/st-design/design-tool.md	`<file>` is `design/app.figcraft`.
 AD-FR-006 design-tool.md	skills/st-design/design-tool.md	count the `*.figcraft` files directly in `apps/<app>/design/`, not in its subfolders.
@@ -172,6 +177,8 @@ AD-FR-007 agent	agents/st-design.md	name, its saved design and, for change and s
 AD-FR-008 design-tool.md	skills/st-design/design-tool.md	--automation-write-root <project>/<dir>
 AD-FR-008 design-tool.md	skills/st-design/design-tool.md	`<fc> cli run <dir>/.read/<screen>/export.json --in <file>`.
 AD-FR-009 design-tool.md	skills/st-design/design-tool.md	`<file>` is committed with each screen. An old `<dir>/<screen>.figcraft`
+AD-FR-012 design-tool.md	skills/st-design/design-tool.md	Link check for an app: when `cd <folder> && pwd -P` does not print `<project>/<folder>` for
+AD-FR-012 design-tool.md	skills/st-design/design-tool.md	say `<dir> is a link. Make it a folder, then say go.` and stop.
 ```
 
 ### 4c. New check, US1

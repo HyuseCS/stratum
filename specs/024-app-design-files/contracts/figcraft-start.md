@@ -31,7 +31,9 @@ project is skipped too: one rule, no inside/outside test.
    2. Else, for each app root in order: when no line of the record after line 1 is exactly that
       path, print `FigCraft on port <port> has no write root for <dir>. Close it, then say go.`
       and exit 1. `<dir>` is the root with `<proj>/` cut from its front, for example
-      `apps/admin/design`. Only the first missing root is named.
+      `apps/admin/design`. Only the first missing root is named. The root is quoted in the match
+      (`[[ $rec == *$'\n'"$r"$'\n'* ]]`), so `*`, `?` and `[` in a folder name are plain
+      characters, never a pattern (Inspect F6).
    3. Else `FigCraft: running on port <port>`, exit 0, as today.
 5. Probe `free`: launch as today, with one `--automation-write-root <root>` for each root, in
    order, after `--automation-read-root <proj>`. Each root is one argument, also with spaces in it.
@@ -54,17 +56,20 @@ Existing lines F1 to F12 stay byte for byte (SC-002). New lines are added only.
   `$c/args` still has one line.
 - F13 apps. New case `mk F13` with a fake `figcraft` that writes each argument on its own line
   (`printf '%s\n' "$@" >> "$c/args"`) and then runs the same responder as `app_ok`. Folders:
-  `apps/admin/design`, `apps/my app/design`, `apps/web/design`, `apps/lib/` (no `design/`), and
-  `apps/file/design` as a plain file. `start "$proj"`: exit 0, `FigCraft: started on port $port`.
-  `$c/args` is exactly these lines:
+  `apps/a[1]/design`, `apps/admin/design`, `apps/my app/design`, `apps/web/design`, `apps/lib/`
+  (no `design/`), and `apps/file/design` as a plain file. `start "$proj"`: exit 0,
+  `FigCraft: started on port $port`. `$c/args` is exactly these lines:
   `--control`, `$port`, `--automation-read-root`, `$proj`, `--automation-write-root`,
-  `$proj/design`, `--automation-write-root`, `$proj/apps/admin/design`,
+  `$proj/design`, `--automation-write-root`, `$proj/apps/a[1]/design`,
+  `--automation-write-root`, `$proj/apps/admin/design`,
   `--automation-write-root`, `$proj/apps/my app/design`, `--automation-write-root`,
   `$proj/apps/web/design`. `$proj/apps/lib/design` does not exist. The record is exactly
-  `<live pid> $proj`, `$proj/apps/admin/design`, `$proj/apps/my app/design`,
-  `$proj/apps/web/design`, one per line.
+  `<live pid> $proj`, `$proj/apps/a[1]/design`, `$proj/apps/admin/design`,
+  `$proj/apps/my app/design`, `$proj/apps/web/design`, one per line. (`a[1]` sorts first in the C
+  and the `en_US` collation.)
 - F14 apps again. `start "$proj"` on F13: exit 0, `FigCraft: running on port $port`, and `$c/args`
-  holds one `--control` line.
+  holds one `--control` line. This also proves the quoted match: unquoted, `a[1]` is a pattern
+  that does not match its own record line, and Start asks for a restart.
 - F15 new app design folder. `mkdir -p "$proj/apps/new/design"`, `start "$proj"` on F13: exit 1,
   `FigCraft on port $port has no write root for apps/new/design. Close it, then say go.`, one
   `--control` line in `$c/args`.
@@ -86,6 +91,7 @@ Negative controls (each one turns the named case red, then is undone):
 - Launch with only `<proj>/design`: F13 args.
 - Expand the roots unquoted: F13 args (`my app` splits).
 - Skip the record compare: F15 and F16.
+- Leave `"$r"` unquoted in the record match: F14.
 - Write every root into the record: F1 record: one line.
 - Remove the linked skip for app folders: F17 args and F17's second Start.
 - Use a bare `[ -L ]` in place of the real-path compare: F17 args (`apps/z/design` comes back).

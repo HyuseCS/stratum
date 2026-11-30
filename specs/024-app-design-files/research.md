@@ -13,8 +13,9 @@ No `research/` folder and no st-research file for this feature. Sources are the 
 - Rationale: `figcraft --help` on this machine prints
   `Usage: figcraft [--control PORT] [--automation-read-root DIR]... [--automation-write-root DIR]... [FILE | figcraft://join?...]...`.
   The `...` marks a flag that repeats. The installed CLI is `figcraft-cli 0.18.1`.
-- Limit: this proves 0.18.1 only. The spec says 0.16.0 accepts it too (spec Assumptions). The
-  floor the plugin checks is 0.16.0 (`scripts/st-figcraft.sh:51`). Not proven on 0.16.0.
+- Limit: this proves 0.18.1 only. The floor the plugin checks stays 0.16.0
+  (`scripts/st-figcraft.sh:51`). The spec Assumption now says so (Inspect F4, user decision), and
+  US7 keeps users on the supported version to lower the risk.
 - Alternatives considered: the whole project as the write root (O16, rejected in D59).
 
 ### R2. The lane picks the saved design before Start, in the skill
@@ -105,3 +106,72 @@ No `research/` folder and no st-research file for this feature. Sources are the 
 - Alternatives considered: `[ -L ]` only (misses a linked app folder); an inside-the-project
   test for link targets (more code, and the spec does not ask to keep inside links); skipping
   a linked root `design/` (launch with no write root).
+- The Saved design line runs the same check on `apps/<app>` and an existing `<dir>` before its
+  `mkdir -p` (Inspect F2). So a linked app folder stops the lane before the draw, with
+  `<dir> is a link. Make it a folder, then say go.`, not at Save after a full draw.
+
+### R10. Copying pages from one `.figcraft` file into another (US6)
+
+Probe on this machine, `figcraft-cli 0.18.1`, in the scratchpad (commands from
+`figcraft-cli commands`):
+
+1. Root file with pages `Admin / settings`, `Rider / booking`, `reports` and one variable
+   `tokens/brand`. App file `admin.figcraft` with one page `reports`.
+2. `figcraft-cli run trim.json --in design/app.figcraft --out apps/admin/design/.read/migrate/part.figcraft`
+   with `page.select {index: 2}`, `page.delete {}`, `page.select {index: 1}`, `page.delete {}`:
+   the copy holds only `Admin / settings`, and the variable. `sha256sum` of the root file did not
+   change. `page.select` takes a 0-based index; `info` numbers pages from 1.
+3. `file.import {path: part.figcraft}` run `--in` and `--out` the app file: the app file holds
+   `reports` and `Admin / settings`, and `tokens/brand`.
+4. `--automation-read-root <proj> --automation-write-root <proj>/apps/admin/design` works for
+   both runs. The script file itself must be inside a read root
+   (`error: automation path rejected: trim.json is outside the folders that may be read`), so it
+   goes in `apps/<app>/design/.read/migrate/`.
+5. Import into a file that has its own `tokens` collection with a `brand` variable of another
+   value: the file then has two collections named `tokens`. The design tool's Draw rule says the
+   variables are one shared collection per file, so an import into an app file that already
+   has variables breaks that rule. Decision D2 = A: such an app gets nothing.
+
+- Decision: the migration trims a copy of `design/app.figcraft` to one app's pages and writes it
+  as that app's new saved design (`--out`), with no import. The root file is only read.
+- Rationale: one `run` per app, no variable clash, nothing to overwrite. The copy keeps every
+  variable of the root file, which holds the variables the moved pages use (FR-014).
+- Alternatives considered: import into an existing app file (D2 = B, two collections).
+- Limit: proven on 0.18.1 only, like R1.
+
+### R11. Where the supported FigCraft version lives (US7)
+
+- Decision: the `v<N.N.N>` in `releases/download/` on the Install line of
+  `skills/st-design/design-tool.md`. `scripts/st-update.sh audit` reads it, and st-sync moves it.
+- Rationale: one place. The Install line must hold the version anyway, for the install command
+  that st-init and st-update give. A `vendor.lock` entry would be a second place: `vendor.lock`
+  pins upstream code that Stratum forks, by commit, and st-sync step 1 lists its commits, which
+  does not fit an app release.
+- The floor in `scripts/st-figcraft.sh` `check` (0.16.0) is a separate number: the lowest version
+  the lane runs on. It does not move with the supported version (spec Assumptions).
+- Today the Install line says v0.16.0, and the newest release is v0.19.0
+  (`gh release list -R storytold/figcraft`, 2026-11-30). This feature leaves it (D3 = A).
+
+### R12. How st-update finds the migration (US6)
+
+- Decision: the audit gives a `design-move` candidate row when the main checkout has
+  `design/app.figcraft` and at least one folder in `apps/` has no `*.figcraft` file directly in
+  its `design/`. The skill then lists the pages and their apps before the table, reading only,
+  and drops the row, with no question, when no page moves. No marker file.
+- One-time: the root file never changes, so "done" is read from the app files. After a yes,
+  each app that got pages has its own saved design, and D2 = A moves nothing into such an app.
+  So the next run has no page to move: no question, and once every app has a saved design, no
+  row at all (contracts/update-text.md DM-d, DM13).
+- Rationale: the page-to-app rule needs the screen's files (FR-004), which is a judgment the
+  skill makes, not the script. Without a marker, a project whose root file holds only root
+  screens shows no row (acceptance 4). A no writes nothing (acceptance 3), so the next run asks
+  again (DM14); the PR text says so. The script stays free of FigCraft calls.
+- Alternatives considered: a committed marker after the answer (shows the row once in a project
+  with only root screens, which acceptance 4 forbids).
+
+### R13. st-update's "never change a user data file" rule
+
+- Decision: one sentence makes the migration the only exception: it makes new saved designs,
+  after its own yes, and never changes `design/app.figcraft`.
+- Rationale: the existing Never line (`skills/st-update/SKILL.md`, last line, row R12 of
+  `tests/test_update_rules.sh`) would forbid US6. The row stays as it is.
