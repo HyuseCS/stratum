@@ -91,7 +91,7 @@ If `<name>` is not lower-case words joined by hyphens, or `<project>/specs/progr
 Write `<project>/specs/programs/<name>/<feature folder name>-report.md` as a whole new file, also when it exists. Change no other file in `specs/programs/`.
 Its parts, in this order: `## What was built`, `## Known differences from the plan`, `## Risks left`, `## Forward items`, `## Release status`. A part with nothing says `None`.
 Each forward item is one line `- <NNN>-F<n>: <item>`, with `<NNN>` the feature number and `<n>` counted from 1 in this report.
-An open forward item is a line under `## Forward items` of another report of the program whose ID no other report lists under `## Closed forward items`. When the built code closes open forward items, add `## Closed forward items` right after `## Forward items`, with one line `- <ID>` for each.
+An open forward item is a line under `## Forward items` of another report of the program whose ID no report but this feature's own lists under `## Closed forward items`. When the built code closes open forward items, add `## Closed forward items` right after `## Forward items`, with one line `- <ID>` for each.
 Release status: the state of the feature's branch at Close, for example "not merged, PR open".
 ```
 

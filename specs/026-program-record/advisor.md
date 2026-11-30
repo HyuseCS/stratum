@@ -12,3 +12,6 @@ summary: US1 small decisions OK; record spec/plan 'no specs/programs/ folder' wo
 
 ## decisions | 2026-11-30T15:06:44Z | /advisor
 summary: US2 small decisions OK; spec US2 AC5, plan st-plan row and security note go to Close drift
+
+## decisions | 2026-11-30T15:23:45Z | /advisor
+summary: US3/US4 decisions OK except own-report wording in Close open-item rule: name the excluded report; check M6, M8, M10
