@@ -24,6 +24,12 @@ model {
         path 'scripts/st-advisor.sh'
       }
     }
+    st-advisor-config-sh = script 'st-advisor-config.sh' {
+      summary 'Shows or changes the advisor mode, model and effort in .stratum/advisor.json for /st-model advisor. It writes only values that pass the advisor rules and never writes a first file with no mode.'
+      metadata {
+        path 'scripts/st-advisor-config.sh'
+      }
+    }
     st-codex-agent-sh = script 'st-codex-agent.sh' {
       summary 'Inside herdr, runs Codex as a read-only agent in a Codex tab, sends it the review request and reads the answer JSON back from the tab.'
       metadata {
@@ -133,6 +139,8 @@ model {
   scripts.st-codex-agent-sh -[passes]-> codex 'review request file, answer keys and the nonce markers'
   codex -[passes]-> scripts.st-codex-agent-sh 'answer JSON between the nonce markers in the Codex tab'
   scripts.st-codex-agent-sh -[passes]-> scripts.st-advisor-sh 'answer JSON in the answer file and the Codex tab line'
+  scripts.st-advisor-config-sh -[reads]-> stratum.advisor-json 'mode, model and effort, from the worktree or the main checkout'
+  scripts.st-advisor-config-sh -[writes]-> stratum.advisor-json 'mode, model and effort that pass the advisor rules'
 
   scripts.st-design-check-sh -[runs]-> scripts.st-figcraft-sh 'check, with --custom'
 
