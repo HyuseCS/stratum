@@ -12,7 +12,7 @@
 
 **Language/Version**: Bash 5.3.20 with a `python3 -I` heredoc (Python 3.14.10), as `scripts/st-advisor.sh:140-156`. Markdown skill and doc files. LikeC4 1.60.0 model files.
 
-**Primary Dependencies**: git 2.56.1 (`rev-parse --path-format=absolute --git-common-dir`). Python standard library only (`json`, `re`, `os`, `tempfile`). No new dependency.
+**Primary Dependencies**: git 2.56.1 (`rev-parse --path-format=absolute --git-common-dir`). Python standard library only (`json`, `os`, `re`, `sys`). No new dependency.
 
 **Storage**: One existing file, `.stratum/advisor.json` (committed). See [data-model.md](data-model.md).
 
@@ -26,7 +26,7 @@
 
 **Constraints**: The script writes only a file that `scripts/st-advisor.sh:142-150` accepts (SC-002). Exit 1 and exit 3 leave the file byte for byte the same (SC-003). No commit (FR-011). No file outside the project (FR-013).
 
-**Scale/Scope**: One new script (about 80 lines), one new test file, one skill section, two doc edits, one harness model and atlas edit.
+**Scale/Scope**: One new script (134 lines), one new test file, one skill section, two doc edits, one harness model and atlas edit.
 
 ## Constitution Check
 
@@ -77,7 +77,7 @@ tests/test_advisor_config.sh          # new test
 
 ### D-1. The script (FR-002 to FR-012, SC-002, SC-003)
 
-[contracts/advisor-config-cli.md](contracts/advisor-config-cli.md) is the whole interface: the file rule, the order of the checks, the word table, the value rules and every output line with its exit code. The accept/refuse expression is copied word for word from `scripts/st-advisor.sh:142-150` and run on the existing file and on the new object before the write (research.md R2). The write is a temp file in the same folder and `os.replace` (research.md R7). Exit 3 means "needs an answer"; nothing is written (research.md R6).
+[contracts/advisor-config-cli.md](contracts/advisor-config-cli.md) is the whole interface: the file rule, the order of the checks, the word table, the value rules and every output line with its exit code. The accept/refuse tests are those of `scripts/st-advisor.sh:142-150`, in the same order, as the function `ok` (`scripts/st-advisor-config.sh:16-20`). `ok` runs on the existing file and on the new object before the write (research.md R2). The write is a temp file in the same folder and `os.replace` (research.md R7). Exit 3 means "needs an answer"; nothing is written (research.md R6).
 
 ### D-2. The skill (FR-001, FR-004, FR-009, FR-013, FR-016)
 
@@ -93,7 +93,7 @@ A route line before step 1 of `skills/st-model/SKILL.md` and a section `## Targe
 
 ### D-5. Tests
 
-`tests/test_advisor_config.sh` builds a temp git repo with a linked worktree, sets `GIT_CONFIG_GLOBAL=/dev/null`, `HOME` and `XDG_CONFIG_HOME` to empty temp folders, and runs the script from `${ST_ROOT:-<repo>}/scripts/`. Each refusal row compares sha256 before and after. The `parity` group runs `scripts/st-advisor.sh decisions` with `{"risk": "none"}`, which never reaches `codex` (research.md R3), and has an automated negative control: one known disagreeing pair of verdicts, passed through the same compare function, must be reported as a mismatch. The `skill`, `init` and `readme` groups grep the lines of contracts/skill-and-docs.md.
+`tests/test_advisor_config.sh` builds a temp git repo with a linked worktree, sets `GIT_CONFIG_GLOBAL=/dev/null`, `HOME` and `XDG_CONFIG_HOME` to empty temp folders, and runs the script from `${ST_ROOT:-<repo>}/scripts/`. Each refusal row compares sha256 before and after. The `parity` group runs `scripts/st-advisor.sh decisions` with `{"risk": "none"}`, which never reaches `codex` (research.md R3), and has two automated negative controls: known disagreeing pairs of verdicts (writer accepts and reader blocks, writer refuses and reader opens), passed through the same compare function, must be reported as a mismatch (`tests/test_advisor_config.sh:231-232`). The `skill`, `init` and `readme` groups grep the lines of contracts/skill-and-docs.md.
 
 ## Security notes
 

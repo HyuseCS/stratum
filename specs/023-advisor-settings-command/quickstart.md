@@ -3,7 +3,7 @@
 ## 1. Prerequisites
 
 - The worktree `/home/hyuse/Desktop/stratum-121` on branch `stratum-121`, with T001 to T006 done.
-- bash 5, Python 3, git. No `codex` login and no network are needed for sections 2 and 3.
+- bash 5, Python 3, git. No `codex` login is needed for sections 2 and 3. Section 2 also runs `npx` (the `validate` and `rebuild` checks of `tests/test_harness_model.sh`) when node 22.22.3 or later is on PATH, which needs the network unless the npx cache holds `likec4@1.60.0`. Section 3 needs no network.
 - Section 4 needs Claude Code and a terminal you type in.
 
 ## 2. Automated checks
@@ -16,7 +16,7 @@ The feature test command, the same as in tasks.md:
 bash tests/test_advisor_config.sh && bash tests/test_model_files.sh && bash tests/test_advisor.sh && bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_update_rules.sh && bash tests/test_inspect.sh && python3 tests/test_model_hook.py && python3 tests/test_phase_hook.py && bash tests/test_update_items.sh && bash tests/test_design_lane.sh && bash tests/test_st_update.sh && bash tests/test_risk_rules.sh && bash tests/test_advisor_rules.sh && bash tests/test_research.sh && bash tests/test_triage_rules.sh && bash tests/test_no_frontend_design.sh && bash tests/test_worker_rules.sh && bash tests/test_harness_model.sh
 ```
 
-Expected: every line `ok`, exit 0. `test_advisor_config.sh` covers US1 to US4, the edge cases, the parity rows against `scripts/st-advisor.sh` (SC-002) and its negative control. The rows are in [contracts/advisor-config-cli.md](contracts/advisor-config-cli.md) and [contracts/skill-and-docs.md](contracts/skill-and-docs.md).
+Expected: every line `ok`, exit 0. As root, the R-write row prints `skip R-write` instead. `test_advisor_config.sh` covers US1 to US4, the edge cases, the parity rows against `scripts/st-advisor.sh` (SC-002) and its negative control. The rows are in [contracts/advisor-config-cli.md](contracts/advisor-config-cli.md) and [contracts/skill-and-docs.md](contracts/skill-and-docs.md).
 
 ## 3. The script by hand
 

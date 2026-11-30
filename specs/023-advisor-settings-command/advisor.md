@@ -9,3 +9,6 @@ reason: Inspect fixes only: test rows, wording, commit line path, quickstart ste
 
 ## decisions | 2026-11-30T14:34:22Z | /advisor
 summary: /advisor: accept S1-S3, S6-S11; keep ok() (S4, plan D-1); fix S12 next() default; fix S5 makedirs inside the try, with a red test row first and a contract line
+
+## diff | 2026-11-30T14:39:11Z | /advisor
+summary: /advisor: no blocking finding on 98a28a9..HEAD; makedirs inside try after the mode-ask exit; accept empty .stratum leftover on a failed write and the unreachable next() default

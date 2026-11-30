@@ -22,7 +22,7 @@ The words are the words after `advisor`, already in key word form (the skill doe
 5. Apply the change (data-model.md "Change").
 6. No file: a change that sets no key: O-none and `Nothing changed.`, exit 0. A result with no `mode`: A-mode, exit 3.
 7. The result equals the current object: O-show and `Nothing changed.`, exit 0. No write.
-8. Check the result with the rules (it must pass). Write `json.dumps(result) + "\n"` to a temp file in the same folder, then `os.replace` it on `<path>`. An `OSError`: R-write, exit 1. Then O-changed, exit 0.
+8. Check the result with the rules (R-guard, exit 1, if one fails). Write `json.dumps(result) + "\n"` to a temp file in the same folder, then `os.replace` it on `<path>`. An `OSError`: R-write, exit 1. Then O-changed, exit 0.
    When the `.stratum/` folder is missing, the script makes it first, inside the same error path: an `OSError` there also gives R-write.
 
 Exit 1 and exit 3 never change the file: the bytes are the same, and no file is made.
@@ -63,6 +63,7 @@ Python `re.fullmatch`, the rules of `scripts/st-advisor.sh:147-149`. `default` a
 | R-form | 1 | `refused: <reason>. Nothing changed.`, then the forms line below |
 | R-file | 1 | `refused: <path> fails the advisor rules: <why>. Nothing changed. Fix or delete the file by hand.` `<why>`: `not valid JSON`, `not a JSON object`, `unknown key <k>`, `<k> is not a string`, or the R-value text without `refused: ` and `. Nothing changed.` (`<k>` is `json.dumps(key)`) |
 | R-write | 1 | `refused: cannot write <path>: <error>. Nothing changed.` |
+| R-guard | 1 | `refused: the new values fail the advisor rules. Nothing changed.` Step 8. Steps 2 and 3 already refuse every value that this check can see, so the current words never print it. |
 | A-key | 3 | `ask: which key is <w> for: model, effort or mode? Nothing changed.` (`<w>` is `json.dumps(word)`), then the forms line below |
 | A-mode | 3 | `ask: no advisor.json yet. Ask the advisor mode question of /stratum:st-init step 11, then run again with mode <answer> first. Nothing changed.` |
 

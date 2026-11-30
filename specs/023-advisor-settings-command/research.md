@@ -10,8 +10,8 @@ No `research/` folder and no st-research file exist for this feature. Every item
 
 ## R2. `scripts/st-advisor.sh` does not change; a parity test keeps the two copies of the rule equal
 
-- Decision: the new script copies the accept/refuse expression of `scripts/st-advisor.sh:142-150` word for word (the `json.loads` of the bytes, the `OSError`, `ValueError`, `RecursionError` catch, the key set, the string check, the mode list and the two `re.fullmatch` rules). It also runs that expression on the new object before it writes. The rule now lives in two files. `tests/test_advisor_config.sh` holds them equal by running `scripts/st-advisor.sh` itself on every good and bad value and file (R3), and a negative control shows that check can fail.
-- Rationale: the spec asks for no change to `st-advisor.sh`, which has 665 lines of tests (`tests/test_advisor.sh`) and four more test files. A refactor to share one function would touch the lane points for no user gain.
+- Decision: the new script copies the accept/refuse tests of `scripts/st-advisor.sh:142-150` in the same order, as the function `ok` (`scripts/st-advisor-config.sh:16-20`). It also runs `ok` on the new object before it writes. The rule now lives in two files. `tests/test_advisor_config.sh` holds them equal by running `scripts/st-advisor.sh` itself on every good and bad value and file (R3), and a negative control shows that check can fail.
+- Rationale: the plan keeps `st-advisor.sh` unchanged, and it has 665 lines of tests (`tests/test_advisor.sh`) and four more test files. A refactor to share one function would touch the lane points for no user gain.
 - Alternatives considered: a `config` subcommand in `st-advisor.sh` or a shared checker file that both call (one rule, but a change to the `usage` line at `scripts/st-advisor.sh:5`, the case list at `:68`, and the run path of every lane point).
 
 ## R3. The parity probe needs no Codex and no network
@@ -19,7 +19,7 @@ No `research/` folder and no st-research file exist for this feature. Every item
 - Decision: the parity rows run `bash scripts/st-advisor.sh decisions <dir> <file>` in a temp git repo whose `.stratum/state.json` is `{"risk": "none"}`. Checked live on this machine:
   - `mode off`, any good model and effort: exit 0, `no advisor: mode off` (`:160`).
   - `mode auto` with risk none: exit 0, `advisors: none (decisions, risk none)` (`:166`, `:171`).
-  - `mode codex` and `mode both`: exit 0, `advisors: /advisor (mode codex)` (`:173`), before the `command -v codex` check at `:179`.
+  - `mode codex`: exit 0, `advisors: /advisor (mode codex)`, and `mode both`: exit 0, `advisors: /advisor (mode both)` (`:173`), before the `command -v codex` check at `:179`.
   - A bad file (`"effort": "High"`, `"model": "-x"`, an unknown key, `"mode": "Auto"`): exit 1, `BLOCKED: bad advisor.json` (`:211`), before the `timeout` check at `:212`.
 - Rationale: the probe calls the real rule, not a copy, and never reaches `codex`. So it runs on a machine with or without Codex, and it sends nothing to OpenAI.
 - Alternatives considered: the `plan` point (works for `mode off` only: with another mode it goes on to `codex`).
@@ -68,4 +68,4 @@ No `research/` folder and no st-research file exist for this feature. Every item
 
 ## R10. The Claude Code `/advisor` model is out of reach
 
-- Decision: the script opens one file, the advisor file. The test runs it with `HOME` and `XDG_CONFIG_HOME` set to an empty temp folder and checks that the folder stays empty, and that the project tree changes only in `.stratum/advisor.json` (FR-013).
+- Decision: the script opens one file, the advisor file. The test runs it with `HOME` and `XDG_CONFIG_HOME` set to empty temp folders. After every script row it checks that the `HOME` folder stays empty (`tests/test_advisor_config.sh:22`, `:216`), and one row checks that the project tree changes only in `.stratum/advisor.json` (`:109`) (FR-013). No row checks `XDG_CONFIG_HOME`.

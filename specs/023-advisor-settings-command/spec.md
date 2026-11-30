@@ -16,7 +16,7 @@ The user runs `/stratum:st-model advisor model <value> effort <value>` (or says 
 words). The command checks each value, writes `.stratum/advisor.json`, keeps every key it does
 not change, and replies with the mode, the Codex model and the Codex effort in use. The reply
 says that an open Codex tab keeps its old values until it is closed, and
-`Commit .stratum/advisor.json to share it.`
+`Commit .stratum/advisor.json to share it.` when the written file is in this checkout, or `Commit <path> in the main checkout to share it.` when the command wrote the main checkout's file from a worktree with no file of its own.
 
 **Why this priority**: This is the problem of the issue: the user must edit JSON by hand, and a
 typo stops a lane later.
@@ -31,7 +31,7 @@ an effort. Check that the file holds the mode, the model and the effort, and tha
 2. **Given** a file with `model` and `effort`, **When** the user runs `advisor effort low`, **Then** only `effort` changes.
 3. **Given** a file with a `model`, **When** the user runs `advisor model default`, **Then** `model` is removed and the other keys stay.
 4. **Given** a file with `model` and `effort`, **When** the user runs `advisor default`, **Then** `model` and `effort` are removed and `mode` stays.
-5. **Given** any change, **When** the command replies, **Then** the reply says an open Codex tab keeps its old values until it is closed, and says `Commit .stratum/advisor.json to share it.`
+5. **Given** any change, **When** the command replies, **Then** the reply says an open Codex tab keeps its old values until it is closed, and says `Commit .stratum/advisor.json to share it.` when the written file is in this checkout, or `Commit <path> in the main checkout to share it.` when the command wrote the main checkout's file from a worktree with no file of its own.
 6. **Given** any change, **When** the command ends, **Then** it made no commit.
 
 ---
@@ -116,7 +116,7 @@ question comes first and the file holds the chosen mode and the effort.
 - **FR-008**: The command MUST write `.stratum/advisor.json` in the checkout where it runs when that file exists, else the main checkout's file, the same rule the advisor script reads by (D53).
 - **FR-009**: When no file exists and no `mode` is given, the command MUST first ask the advisor mode question of `st-init` step 11, then write the mode with the given values (D55).
 - **FR-010**: With no value, the command MUST show the mode, the Codex model and the Codex effort in use, and change nothing (D57).
-- **FR-011**: The command MUST not commit. Its reply after a change MUST say `Commit .stratum/advisor.json to share it.` (D54).
+- **FR-011**: The command MUST not commit. Its reply after a change MUST say `Commit .stratum/advisor.json to share it.` when the written file is in this checkout, or `Commit <path> in the main checkout to share it.` when it wrote the main checkout's file from a worktree with no file of its own (D54).
 - **FR-012**: The reply after a change MUST say that an open Codex tab keeps its old values until it is closed.
 - **FR-013**: The command MUST not change the Claude Code `/advisor` model (D50).
 - **FR-014**: `skills/st-init/SKILL.md` step 11 and `README.md` MUST name the command in place of "edit the file".
@@ -138,6 +138,6 @@ question comes first and the file holds the chosen mode and the effort.
 
 ## Assumptions
 
-- The command is a skill (instructions for the model), as `st-model` is today. Its checks use the same rules as the advisor script.
+- The command is a skill (instructions for the model), as `st-model` is today, that runs `scripts/st-advisor-config.sh`. The script does the checks, the merge and the write (research.md R1), with the same rules as the advisor script.
 - The command writes no file when the user answers no question it asks.
 - `advisor.json` stays committed, as `st-init` step 11 says. The command only tells the user to commit it.
