@@ -716,5 +716,28 @@ check "MV-i case, - and _ do not count: AdminSettingsPage.tsx holds admin-settin
 check "MV-j app folder that is a link stays" mvro exits 0 mvline "stay${tab}folder is a link${tab}9${tab}Linked / linked"
 check "MV-i and MV-j exactly two lines" mvro exits 0 [ "$out" = "move${tab}web${tab}8${tab}Admin / admin-settings
 stay${tab}folder is a link${tab}9${tab}Linked / linked" ]
+ctl=$'c\tl'
+mkdir -p "$tmp/mv/apps/.turbo/src" "$tmp/mv/apps/rd/src" "$tmp/mv/apps/rd/design" "$tmp/rd-read" "$tmp/mv/apps/$ctl/src"
+for f in apps/admin/src/platform.ts "apps/admin/src/user profile.tsx" apps/.turbo/src/turbo.ts apps/rd/src/readlink.ts "apps/$ctl/src/ctlpage.ts"; do printf 'x\n' > "$tmp/mv/$f"; done
+ln -s "$tmp/rd-read" "$tmp/mv/apps/rd/design/.read"
+printf '%s\n' 'Design file: 7 pages' 'page 8 "Admin / admin-settings": 0 nodes' 'page 9 "Linked / linked": 0 nodes' 'page 10 "Admin / form": 0 nodes' 'page 11 "Admin / user profile": 0 nodes' 'page 12 "Turbo / turbo": 0 nodes' 'page 13 "Rd / readlink": 0 nodes' 'page 14 "Ctl / ctlpage": 0 nodes' > "$tmp/fc-info"
+mvrun
+check "MV-k platform.ts does not hold the screen form" mvro exits 0 mvline "stay${tab}no app${tab}10${tab}Admin / form"
+check "MV-l user profile.tsx holds the screen user profile" mvro exits 0 mvline "move${tab}admin${tab}11${tab}Admin / user profile"
+check "MV-m apps/.turbo is not a candidate app" mvro exits 0 mvline "stay${tab}no app${tab}12${tab}Turbo / turbo"
+check "MV-n design/.read that is a link stays" mvro exits 0 mvline "stay${tab}folder is a link${tab}13${tab}Rd / readlink"
+check "MV-o folder name with a control character stays" mvro exits 0 mvline "stay${tab}folder name has a control character${tab}14${tab}Ctl / ctlpage"
+check "MV-i to MV-o exactly seven lines in id order" mvro exits 0 [ "$out" = "move${tab}web${tab}8${tab}Admin / admin-settings
+stay${tab}folder is a link${tab}9${tab}Linked / linked
+stay${tab}no app${tab}10${tab}Admin / form
+move${tab}admin${tab}11${tab}Admin / user profile
+stay${tab}no app${tab}12${tab}Turbo / turbo
+stay${tab}folder is a link${tab}13${tab}Rd / readlink
+stay${tab}folder name has a control character${tab}14${tab}Ctl / ctlpage" ]
+mkdir -p "$tmp/proj/design" "$tmp/proj/apps/.turbo"
+printf x > "$tmp/proj/design/app.figcraft"
+audit "$tmp/proj"
+check "DM-g apps/.turbo does not count as an app" [ "$(rowsof "$tmp/proj" design-move design/app.figcraft | cut -f5)" = "apps without a saved design: 1" ]
+rm -r "$tmp/proj/apps/.turbo" "$tmp/proj/design/app.figcraft"
 
 exit "$fail"

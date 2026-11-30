@@ -139,6 +139,10 @@ def saved(d):
         return False
 
 
+def norm(s):
+    return re.sub(r"[^a-z0-9]+", "", s.lower())
+
+
 if cmd == "moves":
     c = os.path.realpath(args[0])
     try:
@@ -156,19 +160,20 @@ if cmd == "moves":
     if os.path.isdir(f"{c}/apps"):
         for a in sorted(os.listdir(f"{c}/apps")):
             top = f"{c}/apps/{a}"
-            if os.path.isdir(top):
-                apps[a] = []
+            if os.path.isdir(top) and not a.startswith("."):
+                apps[a] = set()
                 for d, dirs, files in os.walk(top):
                     dirs[:] = [x for x in dirs if x not in ("design", "node_modules") and not x.startswith(".")]
-                    apps[a] += [re.sub(r"[-_]", "", os.path.relpath(f"{d}/{x}", top).lower()) for x in dirs + files]
+                    apps[a].update(norm(x) for x in dirs + files)
     for pid, name in pages:
-        screen = re.sub(r"[^a-z0-9]+", "-", name.rsplit(" / ", 1)[-1].lower()).strip("-").replace("-", "")
-        hits = sorted(a for a, ps in apps.items() if screen and any(screen in x for x in ps))
+        screen = norm(name.rsplit(" / ", 1)[-1])
+        hits = sorted(a for a, ps in apps.items() if screen and any(x.startswith(screen) for x in ps))
         a = hits[0] if hits else ""
         top = f"{c}/apps/{a}"
         why = ("no app" if not hits else f"more than one app: {', '.join(hits)}" if len(hits) > 1
                else "folder name has a quote" if "'" in a
-               else "folder is a link" if any(os.path.realpath(x) != x for x in (top, f"{top}/design") if os.path.isdir(x))
+               else "folder name has a control character" if clean(a) != a
+               else "folder is a link" if any(os.path.realpath(x) != x for x in (top, f"{top}/design", f"{top}/design/.read") if os.path.isdir(x))
                else "has its own saved design" if saved(f"{top}/design") else "")
         print("\t".join(clean(x) for x in (("move", a) if not why else ("stay", why)) + (pid, name)))
     sys.exit()
@@ -352,7 +357,7 @@ for c, branch in cos:
 
     root = f"{c}/design/app.figcraft"
     if c == main and os.path.isfile(root) and os.path.getsize(root) and os.path.isdir(f"{c}/apps"):
-        n = sum(os.path.isdir(f"{c}/apps/{a}") and not saved(f"{c}/apps/{a}/design") for a in os.listdir(f"{c}/apps"))
+        n = sum(os.path.isdir(f"{c}/apps/{a}") and not a.startswith(".") and not saved(f"{c}/apps/{a}/design") for a in os.listdir(f"{c}/apps"))
         if n:
             row(c, "design-move", "design/app.figcraft", "new", f"apps without a saved design: {n}")
 
