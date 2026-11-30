@@ -20,7 +20,7 @@ Read:
 - `<project>/.stratum/constitution.md`
 - `<project>/apps/<app>/ORDINANCE.md` for each app the feature touches (if present)
 - `<feature>/spec.md`, `plan.md`, `tasks.md`, `data-model.md`, `contracts/`, `quickstart.md`
-- `<project>/specs/programs/<name>/decisions.md`, when `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. If `<name>` is not lower-case words joined by hyphens, read no program file and say so. Take the program from that line only, never from `.stratum/state.json`. With no such line, read no program file.
+- `<project>/specs/programs/<name>/decisions.md`, when `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. If `<name>` is not lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`), read no program file and say so. Take the program from that line only, never from `.stratum/state.json`. With no such line, read no program file.
 
 ## Navigation
 

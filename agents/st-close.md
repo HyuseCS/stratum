@@ -73,10 +73,11 @@ as printed. Do not fix them.
 ### 5. Program report
 
 Only when the orchestrator tells you to write the program report and `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. Take the program from that line only, never from `.stratum/state.json`. With no such instruction or no such line, write no report.
-If `<name>` is not lower-case words joined by hyphens, or `<project>/specs/programs/<name>/` is missing, say so in your report and write no report file.
+If `<name>` is not lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`), or `<project>/specs/programs/<name>/` is missing, say so in your report and write no report file.
 Write `<project>/specs/programs/<name>/<feature folder name>-report.md` as a whole new file, also when it exists. Change no other file in `specs/programs/`.
 Its parts, in this order: `## What was built`, `## Known differences from the plan`, `## Risks left`, `## Forward items`, `## Release status`. A part with nothing says `None`.
 Each forward item is one line `- <NNN>-F<n>: <item>`, with `<NNN>` the feature number and `<n>` counted from 1 in this report.
+On a rerun, keep the ID of each item that was already in the old report.
 An open forward item is a line under `## Forward items` of another report of the program whose ID no report lists under `## Closed forward items`. For this check, ignore this feature's own old report. When the built code closes open forward items, add `## Closed forward items` right after `## Forward items`, with one line `- <ID>` for each.
 Release status: the state of the feature's branch at Close, for example "not merged, PR open".
 
