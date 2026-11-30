@@ -117,7 +117,7 @@ the same design file, not to `design/app.figcraft` only.
 
 ### Edge Cases
 
-- An `apps/<app>/` folder with no `design/` folder: Start makes no app design folder. Draw makes `apps/<app>/design/` before it saves, and Start then needs a restart of FigCraft (User Story 2, scenario 4).
+- An `apps/<app>/` folder with no `design/` folder: when the lane picks that app for a screen, it makes `apps/<app>/design/` before Start. Start then gives it a write root, or says to restart FigCraft when it already runs (User Story 2, scenario 4).
 - An app name with spaces or other odd characters: the file name is the folder name as it is, `<app>.figcraft`.
 - A `*.figcraft` file in a subfolder of `apps/<app>/design/` (for example in `.read/`): it does not count. Only files directly in `apps/<app>/design/` count.
 - An old `<screen>.figcraft` that is the app's only design file: it is the design file (exactly one rule), not an import source. Draw never imports the design file into itself.
