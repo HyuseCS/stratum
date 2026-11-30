@@ -3,6 +3,7 @@ set -u
 root="${ST_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
+scoped() { awk -v s="$3" -v e="$4" 'on && e != "" && $0 ~ e { exit } $0 ~ s { on = 1 } on' "$root/$2" | grep -qF -- "$5"; }
 
 while IFS='|' read -r id file phrase; do
   check "$id $file" 'grep -qF -- "$phrase" "$root/$file"'
@@ -76,5 +77,28 @@ check "CS6 st-update does not ask the commit standard question" '[ -f "$root/ski
 check "front matter skills/st-update/SKILL.md" 'head -n 5 "$root/skills/st-update/SKILL.md" | grep -qx "name: st-update"'
 
 check "R9d no veent-commit-ask skills/st-update/SKILL.md" 'test -f "$root/skills/st-update/SKILL.md" && ! grep -qF -- veent-commit-ask "$root/skills/st-update/SKILL.md"'
+
+while IFS='|' read -r id file start end phrase; do
+  check "$id $file" 'scoped "$id" "$file" "$start" "$end" "$phrase"'
+done <<'SCOPED'
+OQ1|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|Own questions, once per run, before the rules below, also when those rules stop the run: the `figcraft-app` and `design-move` rows never go to the gate of step 3.
+FV1|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|An `outdated` `figcraft-app` row: ask one question, "Update FigCraft <installed> to the supported <supported>?".
+FV2|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|the first of `pacman`, `apt-get` and `dnf` that `command -v` finds, with `<arch>` from `uname -m`. Never run it.
+DM1|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|A `design-move` row: run the Design migration section at the end. It asks at most one question and commits its own files.
+DM2|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|Then leave both rows out of the rules below and of every later step, the second audit of step 4 included.
+DM3|skills/st-update/SKILL.md|^Never:|^## Design migration|The design migration is the one exception to "change a user data file": it only makes new saved designs, after its own yes, and never changes `design/app.figcraft`.
+DM4|skills/st-update/SKILL.md|^## Design migration||Run `bash <script> moves '<c>'` once. It reads `design/app.figcraft` and changes nothing. Exit 1: show its line and ask nothing.
+DM5|skills/st-update/SKILL.md|^## Design migration||with the reason: no app, more than one app, folder name has a quote, folder is a link, has its own saved design. No question per page.
+DM6|skills/st-update/SKILL.md|^## Design migration||No `move` line: ask nothing. So a run after a migration asks nothing: each app that got pages now has its own saved design.
+DM7|skills/st-update/SKILL.md|^## Design migration||Then ask once: move them, or no. No: change nothing.
+DM8|skills/st-update/SKILL.md|^## Design migration||A no writes nothing, so the next st-update run asks again.
+DM9|skills/st-update/SKILL.md|^## Design migration||for each id on a line of the `moves` output that is not a `move` line of this app, a `page.select` with `{"id": <id>}` and then a `page.delete` with `{}`.
+DM10|skills/st-update/SKILL.md|^## Design migration||--in '<c>/design/app.figcraft' --out '<c>/apps/<app>/design/<app>.figcraft'
+DM11|skills/st-update/SKILL.md|^## Design migration||and that `sha256sum` of `design/app.figcraft` is the same as before the run.
+DM12|skills/st-update/SKILL.md|^## Design migration||git -C '<c>' commit -m 'chore(stratum): move app screens out of design/app.figcraft'
+DM13|README.md|||stay there until `/stratum:st-update` moves them into the app's own saved design.
+SY1|skills/st-sync/SKILL.md|^4[.] |^5[.] |FigCraft: run `gh release view -R storytold/figcraft --json tagName -q .tagName`.
+SY2|skills/st-sync/SKILL.md|^4[.] |^5[.] |commit `sync(figcraft): supported version (v<old>..v<new>)`. The floor in `scripts/st-figcraft.sh` `check` does not change.
+SCOPED
 
 exit $fail
