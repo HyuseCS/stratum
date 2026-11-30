@@ -425,6 +425,7 @@ python3 tests/test_model_hook.py
 python3 tests/test_phase_hook.py
 python3 tests/test_approve_hook.py
 bash tests/test_advisor.sh
+bash tests/test_advisor_config.sh
 bash tests/test_design_check.sh
 bash tests/test_design_lane.sh
 bash tests/test_figcraft.sh
