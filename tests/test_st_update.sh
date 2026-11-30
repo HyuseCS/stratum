@@ -739,5 +739,8 @@ printf x > "$tmp/proj/design/app.figcraft"
 audit "$tmp/proj"
 check "DM-g apps/.turbo does not count as an app" [ "$(rowsof "$tmp/proj" design-move design/app.figcraft | cut -f5)" = "apps without a saved design: 1" ]
 rm -r "$tmp/proj/apps/.turbo" "$tmp/proj/design/app.figcraft"
+printf '%s\n' 'Design file: 1 page' 'page 15 "设置": 0 nodes' > "$tmp/fc-info"
+mvrun
+check "MV-p page name with no a-z or 0-9 stays" mvro exits 0 [ "$out" = "stay${tab}no app${tab}15${tab}设置" ]
 
 exit "$fail"

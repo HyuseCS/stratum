@@ -13,3 +13,9 @@ summary: Two changes would simplify the expanded plan: compute the migration pre
 
 ## plan | 2026-11-30T15:14:26Z | sha256 1f94eb3d8dcef34469d85e9f3a84c95bb7b4a34e87b934b73da0eb3e97677b7f | WAIVED
 reason: REVISE had only MEDIUM and LOW findings; both applied as fixes (migration preview in st-update.sh, T010 merged into T009)
+
+## decisions | 2026-11-30T15:52:11Z | /advisor
+summary: S1-S17 pass; S3 and S14 misses fail safe (restart or page stays in root file)
+
+## diff | 2026-11-30T15:52:11Z | /advisor
+summary: 1e60c64..HEAD: empty-screen guard present (pin with one case); run tests naming changed paths (all 18 green); design-tool.md swap list lacks st-update.sh and st-update/st-sync skills, left for Close
