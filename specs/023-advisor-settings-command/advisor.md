@@ -6,3 +6,6 @@ summary: The plan can simplify how the command asks for missing information, how
 
 ## plan | 2026-11-30T13:58:02Z | sha256 b395d1765ed5b68605a7a2b3690fdb9c1ca9d1cd565c3c19c3fc9ced60dc035a | WAIVED
 reason: Inspect fixes only: test rows, wording, commit line path, quickstart steps; no story, task or design choice changed
+
+## decisions | 2026-11-30T14:34:22Z | /advisor
+summary: /advisor: accept S1-S3, S6-S11; keep ok() (S4, plan D-1); fix S12 next() default; fix S5 makedirs inside the try, with a red test row first and a contract line

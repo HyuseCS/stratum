@@ -209,6 +209,10 @@ g_script() {
   t='refused: effort "High" does not match'
   check "edge no file, effort High: value refusal before the ask" '[ $rc = 1 ] && grep -qF -- "$t" <<<"$out" && ! grep -qF -- "ask:" <<<"$out" && [ ! -e "$sf" ]'
 
+  fresh; rm -r .stratum; run mode off effort high
+  want='{"mode": "off", "effort": "high"}'
+  check "edge no .stratum folder, mode off effort high writes the file" '[ $rc = 0 ] && file_is "$sf" "$want"'
+
   check "FR-013 HOME stays empty after every script row" '[ "$homefail" = 0 ]'
 }
 

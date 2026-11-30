@@ -36,7 +36,7 @@ def reason(s):
     for k, v in s.items():
         if not isinstance(v, str):
             return f"{json.dumps(k)} is not a string"
-    return next(b for k, v in s.items() if (b := bad(k, v)))
+    return next((b for k, v in s.items() if (b := bad(k, v))), "fails the advisor rules")
 
 
 def out(code, *lines):
@@ -117,6 +117,7 @@ if not ok(new):
 
 tmp = f"{path}.{os.getpid()}.tmp"
 try:
+    os.makedirs(os.path.dirname(path), exist_ok=True)
     with open(tmp, "x") as f:
         f.write(json.dumps(new) + "\n")
     os.replace(tmp, path)

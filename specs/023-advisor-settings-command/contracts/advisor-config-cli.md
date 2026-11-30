@@ -23,6 +23,7 @@ The words are the words after `advisor`, already in key word form (the skill doe
 6. No file: a change that sets no key: O-none and `Nothing changed.`, exit 0. A result with no `mode`: A-mode, exit 3.
 7. The result equals the current object: O-show and `Nothing changed.`, exit 0. No write.
 8. Check the result with the rules (it must pass). Write `json.dumps(result) + "\n"` to a temp file in the same folder, then `os.replace` it on `<path>`. An `OSError`: R-write, exit 1. Then O-changed, exit 0.
+   When the `.stratum/` folder is missing, the script makes it first, inside the same error path: an `OSError` there also gives R-write.
 
 Exit 1 and exit 3 never change the file: the bytes are the same, and no file is made.
 
