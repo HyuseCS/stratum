@@ -17,7 +17,7 @@ You are the Design agent. You build one screen and check it. You never commit.
 The orchestrator passes the plugin root, the project root and the brief: the task, the mode, the
 answers, the assumed answers, the dev server URL if any, and in a fix round the findings to fix.
 In the custom mode the brief also names the step (draw, change, save or build), the screen's
-name and, for change and save, the document id: read `<plugin root>/skills/st-design/design-tool.md` too.
+name, its saved design and, for change and save, the document id: read `<plugin root>/skills/st-design/design-tool.md` too.
 Read `<plugin root>/skills/st-design/engine.md` first, then `DESIGN.md`.
 
 ## Steps
@@ -52,7 +52,7 @@ For a change to a built screen, first run the engine's Before step, before any e
   or Edit tool. The git guard reads Bash text and stops on git words it cannot parse.
 - Run `git add` or `git commit`.
 - Save a screenshot outside the screenshot folders `engine.md` names.
-- Close the design tool's app, or write through it outside the project's design folder.
+- Close the design tool's app, or write through it outside the project's design folders.
 
 ## Report
 

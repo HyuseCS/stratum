@@ -70,8 +70,8 @@ and the gate (step 6) after each build.
 1. Start the `st-design` agent (`stratum:st-design`) with the plugin root, the project root, the
    task, the mode, the answers (job, visitor, main action, and in the new-look mode audience, use,
    tone, material and theme), every answer you assumed, the dev server URL if any, in the custom
-   mode the step (draw, change, save or build) and the screen's name, and in a fix round the
-   findings to fix.
+   mode the step (draw, change, save or build), the screen's name and its saved design, and in a
+   fix round the findings to fix.
 2. Before the first critique, run `<impeccable> ignores list`, then
    `<impeccable> ignores add-rule <id> --all-values --local` for each id on the engine's
    `ignore:` line that is not listed yet. Remember the ids you added.
@@ -105,14 +105,15 @@ counts as the new look's, and the commit adds the saved design on the design too
 
 Read `design-tool.md` beside this file: it names the design tool, its install link and its steps.
 The user has one design stop between the grill and the gate: the design tool stop (step 4).
-Setup stops (a missing tool, the one-time /mcp reconnect) do not count.
+Setup stops (a missing tool, the one-time /mcp reconnect, the app or saved design question) do not count.
 
 1. Grill as in section 2 step 1. A task that asks for a new look or an overhaul, or a project with
    no design file and no styled screens: run section 2 steps 2 and 3, and the first design takes
    the picked theme's tokens. Else skip the theme branch:
    the first design takes its colors, fonts and spacing from the design file, or from the code's
    tokens when there is no design file.
-2. Run the design tool's Start from the project root. Exit 1: print its line and stop.
+2. Pick the screen's saved design as the design tool's Saved design line says.
+   Run the design tool's Start from the project root. Exit 1: print its line and stop.
 3. Start the `st-design` agent as in section 4 step 1, step draw. It reopens a saved design as
    it is. Only the first draw after a theme pick says `new theme` in its brief. For a page or screen the project has with no saved design,
    it first draws the current screen from its code and a screenshot, in the existing
