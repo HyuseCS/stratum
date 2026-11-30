@@ -4,7 +4,7 @@ All data is committed Markdown. No state file holds a program (FR-005, D70).
 
 ## Program folder
 
-- Path: `specs/programs/<name>/` (D68). `<name>` is lower-case words joined by hyphens, as a feature short name (spec Assumptions), from every source: description words and the answer to the program question are put in that form. Define and Close write nothing under `specs/programs/` for a `Program:` line whose name is not in that form, and say so.
+- Path: `specs/programs/<name>/` (D68). `<name>` is lower-case words joined by hyphens, as a feature short name (spec Assumptions), from every source: description words and the answer to the program question are put in that form. A `Program:` line whose name is not in that form means no program: Define, Plan and Inspect read no program file for it, Define and Close write nothing under `specs/programs/`, and each says so.
 - Holds: one `decisions.md` and one `<NNN-feature>-report.md` per closed phase (FR-001).
 - Made by: Define (`skills/st-define/SKILL.md` step 0.4) when a program has no folder yet (FR-003).
 - Committed: at the Define gate (`decisions.md`) and at Close (the report), with exact paths.
@@ -61,6 +61,6 @@ The changed line keeps its text and gets a new start:
 ## Forward item
 
 - Line: `- <NNN>-F<n>: <item>` under `## Forward items`. `<NNN>` is the feature number, `<n>` counts from 1 in the report (FR-014). Example: `- 027-F2: move the export to the new API`.
-- Open: no report lists its ID under `## Closed forward items`.
+- Open: no report lists its ID under `## Closed forward items`. When Close checks, it ignores this feature's own old report.
 - Closed: some report lists its ID there. An ID there that no report has changes nothing.
 - Shown: at Define of a program feature, each open item with its ID and its report (FR-016).

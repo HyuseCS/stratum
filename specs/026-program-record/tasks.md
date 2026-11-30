@@ -48,7 +48,7 @@ None.
 
 ## Phase 4: User Story 2 - Plan and Inspect follow the program decisions (Priority: P1)
 
-**Goal**: The `st-plan` agent reads the program file from the `Program:` line only, follows live `P` decisions and cites them; the `st-inspect` agent flags a line against a live `P` decision with its code; both treat `CHANGED by` lines as history and only note a missing folder.
+**Goal**: The `st-plan` agent reads the program file from the `Program:` line only, follows live `P` decisions and cites them; the `st-inspect` agent flags a line against a live `P` decision with its code; both treat `CHANGED by` lines as history and only note a missing program `decisions.md`.
 
 **Independent Test**: T004 rows red, then green after T005; quickstart.md M4, M5, M8.
 

@@ -36,7 +36,7 @@ asks the one program question and, on "no", writes no `Program:` line.
 
 1. **Given** no `specs/programs/` folder, **When** the user says "phase 1 of program demo" at Define, **Then** Define makes `specs/programs/demo/decisions.md` and the spec gets `Program: demo`.
 2. **Given** `specs/programs/` with one or more programs, **When** Define starts a feature with no program words, **Then** Define asks one question: is this feature part of a program, and which one.
-3. **Given** the answer "no" or no `specs/programs/` folder, **When** Define writes the spec, **Then** the spec has no `Program:` line and the lane works as before.
+3. **Given** the answer "no" or no folder in `specs/programs/`, **When** Define writes the spec, **Then** the spec has no `Program:` line and the lane works as before.
 4. **Given** a program feature in the grill, **When** the user says a decision is for the program, or agrees to the orchestrator's proposal to put it there, **Then** it is written to the program `decisions.md` as `- P<n> (<date>): <decision>. Your words: "<quote>". Rejected: <other>.`, with the next free `P` number.
 5. **Given** a program feature in the grill, **When** a decision is not sent to the program, **Then** it goes to the feature `decisions.md` as today.
 6. **Given** a program decision P3, **When** the user changes it, **Then** a new line `- P<n> (<date>) CHANGES P3: ...` is added, the P3 line gets `CHANGED by P<n>` at its start, and the old text of P3 stays.
@@ -66,7 +66,7 @@ no program finding.
 2. **Given** a program feature and a spec, plan or task line that goes against a live `P` decision, **When** Inspect runs, **Then** it reports a finding with the `P` code and the line.
 3. **Given** a `P` decision marked `CHANGED by P<n>`, **When** Plan or Inspect reads it, **Then** it follows P<n> and does not flag a line for going against the old text.
 4. **Given** a feature with no `Program:` line, **When** Plan and Inspect run, **Then** they read no program file and work as before.
-5. **Given** a `Program: <name>` line whose folder does not exist, **When** Plan or Inspect runs, **Then** it says that the program folder is missing and does not stop the lane on it.
+5. **Given** a `Program: <name>` line whose `decisions.md` does not exist, **When** Plan or Inspect runs, **Then** it says that the program `decisions.md` is missing and does not stop the lane on it.
 
 ---
 
@@ -122,7 +122,7 @@ Define on a third feature of the program. Check that it shows `027-F2` and `028-
 
 - The user names a program that does not exist yet while other programs exist: Define makes the new folder, as in story 1, and shows the names it found so a typo can be caught.
 - Two features of one program run on two branches at the same time: each writes only its own report, and both add `P` lines to the same `decisions.md`. The second branch to merge resolves the clash and gives its new line the next free `P` number.
-- A program name with a space or upper-case letters: Define uses the lower-case hyphen form, as for a feature short name.
+- A program name with a space or upper-case letters: Define uses the lower-case hyphen form, as for a feature short name. A `Program:` line with such a name means the feature has no program: no program file is read, and nothing is written under `specs/programs/`.
 - A forward item ID in "Closed forward items" that no report has: Define ignores it and the item list stays right.
 - A feature redo at Define (state names an existing feature): Define keeps the existing `Program:` line if it has one, and does not ask the program question, also when the spec has no `Program:` line.
 - A `Program:` line in `spec.md` and a `program` value elsewhere (state file): only the spec line counts.
@@ -136,7 +136,7 @@ Define on a third feature of the program. Check that it shows `027-F2` and `028-
 - **FR-003**: Define MUST make `specs/programs/<name>/decisions.md` when the user says in words that the feature is a phase of a program that has no folder yet (D71).
 - **FR-004**: When `specs/programs/` holds one or more programs and the user gave no program words, Define MUST ask one question: is this feature part of a program (D70).
 - **FR-005**: A program feature's `spec.md` MUST carry one `Program: <name>` line, and every agent MUST find the program from that line only, not from `.stratum/state.json` (D70).
-- **FR-006**: A feature with no `Program:` line MUST run every phase as before, with no new question when `specs/programs/` does not exist (D70).
+- **FR-006**: A feature with no `Program:` line MUST run every phase as before, with no new question when `specs/programs/` holds no folder (D70).
 - **FR-007**: In the grill of a program feature, a decision MUST go to the program `decisions.md` only when the user says so or agrees to the orchestrator's proposal; every other decision MUST go to the feature `decisions.md` (D71).
 - **FR-008**: A program decision MUST use the form `- P<n> (<YYYY-MM-DD>): <decision>. Your words: "<quote>". Rejected: <other>.`, with `n` the next free number in that program, counting `CHANGES` lines too (D69).
 - **FR-009**: A change to a program decision MUST be a new line `- P<n> (<date>) CHANGES P<m>: ...`; the P<m> line MUST get `CHANGED by P<n>` at its start and keep its old text (D69).
@@ -148,7 +148,7 @@ Define on a third feature of the program. Check that it shows `027-F2` and `028-
 - **FR-015**: A report MUST list, under "Closed forward items" after the forward items part, the IDs of earlier forward items this phase closed (D73).
 - **FR-016**: Define of a program feature MUST show the live `P` decisions and each forward item that no report lists as closed (D72, D73).
 - **FR-017**: All four parts MUST ship as one feature and one PR (D74).
-- **FR-018**: When Close runs again on the same feature, it MUST rewrite that feature's own report and change no other report.
+- **FR-018**: When Close runs again on the same feature, it MUST rewrite that feature's own report, change no other report, and leave that old report out of its open-item check.
 
 ### Key Entities
 
@@ -171,8 +171,8 @@ Define on a third feature of the program. Check that it shows `027-F2` and `028-
 ## Assumptions
 
 - The program name follows the feature short-name rule: lower-case words joined by hyphens.
-- "Live" `P` decision means a line that does not start with `CHANGED by`.
+- "Live" `P` decision means a line that starts with `- P`. A line that starts with `- CHANGED by` is history.
 - Release status is free text written at Close: the state of the feature's branch at Close (for example "not merged, PR open").
-- Close writes the report as part of its existing doc work, and it is committed with the other Close files.
+- Close writes the report as part of its existing doc work, only on a Full-lane Close (a Fast-lane Close writes none), and it is committed with the other Close files.
 - A `track` setting for a program (#84) is out of scope.
 - Moving the parasat rebuild's existing RIPER-5 documents into a program folder is out of scope; the user can do it by hand.

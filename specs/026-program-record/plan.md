@@ -38,17 +38,17 @@ No `.stratum/constitution.md` in this repo (base repo, by choice) and no `apps/*
 
 | File | Change | FR |
 |------|--------|----|
-| `skills/st-define/SKILL.md` step 0.4 (new) | Program from the redo spec (no question in a redo), the description words, or one question when `specs/programs/` has a folder; no question with no folder; the name form for every source, nothing written for a bad name; make `specs/programs/<name>/decisions.md`; show other program names | FR-003, FR-004, FR-005, FR-006 |
+| `skills/st-define/SKILL.md` step 0.4 (new) | Program from the redo spec (no question in a redo), the description words, or one question when `specs/programs/` has a folder; no question with no folder in `specs/programs/`; the name form for every source, and a bad `Program:` name means no program, so nothing is read or written under `specs/programs/`; make `specs/programs/<name>/decisions.md`; show other program names | FR-003, FR-004, FR-005, FR-006 |
 | `skills/st-define/SKILL.md` step 0.5 (new) | Show live `P` decisions and open forward items before the first grill question | FR-016 |
 | `skills/st-define/SKILL.md` step 1 | Program decision only on the user's word; `P` line form; next free number; `CHANGES` line and `CHANGED by` start | FR-007, FR-008, FR-009 |
 | `skills/st-define/SKILL.md` step 2 | `Program: <name>` line in `spec.md` | FR-005 |
 | `skills/st-define/SKILL.md` gate | Commit the program `decisions.md` with the spec | FR-001 |
-| `agents/st-plan.md` Read first, Rules | Read the program file from the `Program:` line only; for a feature with a program only, follow live `P` decisions, `CHANGED by` is history; cite `P` codes under `## Constitution Check`; missing folder is a finding | FR-005, FR-006, FR-010, FR-012 |
-| `agents/st-inspect.md` Read, Analysis | Same read rule; flag a line against a live `P` decision with the code and the line; `CHANGED by` is history; missing folder is a low finding | FR-005, FR-006, FR-011, FR-012 |
-| `agents/st-close.md` step 5 (new), Report | Only on the orchestrator's "write the program report" and a `Program:` line; no report for a bad name or a missing folder. Write the report: five parts in order, `None` for an empty part, `<NNN>-F<n>` IDs, `## Closed forward items`, release status; rewrite only its own report; nothing with no `Program:` line | FR-001, FR-005, FR-006, FR-013, FR-014, FR-015, FR-018 |
-| `skills/st-close/SKILL.md` steps 2, 3 and 8 | Tell the agent to write the program report (Full Close only); check the report's parts and show its path; commit the report | FR-001, FR-013 |
+| `agents/st-plan.md` Read first, Rules | Read the program file from the `Program:` line only, and read none for a bad name; for a feature with a program only, follow live `P` decisions, `CHANGED by` is history; cite `P` codes under `## Constitution Check`; a missing program `decisions.md` is a finding | FR-005, FR-006, FR-010, FR-012 |
+| `agents/st-inspect.md` Read, Analysis | Same read rule; flag a line against a live `P` decision with the code and the line; `CHANGED by` is history; a missing program `decisions.md` is a low finding | FR-005, FR-006, FR-011, FR-012 |
+| `agents/st-close.md` step 5 (new), Report | Only on the orchestrator's "write the program report" and a `Program:` line; no report for a bad name or a missing folder. Write the report: five parts in order, `None` for an empty part, `<NNN>-F<n>` IDs, `## Closed forward items`, release status; rewrite only its own report, and leave its own old report out of the open-item check; nothing with no `Program:` line | FR-001, FR-005, FR-006, FR-013, FR-014, FR-015, FR-018 |
+| `skills/st-close/SKILL.md` step 2, two lines in step 3, step 8 | Step 2: tell the agent to write the program report (Full Close only). Step 3: check the report's five parts in order and show its path; if st-close reports `none`, show its reason. Step 8: commit the report | FR-001, FR-013 |
 | `tests/test_plan_rules.sh` | Rows for every C1 to C4 line | US1, US4 |
-| `tests/test_inspect.sh` | Rows for every C5 to C9 line | US2, US3 |
+| `tests/test_inspect.sh` | Rows for every C5 to C9 line, and the guard `#83 fast writes no report` | US2, US3 |
 | `tests/test_phase_hook.py` | Subtest `program folder` in `test_feature_directory_on_define`: the program folder alone changes no state; with a new feature that has `spec.md`, `feature_directory` is that feature (D1) | FR-002 |
 
 Not changed: `hooks/st-phase.py` (R1), `skills/st-grill/SKILL.md` (vendored), `procedures/specify.md`, `templates/spec.md`, `skills/st-plan/SKILL.md`, `skills/st-inspect/SKILL.md`, `skills/st-fast/SKILL.md` (design note 7), `README.md`, `DESIGN.md`, `docs/harness/` (R7).
@@ -62,8 +62,8 @@ FR-017 (one feature, one PR) is a delivery rule: this branch and its one PR meet
 1. **One way to find the program.** Every reader takes `<name>` from the line of `spec.md` that starts with `Program: `. Define writes that line once, after `**Input**`. `.stratum/state.json` never holds a program.
 2. **Live and history.** Live: a line that starts with `- P`. History: a line that starts with `- CHANGED by`. A `CHANGES` line is live. The same words are in Define, Plan and Inspect (contracts C1, C6, C7).
 3. **Next free number.** One more than the highest `P` number in the file, `CHANGES` lines counted. Two branches that add lines at once clash in git; the second to merge renumbers (spec Edge Cases).
-4. **Open forward items.** Define and Close use one rule: an item under `## Forward items` whose ID no report lists under `## Closed forward items`. An unknown ID under `## Closed forward items` changes nothing.
-5. **No-program path.** Define asks nothing with no `specs/programs/` folder and nothing in a redo, Plan writes no `Program decisions followed:` line, and each agent says "With no such line, read no program file" or "write no report". The existing lane tests stay green (SC-004).
+4. **Open forward items.** Define and Close use one rule: an item under `## Forward items` whose ID no report lists under `## Closed forward items`. When Close checks, it ignores its own old report. An unknown ID under `## Closed forward items` changes nothing.
+5. **No-program path.** Define asks nothing with no folder in `specs/programs/` and nothing in a redo, Plan writes no `Program decisions followed:` line, and each agent says "With no such line, read no program file" or "write no report". The existing lane tests stay green (SC-004).
 6. **Background research during the grill.** `skills/st-research/SKILL.md` step 5 ignores only `<folder>/decisions.md` of the feature. A `P` line written to `specs/programs/<name>/decisions.md` while research runs shows as a research finding. D2 (user): keep it. `skills/st-research/SKILL.md` does not change; the finding is a known effect (research.md R9).
 7. **Only Full Close writes the report (user decision, Inspect F1: A).** `skills/st-fast/SKILL.md` starts the same `st-close` agent. The report step runs only when the orchestrator says "write the program report", and only `skills/st-close/SKILL.md` step 2 says it. A Fast change never rewrites the report from its partial base.
 
@@ -71,7 +71,7 @@ FR-017 (one feature, one PR) is a delivery rule: this branch and its one PR meet
 
 - **Committed user words (data model).** Program decisions hold the user's quoted words and go into git, as feature `decisions.md` files do today. No personal or minors' data is asked for; the rule text adds none. Secrets never go in a decision line: the existing rule of each agent stays.
 - **Contracts.** The `Program:` line and the report headings are a contract between Define, Plan, Inspect and Close. They are fixed in contracts/rule-text.md and data-model.md.
-- **Write paths from user input.** The program name becomes part of a write path (`specs/programs/<name>/`). Define puts the description words and the answer in the form lower-case words joined by hyphens. Define and Close write nothing under `specs/programs/` for a `Program:` line whose name is not in that form, and say so. This keeps `/`, `..` and spaces out of the path.
+- **Paths from user input.** The program name becomes part of a read and write path (`specs/programs/<name>/`). Define puts the description words and the answer in the form lower-case words joined by hyphens. A `Program:` line whose name is not in that form means no program: Define, Plan and Inspect read no program file, Define and Close write nothing under `specs/programs/`, and each says so. This keeps `/`, `..` and spaces out of the path.
 - **Access.** Close writes only its own report in `specs/programs/` (FR-018), and only in Full Close. The `st-close` agent's `## Never` list stays: no `.stratum/` state, no product code.
 - No sign-in, no secrets, no external service.
 
