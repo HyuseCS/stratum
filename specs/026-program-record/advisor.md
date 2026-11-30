@@ -6,3 +6,6 @@ summary: Keep the four stories and their acceptance checks. Simplify the work by
 
 ## plan | 2026-11-30T14:47:12Z | sha256 aeea4d3ee16a434b4c28402df968a9d977ae13553df36f1ee4a5d62feb26c39e | WAIVED
 reason: Inspect fixes F1-F8 only: Full-only report flag, release status at Close, redo rule, name form, more manual steps, wording; no story, task or file added
+
+## decisions | 2026-11-30T15:00:59Z | /advisor
+summary: US1 small decisions OK; record spec/plan 'no specs/programs/ folder' wording as Close drift, not kept

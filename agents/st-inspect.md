@@ -20,7 +20,7 @@ Read:
 - `<project>/.stratum/constitution.md`
 - `<project>/apps/<app>/ORDINANCE.md` for each app the feature touches (if present)
 - `<feature>/spec.md`, `plan.md`, `tasks.md`, `data-model.md`, `contracts/`, `quickstart.md`
-- `<project>/specs/programs/<name>/decisions.md`, when `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. Take the program from that line only, never from `.stratum/state.json`. With no such line, read no program file.
+- `<project>/specs/programs/<name>/decisions.md`, when `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. If `<name>` is not lower-case words joined by hyphens, read no program file and say so. Take the program from that line only, never from `.stratum/state.json`. With no such line, read no program file.
 
 ## Navigation
 
@@ -42,7 +42,7 @@ Look for at least:
 - Inconsistency: one concept with two names across spec, plan, data model and contracts, an entity in one file but not the other, tasks out of order, conflicting requirements.
 - Task order: a test task placed after its build task. Also `[P]` tasks that touch the same file.
 - Gates: a task that names an operator check as a gate without naming the action it gates (the build or the first release), or a gate in tasks.md that quickstart.md words differently or lacks.
-- Program decisions: a spec, plan or task line that goes against a live `P` decision, a line that starts with `- P`. Name the `P` code and quote the line. A line that starts with `- CHANGED by P<n>` is history: check against `P<n>`, never against its old text. Each such finding needs a user decision. If the program folder is missing, report it as a low finding; it does not stop the lane.
+- Program decisions: a spec, plan or task line that goes against a live `P` decision, a line that starts with `- P`. Name the `P` code and quote the line. A line that starts with `- CHANGED by P<n>` is history: check against `P<n>`, never against its old text. Each such finding needs a user decision. If the program `decisions.md` is missing, report it as a low finding; it does not stop the lane.
 
 Offer each fix, never apply it. Say for each finding whether it needs a user decision or goes to st-plan.
 

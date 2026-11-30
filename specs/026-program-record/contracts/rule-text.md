@@ -60,7 +60,7 @@ For a feature with a program, the commit also has `specs/programs/<name>/decisio
 The same line in both files:
 
 ```text
-- `<project>/specs/programs/<name>/decisions.md`, when `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. Take the program from that line only, never from `.stratum/state.json`. With no such line, read no program file.
+- `<project>/specs/programs/<name>/decisions.md`, when `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. If `<name>` is not lower-case words joined by hyphens, read no program file and say so. Take the program from that line only, never from `.stratum/state.json`. With no such line, read no program file.
 ```
 
 ## C6. `agents/st-plan.md`, `## Rules` (US2)
@@ -68,7 +68,7 @@ The same line in both files:
 Place: right after the line `- Respect the constitution and the app ordinances. A plan that breaks a rule is an open decision, not a silent choice.`
 
 ```text
-- For a feature with a program, follow each live `P` decision, a line that starts with `- P`. A line that starts with `- CHANGED by P<n>` is history: follow `P<n>`, not its text. Under `## Constitution Check` in plan.md, write one line `Program decisions followed: <P codes>`, or `Program decisions followed: none`. A plan that breaks a live `P` decision is an open decision. If the program folder is missing, say so as a finding and go on.
+- For a feature with a program, follow each live `P` decision, a line that starts with `- P`. A line that starts with `- CHANGED by P<n>` is history: follow `P<n>`, not its text. Only then, under `## Constitution Check` in plan.md, write one line `Program decisions followed: <P codes>`, or `Program decisions followed: none`. A plan that breaks a live `P` decision is an open decision. If the program `decisions.md` is missing, say so as a finding and go on.
 ```
 
 ## C7. `agents/st-inspect.md`, `## Analysis`, `Look for at least:` (US2)
@@ -76,7 +76,7 @@ Place: right after the line `- Respect the constitution and the app ordinances. 
 Place: right after the line that starts `- Gates: a task that names an operator check as a gate`.
 
 ```text
-- Program decisions: a spec, plan or task line that goes against a live `P` decision, a line that starts with `- P`. Name the `P` code and quote the line. A line that starts with `- CHANGED by P<n>` is history: check against `P<n>`, never against its old text. Each such finding needs a user decision. If the program folder is missing, report it as a low finding; it does not stop the lane.
+- Program decisions: a spec, plan or task line that goes against a live `P` decision, a line that starts with `- P`. Name the `P` code and quote the line. A line that starts with `- CHANGED by P<n>` is history: check against `P<n>`, never against its old text. Each such finding needs a user decision. If the program `decisions.md` is missing, report it as a low finding; it does not stop the lane.
 ```
 
 ## C8. `agents/st-close.md`, new step 5 (US3)
