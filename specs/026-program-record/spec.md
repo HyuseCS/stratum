@@ -124,7 +124,7 @@ Define on a third feature of the program. Check that it shows `027-F2` and `028-
 - Two features of one program run on two branches at the same time: each writes only its own report, and both add `P` lines to the same `decisions.md`. The second branch to merge resolves the clash and gives its new line the next free `P` number.
 - A program name with a space or upper-case letters: Define uses the lower-case hyphen form, as for a feature short name.
 - A forward item ID in "Closed forward items" that no report has: Define ignores it and the item list stays right.
-- A feature redo at Define (state names an existing feature): Define keeps the existing `Program:` line and does not ask the program question again.
+- A feature redo at Define (state names an existing feature): Define keeps the existing `Program:` line if it has one, and does not ask the program question, also when the spec has no `Program:` line.
 - A `Program:` line in `spec.md` and a `program` value elsewhere (state file): only the spec line counts.
 
 ## Requirements *(mandatory)*
@@ -172,7 +172,7 @@ Define on a third feature of the program. Check that it shows `027-F2` and `028-
 
 - The program name follows the feature short-name rule: lower-case words joined by hyphens.
 - "Live" `P` decision means a line that does not start with `CHANGED by`.
-- Release status is free text written at Close (for example "merged, not released" or "released in 0.23.0").
+- Release status is free text written at Close: the state of the feature's branch at Close (for example "not merged, PR open").
 - Close writes the report as part of its existing doc work, and it is committed with the other Close files.
 - A `track` setting for a program (#84) is out of scope.
 - Moving the parasat rebuild's existing RIPER-5 documents into a program folder is out of scope; the user can do it by hand.

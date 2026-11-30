@@ -9,10 +9,11 @@ Place: right after the line `3. If `lane` is not set, it is `full`.`
 Step 4 (US1):
 
 ```text
-4. **Program.** In a redo (step 0.2), the program is the rest of the line of the existing `spec.md` that starts with `Program: `, if it has one: keep that line and ask no program question.
-   Else, if the description says the feature is a phase of a program (for example "phase 1 of program parasat-rebuild"), the program name is that name in lower-case words joined by hyphens.
+4. **Program.** In a redo (step 0.2), ask no program question: keep the line of the existing `spec.md` that starts with `Program: `, if it has one, and the program is the rest of that line; with no such line the feature has no program.
+   Else, if the description says the feature is a phase of a program (for example "phase 1 of program parasat-rebuild"), the program is the name it gives.
    Else, if `specs/programs/` holds a folder, ask one question: is this feature part of a program, and which one? Show the folder names. A "no" means the feature has no program.
    With no `specs/programs/` folder and no program words, ask nothing: the feature has no program and Define runs as before.
+   A program name is lower-case words joined by hyphens: put the description words or the answer in that form. If a `Program:` line holds a name not in that form, write nothing under `specs/programs/` and say so.
    If the program has no folder, make `specs/programs/<name>/decisions.md` with the line `# Program decisions: <name>`, a blank line, and the line `A line that starts with "- CHANGED by" is history: follow the decision it names.` Then show the names of the other folders in `specs/programs/`, if any, so a typo shows.
 ```
 
@@ -67,7 +68,7 @@ The same line in both files:
 Place: right after the line `- Respect the constitution and the app ordinances. A plan that breaks a rule is an open decision, not a silent choice.`
 
 ```text
-- Program decisions: follow each live `P` decision, a line that starts with `- P`. A line that starts with `- CHANGED by P<n>` is history: follow `P<n>`, not its text. Under `## Constitution Check` in plan.md, write one line `Program decisions followed: <P codes>`, or `Program decisions followed: none`. A plan that breaks a live `P` decision is an open decision. If the program folder is missing, say so as a finding and go on.
+- For a feature with a program, follow each live `P` decision, a line that starts with `- P`. A line that starts with `- CHANGED by P<n>` is history: follow `P<n>`, not its text. Under `## Constitution Check` in plan.md, write one line `Program decisions followed: <P codes>`, or `Program decisions followed: none`. A plan that breaks a live `P` decision is an open decision. If the program folder is missing, say so as a finding and go on.
 ```
 
 ## C7. `agents/st-inspect.md`, `## Analysis`, `Look for at least:` (US2)
@@ -85,13 +86,13 @@ Place: right after the step `### 4. Shortcuts` and its paragraph, before `## Nev
 ```text
 ### 5. Program report
 
-Only when `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. Take the program from that line only, never from `.stratum/state.json`. With no such line, write no report.
-If `<project>/specs/programs/<name>/` is missing, say so in your report and write no report file.
+Only when the orchestrator tells you to write the program report and `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. Take the program from that line only, never from `.stratum/state.json`. With no such instruction or no such line, write no report.
+If `<name>` is not lower-case words joined by hyphens, or `<project>/specs/programs/<name>/` is missing, say so in your report and write no report file.
 Write `<project>/specs/programs/<name>/<feature folder name>-report.md` as a whole new file, also when it exists. Change no other file in `specs/programs/`.
 Its parts, in this order: `## What was built`, `## Known differences from the plan`, `## Risks left`, `## Forward items`, `## Release status`. A part with nothing says `None`.
 Each forward item is one line `- <NNN>-F<n>: <item>`, with `<NNN>` the feature number and `<n>` counted from 1 in this report.
 An open forward item is a line under `## Forward items` of another report of the program whose ID no report lists under `## Closed forward items`. When the built code closes open forward items, add `## Closed forward items` right after `## Forward items`, with one line `- <ID>` for each.
-Release status: the state of the feature's branch at Close, for example "not merged" or "merged, not released".
+Release status: the state of the feature's branch at Close, for example "not merged, PR open".
 ```
 
 In `## Report`, right after the line `- Lessons as L1, L2... each: the rule, the target file, the reason.`:
@@ -101,6 +102,14 @@ In `## Report`, right after the line `- Lessons as L1, L2... each: the rule, the
 ```
 
 ## C9. `skills/st-close/SKILL.md` (US3)
+
+Step 2. Place: right after the line `   plugin root), steps 1 to 6 only.`
+
+```text
+   Also tell it: write the program report.
+```
+
+Only this Full-lane step gives that instruction. `skills/st-fast/SKILL.md` starts the same agent without it, so a Fast change never writes the report.
 
 Step 3. Place: right after the line `3. **Verify.** Check each drift change against the code it names.`
 

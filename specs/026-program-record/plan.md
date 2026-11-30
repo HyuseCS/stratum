@@ -34,26 +34,24 @@ The change is text in five rule files and new rows in two test files, plus one g
 
 No `.stratum/constitution.md` in this repo (base repo, by choice) and no `apps/*/ORDINANCE.md`. No gate. Re-check after design: still none.
 
-Program decisions followed: none (this feature has no `Program:` line).
-
 ## Files and changes
 
 | File | Change | FR |
 |------|--------|----|
-| `skills/st-define/SKILL.md` step 0.4 (new) | Program from the redo spec, the description words, or one question when `specs/programs/` has a folder; no question with no folder; make `specs/programs/<name>/decisions.md`; show other program names | FR-003, FR-004, FR-005, FR-006 |
+| `skills/st-define/SKILL.md` step 0.4 (new) | Program from the redo spec (no question in a redo), the description words, or one question when `specs/programs/` has a folder; no question with no folder; the name form for every source, nothing written for a bad name; make `specs/programs/<name>/decisions.md`; show other program names | FR-003, FR-004, FR-005, FR-006 |
 | `skills/st-define/SKILL.md` step 0.5 (new) | Show live `P` decisions and open forward items before the first grill question | FR-016 |
 | `skills/st-define/SKILL.md` step 1 | Program decision only on the user's word; `P` line form; next free number; `CHANGES` line and `CHANGED by` start | FR-007, FR-008, FR-009 |
 | `skills/st-define/SKILL.md` step 2 | `Program: <name>` line in `spec.md` | FR-005 |
 | `skills/st-define/SKILL.md` gate | Commit the program `decisions.md` with the spec | FR-001 |
-| `agents/st-plan.md` Read first, Rules | Read the program file from the `Program:` line only; follow live `P` decisions, `CHANGED by` is history; cite `P` codes under `## Constitution Check`; missing folder is a finding | FR-005, FR-006, FR-010, FR-012 |
+| `agents/st-plan.md` Read first, Rules | Read the program file from the `Program:` line only; for a feature with a program only, follow live `P` decisions, `CHANGED by` is history; cite `P` codes under `## Constitution Check`; missing folder is a finding | FR-005, FR-006, FR-010, FR-012 |
 | `agents/st-inspect.md` Read, Analysis | Same read rule; flag a line against a live `P` decision with the code and the line; `CHANGED by` is history; missing folder is a low finding | FR-005, FR-006, FR-011, FR-012 |
-| `agents/st-close.md` step 5 (new), Report | Write the report: five parts in order, `None` for an empty part, `<NNN>-F<n>` IDs, `## Closed forward items`, release status; rewrite only its own report; nothing with no `Program:` line | FR-001, FR-005, FR-006, FR-013, FR-014, FR-015, FR-018 |
-| `skills/st-close/SKILL.md` steps 3 and 8 | Check the report's parts and show its path; commit the report | FR-001, FR-013 |
+| `agents/st-close.md` step 5 (new), Report | Only on the orchestrator's "write the program report" and a `Program:` line; no report for a bad name or a missing folder. Write the report: five parts in order, `None` for an empty part, `<NNN>-F<n>` IDs, `## Closed forward items`, release status; rewrite only its own report; nothing with no `Program:` line | FR-001, FR-005, FR-006, FR-013, FR-014, FR-015, FR-018 |
+| `skills/st-close/SKILL.md` steps 2, 3 and 8 | Tell the agent to write the program report (Full Close only); check the report's parts and show its path; commit the report | FR-001, FR-013 |
 | `tests/test_plan_rules.sh` | Rows for every C1 to C4 line | US1, US4 |
 | `tests/test_inspect.sh` | Rows for every C5 to C9 line | US2, US3 |
 | `tests/test_phase_hook.py` | Subtest `program folder` in `test_feature_directory_on_define`: the program folder alone changes no state; with a new feature that has `spec.md`, `feature_directory` is that feature (D1) | FR-002 |
 
-Not changed: `hooks/st-phase.py` (R1), `skills/st-grill/SKILL.md` (vendored), `procedures/specify.md`, `templates/spec.md`, `skills/st-plan/SKILL.md`, `skills/st-inspect/SKILL.md`, `README.md`, `DESIGN.md`, `docs/harness/` (R7).
+Not changed: `hooks/st-phase.py` (R1), `skills/st-grill/SKILL.md` (vendored), `procedures/specify.md`, `templates/spec.md`, `skills/st-plan/SKILL.md`, `skills/st-inspect/SKILL.md`, `skills/st-fast/SKILL.md` (design note 7), `README.md`, `DESIGN.md`, `docs/harness/` (R7).
 
 The exact new text is in [contracts/rule-text.md](contracts/rule-text.md).
 
@@ -65,14 +63,16 @@ FR-017 (one feature, one PR) is a delivery rule: this branch and its one PR meet
 2. **Live and history.** Live: a line that starts with `- P`. History: a line that starts with `- CHANGED by`. A `CHANGES` line is live. The same words are in Define, Plan and Inspect (contracts C1, C6, C7).
 3. **Next free number.** One more than the highest `P` number in the file, `CHANGES` lines counted. Two branches that add lines at once clash in git; the second to merge renumbers (spec Edge Cases).
 4. **Open forward items.** Define and Close use one rule: an item under `## Forward items` whose ID no report lists under `## Closed forward items`. An unknown ID under `## Closed forward items` changes nothing.
-5. **No-program path.** Define asks nothing with no `specs/programs/` folder, and each agent says "With no such line, read no program file" or "write no report". The existing lane tests stay green (SC-004).
+5. **No-program path.** Define asks nothing with no `specs/programs/` folder and nothing in a redo, Plan writes no `Program decisions followed:` line, and each agent says "With no such line, read no program file" or "write no report". The existing lane tests stay green (SC-004).
 6. **Background research during the grill.** `skills/st-research/SKILL.md` step 5 ignores only `<folder>/decisions.md` of the feature. A `P` line written to `specs/programs/<name>/decisions.md` while research runs shows as a research finding. D2 (user): keep it. `skills/st-research/SKILL.md` does not change; the finding is a known effect (research.md R9).
+7. **Only Full Close writes the report (user decision, Inspect F1: A).** `skills/st-fast/SKILL.md` starts the same `st-close` agent. The report step runs only when the orchestrator says "write the program report", and only `skills/st-close/SKILL.md` step 2 says it. A Fast change never rewrites the report from its partial base.
 
 ## Security notes
 
 - **Committed user words (data model).** Program decisions hold the user's quoted words and go into git, as feature `decisions.md` files do today. No personal or minors' data is asked for; the rule text adds none. Secrets never go in a decision line: the existing rule of each agent stays.
 - **Contracts.** The `Program:` line and the report headings are a contract between Define, Plan, Inspect and Close. They are fixed in contracts/rule-text.md and data-model.md.
-- **Access.** Close writes only its own report in `specs/programs/` (FR-018). The `st-close` agent's `## Never` list stays: no `.stratum/` state, no product code.
+- **Write paths from user input.** The program name becomes part of a write path (`specs/programs/<name>/`). Define puts the description words and the answer in the form lower-case words joined by hyphens. Define and Close write nothing under `specs/programs/` for a `Program:` line whose name is not in that form, and say so. This keeps `/`, `..` and spaces out of the path.
+- **Access.** Close writes only its own report in `specs/programs/` (FR-018), and only in Full Close. The `st-close` agent's `## Never` list stays: no `.stratum/` state, no product code.
 - No sign-in, no secrets, no external service.
 
 ## Decisions taken at Plan
@@ -114,3 +114,24 @@ tests/test_phase_hook.py
 ## Complexity Tracking
 
 None.
+
+## Validate
+
+Date: 2026-11-30. Verdict: CONDITIONAL
+
+| Check | Verdict | Findings |
+|-------|---------|----------|
+| 1. Setup and dependencies | PASS | No new dependency. bash 5.3.20 and Python 3.14.10 are present. All 13 `<RD>` commands exit 0 at HEAD `d06c53c` (it differs from `f5f980d` only in `specs/026-program-record/`). All contract anchor lines are in the target files. |
+| 2. Test coverage per requirement | CONCERN | F3, F7 |
+| 3. Breaking changes | CONCERN | F1, F5 |
+| 4. Security and privacy | CONCERN | F6 |
+
+F1. contracts/rule-text.md:88-90, skills/st-fast/SKILL.md:29, :35-36. `skills/st-fast` starts the same `st-close` agent. C8 step 5 has no lane condition and writes the report "as a whole new file, also when it exists". A Fast change on a program feature rewrites the phase report from a base that holds only that change, so it can drop forward item IDs. st-fast step 9 commits only drift-list docs, so the report stays uncommitted. The plan does not name this caller. No spec has a `Program:` line today, so nothing breaks now. -> User decision: (A) only Full Close writes the report: `skills/st-close/SKILL.md` step 2 passes "write the program report" and C8 step 5 runs only on it (recommended), or (B) Fast rewrites the report and st-fast step 9 commits it.
+
+F3. quickstart.md:49-55. The phrase rows check text only. Behavior depends on M1 to M7, and these scenarios have no M step: US1 AC6 through Define (M4 adds the `CHANGES` line by hand), US2 AC3 at Plan, US2 AC5 (missing folder), US3 AC3 (Close writes `## Closed forward items`, but M7 makes those reports by hand), US3 AC4 (Close of a no-program feature), the redo edge case, and SC-004 after Define (M3 checks Define only). -> st-plan: add M steps or extend M4, M5, M6 and M3 for these.
+
+F5. contracts/rule-text.md:70. C6 does not say "for a feature with a program", so every plan gets a new `Program decisions followed: none` line. FR-006 says "as before". -> st-plan: start C6 with "For a feature with a program," or accept the extra line.
+
+F6. contracts/rule-text.md:13-14. Only description words get the lower-case hyphen form (C1 line 2). The answer to the question (line 3) and the `Program:` line get no form check, but the name becomes a write path for Define and Close (`specs/programs/<name>/...`). The plan's security notes do not cover this. -> st-plan: apply the name form to every source, and have Close write no report for a name that is not lower-case words joined by hyphens.
+
+F7. tasks.md:118. "Polish proves each new row can fail", but N1 to N7 break 7 of the 29 phrase rows. All rows use the same `grep -qF` code path, so the risk is low. -> st-plan: change the words to "a sample of rows in each suite" or accept them.

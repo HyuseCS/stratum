@@ -4,7 +4,7 @@ All data is committed Markdown. No state file holds a program (FR-005, D70).
 
 ## Program folder
 
-- Path: `specs/programs/<name>/` (D68). `<name>` is lower-case words joined by hyphens, as a feature short name (spec Assumptions).
+- Path: `specs/programs/<name>/` (D68). `<name>` is lower-case words joined by hyphens, as a feature short name (spec Assumptions), from every source: description words and the answer to the program question are put in that form. Define and Close write nothing under `specs/programs/` for a `Program:` line whose name is not in that form, and say so.
 - Holds: one `decisions.md` and one `<NNN-feature>-report.md` per closed phase (FR-001).
 - Made by: Define (`skills/st-define/SKILL.md` step 0.4) when a program has no folder yet (FR-003).
 - Committed: at the Define gate (`decisions.md`) and at Close (the report), with exact paths.
@@ -14,7 +14,7 @@ All data is committed Markdown. No state file holds a program (FR-005, D70).
 
 - Form: a line in the feature's `spec.md` that starts with `Program: `. `<name>` is the rest of the line. Example: `Program: demo`.
 - Place: after the `**Input**` line, with a blank line before it. One per spec.
-- Writer: Define step 2. A redo keeps it.
+- Writer: Define step 2. A redo keeps it if it is there, adds none if it is not, and asks no program question.
 - Readers: Define (redo), the `st-plan`, `st-inspect` and `st-close` agents. They read it from `spec.md` only, never from `.stratum/state.json` (FR-005).
 - No line: the feature has no program and every phase runs as before (FR-006).
 
@@ -53,10 +53,10 @@ The changed line keeps its text and gets a new start:
 ## Phase report
 
 - Path: `specs/programs/<name>/<NNN-feature>-report.md`, with `<NNN-feature>` the feature folder name, for example `027-demo-p1-report.md` (FR-013).
-- Writer: the `st-close` agent, the whole file each run. It changes no other report (FR-018).
+- Writer: the `st-close` agent, only when Full Close (`skills/st-close/SKILL.md` step 2) tells it "write the program report". The whole file each run. It changes no other report (FR-018). A Fast change never writes it.
 - Parts, in this order, each a `##` heading: `What was built`, `Known differences from the plan`, `Risks left`, `Forward items`, `Release status`. A part with nothing says `None` (US3 scenario 5).
 - `## Closed forward items`: only when this phase closed earlier forward items, right after `## Forward items` (FR-015). One line `- <ID>` each.
-- Release status: free text, the branch state at Close, for example "not merged".
+- Release status: free text, the state of the feature's branch at Close, for example "not merged, PR open".
 
 ## Forward item
 
