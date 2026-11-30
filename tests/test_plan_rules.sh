@@ -20,6 +20,17 @@ DL10|skills/st-plan/SKILL.md|A `[screen]` task's Design lane mode is an open dec
 DL18|templates/tasks.md|- **[P]**: Can run in parallel: no shared file in the phase and no other task's result; the task ends with `Owns:`
 DL19|agents/st-plan.md|a task that names an operator check as a gate states the action it gates (the build or the first release)
 DL20|templates/tasks.md|an operator check as a gate names its action
+PG1|skills/st-define/SKILL.md|4. **Program.** In a redo (step 0.2), ask no program question: keep the line of the existing `spec.md` that starts with `Program: `, if it has one, and the program is the rest of that line; with no such line the feature has no program.
+PG2|skills/st-define/SKILL.md|Else, if the description says the feature is a phase of a program (for example "phase 1 of program parasat-rebuild"), the program is the name it gives.
+PG3|skills/st-define/SKILL.md|Else, if `specs/programs/` holds a folder, ask one question: is this feature part of a program, and which one? Show the folder names. A "no" means the feature has no program.
+PG4|skills/st-define/SKILL.md|With no `specs/programs/` folder and no program words, ask nothing: the feature has no program and Define runs as before.
+PG5|skills/st-define/SKILL.md|A program name is lower-case words joined by hyphens: put the description words or the answer in that form. If a `Program:` line holds a name not in that form, write nothing under `specs/programs/` and say so.
+PG6|skills/st-define/SKILL.md|If the program has no folder, make `specs/programs/<name>/decisions.md` with the line `# Program decisions: <name>`, a blank line, and the line `A line that starts with "- CHANGED by" is history: follow the decision it names.` Then show the names of the other folders in `specs/programs/`, if any, so a typo shows.
+PG7|skills/st-define/SKILL.md|For a feature with a program, a decision goes to `specs/programs/<name>/decisions.md` only when the user says it is for the program, or when you propose that and the user agrees. Every other decision goes to `<folder>/decisions.md`.
+PG8|skills/st-define/SKILL.md|Write a program decision as `- P<n> (<YYYY-MM-DD>): <decision>. Your words: "<quote>". Rejected: <other>.`, with `<n>` one more than the highest `P` number in that file, `CHANGES` lines counted.
+PG9|skills/st-define/SKILL.md|To change program decision `P<m>`, add `- P<n> (<YYYY-MM-DD>) CHANGES P<m>: <decision>. Your words: "<quote>". Rejected: <other>.`, and change the start of the `P<m>` line from `- P<m> ` to `- CHANGED by P<n>. P<m> `. Keep the rest of the `P<m>` line.
+PG10|skills/st-define/SKILL.md|For a feature with a program, `spec.md` gets the line `Program: <name>` after its `**Input**` line, with a blank line before it. It is the only line in `spec.md` that starts with `Program: `.
+PG11|skills/st-define/SKILL.md|For a feature with a program, the commit also has `specs/programs/<name>/decisions.md` when this run made or changed it.
 ROWS
 
 while IFS='|' read -r file phrase; do
