@@ -98,7 +98,7 @@ question comes first and the file holds the chosen mode and the effort.
 - A worktree with its own `.stratum/advisor.json`: the command writes that file. A worktree with no file: the command writes the main checkout's file, the file the advisor script reads.
 - `advisor default` with no file: nothing to remove. The command changes nothing and says so.
 - Two values for one key (`model a model b`), or `<key> default` with a value for the same key: the command changes nothing and shows the forms.
-- An unknown key word: the command changes nothing and shows the forms.
+- An unknown key word: the command asks which key the word is for and shows the forms, and changes nothing.
 - `mode default`: refused, since D56 never removes the mode.
 - The Claude Code `/advisor` model: the command does not change it.
 

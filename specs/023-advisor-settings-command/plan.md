@@ -110,3 +110,32 @@ A route line before step 1 of `skills/st-model/SKILL.md` and a section `## Targe
 ## Complexity Tracking
 
 No constitution violation to justify.
+
+## Validate
+
+Date: 2026-11-30. Verdict: CONDITIONAL
+
+| Check | Verdict | Findings |
+|-------|---------|----------|
+| 1. Setup and dependencies | CONCERN | F1 |
+| 2. Test coverage per requirement | CONCERN | F2, F3, F4, F5, F6, F9 |
+| 3. Breaking changes | PASS | F7 (note) |
+| 4. Security and privacy | PASS | F8 (note) |
+
+F1. quickstart.md:47 Stratum is also installed at user scope and enabled in `~/.claude/settings.json`, so the live check can load the installed copy beside `--plugin-dir`. The wrong copy gives a false red (no `advisor` target), not a false green. -> st-plan: add the line of specs/004-on-demand-steps/quickstart.md:113 ("turn it off in `/plugin` for this test so only the clone's copy runs").
+
+F2. tasks.md:26 The feature test command is the brief's list, which research.md:67 says misses tests that read the edited files. It lacks tests that the per-task Test lines of T001 to T006 run, among them `bash tests/test_inspect.sh`, `python3 tests/test_model_hook.py`, `bash tests/test_harness_model.sh`, `bash tests/test_update_items.sh`, `bash tests/test_design_lane.sh`, `bash tests/test_st_update.sh`, `python3 tests/test_phase_hook.py` and the six rule tests of T005. quickstart.md:14-16 is a third, different list. -> st-plan: one list, the union of the per-task Test lines, in tasks.md:26 and quickstart.md section 2.
+
+F3. tasks.md:36 T001 says the file exits 1 "with only the FR-015 row and the D4 row green". The two negative-control rows never call the script, so they are green before the build too. The FR-013 empty-HOME rows and the US1-6 HEAD-same row will also be green if they are written as their own rows. -> st-plan: list every row that is green before the build, or say "exit 1, every row that runs the script or greps K1 to K3 and D1 to D3 is red".
+
+F4. tasks.md:36 Each parity row goes through a compare function that reports `same` or `mismatch`. The text names each side's outcome but does not say plainly that the row asserts both. With `same` alone, a broken verdict reader, or a wrong row such as F9, passes unseen. -> st-plan: say that each parity row asserts the expected verdict on each side (good value: writer exit 0 and no `BLOCKED`. Bad value: writer exit 1 and `BLOCKED`) as well as `same`.
+
+F5. contracts/advisor-config-cli.md:25 and :64 R-write (an `OSError` on the write) has no test row. -> st-plan: add a row with `.stratum/` set to mode 555 (skip when `id -u` is 0): exit 1, one `refused: cannot write` line, bytes the same. This row cannot prove that a failed `os.replace` removes its temp file.
+
+F6. contracts/skill-and-docs.md:29-35 The skill half of FR-001 (plain words reach the skill), FR-004 (ask which key) and FR-009 (ask the mode first) has only grep rows. Only the T007 operator gate shows the behavior. The A-mode line and K3 step 4 name the st-init step 11 question but not its text, so what the user hears about OpenAI is checked only by hand. -> Accept as is (a skill cannot be run in a bash test), or st-plan: K3 step 4 names the file `skills/st-init/SKILL.md` step 11 and says to ask its four options word for word.
+
+F7. tasks.md:46 and :59 From the T002 commit until T006, `bash tests/test_harness_model.sh` fails (`coverage-scripts: scripts/st-advisor-config.sh has no element`, research.md R8). No other caller breaks: the agent forms, the pinned step 11 and README phrases, and the `.stratum/advisor.json` format stay. No migration. -> Optional, st-plan: note the red window in T002.
+
+F8. contracts/skill-and-docs.md:30 "Give each word as its own quoted argument" does not say single quotes. In double quotes, a user word with `$(...)` or a backtick runs in the Bash line the skill builds, before the script can refuse it. The user types the words and the permission prompt shows the line, so the risk is low. -> Optional, st-plan: "as its own single-quoted argument".
+
+F9. tasks.md:36 The parity group lists `a_b` as a bad model. `_` is in the class `[A-Za-z0-9._:/-]` of `scripts/st-advisor.sh:148`: `re.fullmatch` gives True, and a live probe of `{"mode": "off", "model": "a_b"}` prints `no advisor: mode off`, not `BLOCKED`. A correct script accepts `a_b`, so this row can never pass and T002 can never go green. -> st-plan: move `a_b` to the good models (or drop it).

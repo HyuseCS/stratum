@@ -57,7 +57,7 @@ Python `re.fullmatch`, the rules of `scripts/st-advisor.sh:147-149`. `default` a
 |------|------|-------|
 | O-show | 0 | `advisor: mode <mode>, Codex model <model>, Codex effort <effort>. File: <path>.` `<mode>` is the value, or `auto (no mode key)`. `<model>` and `<effort>` are the value, or `default (Codex's own)`. |
 | O-none | 0 | `advisor: mode not set, so the advisor is off. No .stratum/advisor.json in this checkout or the main checkout.` |
-| O-changed | 0 | O-show of the new object, then `An open Codex tab keeps its old values until you close it.`, then `Commit .stratum/advisor.json to share it.` |
+| O-changed | 0 | O-show of the new object, then `An open Codex tab keeps its old values until you close it.`, then the commit line: `Commit .stratum/advisor.json to share it.` when the written file is `.stratum/advisor.json` of this checkout (`<path>` is `os.path.abspath(".stratum/advisor.json")`, which also holds in the main checkout itself), else `Commit <path> in the main checkout to share it.` |
 | R-value | 1 | see Values |
 | R-form | 1 | `refused: <reason>. Nothing changed.`, then the forms line below |
 | R-file | 1 | `refused: <path> fails the advisor rules: <why>. Nothing changed. Fix or delete the file by hand.` `<why>`: `not valid JSON`, `not a JSON object`, `unknown key <k>`, `<k> is not a string`, or the R-value text without `refused: ` and `. Nothing changed.` (`<k>` is `json.dumps(key)`) |

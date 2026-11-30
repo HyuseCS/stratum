@@ -27,15 +27,15 @@ K3. A section at the end of the file, after step 6, so steps 1 to 6 stay under n
 | `default` | remove `model` and `effort`, keep `mode` |
 
 1. Turn only explicit wording into key words ("set the effort to low" is `effort low`). Pass a value with no clear key word through as it is, with no key word: the script asks. Never guess the key from the value. Ask no question of your own.
-   Pass each value as the user wrote it: never change its case or spelling. Give each word as its own quoted argument.
+   Pass each value as the user wrote it: never change its case or spelling. Give each word as its own single-quoted argument.
 2. From the root of this checkout, run `bash <plugin root>/scripts/st-advisor-config.sh <words>`.
 3. Exit 0 or 1: show its output word for word and stop.
 4. Exit 3, line `ask: which key`: show the forms line, ask the user that question, then run step 2 again with the key word. The user names no key: change nothing and stop.
-   Exit 3, line `ask: no advisor.json yet`: ask the advisor mode question of `/stratum:st-init` step 11, then run step 2 again with `mode <answer>` first. No answer: write nothing.
+   Exit 3, line `ask: no advisor.json yet`: ask the advisor mode question of `skills/st-init/SKILL.md` step 11, with its four mode options (`auto`, `codex`, `both`, `off`) and their words word for word, then run step 2 again with `mode <answer>` first. No answer: write nothing.
 5. Never commit. This target does not change the Claude Code `/advisor` model.
 ```
 
-Rows check that the K2 line comes before the line `1. Unknown agent` and the K3 heading comes after the line that starts `6. `, and grep these exact parts: `` `advisor` is not an agent. ``, `follow only the section Target \`advisor\` below, not steps 1 to 6.`, `run \`bash <plugin root>/scripts/st-advisor-config.sh <words>\``, `Pass a value with no clear key word through as it is, with no key word: the script asks. Never guess the key from the value. Ask no question of your own.`, `Pass each value as the user wrote it: never change its case or spelling. Give each word as its own quoted argument.`, `Exit 0 or 1: show its output word for word and stop.`, `ask the advisor mode question of \`/stratum:st-init\` step 11, then run step 2 again with \`mode <answer>\` first. No answer: write nothing.`, `Never commit. This target does not change the Claude Code \`/advisor\` model.`, and the `default` table row.
+Rows check that the K2 line comes before the line `1. Unknown agent` and the K3 heading comes after the line that starts `6. `, and grep these exact parts: `` `advisor` is not an agent. ``, `follow only the section Target \`advisor\` below, not steps 1 to 6.`, `run \`bash <plugin root>/scripts/st-advisor-config.sh <words>\``, `Pass a value with no clear key word through as it is, with no key word: the script asks. Never guess the key from the value. Ask no question of your own.`, `Pass each value as the user wrote it: never change its case or spelling. Give each word as its own single-quoted argument.`, `Exit 0 or 1: show its output word for word and stop.`, `ask the advisor mode question of \`skills/st-init/SKILL.md\` step 11, with its four mode options (\`auto\`, \`codex\`, \`both\`, \`off\`) and their words word for word, then run step 2 again with \`mode <answer>\` first. No answer: write nothing.`, `Never commit. This target does not change the Claude Code \`/advisor\` model.`, and the `default` table row.
 
 K4. Steps 1 to 6 for agents do not change (FR-016). `tests/test_model_files.sh` and `tests/test_model_hook.py` hold them.
 
