@@ -40,12 +40,12 @@ Decisions used: D59 to D62 in decisions.md, and D1 in plan.md (A: the skill make
 
 ## Phase 2: User Story 2 - FigCraft can write into every design folder (Priority: P1)
 
-**Goal**: Start gives one write root for each design folder and asks for a restart when one is missing (FR-001, FR-002, FR-003, FR-011).
+**Goal**: Start gives one write root for each design folder and asks for a restart when one is missing, and gives no write root through a link (FR-001, FR-002, FR-003, FR-011, FR-012).
 
-**Independent Test**: `bash tests/test_figcraft.sh` is green with F13 to F16.
+**Independent Test**: `bash tests/test_figcraft.sh` is green with F13 to F18.
 
-- [ ] T004 [US2] Write the failing cases in `tests/test_figcraft.sh` (contracts/figcraft-start.md, Test cases): the `F1 record: one line` check after F1's checks, F16 right after F3, and F13, F14 and F15 as a new case after F12. Add lines only: no line of F1 to F12 changes, and `started()` does not change. Expected red before T005: `F13 args`, `F13 record`, `F15` and `F16`. `F1 record: one line`, F13's exit line, F14 and every old case stay green. Test: bash tests/test_figcraft.sh.
-- [ ] T005 [US2] Change `start` in `scripts/st-figcraft.sh` as contracts/figcraft-start.md, Behavior, says: the roots after `mkdir` (line 62), the record compare in the `figcraft` branch (lines 64 to 70) after the project check, the launch at line 74 with one `--automation-write-root` per root, and the record write at line 76. Bash builtins only. Run the four negative controls of the contract, one at a time, and see each named case go red, then undo each. Test: bash tests/test_figcraft.sh.
+- [ ] T004 [US2] Write the failing cases in `tests/test_figcraft.sh` (contracts/figcraft-start.md, Test cases): the `F1 record: one line` check after F1's checks, F16 right after F3, F13, F14 and F15 as a new case after F12, then F17 (linked app design folders) and F18 (linked root `design/`) as new cases (FR-012). Add lines only: no line of F1 to F12 changes, and `started()` does not change. Expected red before T005: `F13 args`, `F13 record`, `F15`, `F16`, `F17 args`, `F17 record` and `F18`. `F1 record: one line`, F13's exit line, F14, F17's exit line and second Start, and every old case stay green. Test: bash tests/test_figcraft.sh.
+- [ ] T005 [US2] Change `start` in `scripts/st-figcraft.sh` as contracts/figcraft-start.md, Behavior, says: after `mkdir` (line 62), the root link check (exit 1 when `<proj>/design` is linked) and the roots, skipping each linked app design folder by the real-path compare (FR-012); the record compare in the `figcraft` branch (lines 64 to 70) after the project check; the launch at line 74 with one `--automation-write-root` per root; and the record write at line 76. Bash builtins only. Run the seven negative controls of the contract, one at a time, and see each named case go red, then undo each. Test: bash tests/test_figcraft.sh.
 
 **Checkpoint**: FigCraft can save into each app's design folder.
 
@@ -53,7 +53,7 @@ Decisions used: D59 to D62 in decisions.md, and D1 in plan.md (A: the skill make
 
 ## Phase 3: Polish, and User Story 3 - a project with one design file works as before (Priority: P1)
 
-- [ ] T006 [US3] Bring `specs/011-custom-design-mode/contracts/custom-mode.md` in line with the built text (plan.md P-5, research.md R7): section 1 (line 34 brief, line 52 setup stops, step 2), section 2 (the design-tool.md block, copied from the built file), section 3 (lines 187 and 200), section 4 (start steps 2, 4 and 6 from contracts/figcraft-start.md), section 8 (lines 329 and 330: `<file>`, never `<dir>/.read/`), section 9 (the 8 replaced rows) and section 10 (the F1 record line and F13 to F16). Then check SC-002 (FR-003): `git diff "$(git merge-base main HEAD)" -- tests/test_figcraft.sh | grep -c '^-[^-]'` prints `0`; `F1 args`, `F2 same project` and `F3 another project` print `ok` with their old names; the `AD-FR-004 design-tool.md` rows (the root rule) are green. A red line sends the fix back to T002 or T005. Last, every phrase row of section 9 is a line of `tests/test_design_lane.sh`, and `git status --short` shows only the files of plan.md, Source Code, and this feature folder. Test: bash tests/test_figcraft.sh && bash tests/test_design_lane.sh && bash tests/test_design_check.sh.
+- [ ] T006 [US3] Bring `specs/011-custom-design-mode/contracts/custom-mode.md` in line with the built text (plan.md P-5, research.md R7): section 1 (line 34 brief, line 52 setup stops, step 2), section 2 (the design-tool.md block, copied from the built file), section 3 (lines 187 and 200), section 4 (start steps 2, 4 and 6 from contracts/figcraft-start.md), section 8 (lines 329 and 330: `<file>`, never `<dir>/.read/`), section 9 (the 8 replaced rows) and section 10 (the F1 record line and F13 to F18). Then check SC-002 (FR-003): `git diff "$(git merge-base main HEAD)" -- tests/test_figcraft.sh | grep -c '^-[^-]'` prints `0`; `F1 args`, `F2 same project` and `F3 another project` print `ok` with their old names; the `AD-FR-004 design-tool.md` rows (the root rule) are green. A red line sends the fix back to T002 or T005. Last, every phrase row of section 9 is a line of `tests/test_design_lane.sh`, and `git status --short` shows only the files of plan.md, Source Code, and this feature folder. Test: bash tests/test_figcraft.sh && bash tests/test_design_lane.sh && bash tests/test_design_check.sh.
 - [ ] T007 Live two-app run, quickstart.md section 2, by the operator: an operator check that gates the first release (the version bump after the merge). Write the result of each step under `## Live run (T007)` in `specs/024-app-design-files/research.md`. Test: bash tests/test_figcraft.sh && bash tests/test_design_lane.sh && bash tests/test_design_check.sh.
 
 ---
@@ -99,6 +99,7 @@ Join:   T006 -> T007
 | FR-009 | T001 (`AD-FR-009`) | T002 |
 | FR-010 | T001 (`AD-FR-010`) | T002 |
 | FR-011 | T004 (F13 args: no root outside a design folder, no `apps/lib/design` made), T001 (`C-FR-007 agent`) | T005, T003 |
+| FR-012 | T004 (F17 args, record and second Start; F18) | T005 |
 
 ## Implementation Strategy
 

@@ -92,9 +92,16 @@ No `research/` folder and no st-research file for this feature. Sources are the 
 - Rationale: `phrases` greps one line at a time (`tests/test_design_lane.sh:7-16`), so each row
   must sit on one line of the built file.
 
-### R9. Symlinked design folders get no extra check
+### R9. Linked design folders get no write root (FR-012)
 
-- Decision: no symlink check on `apps/<app>/design`. A design folder that is a symlink gets a
-  write root like any folder, the same as the root `design/` today.
-- Rationale: the spec does not ask for one. Named as a limit in plan.md, Security notes, and as
-  a finding to the orchestrator.
+- Decision: an app design folder whose real path (`cd <folder> && pwd -P`) is not its path gets
+  no write root and is left out of the restart compare. A root `design/` that is linked stops
+  Start: `design is a link. Make it a folder, then say go.`, exit 1, no launch.
+- Rationale: FR-012 says FigCraft never gets a write root outside the project through a link.
+  A bare `[ -L ]` misses `apps/z` linked outside with a real `design/` in it; the real-path
+  compare catches both forms and is the same size. `<proj>` is already a real path
+  (`pwd -P`), so a plain folder always matches. Skipping the root `design/` is not safe: the
+  launch would have no write root at all, and FigCraft's behavior with none is not known.
+- Alternatives considered: `[ -L ]` only (misses a linked app folder); an inside-the-project
+  test for link targets (more code, and the spec does not ask to keep inside links); skipping
+  a linked root `design/` (launch with no write root).

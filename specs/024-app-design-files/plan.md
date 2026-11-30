@@ -74,7 +74,7 @@ skills/st-design/SKILL.md          # section 4 step 1 brief; section 6 setup sto
 agents/st-design.md                # Inputs; Never
 scripts/st-figcraft.sh             # start: write roots, record, restart line
 tests/test_design_lane.sh          # 8 replaced rows, new AD- rows, one check
-tests/test_figcraft.sh             # F1 record line, F13 to F16
+tests/test_figcraft.sh             # F1 record line, F13 to F18
 specs/011-custom-design-mode/contracts/custom-mode.md   # quoted text follows (research.md R7)
 ```
 
@@ -104,7 +104,7 @@ passes `--automation-write-root <project>/<dir>` to the CLI, so a read writes on
 screen's own design folder. A check pins that `design/app.figcraft` stays only on the Saved design
 line and that `design/.read` is gone (contracts/design-text.md 4c).
 
-### P-3. Write roots and the restart line (FR-001 to FR-003, FR-011, US2, US3)
+### P-3. Write roots and the restart line (FR-001 to FR-003, FR-011, FR-012, US2, US3)
 
 [contracts/figcraft-start.md](contracts/figcraft-start.md). The record keeps line 1 and adds one
 line per app root, so a no-app record is the same bytes as today (research.md R4). The restart
@@ -123,17 +123,18 @@ feature changes gets the new text: section 1 (the brief at line 34, setup stops 
 2), section 2 (the design-tool.md block), section 3 (lines 187 and 200), section 4 (start steps 2,
 4 and 6), section 8 (lines 329 and 330), section 9 (the 8 replaced rows only: the new `AD-` rows live in this feature's
 contracts/design-text.md) and
-section 10 (F1 record line and F13 to F16).
+section 10 (F1 record line and F13 to F18).
 
 ## Security notes
 
 - **Access rules (T004, T005, T003).** The write roots are FigCraft's write access. T005 changes
   them, T004 tests them, and T003 changes the agent's Never line to "design folders". Start now gives one root for
   each `apps/*/design` folder that exists, and none outside a design folder (FR-011, F13 args
-  check). The read root stays the whole project. Limit: a design folder that is a symlink is not
-  checked, so a repo with `apps/x/design` linked to a folder outside the project gives FigCraft
-  write access there. The root `design/` has the same limit today. No guard is added because the
-  spec does not ask for one (research.md R9).
+  check). The read root stays the whole project. Links (FR-012, research.md R9): T005 skips each
+  app design folder whose real path is not its path, so a design folder that is a link, or one
+  reached through a linked app folder, gets no write root and asks for no restart (F17). A linked
+  root `design/` stops Start with exit 1 and no launch (F18). So FigCraft never gets a write root
+  outside the project through a link. This is new: today a linked root `design/` gets a root.
 - **Untrusted folder names (T005).** App folder names come from the repo. They go into the launch as
   quoted array items, into the record as whole lines, and into one printed line. No `eval`, no
   word split (F13 has `my app`).

@@ -122,6 +122,7 @@ the same design file, not to `design/app.figcraft` only.
 - A `*.figcraft` file in a subfolder of `apps/<app>/design/` (for example in `.read/`): it does not count. Only files directly in `apps/<app>/design/` count.
 - An old `<screen>.figcraft` that is the app's only design file: it is the design file (exactly one rule), not an import source. Draw never imports the design file into itself.
 - `apps/` exists but holds no folders: the project works as one with no `apps/` folder.
+- A design folder that is a symlink (for example `apps/x/design` linked outside the project): Start gives it no write root (FR-012).
 - Screens of the root `design/app.figcraft` and of an app in the same run: each uses its own file.
 
 ## Requirements *(mandatory)*
@@ -139,6 +140,7 @@ the same design file, not to `design/app.figcraft` only.
 - **FR-009**: The commit of a custom screen MUST add the screen's design file and MUST remove an imported old file from the same design folder (D62).
 - **FR-010**: Two screen tasks MUST never be `[P]` together when they change the same design file. Screens of different design files MAY be `[P]` (D62).
 - **FR-011**: FigCraft MUST still never write outside a design folder.
+- **FR-012**: Start MUST skip each app design folder whose real path differs from its path (it is a link, or it sits under a link): it gives it no write root, and the restart check does not count it. When the root `design/` is such a folder, Start MUST say to make it a folder and exit 1, with no launch. So FigCraft never gets a write root through a link.
 
 ### Key Entities
 

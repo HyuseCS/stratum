@@ -2,3 +2,6 @@
 summary: Keep the FigCraft launcher work parallel. The design-lane edits and the final automated checks can each be done in one pass.
 - [MEDIUM] specs/024-app-design-files/tasks.md:34: Fold T007 and T009 into the test task T001, then apply the final Saved design and Files wording in T002. Evidence: T002 deliberately omits the two app-selection lines that T008 adds later and installs a Files paragraph that T010 replaces. T001, T007 and T009 also edit the same phrase-test block. Writing all three stories’ failing rows first preserves the test-first sequence and removes two return trips to the same files.
 - [LOW] specs/024-app-design-files/tasks.md:60: Merge T006’s compatibility checks into T011’s final automated check. Evidence: T006 changes no files, and T011 already runs the same three test scripts after both implementation tracks finish. Carry T006’s diff check and its named legacy assertions into T011. T012 can then focus on the live two-app run that requires an operator.
+
+## plan | 2026-11-30T13:58:49Z | sha256 e4266eb0dab4ede561022696bf4ab6c0bd1895a39183dd7d7607303ed8c62940 | APPROVED
+summary: The revised plan applies the final design-lane wording in one pass and lets the FigCraft launcher work proceed in parallel. T006 consolidates the compatibility checks, and T007 gives the operator a distinct live two-app release check.
