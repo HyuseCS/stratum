@@ -52,8 +52,8 @@ None.
 
 **Independent Test**: T004 rows red, then green after T005; quickstart.md M4, M5, M8.
 
-- [ ] T004 [US2] Tests for FR-005, FR-006, FR-010, FR-011, FR-012 in tests/test_inspect.sh, red until T005. Add the new `phrases` block (Row rules) with 4 rows: `#83 FR-005 plan read` / `agents/st-plan.md` / C5 line; `#83 FR-005 inspect read` / `agents/st-inspect.md` / C5 line; `#83 FR-010 plan cites` / `agents/st-plan.md` / C6 line; `#83 FR-011 inspect flags` / `agents/st-inspect.md` / C7 line. Test: bash tests/test_inspect.sh.
-- [ ] T005 [US2] Build FR-005, FR-006, FR-010, FR-011, FR-012: in agents/st-plan.md insert contracts/rule-text.md C5 and C6; in agents/st-inspect.md insert C5 and C7, each at the place the contract names. One task for both files, because `tests/test_inspect.sh` exits 1 on any red row. Needs T004. Test: `<RD>`.
+- [X] T004 [US2] Tests for FR-005, FR-006, FR-010, FR-011, FR-012 in tests/test_inspect.sh, red until T005. Add the new `phrases` block (Row rules) with 4 rows: `#83 FR-005 plan read` / `agents/st-plan.md` / C5 line; `#83 FR-005 inspect read` / `agents/st-inspect.md` / C5 line; `#83 FR-010 plan cites` / `agents/st-plan.md` / C6 line; `#83 FR-011 inspect flags` / `agents/st-inspect.md` / C7 line. Test: bash tests/test_inspect.sh.
+- [X] T005 [US2] Build FR-005, FR-006, FR-010, FR-011, FR-012: in agents/st-plan.md insert contracts/rule-text.md C5 and C6; in agents/st-inspect.md insert C5 and C7, each at the place the contract names. One task for both files, because `tests/test_inspect.sh` exits 1 on any red row. Needs T004. Test: `<RD>`.
 
 **Checkpoint**: the four `#83` rows of T004 green; `<RD>` green.
 

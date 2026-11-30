@@ -19,6 +19,7 @@ Read first:
 - `<project>/.stratum/constitution.md`
 - `<project>/apps/<app>/ORDINANCE.md` for each app the feature touches (if present)
 - `<feature>/spec.md`
+- `<project>/specs/programs/<name>/decisions.md`, when `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. Take the program from that line only, never from `.stratum/state.json`. With no such line, read no program file.
 - Any plan files that already exist in the feature dir (update them, do not start over).
 
 ## Navigation
@@ -47,6 +48,7 @@ Read first:
 - Call out every task that touches access rules, sign-in, the data model, contracts, secrets,
   personal or minors' data, or an external service. Those need a security note in plan.md.
 - Respect the constitution and the app ordinances. A plan that breaks a rule is an open decision, not a silent choice.
+- For a feature with a program, follow each live `P` decision, a line that starts with `- P`. A line that starts with `- CHANGED by P<n>` is history: follow `P<n>`, not its text. Under `## Constitution Check` in plan.md, write one line `Program decisions followed: <P codes>`, or `Program decisions followed: none`. A plan that breaks a live `P` decision is an open decision. If the program folder is missing, say so as a finding and go on.
 - No speculative work: plan only what the spec asks for.
 - A probe that runs `claude plugin update` or `claude plugin install` sets `CLAUDE_CONFIG_DIR` to a temp folder. The `sha256sum` of the live `installed_plugins.json` is the same before and after the probe.
 
