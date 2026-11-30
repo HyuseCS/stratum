@@ -60,20 +60,30 @@ case ${1:-} in
     command -v figcraft >/dev/null 2>&1 || { echo "missing: FigCraft. Install: $link"; exit 1; }
     proj=$(cd "$2" && pwd -P) || exit 1
     mkdir -p "$proj/design" || exit 1
+    [ "$(cd "$proj/design" && pwd -P)" = "$proj/design" ] || { echo "design is a link. Make it a folder, then say go."; exit 1; }
+    roots=("$proj/design")
+    for d in "$proj"/apps/*/design; do
+      [ -d "$d" ] && [ "$(cd "$d" && pwd -P)" = "$d" ] && roots+=("$d")
+    done
     case $(probe) in
       figcraft)
         # ponytail: a dead FigCraft's pid reused by another process passes the record check, add a start-time check if that shows up
         read -r pid rp < "$rec" 2>/dev/null
         if [[ $pid =~ ^[0-9]+$ ]] && kill -0 "$pid" 2>/dev/null && [ "$rp" = "$proj" ]; then
+          lines=$(<"$rec")$'\n'
+          for r in "${roots[@]:1}"; do
+            [[ $lines == *$'\n'"$r"$'\n'* ]] || { echo "FigCraft on port $port has no write root for ${r#"$proj/"}. Close it, then say go."; exit 1; }
+          done
           echo "FigCraft: running on port $port"; exit 0
         fi
         echo "FigCraft on port $port was not started for this project. Close it, then say go."; exit 1 ;;
       free)
-        pre=()
+        pre=() w=()
         command -v setsid >/dev/null 2>&1 && pre=(setsid)
-        "${pre[@]}" nohup figcraft --control "$port" --automation-read-root "$proj" --automation-write-root "$proj/design" >/dev/null 2>"$rec.log" &
+        for r in "${roots[@]}"; do w+=(--automation-write-root "$r"); done
+        "${pre[@]}" nohup figcraft --control "$port" --automation-read-root "$proj" "${w[@]}" >/dev/null 2>"$rec.log" &
         pid=$!
-        echo "$pid $proj" > "$rec"
+        printf '%s\n' "$pid $proj" "${roots[@]:1}" > "$rec"
         SECONDS=0
         while (( SECONDS < 20 )); do
           r=$(probe)
