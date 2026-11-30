@@ -23,7 +23,7 @@ FR-002 (`python3 tests/test_phase_hook.py`, subtest `program folder`) is green a
 
 ## 2. Negative controls
 
-N1 to N7 together in one fresh copy, `c=$(mktemp -d) && cp -r . "$c"`: make all seven breaks, then run `bash "$c/tests/test_plan_rules.sh"` and `bash "$c/tests/test_inspect.sh"` once each; each suite prints one line per row. N8 alone in a second fresh copy. Make each break with the Edit tool in the copy, never in the repo. Each row must print its named `FAIL` line, and each command exits 1.
+N1 to N7 together in one fresh copy, `c=$(mktemp -d) && git archive HEAD | tar -x -C "$c"`: make all seven breaks, then run `bash "$c/tests/test_plan_rules.sh"` and `bash "$c/tests/test_inspect.sh"` once each; each suite prints one line per row. N8 alone in a second fresh copy. Make each break with the Edit tool in the copy, never in the repo. Each row must print its named `FAIL` line, and each command exits 1.
 
 | ID | Break in the copy | Command | Expected |
 |----|-------------------|---------|----------|

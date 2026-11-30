@@ -26,6 +26,7 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
    Also tell it: write the program report.
 3. **Verify.** Check each drift change against the code it names.
    For a feature with a program, check that the program report has the five parts in order, then show its path.
+   If st-close reports `none` for a feature with a program, show its reason.
 4. **Gaps.** For each gap, the user picks: send back, defer, or drop.
    - Send back is allowed once per feature. If tasks.md already has a `Convergence` phase, offer
      only defer or drop.

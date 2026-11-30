@@ -13,7 +13,7 @@ Step 4 (US1):
    Else, if the description says the feature is a phase of a program (for example "phase 1 of program parasat-rebuild"), the program is the name it gives.
    Else, if `specs/programs/` holds a folder, ask one question: is this feature part of a program, and which one? Show the folder names. A "no" means the feature has no program.
    With no folder in `specs/programs/` and no program words, ask nothing: the feature has no program and Define runs as before.
-   A program name is lower-case words joined by hyphens: put the description words or the answer in that form. If a `Program:` line holds a name not in that form, write nothing under `specs/programs/` and say so.
+   A program name is lower-case words joined by hyphens: put the description words or the answer in that form. If a `Program:` line holds a name not in that form, the feature has no program: write nothing under `specs/programs/`, read no program file, and say so.
    If the program has no folder, make `specs/programs/<name>/decisions.md` with the line `# Program decisions: <name>`, a blank line, and the line `A line that starts with "- CHANGED by" is history: follow the decision it names.` Then show the names of the other folders in `specs/programs/`, if any, so a typo shows.
 ```
 
@@ -91,7 +91,7 @@ If `<name>` is not lower-case words joined by hyphens, or `<project>/specs/progr
 Write `<project>/specs/programs/<name>/<feature folder name>-report.md` as a whole new file, also when it exists. Change no other file in `specs/programs/`.
 Its parts, in this order: `## What was built`, `## Known differences from the plan`, `## Risks left`, `## Forward items`, `## Release status`. A part with nothing says `None`.
 Each forward item is one line `- <NNN>-F<n>: <item>`, with `<NNN>` the feature number and `<n>` counted from 1 in this report.
-An open forward item is a line under `## Forward items` of another report of the program whose ID no report lists under `## Closed forward items`. When the built code closes open forward items, add `## Closed forward items` right after `## Forward items`, with one line `- <ID>` for each.
+An open forward item is a line under `## Forward items` of another report of the program whose ID no other report lists under `## Closed forward items`. When the built code closes open forward items, add `## Closed forward items` right after `## Forward items`, with one line `- <ID>` for each.
 Release status: the state of the feature's branch at Close, for example "not merged, PR open".
 ```
 
@@ -115,6 +115,7 @@ Step 3. Place: right after the line `3. **Verify.** Check each drift change agai
 
 ```text
    For a feature with a program, check that the program report has the five parts in order, then show its path.
+   If st-close reports `none` for a feature with a program, show its reason.
 ```
 
 Step 8. Place: right after the line `   `.stratum/lessons.md`).`
