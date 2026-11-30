@@ -239,7 +239,11 @@ AD-FR-012 design-tool.md	skills/st-design/design-tool.md	say `<dir> is a link. M
 AD-FR-005 design-tool.md	skills/st-design/design-tool.md	Files under more than one app, or a new screen whose task names no app while `apps/` has a folder:
 AD-FR-005 design-tool.md	skills/st-design/design-tool.md	ask the user one time which app, or none.
 AD-FR-010 design-tool.md	skills/st-design/design-tool.md	Two screen tasks that change the same saved design own the same file, so they are never `[P]` together.
-AD-FR-010 design-tool.md	skills/st-design/design-tool.md	Screens of different saved designs can be `[P]` together.
+AD-FR-012 quotes	skills/st-design/design-tool.md	Put each path in single quotes. An app whose folder name holds `'`: say so and stop.
+AD-FR-009 root import	skills/st-design/design-tool.md	An app screen with no page yet and no old `<dir>/<screen>.figcraft` imports an old `design/<screen>.figcraft` the same way when it exists.
+AD-FR-009 root import	skills/st-design/design-tool.md	or `design/<screen>.figcraft` that Draw imported is removed (`git rm`) in that screen's commit.
+AD-FR-010 same checkout	skills/st-design/design-tool.md	Screens of different saved designs can be `[P]` together only when both design folders exist before Start, in the same checkout.
+AD-FR-005 more apps	skills/st-design/design-tool.md	A task that names more than one app: ask the same question. The answer none gives the same `<file>` as a screen outside `apps/`.
 EOF
 
 exit $fail
