@@ -26,11 +26,13 @@ The text below is the final text. The `mkdir -p` sentence follows decision D1 = 
   `<file>` is `design/app.figcraft`.
   Files under more than one app, or a new screen whose task names no app while `apps/` has a folder:
   ask the user one time which app, or none.
+  A task that names more than one app: ask the same question. The answer none gives the same `<file>` as a screen outside `apps/`.
   For an app, count the `*.figcraft` files directly in `apps/<app>/design/`, not in its subfolders.
   One: that file. None: `apps/<app>/design/<app>.figcraft`. More: ask the user one time which file.
   Keep each answer for the rest of the run.
   Link check for an app: when `cd <folder> && pwd -P` does not print `$(cd <project> && pwd -P)/<folder>`
   for `apps/<app>` or for `<dir>` when it exists, say `<dir> is a link. Make it a folder, then say go.` and stop.
+  Put each path in single quotes. An app whose folder name holds `'`: say so and stop.
   Make `<dir>` with `mkdir -p` before Start.
 ```
 
@@ -57,10 +59,14 @@ Lines 32 to 34 become:
   every screen that uses it, one page per screen. Keep the document's `id` and pass it as `document` on every call.
 ```
 
-Line 38 becomes:
+Lines 38 to 40 become (built lines 57 to 61):
 
 ```text
   No page yet and an old `<dir>/<screen>.figcraft` exists that is not `<file>`: `run_command` `file.import` with its
+  path. It adds that file's page and variables and returns the page id. `page.rename` that page to
+  the screen's page name.
+  An app screen with no page yet and no old `<dir>/<screen>.figcraft` imports an old `design/<screen>.figcraft` the same way when it exists.
+  No page and no old file: `run_command` `page.add` with `{name}`. In a new
 ```
 
 The other Draw lines do not change.
@@ -87,10 +93,10 @@ The other Draw lines do not change.
 
 ```text
 - **Files.** `<file>` is committed with each screen. An old `<dir>/<screen>.figcraft`
-  that Draw imported is removed (`git rm`) in that screen's commit.
+  or `design/<screen>.figcraft` that Draw imported is removed (`git rm`) in that screen's commit.
   Two screen tasks that change the same saved design own the same file, so they are never `[P]` together.
-  Screens of different saved designs can be `[P]` together. `<dir>/.read/` is never
-  committed. `<screen>` is the screen's name in kebab case.
+  Screens of different saved designs can be `[P]` together only when both design folders exist before Start, in the same checkout.
+  `<dir>/.read/` is never committed. `<screen>` is the screen's name in kebab case.
 ```
 
 After the edit, `design-tool.md` holds `design/app.figcraft` once (the Saved design line) and
@@ -179,6 +185,9 @@ AD-FR-008 design-tool.md	skills/st-design/design-tool.md	`<fc> cli run <dir>/.re
 AD-FR-009 design-tool.md	skills/st-design/design-tool.md	`<file>` is committed with each screen. An old `<dir>/<screen>.figcraft`
 AD-FR-012 design-tool.md	skills/st-design/design-tool.md	Link check for an app: when `cd <folder> && pwd -P` does not print `$(cd <project> && pwd -P)/<folder>`
 AD-FR-012 design-tool.md	skills/st-design/design-tool.md	say `<dir> is a link. Make it a folder, then say go.` and stop.
+AD-FR-012 quotes	skills/st-design/design-tool.md	Put each path in single quotes. An app whose folder name holds `'`: say so and stop.
+AD-FR-009 root import	skills/st-design/design-tool.md	An app screen with no page yet and no old `<dir>/<screen>.figcraft` imports an old `design/<screen>.figcraft` the same way when it exists.
+AD-FR-009 root import	skills/st-design/design-tool.md	or `design/<screen>.figcraft` that Draw imported is removed (`git rm`) in that screen's commit.
 ```
 
 ### 4c. New check, US1
@@ -195,11 +204,12 @@ It goes red on any `design/app.figcraft` left in Draw, Save, Read or Files, and 
 ```text
 AD-FR-005 design-tool.md	skills/st-design/design-tool.md	Files under more than one app, or a new screen whose task names no app while `apps/` has a folder:
 AD-FR-005 design-tool.md	skills/st-design/design-tool.md	ask the user one time which app, or none.
+AD-FR-005 more apps	skills/st-design/design-tool.md	A task that names more than one app: ask the same question. The answer none gives the same `<file>` as a screen outside `apps/`.
 ```
 
 ### 4e. New rows, US5
 
 ```text
 AD-FR-010 design-tool.md	skills/st-design/design-tool.md	Two screen tasks that change the same saved design own the same file, so they are never `[P]` together.
-AD-FR-010 design-tool.md	skills/st-design/design-tool.md	Screens of different saved designs can be `[P]` together.
+AD-FR-010 same checkout	skills/st-design/design-tool.md	Screens of different saved designs can be `[P]` together only when both design folders exist before Start, in the same checkout.
 ```

@@ -93,7 +93,8 @@ Negative controls (each one turns the named case red, then is undone):
 - Skip the record compare: F15 and F16.
 - Leave `"$r"` unquoted in the record match: F14.
 - Write every root into the record: F1 record: one line.
-- Remove the linked skip for app folders: F17 args and F17's second Start.
+- Remove the linked skip for app folders: F17 args and F17 record. F17's second Start stays green:
+  the record then lists the linked roots too, so the compare finds them.
 - Use a bare `[ -L ]` in place of the real-path compare: F17 args (`apps/z/design` comes back).
 - Remove the root link check: F18.
 

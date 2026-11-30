@@ -161,16 +161,19 @@ Probe on this machine, `figcraft-cli 0.18.1`, in the scratchpad (commands from
 ### R12. How st-update finds the migration (US6)
 
 - Decision: the audit gives a `design-move` candidate row when the main checkout has a
-  `design/app.figcraft` that is not empty and at least one folder in `apps/` has no `*.figcraft`
-  file directly in its `design/`. Only then does the skill run `st-update.sh moves`, which runs
-  `cli info` (Inspect F21). The skill asks nothing when no page moves. No marker file.
+  `design/app.figcraft` that is not empty and at least one folder in `apps/`, not a dot folder,
+  has no `*.figcraft` file directly in its `design/`. Only then does the skill run
+  `st-update.sh moves`, which runs `cli info` (Inspect F21). The skill asks nothing when no page
+  moves. No marker file.
 - Page to app (Inspect F20), computed once by `moves` (Codex plan review): the screen is the
-  page name after the last ` / `, in kebab case, keeping only `a-z`, `0-9` and `-`. Its app is
-  the one app with a path under `apps/<app>/` that holds that name; each app's paths are read
-  once with `os.walk`, leaving out `design`, `node_modules` and dot folders (FR-004). No match or
-  more than one app: the page stays and is listed, with no question per page. The same output
+  page name after the last ` / `, in lower case with only `a-z` and `0-9` kept. Its app is the
+  one app with a file or folder name that, normalized the same way, starts with the screen; each
+  app's names are read once with `os.walk`, leaving out `design`, `node_modules` and dot folders,
+  and dot folders in `apps/` are no app (FR-004). No match or more than one app: the page stays
+  and is listed, with no question per page. A linked app folder, `design/` or `design/.read`,
+  and a folder name with `'` or a control character also make the page stay. The same output
   feeds the question and each `trim.json`, so they cannot disagree, and fixture cases MV-a to
-  MV-h test the grouping with a fake `info` output.
+  MV-o test the grouping with a fake `info` output (built in `f9cf948`, review fixes after it).
 - Alternatives considered for the grouping: the skill maps pages itself with one `find` per page
   (no test can check it, and the question and the trim could disagree).
 - A failed `cli info`, also with no FigCraft CLI: one line, `Design migration not checked: ...`,
