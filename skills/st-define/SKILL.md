@@ -19,7 +19,7 @@ In every procedure file, `<PLUGIN_ROOT>` means this plugin root.
 4. **Program.** In a redo (step 0.2), ask no program question: keep the line of the existing `spec.md` that starts with `Program: `, if it has one, and the program is the rest of that line; with no such line the feature has no program.
    Else, if the description says the feature is a phase of a program (for example "phase 1 of program parasat-rebuild"), the program is the name it gives.
    Else, if `specs/programs/` holds a folder, ask one question: is this feature part of a program, and which one? Show the folder names. A "no" means the feature has no program.
-   With no `specs/programs/` folder and no program words, ask nothing: the feature has no program and Define runs as before.
+   With no folder in `specs/programs/` and no program words, ask nothing: the feature has no program and Define runs as before.
    A program name is lower-case words joined by hyphens: put the description words or the answer in that form. If a `Program:` line holds a name not in that form, write nothing under `specs/programs/` and say so.
    If the program has no folder, make `specs/programs/<name>/decisions.md` with the line `# Program decisions: <name>`, a blank line, and the line `A line that starts with "- CHANGED by" is history: follow the decision it names.` Then show the names of the other folders in `specs/programs/`, if any, so a typo shows.
 

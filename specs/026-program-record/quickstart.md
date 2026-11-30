@@ -27,7 +27,7 @@ N1 to N7 together in one fresh copy, `c=$(mktemp -d) && cp -r . "$c"`: make all 
 
 | ID | Break in the copy | Command | Expected |
 |----|-------------------|---------|----------|
-| N1 | delete the C1 line that starts `With no `specs/programs/` folder` in `skills/st-define/SKILL.md` | `bash "$c/tests/test_plan_rules.sh"` | `FAIL` on its `PG` row |
+| N1 | delete the C1 line that starts `With no folder in `specs/programs/`` in `skills/st-define/SKILL.md` | `bash "$c/tests/test_plan_rules.sh"` | `FAIL` on its `PG` row |
 | N2 | in the C2 `P` line form, change `Rejected: <other>.` to `Rejected:.` in `skills/st-define/SKILL.md` | `bash "$c/tests/test_plan_rules.sh"` | `FAIL` on its `PG` row |
 | N3 | delete the C1 step 5 line that starts `Show each open forward item` in `skills/st-define/SKILL.md` | `bash "$c/tests/test_plan_rules.sh"` | `FAIL` on its `PG` row |
 | N4 | delete the C7 line in `agents/st-inspect.md` | `bash "$c/tests/test_inspect.sh"` | `FAIL` on its `#83` row |
