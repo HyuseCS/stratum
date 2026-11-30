@@ -23,7 +23,9 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
    `git rev-parse "$(git log --diff-filter=A --format=%H -- <feature dir>/spec.md | tail -1)^"`.
    Tell it: the gap report follows `<plugin root>/procedures/converge.md` (`<PLUGIN_ROOT>` is the
    plugin root), steps 1 to 6 only.
+   Also tell it: write the program report.
 3. **Verify.** Check each drift change against the code it names.
+   For a feature with a program, check that the program report has the five parts in order, then show its path.
 4. **Gaps.** For each gap, the user picks: send back, defer, or drop.
    - Send back is allowed once per feature. If tasks.md already has a `Convergence` phase, offer
      only defer or drop.
@@ -55,6 +57,7 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
 7. **Docs graph.** Run the `st-graphify` skill once to update the docs graph.
 8. `st-git` commits the changed docs with exact paths, and the files step 5 wrote (never
    `.stratum/lessons.md`).
+   For a feature with a program, the commit also has the program report.
    After the commit lands, say `Phase: done` on its own line: the Stratum hook sets `phase` to `done`.
 
 ## Gate

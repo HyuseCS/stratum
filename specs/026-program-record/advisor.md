@@ -9,3 +9,6 @@ reason: Inspect fixes F1-F8 only: Full-only report flag, release status at Close
 
 ## decisions | 2026-11-30T15:00:59Z | /advisor
 summary: US1 small decisions OK; record spec/plan 'no specs/programs/ folder' wording as Close drift, not kept
+
+## decisions | 2026-11-30T15:06:44Z | /advisor
+summary: US2 small decisions OK; spec US2 AC5, plan st-plan row and security note go to Close drift
