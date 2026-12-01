@@ -148,6 +148,7 @@ When a change touches shared config, test setup, a schema or migration, middlewa
 | `st-sync` | Maintainers: port upstream changes into Stratum's forks. |
 | `st-grill` | Grilling interview, one question at a time. |
 | `st-ui-ux`, `st-impeccable`, `st-hallmark` | Design build rules, design review, new-look engine. `st-ui-ux` is deprecated: a replacement is planned ([#120](https://github.com/HyuseCS/stratum/issues/120)). |
+| `st-emil-design-eng`, `st-mobile-native`, `st-break-ui`, `st-pick-ui-library`, `st-animate-expo` | Screen build rules for web and React Native: UI polish, phone fixes for web apps, worst-case data, a library list (read as a file), Expo motion. |
 | `st-graphify` | Build or query the code graph. |
 | `st-ponytail`, `st-ponytail-review`, `-audit`, `-debt`, `-gain`, `-help` | Minimal-code mode and its reviews. |
 

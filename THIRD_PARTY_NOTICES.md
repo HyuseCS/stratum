@@ -16,6 +16,7 @@ keeps its original license. Full license texts are in `licenses/`. Pinned upstre
 | Token Weather | anthropics/claude-code-playground authors | Apache-2.0 | `hooks/token-weather.mjs`, `statusline/st-statusline.sh` (third line) | `licenses/claude-code-playground.Apache-2.0.txt` |
 | claude-powerline theme colors | Copyright (c) 2025 Owloops | MIT | `statusline/themes.json` | `licenses/claude-powerline.MIT.txt` |
 | hallmark | Copyright (c) 2026 Hallmark contributors | MIT | `skills/st-hallmark` | `licenses/hallmark.MIT.txt` |
+| emilkowalski/skills (emil-design-eng, mobile-native, break-ui, pick-ui-library, animate-expo) | Copyright (c) 2026 Emil Kowalski | MIT | `skills/st-emil-design-eng`, `skills/st-mobile-native`, `skills/st-break-ui`, `skills/st-pick-ui-library`, `skills/st-animate-expo` | `licenses/emilkowalski-skills.MIT.txt` |
 | system-atlas skill (NousResearch/hermes-agent `optional-skills/creative/system-atlas`) | Copyright (c) 2026 Harshyt Goel | MIT | `docs/harness/atlas/atlas.html` (built from the skill's `template.html`) | `licenses/system-atlas.MIT.txt` |
 
 ## Changes made by Stratum (Apache-2.0 section 4(b))
@@ -27,6 +28,7 @@ keeps its original license. Full license texts are in `licenses/`. Pinned upstre
 - **graphify skill:** Steps 0 to 9 moved from SKILL.md to `references/build.md`, unchanged.
 - **hallmark:** renamed to `st-hallmark` and given `disable-model-invocation: true`.
   `scripts/install.mjs`, `install-hook.mjs` and `lint-hook.mjs` are not shipped.
+- **emilkowalski/skills:** upstream `skills/<name>` is `skills/st-<name>` here. The `name:` line of each `SKILL.md` changes to `st-<name>`, and the `description:` of every fork except `st-pick-ui-library` starts with "Load it only when a Stratum agent step says to or the user names it." The rest of the text is unchanged.
 - **Token Weather:** the mod no longer draws. It writes the auto-compact threshold and mean growth
   to `.stratum/weather.json`, and the statusline draws the forecast as its third line, in the
   statusline theme, with a fill bar instead of the turn chart and an estimate of turns left.
