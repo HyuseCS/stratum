@@ -122,7 +122,7 @@ Define on a third feature of the program. Check that it shows `027-F2` and `028-
 
 - The user names a program that does not exist yet while other programs exist: Define makes the new folder, as in story 1, and shows the names it found so a typo can be caught.
 - Two features of one program run on two branches at the same time: each writes only its own report, and both add `P` lines to the same `decisions.md`. The second branch to merge resolves the clash and gives its new line the next free `P` number.
-- A program name with a space or upper-case letters: Define uses the lower-case hyphen form, as for a feature short name. A `Program:` line with such a name means the feature has no program: no program file is read, and nothing is written under `specs/programs/`.
+- A program name with a space or upper-case letters: Define uses the lower-case hyphen form, as for a feature short name. A `Program:` line with such a name means the feature has no program, and nothing is written under `specs/programs/`.
 - A forward item ID in "Closed forward items" that no report has: Define ignores it and the item list stays right.
 - A feature redo at Define (state names an existing feature): Define keeps the existing `Program:` line if it has one, and does not ask the program question, also when the spec has no `Program:` line.
 - A `Program:` line in `spec.md` and a `program` value elsewhere (state file): only the spec line counts.
