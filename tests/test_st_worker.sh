@@ -970,7 +970,7 @@ run bash "$script" answer T004 --keys 1
 check "AQ19 review screen with no heading in the read lines: exit 1, the no-screen-hash line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
 mk; states blocked working; truncreview > "$tmp/pane.txt"
 run bash "$script" answer T004 --text "use main"
-check "AQ20 blocked worker on a review screen with the heading scrolled out, --text: exit 1, the review-screen line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows the review screen. Answer it with --keys. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+check "AQ20 blocked worker on a review screen with the heading scrolled out, --text: exit 1, the no-screen-hash line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
 mk; states blocked working; truncreview > "$tmp/pane.txt"
 run bash "$script" answer T004 --keys 1
 check "AQ21 blocked worker on a review screen with the heading scrolled out, --keys 1 with no --screen: exit 1, the no-screen-hash line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
@@ -2710,6 +2710,9 @@ check "QS22 an old review heading, 40 lines of output, an idle prompt below: wai
 mk; states done working; oldreview > "$tmp/pane.txt"
 run bash "$script" answer T004 --keys 1
 check "QS22b the same pane, answer --keys 1: exit 1, not blocked: done, nothing sent" '[ $rc = 1 ] && [ "$out" = "not blocked: done" ] && nosend'
+mk; states done working; { printf '%s\n' 'Review your answers'; seq -f '  output %g' 40; } > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "QS23 a review heading, then 40 output lines and no idle prompt (a review sign with no block), answer --keys 1: exit 1, the no-screen-hash line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && nosend'
 mk; states done; realreview | awk '{ print } /Add the line/ { print "     Review your answers" }' > "$tmp/pane.txt"; printf 'R\n' > "$(wt)/result.md"
 STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
 check "QS21 done worker with result.md on a review screen with no hash: exit 4, state blocked, no screen line, not finished" '[ $rc = 4 ] && hasline "state\tblocked\tworker-t004\t%s" "$(pane)" && ! grep -q "^screen" <<<"$out" && ! grep -q "^state.finished" <<<"$out"'

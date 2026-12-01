@@ -254,8 +254,9 @@ readpane() { "${H[@]}" agent read "$N" --source visible >"$t" 2>/dev/null; }
 unsent() { readpane && grep -a '^❯' "$t" | tail -n 1 | grep -qaE '^❯.{0,2}/goal '; }
 question() {
   local a
+  RV=
   readpane && ! grep -qaE "$PERM" "$t" || return 1
-  a=$(anchor "$(<"$t")") || { a=$(grep -naE "$RS" "$t" | tail -n 1 | cut -d: -f1); [ -n "$a" ] && live "$a" "$(<"$t")"; return; }
+  a=$(anchor "$(<"$t")") || { a=$(grep -naE "$RS" "$t" | tail -n 1 | cut -d: -f1); [ -n "$a" ] && live "$a" "$(<"$t")" && RV=1; return; }
   { [[ $a != *' ready' ]] || grep -qaE '^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$' "$t"; } && live "${a%% *}" "$(<"$t")"
 }
 shown() {
@@ -588,6 +589,7 @@ answer)
   look
   q= dlg=
   ! question || q=1
+  [ -z "$RV" ] || fail "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent."
   [ -n "$q" ] || [ "$S" = blocked ] || { [ "$S" = working ] && shown && [ -n "$BM" ] && dlg=1; } || fail "not blocked: $S"
   p="This is a permission prompt. Tell the user the workspace, the tab and the prompt; do not answer it."
   [ -n "$dlg" ] || screen || fail "$p"
