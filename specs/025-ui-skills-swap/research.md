@@ -22,6 +22,8 @@
 
 ### R3. What Stratum changes in the forks
 
+CHANGED by D72: the four model-invocable forks also get one sentence at the start of `description:` (contracts/phrases.md V8). The decision below holds for everything else.
+
 - Decision: only the `name:` line (line 2 of each `SKILL.md`), to `name: st-<upstream name>`. `st-pick-ui-library` keeps `disable-model-invocation: true`. The descriptions and the cross-references to upstream names (`animate`, `review-animations`, `prototype`, `emil-design-eng`) stay as upstream wrote them.
 - Rationale: spec Assumptions. A text change in the body makes every `st-sync` port harder. A cross-reference to a skill that is not installed only names it; nothing loads it.
 - Alternatives considered: rewrite the cross-references to `st-*` names (a change on every sync, and three of the targets are not vendored).
@@ -67,7 +69,7 @@ No test uses a shared fixed path or port, so no task needs `[lock]`.
 ### R7. `tests/test_test_scope.sh:13` exclusion
 
 - Fact: `grep -rniE 'full (test )?suite'` on the five upstream folders at the pin finds nothing.
-- Decision: no new exclusion is needed for the text at the pin. The spec (FR-013) says this file must pin new text; there is no new text to pin. D71: no change to the file; it stays in the test command as a guard.
+- Decision: no new exclusion is needed for the text at the pin. D71: no change to the file; it stays in the test command as a guard.
 - Alternatives considered: add the five forks to the exclusion now, for a future upstream line.
 
 ### R8. A red test for the `VENDORED` list

@@ -6,14 +6,16 @@ One per upstream skill. Upstream repo `emilkowalski/skills`, commit `cdc447ac47a
 
 | Upstream folder | Fork folder | Files | `name:` line (line 2) | Other frontmatter |
 |---|---|---|---|---|
-| `skills/emil-design-eng` | `skills/st-emil-design-eng` | `SKILL.md` | `name: st-emil-design-eng` | `description` unchanged |
-| `skills/mobile-native` | `skills/st-mobile-native` | `SKILL.md` | `name: st-mobile-native` | `description` unchanged |
-| `skills/break-ui` | `skills/st-break-ui` | `SKILL.md`, `CATALOG.md` | `name: st-break-ui` | `description` unchanged |
+| `skills/emil-design-eng` | `skills/st-emil-design-eng` | `SKILL.md` | `name: st-emil-design-eng` | `description` + D72 sentence |
+| `skills/mobile-native` | `skills/st-mobile-native` | `SKILL.md` | `name: st-mobile-native` | `description` + D72 sentence |
+| `skills/break-ui` | `skills/st-break-ui` | `SKILL.md`, `CATALOG.md` | `name: st-break-ui` | `description` + D72 sentence |
 | `skills/pick-ui-library` | `skills/st-pick-ui-library` | `SKILL.md` | `name: st-pick-ui-library` | `description` and `disable-model-invocation: true` unchanged |
-| `skills/animate-expo` | `skills/st-animate-expo` | `SKILL.md`, `RECIPES.md` | `name: st-animate-expo` | `description` unchanged |
+| `skills/animate-expo` | `skills/st-animate-expo` | `SKILL.md`, `RECIPES.md` | `name: st-animate-expo` | `description` + D72 sentence |
+
+"D72 sentence": line 3 is `description: Load it only when a Stratum agent step says to or the user names it. ` followed by the upstream description text (upstream line 3 without its `description: ` prefix), so the sentence comes first (contracts/phrases.md V8).
 
 Rules:
-- Every byte of every fork file equals the upstream file at the pin, except line 2 of each `SKILL.md`.
+- Every byte of every fork file equals the upstream file at the pin, except line 2 of each `SKILL.md` and line 3 of the four `SKILL.md` files marked "D72 sentence".
 - `CATALOG.md` and `RECIPES.md` are byte-equal to upstream.
 - No other file goes in the fork folders.
 
@@ -46,10 +48,10 @@ Applied per file of the screen task. A task with both kinds of file follows both
 | Condition | Skills |
 |---|---|
 | file ends in `.dart` | load `st-ui-ux` |
-| any other file | load `st-emil-design-eng`, `st-mobile-native`, `st-break-ui` |
+| any other file | load `st-emil-design-eng`, `st-break-ui` |
 | the task picks a UI library (chooses a package for a UI part) | read `<plugin root>/skills/st-pick-ui-library/SKILL.md` with the Read tool |
 | the `package.json` nearest to the task's files has the key `expo` in `dependencies` or `devDependencies` | also load `st-animate-expo` |
-| the file renders HTML in a browser (web, not React Native) | build to the four checks of D65 |
+| the file renders HTML in a browser (web, not React Native) | also load `st-mobile-native` (D73), and build to the four checks of D65 |
 | the project has `DESIGN.md` | follow it (all rows) |
 
 Each skill is loaded with the Skill tool and the task text as its input. No `package.json` above the task's files: no `st-animate-expo`.

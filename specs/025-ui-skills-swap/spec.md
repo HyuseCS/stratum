@@ -12,9 +12,11 @@
 
 ### User Story 1 - Web and React Native screen tasks get the new build rules (Priority: P1)
 
-A Stratum user runs a Full, Fast or Quick lane in a web or React Native project. A task changes an
-existing screen. `st-build` step 5 loads `emil-design-eng`, `mobile-native` and `break-ui` before
-it builds, not `st-ui-ux`. When the task picks a UI library, it reads `pick-ui-library` as a file,
+A Stratum user works in a web or React Native project. A Full-lane or Fast-lane task, or a
+Quick-lane fix that goes to `st-build` in brief mode, changes an existing screen. (A Quick-lane
+one-file edit runs in the Quick lane's own agent, not in `st-build`.) `st-build` step 5 loads
+`emil-design-eng` and `break-ui` before it builds, not `st-ui-ux`, and also `mobile-native` for
+web screen files (D73). When the task picks a UI library, it reads `pick-ui-library` as a file,
 because that skill cannot be loaded with the Skill tool. When the `package.json` nearest to the
 task's files names `expo`, it also loads `animate-expo`. It still follows the project's `DESIGN.md` when one exists.
 
@@ -22,13 +24,13 @@ task's files names `expo`, it also loads `animate-expo`. It still follows the pr
 generic picks (D63).
 
 **Independent Test**: Read `agents/st-build.md` step 5 and check that a non-`.dart` screen task
-loads the three skills, reads `pick-ui-library` as a file when it picks a library, and loads
+loads `emil-design-eng` and `break-ui`, loads `mobile-native` only for web screen files, reads `pick-ui-library` as a file when it picks a library, and loads
 `animate-expo` only when the nearest `package.json` names `expo`. Check that the five skill folders exist in
 `skills/` with the upstream text.
 
 **Acceptance Scenarios**:
 
-1. **Given** a screen task whose files are not `.dart` files, **When** `st-build` reaches step 5, **Then** it loads `emil-design-eng`, `mobile-native` and `break-ui` with the Skill tool and does not load `st-ui-ux`.
+1. **Given** a screen task whose files are not `.dart` files, **When** `st-build` reaches step 5, **Then** it loads `emil-design-eng` and `break-ui` with the Skill tool, also `mobile-native` when the files are web screen files (they render HTML in a browser), and does not load `st-ui-ux`.
 2. **Given** such a task that picks a UI library, **When** it picks, **Then** it reads the `pick-ui-library` file with the Read tool.
 3. **Given** a screen task whose nearest `package.json` names `expo`, for example `apps/<app>/package.json` in a monorepo, **When** the task runs step 5, **Then** it also loads `animate-expo`.
 4. **Given** a bare React Native project with no `expo` in its nearest `package.json`, **When** a screen task runs step 5, **Then** it does not load `animate-expo`.
@@ -102,10 +104,11 @@ new entry, file and row. Read `skills/st-sync/SKILL.md` and check that it covers
 
 Every place that names the old step 5 or the vendored skill list says the new rule:
 `skills/st-build/SKILL.md`, `specs/010-workflow-overhaul/spec.md` FR-024 and FR-025, `README.md`,
-`DESIGN.md` D11 and its list at line 110, `skills/st-status/SKILL.md`, and `docs/harness/model`
-(`skills-vendored.c4`, `agents.c4`, `data.c4`). The tests that pin these lines
-(`tests/test_screen_rules.sh` DL13 and DL17, `tests/test_harness_model.sh` `VENDORED`,
-`tests/test_test_scope.sh`) pin the new text and pass.
+`DESIGN.md` D11 and its list at line 110, `skills/st-status/SKILL.md`, the `st-ui-ux` description,
+and `docs/harness/model` (`skills-vendored.c4`, `agents.c4`, `data.c4`). The tests that pin these
+lines (`tests/test_screen_rules.sh` DL13 and DL17, `tests/test_harness_model.sh` `VENDORED`) pin
+the new text and pass. `tests/test_test_scope.sh` does not change and stays in the test command
+as a guard (D71).
 
 **Why this priority**: Stale docs mislead the next reader, but they do not change what a build
 does.
@@ -121,6 +124,7 @@ does.
 ### Edge Cases
 
 - A screen task touches `.dart` files and web files together: the task follows the Flutter rule for its `.dart` files and the new skills for the rest.
+- A bare React Native screen task (no web screen files, no `expo`): it loads `emil-design-eng` and `break-ui` only. `mobile-native` holds only web CSS and meta-tag rules, so it loads only for web screen files (D73).
 - No `package.json` above the task's files: `animate-expo` does not load.
 - `package.json` names `expo` only in a nested app folder, as in a monorepo with `apps/<app>/package.json`: the rule reads the `package.json` nearest to the task's files, so that task gets `animate-expo`.
 - A screen task picks no UI library: `pick-ui-library` is not read.
@@ -133,7 +137,7 @@ does.
 
 - **FR-001**: Stratum MUST vendor `emil-design-eng`, `mobile-native`, `break-ui`, `pick-ui-library` and `animate-expo` from `emilkowalski/skills` at commit `cdc447a`, with all their files, each in a `skills/` folder that follows the existing fork naming (D64, D66, D67).
 - **FR-002**: `st-build` step 5 MUST load `st-ui-ux` for a screen task whose files are `.dart` files, and MUST NOT load the new skills for it (D63, D67).
-- **FR-003**: `st-build` step 5 MUST load `emil-design-eng`, `mobile-native` and `break-ui` for every other screen task, and MUST NOT load `st-ui-ux` for it (D67).
+- **FR-003**: `st-build` step 5 MUST load `emil-design-eng` and `break-ui` for every other screen task, MUST load `mobile-native` only for web screen files (they render HTML in a browser), and MUST NOT load `st-ui-ux` for it (D67, D73).
 - **FR-004**: `st-build` step 5 MUST read `pick-ui-library` as a file when the task picks a UI library, since its frontmatter has `disable-model-invocation: true` (D64).
 - **FR-005**: `st-build` step 5 MUST load `animate-expo` only when the `package.json` nearest to the task's files names `expo` (D64).
 - **FR-006**: `st-build` step 5 MUST list four accessibility checks for web screen tasks: text contrast at least 4.5:1, a name or label on every control, a visible keyboard focus, and the right HTML element for each control (D65).
@@ -143,7 +147,11 @@ does.
 - **FR-010**: `st-sync` MUST list and port upstream changes of the new source into the five forks.
 - **FR-011**: `skills/st-build/SKILL.md` DL13, `specs/010-workflow-overhaul/spec.md` FR-024 and FR-025, `README.md`, `DESIGN.md` D11 and its vendored list, and `skills/st-status/SKILL.md` MUST name the new step 5 rule and the new skills.
 - **FR-012**: `docs/harness/model` MUST have an element with the `#vendored` tag for each new skill, the `st-build` relations to the new skills and to `st-ui-ux` for Flutter, and `data.c4` MUST say which skill writes and reads the design system.
-- **FR-013**: `tests/test_screen_rules.sh` (DL13, DL17), `tests/test_harness_model.sh` (`VENDORED`) and `tests/test_test_scope.sh` MUST pin the new text, and the test command MUST exit 0.
+- **FR-013**: `tests/test_screen_rules.sh` (DL13, DL17) and `tests/test_harness_model.sh` (`VENDORED`) MUST pin the new text. `tests/test_test_scope.sh` does not change and stays in the test command as a guard (D71). The test command MUST exit 0.
+- **FR-014**: `st-build` step 5 MUST use the new skills as build rules for the task's files only: it MUST NOT add a toggle, fixture or package the task does not name, and MUST NOT wait for the user; it fixes each break in the task's files and lists the rest as findings (D69).
+- **FR-015**: `skills/st-status/SKILL.md` MUST name the upstream plugin `emil@emilkowalski` as a possible duplicate, next to the five upstream skill names, and give its `"<key>": false` line as it does for `ponytail@ponytail` (D70).
+- **FR-016**: The `description:` of `st-emil-design-eng`, `st-mobile-native`, `st-break-ui` and `st-animate-expo` MUST start with "Load it only when a Stratum agent step says to or the user names it.", right after `description: `, so a shortened skill list still shows it, and `THIRD_PARTY_NOTICES.md` MUST list this change (D72).
+- **FR-017**: The `description:` of `skills/st-ui-ux/SKILL.md` MUST say it is kept for Flutter (`.dart`) screen tasks, in place of "this skill is dated and a replacement is planned" (D63).
 
 ### Key Entities
 
@@ -154,8 +162,8 @@ does.
 
 ### Measurable Outcomes
 
-- **SC-001**: 100% of non-Flutter screen tasks built by `st-build` load the new skills and none loads `st-ui-ux`.
-- **SC-002**: 100% of Flutter screen tasks still load `st-ui-ux`. Project_Pool needs no change.
+- **SC-001**: Non-Flutter screen tasks built by `st-build` load the new skills and not `st-ui-ux`. The step 5 text pins check the rule, and the live sample of three projects (tasks.md T016, quickstart.md section 6) checks a running build.
+- **SC-002**: Flutter screen tasks still load `st-ui-ux`. The step 5 text pins and the same live sample check it. Project_Pool needs no change.
 - **SC-003**: The test command exits 0, and each changed pin goes red when the old text is put back.
 - **SC-004**: The next monthly `st-sync` run lists upstream changes of `emilkowalski/skills` with no manual setup.
 - **SC-005**: Every web screen task has the four accessibility checks in its build rules.
