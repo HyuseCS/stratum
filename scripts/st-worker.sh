@@ -215,9 +215,11 @@ block() {
 rsign() { grep -qaE '^[[:space:]]*(Review your answers|Ready to submit your answers\?)[[:space:]]*$|^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$' <<<"$1"; }
 anchor() {
   awk '{ l[NR] = $0 }
-    /^[[:space:]]*Review your answers[[:space:]]*$/ { h = NR }
-    /Enter to select/ || /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/ { a = NR }
+    /^[[:space:]]*Review your answers[[:space:]]*$/ { h = NR; c++ }
+    /Enter to select/ { a = NR }
+    /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/ { a = NR; d++ }
     END {
+      if (c > 1 || d > 1) exit 1
       for (f = h + 1; h && f <= NR && l[f] !~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/; f++);
       ok = h && f < NR && l[f + 1] ~ /^([[:space:]]|❯)*2\. Cancel[[:space:]]*$/
       for (i = h + 1; ok && i <= NR; i++)
@@ -225,6 +227,8 @@ anchor() {
       if (ok) { print f, "review", h; exit }
       if (!a) exit 1
       r = l[a] ~ /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/
+      for (i = a + 1; r && i <= NR && l[i] ~ /^[[:space:]]*$/; i++);
+      if (r && l[i] !~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/) exit 1
       for (i = a + 1; !r && i <= NR; i++) if (l[i] ~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/) exit 1
       for (i = a - 1; !r && i > 1 && l[i] !~ /^([[:space:]]|│)*(❯[[:space:]]*)?[0-9]+\.[[:space:]]/; i--);
       if (!r && i > 1 && l[i] ~ /^([[:space:]]|❯)*2\. Cancel[[:space:]]*$/ && l[i - 1] ~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/) exit 1
@@ -611,7 +615,7 @@ answer)
     QT=$(tail -n 15 <<<"$SC")
   fi
   if [ -n "${keys+x}" ]; then
-    [ -n "$q" ] || [ -n "${scr+x}" ] || ! rsign "$SC" || fail "The pane shows the review screen. Answer it with --screen. Nothing sent."
+    [ -n "${scr+x}" ] || ! rsign "$SC" || fail "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent."
     h agent send-keys "$N" "${keys[@]}"
     a="keys ${keys[*]}"
   else
