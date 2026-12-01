@@ -77,6 +77,41 @@ model {
         path 'skills/st-hallmark'
       }
     }
+    st-emil-design-eng = skill '/st-emil-design-eng' {
+      #vendored
+      summary 'UI polish rules: when and how to animate, easing, springs, component details and a review checklist.'
+      metadata {
+        path 'skills/st-emil-design-eng'
+      }
+    }
+    st-mobile-native = skill '/st-mobile-native' {
+      #vendored
+      summary 'Fixes that make a web app feel native on a phone: hover, tap flash, viewport height, input zoom and safe areas.'
+      metadata {
+        path 'skills/st-mobile-native'
+      }
+    }
+    st-break-ui = skill '/st-break-ui' {
+      #vendored
+      summary 'Worst-case data checks for a screen: long names, empty and huge lists, plurals and non-Latin text, with a fix per break.'
+      metadata {
+        path 'skills/st-break-ui'
+      }
+    }
+    st-pick-ui-library = skill '/st-pick-ui-library' {
+      #vendored
+      summary 'A curated library list for frontend tasks. It is read as a file, never loaded with the Skill tool.'
+      metadata {
+        path 'skills/st-pick-ui-library'
+      }
+    }
+    st-animate-expo = skill '/st-animate-expo' {
+      #vendored
+      summary 'Animation rules for React Native and Expo: Reanimated, Gesture Handler, Expo Router and haptics.'
+      metadata {
+        path 'skills/st-animate-expo'
+      }
+    }
   }
 
   skills.st-ponytail-debt -[reads]-> project.gitignore 'ignored paths the grep skips'
