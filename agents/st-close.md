@@ -35,6 +35,8 @@ Read:
 Compare the built code with spec, plan, data model and contracts. Where they differ, update the
 doc to match the code (fields, names, endpoints, flows, file paths). List every change.
 
+Never change a file in `specs/programs/` in this step; only step 5 writes there.
+
 If the code breaks a requirement or a constitution rule, do not change the doc to hide it.
 Report it as a finding for the user.
 
@@ -70,6 +72,18 @@ Changes to the constitution or the harness are proposals in your report. Never a
 From the project root, run `bash <plugin root>/scripts/st-shortcuts.sh <base>`. Report the rows
 as printed. Do not fix them.
 
+### 5. Program report
+
+Only when the orchestrator tells you to write the program report and `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. Take the program from that line only, never from `.stratum/state.json`. With no such instruction or no such line, write no report and read no file in `specs/programs/`.
+If `<name>` is not lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`), read no file in `specs/programs/`, write no report file, and say in your report that the name is not in that form, with the form.
+If `<project>/specs/programs/<name>/` is missing, say so in your report and write no report file.
+Write `<project>/specs/programs/<name>/<feature folder name>-report.md` as a whole new file, also when it exists. Change no other file in `specs/programs/`.
+Its parts, in this order: `## What was built`, `## Known differences from the plan`, `## Risks left`, `## Forward items`, `## Release status`. A part with nothing says `None`.
+Each forward item is one line `- <NNN>-F<n>: <item>`, with `<NNN>` the feature number and `<n>` counted from 1 in this report.
+On a rerun, keep the ID of each item that was already in the old report.
+An open forward item is a line under `## Forward items` of another report of the program whose ID no report lists under `## Closed forward items`. For this check, ignore this feature's own old report. When the built code closes open forward items, add `## Closed forward items` right after `## Forward items`, with one line `- <ID>` for each.
+Release status: the state of the feature's branch at Close, for example "not merged, PR open".
+
 ## Never
 
 - Edit product code, tests, `.stratum/constitution.md`, `.stratum/` state, or plugin files.
@@ -85,5 +99,6 @@ as printed. Do not fix them.
 - Gaps (if asked): task ID or FR, what is missing.
 - Shortcuts: the rows from step 4, as printed.
 - Lessons as L1, L2... each: the rule, the target file, the reason.
+- Program report: its path, or `none`.
 - Proposed constitution or harness changes, one line each.
 - What failed, said plainly. No filler.

@@ -16,6 +16,16 @@ In every procedure file, `<PLUGIN_ROOT>` means this plugin root.
    of order. If no description is given and state.json names a feature, redo Define on that
    feature: skip step 2 of "Steps" and revise its existing `spec.md`.
 3. If `lane` is not set, it is `full`.
+4. **Program.** Until this step settles the program, read no file under `specs/programs/`; listing its folder names is fine. In a redo (step 0.2), ask no program question: keep the line of the existing `spec.md` that starts with `Program: `, if it has one, and the program is the rest of that line; with no such line the feature has no program.
+   Else, if the description says the feature is a phase of a program (for example "phase 1 of program parasat-rebuild"), the program is the name it gives.
+   Else, if `specs/programs/` holds a folder, ask one question: is this feature part of a program, and which one? Show the folder names. A "no" means the feature has no program.
+   With no folder in `specs/programs/` and no program words, ask nothing: the feature has no program and Define runs as before.
+   A program name is lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`): put the description words or the answer in that form. If a `Program:` line holds a name not in that form, the feature has no program: write nothing under `specs/programs/`, read no program file, and say that the name is not lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`).
+   If the program has no folder, make `specs/programs/<name>/decisions.md` with the line `# Program decisions: <name>`, a blank line, and the line `A line that starts with "- CHANGED by" is history: follow the decision it names.` Then show the names of the other folders in `specs/programs/`, if any, so a typo shows.
+5. **Program record.** For a feature with a program, before the first grill question, read `specs/programs/<name>/decisions.md` and each `specs/programs/<name>/*-report.md`.
+   Show each live `P` decision: each line that starts with `- P`. A line that starts with `- CHANGED by` is history and is not shown.
+   Show each open forward item with its ID and its report: a line `- <NNN>-F<n>: <item>` under `## Forward items` of a report, whose ID no report lists under `## Closed forward items`. An ID under `## Closed forward items` that no report has changes nothing.
+   With no open forward item, say "No open forward items."
 
 ## Steps
 
@@ -25,11 +35,15 @@ In every procedure file, `<PLUGIN_ROOT>` means this plugin root.
    When the grill needs `/stratum:st-research`, make the feature folder first: `specs/<NNN>-<short-name>`, with the next free number and the short-name rule of `<plugin root>/procedures/specify.md` steps 1 and 2, made with `mkdir -p`. Make it once per run and use it again for later research in the same run. Pass `feature <folder>`, not a path. Outside a redo, never use the feature in `.stratum/state.json` for it. In a redo (step 0.2), make no folder: pass `feature <feature_directory>` for the feature in `.stratum/state.json` that step 0.2 redoes.
    At most 3 research runs at a time: put a further scope in a queue and start it, first in, first out, when one ends. Start no scope whose questions are in the brief of research that runs, waits in the queue, or is done.
    From the time the folder exists, the grill writes its decisions to `<folder>/decisions.md`.
+   For a feature with a program, a decision goes to `specs/programs/<name>/decisions.md` only when the user says it is for the program, or when you propose that and the user agrees. Every other decision goes to `<folder>/decisions.md`.
+   Write a program decision as `- P<n> (<YYYY-MM-DD>): <decision>. Your words: "<quote>". Rejected: <other>.`, with `<n>` one more than the highest `P` number in that file, `CHANGES` lines counted.
+   To change program decision `P<m>`, add `- P<n> (<YYYY-MM-DD>) CHANGES P<m>: <decision>. Your words: "<quote>". Rejected: <other>.`, and change the start of the `P<m>` line from `- P<m> ` to `- CHANGED by P<n>. P<m> `. Keep the rest of the `P<m>` line.
    If the grill ran research (in a redo, `<folder>` is the `<feature_directory>` that step 0.2 redoes): when the grill ends, before step 2, wait for all research that runs and show each finding that changes a grill answer or the scope. Do not start the queue: under `## Queued research` at the end of `<folder>/decisions.md`, write one line `- <short-name>: <scope and questions>` for each queued scope and each research that stopped or failed, with a short name of 2 to 4 lowercase words joined by hyphens that no file in `<folder>/research/` and no other queue line uses. Then read `<folder>/decisions.md` and show the user every line in it that this Define run did not write.
 2. **Specify.** Follow `<plugin root>/procedures/specify.md`. Input: the description plus a short
    summary of the grilling answers. It creates `specs/NNN-short-name/spec.md` and the
    `checklists/requirements.md` quality checklist.
    If step 1 made a feature folder, put its path in the input.
+   For a feature with a program, `spec.md` gets the line `Program: <name>` after its `**Input**` line, with a blank line before it. It is the only line in `spec.md` that starts with `Program: `.
    The Stratum hook records the new folder as `feature_directory` in `.stratum/state.json`.
 3. **Clarify, only if gaps remain.** If the spec still has `[NEEDS CLARIFICATION]` markers or
    failing items in `checklists/requirements.md`, follow `<plugin root>/procedures/clarify.md`.
@@ -44,6 +58,7 @@ assumptions. Name research that stopped or failed, and the queued scopes for Pla
 `/stratum:st-plan` before that.
 
 On yes: have `st-git` commit the spec files with exact paths.
+For a feature with a program, the commit also has `specs/programs/<name>/decisions.md` when this run made or changed it.
 
 ## Always
 

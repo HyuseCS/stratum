@@ -188,4 +188,30 @@ H2 design phase	DESIGN.md	The `st-close` skill (Full Close) and the `st-fast` sk
 EOF
 check "H2 st-close agent writes no phase" '! grep -qF -- "set \`phase\` to \`done\`" "$root/agents/st-close.md"'
 
+phrases <<'EOF'
+#83 FR-005 plan read	agents/st-plan.md	- `<project>/specs/programs/<name>/decisions.md`, when `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. If `<name>` is not lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`), read no program file and say so. Take the program from that line only, never from `.stratum/state.json`. With no such line, read no program file.
+#83 FR-005 inspect read	agents/st-inspect.md	- `<project>/specs/programs/<name>/decisions.md`, when `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. If `<name>` is not lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`), read no program file and say so. Take the program from that line only, never from `.stratum/state.json`. With no such line, read no program file.
+#83 FR-010 plan cites	agents/st-plan.md	- For a feature with a program, follow each live `P` decision, a line that starts with `- P`. A line that starts with `- CHANGED by P<n>` is history: follow `P<n>`, not its text. Only for a feature with a program, under `## Constitution Check` in plan.md, write one line `Program decisions followed: <P codes>`, or `Program decisions followed: none`. A plan that breaks a live `P` decision is an open decision. If the program `decisions.md` is missing, say so as a finding and go on.
+#83 FR-011 inspect flags	agents/st-inspect.md	- Program decisions: a spec, plan or task line that goes against a live `P` decision, a line that starts with `- P`. Name the `P` code and quote the line. A line that starts with `- CHANGED by P<n>` is history: check against `P<n>`, never against its old text. Each such finding needs a user decision. If the program `decisions.md` is missing, report it as a low finding; it does not stop the lane.
+#83 FR-013 close heading	agents/st-close.md	### 5. Program report
+#83 FR-006 close no line	agents/st-close.md	Only when the orchestrator tells you to write the program report and `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. Take the program from that line only, never from `.stratum/state.json`. With no such instruction or no such line, write no report and read no file in `specs/programs/`.
+#83 FR-013 close missing	agents/st-close.md	If `<name>` is not lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`), read no file in `specs/programs/`, write no report file, and say in your report that the name is not in that form, with the form.
+#83 FR-013 close no folder	agents/st-close.md	If `<project>/specs/programs/<name>/` is missing, say so in your report and write no report file.
+#83 FR-018 close own report	agents/st-close.md	Write `<project>/specs/programs/<name>/<feature folder name>-report.md` as a whole new file, also when it exists. Change no other file in `specs/programs/`.
+#83 FR-013 close parts	agents/st-close.md	Its parts, in this order: `## What was built`, `## Known differences from the plan`, `## Risks left`, `## Forward items`, `## Release status`. A part with nothing says `None`.
+#83 FR-014 close IDs	agents/st-close.md	Each forward item is one line `- <NNN>-F<n>: <item>`, with `<NNN>` the feature number and `<n>` counted from 1 in this report.
+#83 FR-018 close keep IDs	agents/st-close.md	On a rerun, keep the ID of each item that was already in the old report.
+#83 FR-015 close closed items	agents/st-close.md	An open forward item is a line under `## Forward items` of another report of the program whose ID no report lists under `## Closed forward items`. For this check, ignore this feature's own old report. When the built code closes open forward items, add `## Closed forward items` right after `## Forward items`, with one line `- <ID>` for each.
+#83 FR-013 close release	agents/st-close.md	Release status: the state of the feature's branch at Close, for example "not merged, PR open".
+#83 FR-013 close report	agents/st-close.md	- Program report: its path, or `none`.
+#83 FR-013 skill passes	skills/st-close/SKILL.md	Also tell it: write the program report.
+#83 FR-013 skill verify	skills/st-close/SKILL.md	For a feature with a program, check that the program report has the five parts in order, then show its path.
+#83 FR-013 skill none	skills/st-close/SKILL.md	If st-close reports `none` for a feature with a program, show its reason.
+#83 FR-001 skill commit	skills/st-close/SKILL.md	For a feature with a program, the commit also has the program report.
+#83 close drift no programs	agents/st-close.md	Never change a file in `specs/programs/` in this step; only step 5 writes there.
+#83 fast skill drift no programs	skills/st-fast/SKILL.md	The drift fix never lists or changes a file in `specs/programs/`.
+#83 fast agent no programs	agents/st-fast.md	- List a file in `specs/programs/` in the change plan.
+EOF
+check "#83 fast writes no report" '! grep -qF -- "write the program report" "$root/skills/st-fast/SKILL.md"'
+
 exit $fail
