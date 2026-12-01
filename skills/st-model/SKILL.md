@@ -1,6 +1,6 @@
 ---
 name: st-model
-description: Set the model or effort a Stratum agent uses in this project, saved in .stratum/models.json. Use for "make st-close use opus", "put st-test on high effort", "put st-close back on its default".
+description: Set the model or effort a Stratum agent uses in this project, saved in .stratum/models.json. Use for "make st-close use opus", "put st-test on high effort", "put st-close back on its default". Also shows or sets the Codex advisor's mode, model and effort in .stratum/advisor.json: "advisor model gpt-5 effort high", "put the advisor on low effort".
 ---
 
 # /stratum:st-model <agent> <value>...
@@ -21,6 +21,8 @@ Agents: `st-build`, `st-close`, `st-debug`, `st-design`, `st-fast`, `st-git`, `s
 Take the agent and values from the arguments or the user's words. "Its default" with no key
 named means `default`.
 
+`advisor` is not an agent. When the first word is `advisor`, or the user asks to see or set the Codex advisor's mode, model or effort, follow only the section Target `advisor` below, not steps 1 to 6.
+
 1. Unknown agent, unknown value, no value, or conflicting values (two models, two efforts, or
    `default` with another value): change nothing, show the agents, models, efforts and `default`
    forms above, and stop.
@@ -38,3 +40,22 @@ named means `default`.
    `<agent>: model <model or "default (<frontmatter model>)">, effort <effort or "default">.
    Applies on the next start. A worker that already started keeps its copy.` The frontmatter model is the `model:` line in
    `<plugin root>/agents/<agent>.md`; for `st-worker` it is `default (the user's claude default)`.
+
+## Target `advisor`
+
+| Words after `advisor` | Effect on `.stratum/advisor.json` |
+|-----------------------|-----------------------------------|
+| none | show the mode, the Codex model and the Codex effort in use |
+| `mode auto`, `mode codex`, `mode both`, `mode off` | set `mode` |
+| `model <name>` | set `model` |
+| `effort <level>` | set `effort` |
+| `model default`, `effort default` | remove that key |
+| `default` | remove `model` and `effort`, keep `mode` |
+
+1. Turn only explicit wording into key words ("set the effort to low" is `effort low`). Pass a value with no clear key word through as it is, with no key word: the script asks. Never guess the key from the value. Ask no question of your own.
+   Pass each value as the user wrote it: never change its case or spelling. Give each word as its own single-quoted argument.
+2. From the root of this checkout, run `bash <plugin root>/scripts/st-advisor-config.sh <words>`.
+3. Exit 0 or 1: show its output word for word and stop.
+4. Exit 3, line `ask: which key`: show the forms line, ask the user that question, then run step 2 again with the key word. The user names no key: change nothing and stop.
+   Exit 3, line `ask: no advisor.json yet`: ask the advisor mode question of `skills/st-init/SKILL.md` step 11, with its four mode options (`auto`, `codex`, `both`, `off`) and their words word for word, then run step 2 again with `mode <answer>` first. No answer: write nothing.
+5. Never commit. This target does not change the Claude Code `/advisor` model.

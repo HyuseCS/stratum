@@ -103,7 +103,7 @@ model {
       }
     }
     st-model = skill '/st-model' {
-      summary 'Sets the model or effort of one Stratum agent for this project in .stratum/models.json.'
+      summary 'Sets the model or effort of one Stratum agent for this project in .stratum/models.json, or the advisor mode, model and effort in .stratum/advisor.json.'
       metadata {
         path 'skills/st-model'
       }
@@ -263,6 +263,7 @@ model {
   skills.st-model -[runs]-> hooks.st-models-py 'sample st-inspect start input'
   skills.st-model -[reads]-> agents 'default model line of the agent file'
   skills.st-model -[passes]-> user 'model and effort line of the agent'
+  skills.st-model -[runs]-> scripts.st-advisor-config-sh 'advisor and its key words'
 
   skills.st-shape -[writes]-> stratum.powerline-json 'shape'
   skills.st-shape -[passes]-> user 'shape line'
