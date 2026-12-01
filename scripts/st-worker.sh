@@ -212,7 +212,8 @@ block() {
   SH=$(sha256sum <<<"$BT")
   SH=${SH:0:12}
 }
-rsign() { grep -qaE '^[[:space:]]*(Review your answers|Ready to submit your answers\?)[[:space:]]*$|^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$' <<<"$1"; }
+RS='^[[:space:]]*(Review your answers|Ready to submit your answers\?)[[:space:]]*$|^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$'
+rsign() { grep -qaE "$RS" <<<"$1"; }
 anchor() {
   awk '{ l[NR] = $0 }
     /^[[:space:]]*Review your answers[[:space:]]*$/ { h = NR; c++ }
@@ -224,7 +225,7 @@ anchor() {
       ok = h && f < NR && l[f + 1] ~ /^([[:space:]]|❯)*2\. Cancel[[:space:]]*$/
       for (i = h + 1; ok && i <= NR; i++)
         if (l[i] ~ /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/ || i > f + 1 && l[i] ~ /^([[:space:]]|│)*(❯[[:space:]]*)?[0-9]+\.[[:space:]]/ || i < f && l[i] ~ /^([[:space:]]|│)*❯/ && l[i] !~ /^([[:space:]]|│)*❯[[:space:]]*[0-9]+\.[[:space:]]/) ok = 0
-      if (ok) { print f, "review"; exit }
+      if (ok) { print f, "review", h; exit }
       if (!a) exit 1
       r = l[a] ~ /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/
       for (i = a + 1; r && i <= NR && l[i] ~ /^[[:space:]]*$/; i++);
@@ -236,11 +237,11 @@ anchor() {
     }' <<<"$1"
 }
 qblock() {
-  local en o f
+  local en o f hd
   o=$(anchor "$SC") || return 1
-  read -r en f <<<"$o"
+  read -r en f hd <<<"$o"
   live "$en" "$SC" || return 1
-  if [ "$f" = review ]; then BT=$(head -n "$((en + 1))" <<<"$SC"); elif [ "$f" = ready ]; then BT=$(head -n "$en" <<<"$SC"); else BT=$(head -n "$en" <<<"$SC" | tail -n 15); fi
+  if [ "$f" = review ]; then BT=$(sed -n "$hd,$((en + 1))p" <<<"$SC"); else BT=$(head -n "$en" <<<"$SC" | tail -n 15); fi
   if [ "$f" = ready ]; then
     o=$(tail -n "+$((en + 1))" <<<"$SC" | awk '!s && /^[[:space:]]*$/ { next } /^([[:space:]]|❯)*[0-9]+\.[[:space:]]/ { s = 1; print; next } { exit }')
     [ -z "$o" ] || BT+=$'\n'$o
@@ -254,7 +255,7 @@ unsent() { readpane && grep -a '^❯' "$t" | tail -n 1 | grep -qaE '^❯.{0,2}/g
 question() {
   local a
   readpane && ! grep -qaE "$PERM" "$t" || return 1
-  a=$(anchor "$(<"$t")") || { rsign "$(<"$t")"; return; }
+  a=$(anchor "$(<"$t")") || { a=$(grep -naE "$RS" "$t" | tail -n 1 | cut -d: -f1); [ -n "$a" ] && live "$a" "$(<"$t")"; return; }
   { [[ $a != *' ready' ]] || grep -qaE '^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$' "$t"; } && live "${a%% *}" "$(<"$t")"
 }
 shown() {

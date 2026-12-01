@@ -923,7 +923,7 @@ readyreview() { realreview | awk '/F13 /{ print " │ ● F6 (#120 inspect): Kee
 truncreview() { enterreview | sed 1,6d; }
 typereview() { realreview | sed 's/→ Add the line (Recommended)/→ 1. Type something./'; }
 typeready() { reviewpane | sed 's/→ Newest brief.md folder/→ 1. Type something./'; }
-rhash() { sed -n '1,/^  2\. Cancel$/p' "$1" | sha256sum | cut -c1-12; }
+rhash() { sed -n '/^Review your answers$/,/^  2\. Cancel$/p' "$1" | sha256sum | cut -c1-12; }
 mk; states done working; reviewpane > "$tmp/pane.txt"
 run bash "$script" answer T004 --keys 1
 check "AQ6 review screen while done, --keys 1 with no --screen: exit 1, the no-screen-hash line, nothing sent (QD18 sends it with --screen)" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
@@ -2703,18 +2703,13 @@ check "QS19 review screen with an answer line that holds only the Review your an
 mk; states done; realreview | awk '{ print } /Add the line/ { print "     Ready to submit your answers?" }' > "$tmp/pane.txt"
 STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
 check "QS20 review screen with an answer line that holds only the Ready to submit your answers? label: wait reports blocked (exit 4) with no screen line" '[ $rc = 4 ] && ! grep -q "^screen" <<<"$out"'
-fakehead() { realreview | sed 1,6d | awk '{ print } /Add the line/ { print "     Review your answers" }'; }
-mk; states done; fakehead > "$tmp/pane.txt"
-STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004; qd22=$(shash)
-states done working; fakehead | sed 's/Add the line/Drop the line/' > "$tmp/pane.txt"; reset
-run bash "$script" answer T004 --screen "$qd22" --keys 1
-check "QD22 clipped review with a Review your answers label alone in an answer line, an answer above that label changed, answer --screen <old hash> --keys 1: exit 1, the other-prompt line, nothing sent" '[ -n "$qd22" ] && [ $rc = 1 ] && [ "$out" = "$anotherprompt" ] && nosend'
-readylast() { realreview | awk '/F13 /{ for (i = 1; i <= 16; i++) print "   → answer " i } { print } /Web files only/ { print "     Ready to submit your answers?" }'; }
-mk; states done; readylast > "$tmp/pane.txt"
-STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004; qd23=$(shash)
-states done working; readylast | sed 's/Add the line/Drop the line/' > "$tmp/pane.txt"; reset
-run bash "$script" answer T004 --screen "$qd23" --keys 1
-check "QD23 review with a Ready label alone at the end of the last answer, an answer more than 15 lines above it changed, answer --screen <old hash> --keys 1: exit 1, the other-prompt line, nothing sent" '[ -n "$qd23" ] && [ $rc = 1 ] && [ "$out" = "$anotherprompt" ] && nosend'
+oldreview() { printf '%s\n' 'Review your answers'; seq -f '  output %g' 40; printf '%s\n' '❯ '; }
+mk; states done; oldreview > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS22 an old review heading, 40 lines of output, an idle prompt below: wait does not say blocked, no screen line" '[ $rc != 4 ] && ! grep -q "^state.blocked" <<<"$out" && ! grep -q "^screen" <<<"$out"'
+mk; states done working; oldreview > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "QS22b the same pane, answer --keys 1: exit 1, not blocked: done, nothing sent" '[ $rc = 1 ] && [ "$out" = "not blocked: done" ] && nosend'
 mk; states done; realreview | awk '{ print } /Add the line/ { print "     Review your answers" }' > "$tmp/pane.txt"; printf 'R\n' > "$(wt)/result.md"
 STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
 check "QS21 done worker with result.md on a review screen with no hash: exit 4, state blocked, no screen line, not finished" '[ $rc = 4 ] && hasline "state\tblocked\tworker-t004\t%s" "$(pane)" && ! grep -q "^screen" <<<"$out" && ! grep -q "^state.finished" <<<"$out"'

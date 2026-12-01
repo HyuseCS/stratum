@@ -50,7 +50,7 @@ While a `needs you` waits for the user, the worker stays at its dialog or questi
 |------|--------|
 | answer | UTC time, `worker-<id>`, `tab worker-<id>`, `answer`, the question, the answer (`keys <k>...` or `text <t>`) |
 | resend | UTC time, `worker-<id>`, `tab worker-<id>`, `resend`, `/goal prompt`, `Enter` |
-| approve | UTC time, `worker-<id>`, `tab worker-<id>`, tool, input (the line `approve` writes today, `scripts/st-worker.sh:858`) |
+| approve | UTC time, `worker-<id>`, `tab worker-<id>`, tool, input (the line `approve` writes today, `scripts/st-worker.sh:859`) |
 | pass | UTC time, `worker-<id>`, `tab worker-<id>`, `pass`, the request id, `-` |
 
 - The question is the screen block that the hash covers, as one line: lines joined by ` | `, the last 600 characters.
