@@ -4,7 +4,7 @@ The text the build writes into `skills/st-design/design-tool.md`, `skills/st-des
 `agents/st-design.md`, and the rows and the check in `tests/test_design_lane.sh` that pin it.
 `phrases` greps one line at a time, so keep the line breaks shown here: each row sits on one
 line. `<…>` is a placeholder the text keeps as written. A review fix to any text here changes
-this file and its rows in the same commit (lessons L14).
+this file in its own docs commit, apart from the feat and fix commits (lesson L2).
 
 The lane already uses "design file" for `DESIGN.md` with `.impeccable/design.json`
 (`skills/st-design/SKILL.md:23`). The new text calls the screen's `.figcraft` file its "saved

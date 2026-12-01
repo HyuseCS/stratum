@@ -33,7 +33,7 @@ that `design/app.figcraft` did not change.
 2. **Given** a screen whose files are under `apps/admin/` and exactly one `*.figcraft` file in `apps/admin/design/`, **When** the lane draws, changes, saves and reads it, **Then** every step uses that one file.
 3. **Given** two `*.figcraft` files in `apps/admin/design/`, **When** the lane needs the design file, **Then** it asks the user one time which file to use, and uses the answer for the rest of the run.
 4. **Given** a screen of an app, **When** the lane reads the saved design, **Then** the read files are in `apps/<app>/design/.read/<screen>/` and are never committed.
-5. **Given** a screen of an app with no page yet and an old `apps/<app>/design/<screen>.figcraft`, **When** the lane draws, **Then** it imports that old file into the app's design file and removes the old file in the screen's commit.
+5. **Given** a screen of an app with no page yet and an old `apps/<app>/design/<screen>.figcraft` (or, with none there, an old `design/<screen>.figcraft` at the root), **When** the lane draws, **Then** it imports that old file into the app's design file and removes the old file in the screen's commit.
 
 ---
 
@@ -50,14 +50,14 @@ User Story 1 cannot work.
 **Independent Test**: In a project with `apps/web/design/` and `apps/admin/design/`, run Start.
 Check that FigCraft gets one write root for `design/` and one for each app's design folder, and
 no write root outside a design folder. Then make a new app design folder and run Start again:
-it reports that FigCraft must start again.
+it prints the restart line of scenario 4.
 
 **Acceptance Scenarios**:
 
 1. **Given** a project with `apps/web/design/` and `apps/admin/design/`, **When** Start launches FigCraft, **Then** FigCraft gets a write root for `<project>/design`, `<project>/apps/admin/design` and `<project>/apps/web/design`, and no other write root.
 2. **Given** a project with no `apps/` folder, **When** Start launches FigCraft, **Then** the launch is the same as today: one write root, `<project>/design`.
 3. **Given** FigCraft runs for this project with its write roots, **When** Start runs again and no new design folder exists, **Then** it says FigCraft is running, as today.
-4. **Given** FigCraft runs for this project and a design folder now exists that it has no write root for, **When** Start runs, **Then** it says to close FigCraft and start it again, and exits 1.
+4. **Given** FigCraft runs for this project and a design folder now exists that it has no write root for, **When** Start runs, **Then** it prints `FigCraft on port <port> has no write root for <dir>. Close it, then say go.` and exits 1.
 
 ---
 
@@ -101,7 +101,7 @@ one question that names both apps, and draws nothing before the answer.
 
 The plan marks two screen tasks `[P]` (can run at the same time) unless they change the same
 design file. Two screens of the same app, or two screens that use `design/app.figcraft`, are
-never `[P]` together. Screens of different apps can be.
+never `[P]` together. Screens of different design files can be, but only when both design folders exist before Start, in the same checkout.
 
 **Why this priority**: A speed gain only. The lane works without it.
 
@@ -111,7 +111,7 @@ the same design file, not to `design/app.figcraft` only.
 **Acceptance Scenarios**:
 
 1. **Given** two screen tasks of the same app, **When** the plan marks parallel tasks, **Then** they are not `[P]` together.
-2. **Given** a screen task of `apps/web/` and one of `apps/admin/`, **When** the plan marks parallel tasks, **Then** they can be `[P]` together.
+2. **Given** a screen task of `apps/web/` and one of `apps/admin/`, **When** the plan marks parallel tasks, **Then** they can be `[P]` together, when both design folders exist before Start, in the same checkout.
 
 ---
 
@@ -166,7 +166,7 @@ FigCraft release: it reports the release.
 ### Edge Cases
 
 - An `apps/<app>/` folder with no `design/` folder: when the lane picks that app for a screen, it makes `apps/<app>/design/` before Start. Start then gives it a write root, or says to restart FigCraft when it already runs (User Story 2, scenario 4).
-- An app name with spaces or other odd characters: the file name is the folder name as it is, `<app>.figcraft`.
+- An app name with spaces or other odd characters: the file name is the folder name as it is, `<app>.figcraft`. A name with a `'` stops the lane (FR-006), and the migration leaves its pages in the root file (FR-013).
 - A `*.figcraft` file in a subfolder of `apps/<app>/design/` (for example in `.read/`): it does not count. Only files directly in `apps/<app>/design/` count.
 - An old `<screen>.figcraft` that is the app's only design file: it is the design file (exactly one rule), not an import source. Draw never imports the design file into itself.
 - `apps/` exists but holds no folders: the project works as one with no `apps/` folder.
@@ -178,19 +178,19 @@ FigCraft release: it reports the release.
 ### Functional Requirements
 
 - **FR-001**: Start MUST give FigCraft one write root for `<project>/design` and one for each `<project>/apps/*/design` folder that exists, and no write root outside a design folder (D59).
-- **FR-002**: Start MUST say to close FigCraft and start it again, and exit 1, when FigCraft runs for this project and a design folder exists that it has no write root for (D59).
+- **FR-002**: Start MUST print `FigCraft on port <port> has no write root for <dir>. Close it, then say go.` and exit 1, when FigCraft runs for this project and a design folder exists that it has no write root for (D59).
 - **FR-003**: With no app design folder and a root `design/` that is not a link, Start MUST launch FigCraft with the same arguments and print the same lines as today.
 - **FR-004**: The lane MUST give a screen to the app whose `apps/<app>/` folder holds, or will hold, its files. A screen with no files under `apps/` MUST use `design/app.figcraft` (D60).
-- **FR-005**: When the screen's files are under more than one app, or a new screen names no app in a project with an `apps/` folder, the lane MUST ask the user one time which app (D60).
-- **FR-006**: For an app, the lane MUST use the one `*.figcraft` file directly in `apps/<app>/design/` when there is exactly one, MUST make `apps/<app>/design/<app>.figcraft` when there is none, and MUST ask the user which file when there is more than one. There is no setting (D61).
+- **FR-005**: When the screen's files are under more than one app, or a new screen names no app in a project with an `apps/` folder, the lane MUST ask the user one time which app, or none (D60). A task names an app when its text holds `apps/<app>/` or the app's folder name as a word. A task that names more than one app gets the same question, and the answer none is the root `design/app.figcraft`.
+- **FR-006**: For an app, the lane MUST use the one `*.figcraft` file directly in `apps/<app>/design/` when there is exactly one, MUST make `apps/<app>/design/<app>.figcraft` when there is none, and MUST ask the user which file when there is more than one. There is no setting (D61). The lane puts each path in single quotes, and an app whose folder name holds `'` stops the lane: it says so and stops.
 - **FR-007**: Draw, Change, Save, Read and Files MUST use the screen's design file in place of `design/app.figcraft`.
-- **FR-008**: The read files MUST be in `<design folder>/.read/<screen>/` and MUST never be committed. The old one-screen file that Draw imports MUST be `<design folder>/<screen>.figcraft`, and is never the design file itself (D62).
-- **FR-009**: The commit of a custom screen MUST add the screen's design file and MUST remove an imported old file from the same design folder (D62).
-- **FR-010**: Two screen tasks MUST never be `[P]` together when they change the same design file. Screens of different design files MAY be `[P]` (D62).
+- **FR-008**: The read files MUST be in `<design folder>/.read/<screen>/` and MUST never be committed. The old one-screen file that Draw imports MUST be `<design folder>/<screen>.figcraft`, or for an app screen with none there, the root `design/<screen>.figcraft`. It is never the design file itself (D62).
+- **FR-009**: The commit of a custom screen MUST add the screen's design file and MUST remove the imported old file: the one in its design folder or, for an app screen that imported the root file, `design/<screen>.figcraft` (D62).
+- **FR-010**: Two screen tasks MUST never be `[P]` together when they change the same design file. Screens of different design files MAY be `[P]` only when both design folders exist before Start, in the same checkout (D62).
 - **FR-011**: FigCraft MUST still never write outside a design folder.
-- **FR-012**: Start MUST skip each app design folder whose real path differs from its path (it is a link, or it sits under a link): it gives it no write root, and the restart check does not count it. When the root `design/` is such a folder, Start MUST say to make it a folder and exit 1, with no launch. So FigCraft never gets a write root through a link.
-- **FR-013**: `/stratum:st-update` MUST find pages in `design/app.figcraft` whose screens belong to an app (the FR-004 rule), show them per app, and ask the user once before it changes any file (Inspect F1).
-- **FR-014**: On yes, the migration MUST copy each app's pages and the variables they use into that app's saved design (found or made by the FR-006 rule), MUST leave `design/app.figcraft` unchanged, and MUST never overwrite a page that the app file already has.
+- **FR-012**: Start MUST skip each app design folder whose real path differs from its path (it is a link, or it sits under a link): it gives it no write root, and the restart check does not count it. When the root `design/` is such a folder, Start MUST say to make it a folder and exit 1, with no launch. So FigCraft never gets a write root through a link. The lane gives the same stop before Start: when `apps/<app>` or an existing `<dir>` is a link, it says `<dir> is a link. Make it a folder, then say go.` and stops.
+- **FR-013**: `/stratum:st-update` MUST find pages in `design/app.figcraft` whose screens belong to an app, show them per app, and ask the user once before it changes any file (Inspect F1). A page's screen is its page name after the last ` / `. The page belongs to the one app that has a file or folder name, in its tree, that starts with the screen; both names are kept to lower-case `a-z` and `0-9`. The folders `design` and `node_modules`, and every dot folder, are not searched, and a dot folder in `apps/` is no app. A screen with no `a-z` or `0-9` belongs to no app. A page with no app, or with more than one, stays in the root file and is listed with its reason. So does a page of an app whose folder, `design` or `design/.read` is a link, whose folder name holds a quote or a control character, or that has its own saved design (FR-014).
+- **FR-014**: On yes, the migration MUST write each app's pages into that app's new saved design, `apps/<app>/design/<app>.figcraft`, as a trimmed copy of `design/app.figcraft` that keeps every variable of the root file. It MUST leave `design/app.figcraft` unchanged, checked by its `sha256sum`. An app that already has a saved design (a `*.figcraft` file directly in `apps/<app>/design/`) gets no pages: its pages stay in the root file, and st-update lists it as `has its own saved design` (D2). No existing file is written over.
 - **FR-015**: Each `/stratum:st-update` run MUST compare the installed FigCraft version with the latest supported version and, when it is older, ask the user to update and give the install command. It MUST never run the install.
 - **FR-016**: `/stratum:st-sync` MUST check FigCraft for a release newer than the supported version, report it, and on the maintainer's OK move the supported version to it.
 
