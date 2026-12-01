@@ -81,8 +81,10 @@ A no writes nothing, so the next st-update run asks again.
 Yes: first take `sha256sum '<c>/design/app.figcraft'` and keep it for the check below.
 Then, per app of the `move` lines: `mkdir -p '<c>/apps/<app>/design/.read/migrate'`.
 With the Write tool, write `trim.json` there: for each id on a line of the `moves` output that is not a `move` line of this app, a `page.select` with `{"id": <id>}` and then a `page.delete` with `{}`.
+When `apps/<app>/design/` now holds a `*.figcraft` file, skip that app and list it as `has its own saved design`.
 Run `<fc> cli run '<c>/apps/<app>/design/.read/migrate/trim.json' --in '<c>/design/app.figcraft' --out '<c>/apps/<app>/design/<app>.figcraft' --automation-read-root '<c>' --automation-write-root '<c>/apps/<app>/design'`.
 Check that `<fc> cli info` of the new file lists exactly the moved pages, and that `sha256sum` of `design/app.figcraft` is the same as the sum taken before the first `cli run`.
+After each app's check, also after a skip or a failed step or check, run `rm -rf '<c>/apps/<app>/design/.read/migrate'`, so no `trim.json` is left behind.
 A failed step or check: report it, remove the app file this run wrote, and go on with the next app.
 A detached HEAD in `<c>` (`git -C '<c>' symbolic-ref -q HEAD` fails): do not commit, and give the exact commit command.
 Else commit the new app files in one Bash call: `git -C '<c>' add -- <files> && git -C '<c>' commit -m 'chore(stratum): move app screens out of design/app.figcraft' -m '<body>' -- <files>`.

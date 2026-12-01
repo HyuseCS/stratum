@@ -160,7 +160,7 @@ if cmd == "moves":
     if os.path.isdir(f"{c}/apps"):
         for a in sorted(os.listdir(f"{c}/apps")):
             top = f"{c}/apps/{a}"
-            if os.path.isdir(top) and not a.startswith("."):
+            if os.path.isdir(top) and not a.startswith(".") and os.path.realpath(top) == top:
                 apps[a] = set()
                 for d, dirs, files in os.walk(top):
                     dirs[:] = [x for x in dirs if x not in ("design", "node_modules") and not x.startswith(".")]
@@ -173,7 +173,7 @@ if cmd == "moves":
         why = ("no app" if not hits else f"more than one app: {', '.join(hits)}" if len(hits) > 1
                else "folder name has a quote" if "'" in a
                else "folder name has a control character" if clean(a) != a
-               else "folder is a link" if any(os.path.realpath(x) != x for x in (top, f"{top}/design", f"{top}/design/.read") if os.path.isdir(x))
+               else "folder is a link" if any(os.path.realpath(x) != x for x in (top, f"{top}/design", f"{top}/design/.read", f"{top}/design/.read/migrate") if os.path.isdir(x))
                else "has its own saved design" if saved(f"{top}/design") else "")
         print("\t".join(clean(x) for x in (("move", a) if not why else ("stay", why)) + (pid, name)))
     sys.exit()

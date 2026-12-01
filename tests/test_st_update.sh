@@ -713,9 +713,9 @@ ln -s "$tmp/lnk-target" "$tmp/mv/apps/lnk"
 printf '%s\n' 'Design file: 2 pages' 'page 8 "Admin / admin-settings": 0 nodes' 'page 9 "Linked / linked": 0 nodes' > "$tmp/fc-info"
 mvrun
 check "MV-i case, - and _ do not count: AdminSettingsPage.tsx holds admin-settings" mvro exits 0 mvline "move${tab}web${tab}8${tab}Admin / admin-settings"
-check "MV-j app folder that is a link stays" mvro exits 0 mvline "stay${tab}folder is a link${tab}9${tab}Linked / linked"
+check "MV-j app folder that is a link is not walked: no app" mvro exits 0 mvline "stay${tab}no app${tab}9${tab}Linked / linked"
 check "MV-i and MV-j exactly two lines" mvro exits 0 [ "$out" = "move${tab}web${tab}8${tab}Admin / admin-settings
-stay${tab}folder is a link${tab}9${tab}Linked / linked" ]
+stay${tab}no app${tab}9${tab}Linked / linked" ]
 ctl=$'c\tl'
 mkdir -p "$tmp/mv/apps/.turbo/src" "$tmp/mv/apps/rd/src" "$tmp/mv/apps/rd/design" "$tmp/rd-read" "$tmp/mv/apps/$ctl/src"
 for f in apps/admin/src/platform.ts "apps/admin/src/user profile.tsx" apps/.turbo/src/turbo.ts apps/rd/src/readlink.ts "apps/$ctl/src/ctlpage.ts"; do printf 'x\n' > "$tmp/mv/$f"; done
@@ -728,7 +728,7 @@ check "MV-m apps/.turbo is not a candidate app" mvro exits 0 mvline "stay${tab}n
 check "MV-n design/.read that is a link stays" mvro exits 0 mvline "stay${tab}folder is a link${tab}13${tab}Rd / readlink"
 check "MV-o folder name with a control character stays" mvro exits 0 mvline "stay${tab}folder name has a control character${tab}14${tab}Ctl / ctlpage"
 check "MV-i to MV-o exactly seven lines in id order" mvro exits 0 [ "$out" = "move${tab}web${tab}8${tab}Admin / admin-settings
-stay${tab}folder is a link${tab}9${tab}Linked / linked
+stay${tab}no app${tab}9${tab}Linked / linked
 stay${tab}no app${tab}10${tab}Admin / form
 move${tab}admin${tab}11${tab}Admin / user profile
 stay${tab}no app${tab}12${tab}Turbo / turbo
@@ -742,5 +742,13 @@ rm -r "$tmp/proj/apps/.turbo" "$tmp/proj/design/app.figcraft"
 printf '%s\n' 'Design file: 1 page' 'page 15 "设置": 0 nodes' > "$tmp/fc-info"
 mvrun
 check "MV-p page name with no a-z or 0-9 stays" mvro exits 0 [ "$out" = "stay${tab}no app${tab}15${tab}设置" ]
+mkdir -p "$tmp/mv/apps/mg/src" "$tmp/mv/apps/mg/design/.read" "$tmp/mg-out"
+printf 'x\n' > "$tmp/mv/apps/mg/src/migpage.ts"
+printf 'x\n' > "$tmp/lnk-target/src/onlylink.ts"
+ln -s "$tmp/mg-out" "$tmp/mv/apps/mg/design/.read/migrate"
+printf '%s\n' 'Design file: 2 pages' 'page 16 "Lnk / onlylink": 0 nodes' 'page 17 "Mg / migpage": 0 nodes' > "$tmp/fc-info"
+mvrun
+check "MV-q a file only in a linked app's target is not seen: no app" mvro exits 0 mvline "stay${tab}no app${tab}16${tab}Lnk / onlylink"
+check "MV-r design/.read/migrate that is a link stays" mvro exits 0 mvline "stay${tab}folder is a link${tab}17${tab}Mg / migpage"
 
 exit "$fail"

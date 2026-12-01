@@ -100,6 +100,8 @@ DM12|skills/st-update/SKILL.md|^## Design migration||git -C '<c>' commit -m 'cho
 DM14|skills/st-update/SKILL.md|^## Design migration||`<body>` has one line per app, `<app>: <n> pages`, and never a page name.
 DM15|skills/st-update/SKILL.md|^## Design migration||Yes: first take `sha256sum '<c>/design/app.figcraft'` and keep it for the check below.
 DM16|skills/st-update/SKILL.md|^## Design migration||A detached HEAD in `<c>` (`git -C '<c>' symbolic-ref -q HEAD` fails): do not commit, and give the exact commit command.
+DM17|skills/st-update/SKILL.md|^## Design migration|^Run `<fc> cli run|When `apps/<app>/design/` now holds a `*.figcraft` file, skip that app and list it as `has its own saved design`.
+DM18|skills/st-update/SKILL.md|^## Design migration||After each app's check, also after a skip or a failed step or check, run `rm -rf '<c>/apps/<app>/design/.read/migrate'`, so no `trim.json` is left behind.
 DM13|README.md|||stay there until `/stratum:st-update` moves them into the app's own saved design.
 SY1|skills/st-sync/SKILL.md|^4[.] |^5[.] |FigCraft: run `gh release view -R storytold/figcraft --json tagName -q .tagName`.
 SY2|skills/st-sync/SKILL.md|^4[.] |^5[.] |commit `sync(figcraft): supported version (v<old>..v<new>)`. The floor in `scripts/st-figcraft.sh` `check` does not change.
