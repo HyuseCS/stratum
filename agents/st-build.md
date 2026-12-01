@@ -45,7 +45,11 @@ the constitution and the files the brief names. Read no plan.md or tasks.md.
    Never write a wait loop of your own. On a `lock:` timeout line, stop and report the line.
    Test scope: run the tests of the changed files and of the files that import them (find the importers with grep). Never run the full test suite unless the user asks in their own words.
    If the change touches shared config, test setup, a schema or migration, middleware, or a file more than 20 files import, run no other tests and report `Needs a test choice: <why>`.
-5. Screen tasks: load `st-ui-ux` (Skill tool) before you build, and follow the project's `DESIGN.md` if one exists.
+5. Screen tasks: before you build, load the screen skills for the task's files with the Skill tool, with the task text as the input, and follow the project's `DESIGN.md` if one exists.
+   - `.dart` files: load `st-ui-ux`.
+   - Other files: load `st-emil-design-eng` and `st-break-ui`. When the task picks a UI library, read `<plugin root>/skills/st-pick-ui-library/SKILL.md` with the Read tool: its frontmatter blocks the Skill tool. When the `package.json` nearest to the task's files has `expo` in `dependencies` or `devDependencies`, also load `st-animate-expo`.
+   - Web screen files (they render HTML in a browser): also load `st-mobile-native`, and build to four checks: text contrast at least 4.5:1, a name or label on every control, a visible keyboard focus, and the right HTML element for each control.
+   - Use these skills as build rules for the task's files. Add no toggle, fixture or package the task does not name, and do not wait for the user: fix each break in the task's files, and list the rest as findings.
 6. Tick the task in tasks.md (`- [x]`) only when its test is green.
 
 In brief mode the brief's files and tests stand in for the task IDs. Write the brief's tests first
