@@ -153,7 +153,7 @@ grouping is one read-only script call, `st-update.sh moves <checkout>` (Codex pl
 reads `cli info` once, walks each app's paths once, maps each page to an app by prefix: the screen (its page name after the last ` / `) and each file or folder name under `apps/<app>/` are kept to `a-z` and `0-9`, and the app is the one whose name starts with the screen (dot folders, `design` and `node_modules` are not walked, research.md R12), and prints `move` and `stay` lines with page ids and
 reasons. The skill shows that output for its one question and builds each `trim.json` from the
 same lines, so the question and the trim cannot disagree, and the grouping has fixture tests
-(MV-a to MV-o). Unclear pages stay and are listed with their reason, with no question per page (Inspect F20): no app, more than one app, a quote or a control character in the app folder name, a link at the app folder, its `design` or its `design/.read`, or an app that has its own saved design. A
+(MV-a to MV-r). Unclear pages stay and are listed with their reason, with no question per page (Inspect F20): no app (a linked app folder is never walked), more than one app, a quote or a control character in the app folder name, a link at its `design`, `design/.read` or `design/.read/migrate`, or an app that has its own saved design. Right before each write, the skill skips an app whose design folder now holds a `*.figcraft` file, and it removes `.read/migrate` after each app. A
 failed `cli info` gives one line and no question (Inspect F21). On yes, it trims a copy of `design/app.figcraft` to one app's pages,
 picked by page id (Inspect F15), and writes it as that app's new saved design, one
 `figcraft-cli run` per app (research.md R10, probed on 0.18.1). The copy keeps every variable of the root file. The root file is only read, and
@@ -254,6 +254,8 @@ No open decisions.
 No constitution, no violations.
 
 ## Validate
+
+Round 3 (2026-12-01, after the build). Verdict: CLOSED. F14 to F19 are closed in the build: F14 the FigCraft release check sits in st-sync step 4, so no step moves; F15 the migration selects pages by id; F16 st-update step 1 asks both the FigCraft and the migration question, outside the step 3 gate; F17 each row checks only its own step; F18 an app folder name with a quote is skipped; F19 the link check compares with the real project path.
 
 Date: 2026-11-30 (round 2). Verdict: BLOCKED
 

@@ -57,7 +57,8 @@ the marketplace read and has no `.stratum` check.
    (or `exit <rc>` when there is no output), through `clean()`, and exit 1.
 2. Pages: each output line that matches `page (\d+) "(.*)": ` gives a page id and a page name,
    sorted by id.
-3. App names, read once: each folder `<app>` in `<c>/apps/` whose name does not start with `.`.
+3. App names, read once: each folder `<app>` in `<c>/apps/` whose name does not start with `.`
+   and whose real path is its path (a linked app folder is never walked, so it is no candidate).
    For each, `os.walk` from `<c>/apps/<app>`, leaving out folders named `design` or
    `node_modules` and folders whose name starts with `.`, and keeping `norm()` of every folder and
    file name it meets.
@@ -66,7 +67,7 @@ the marketplace read and has no `.stratum` check.
 5. Reason, the first that holds: no candidate: `no app`; more than one: `more than one app: <a>, <b>`
    (sorted); the app's folder name holds `'`: `folder name has a quote`; it holds a character that
    `clean()` changes: `folder name has a control character`; the real path of `<c>/apps/<app>`,
-   `<app>/design` or `<app>/design/.read`, for each that is a folder, differs from its path:
+   `<app>/design`, `<app>/design/.read` or `<app>/design/.read/migrate`, for each that is a folder, differs from its path:
    `folder is a link`; `saved(<c>/apps/<app>/design)`: `has its own saved design` (D2).
 6. Print one line per page, in id order, tab-separated, each field through `clean()`:
    `move\t<app>\t<id>\t<page name>` with no reason, else `stay\t<reason>\t<id>\t<page name>`.
@@ -105,8 +106,10 @@ A no writes nothing, so the next st-update run asks again.
 Yes: first take `sha256sum '<c>/design/app.figcraft'` and keep it for the check below.
 Then, per app of the `move` lines: `mkdir -p '<c>/apps/<app>/design/.read/migrate'`.
 With the Write tool, write `trim.json` there: for each id on a line of the `moves` output that is not a `move` line of this app, a `page.select` with `{"id": <id>}` and then a `page.delete` with `{}`.
+When `apps/<app>/design/` now holds a `*.figcraft` file, skip that app and list it as `has its own saved design`.
 Run `<fc> cli run '<c>/apps/<app>/design/.read/migrate/trim.json' --in '<c>/design/app.figcraft' --out '<c>/apps/<app>/design/<app>.figcraft' --automation-read-root '<c>' --automation-write-root '<c>/apps/<app>/design'`.
 Check that `<fc> cli info` of the new file lists exactly the moved pages, and that `sha256sum` of `design/app.figcraft` is the same as the sum taken before the first `cli run`.
+After each app's check, also after a skip or a failed step or check, run `rm -rf '<c>/apps/<app>/design/.read/migrate'`, so no `trim.json` is left behind.
 A failed step or check: report it, remove the app file this run wrote, and go on with the next app.
 A detached HEAD in `<c>` (`git -C '<c>' symbolic-ref -q HEAD` fails): do not commit, and give the exact commit command.
 Else commit the new app files in one Bash call: `git -C '<c>' add -- <files> && git -C '<c>' commit -m 'chore(stratum): move app screens out of design/app.figcraft' -m '<body>' -- <files>`.
@@ -168,6 +171,8 @@ DM12|skills/st-update/SKILL.md|^## Design migration||git -C '<c>' commit -m 'cho
 DM14|skills/st-update/SKILL.md|^## Design migration||`<body>` has one line per app, `<app>: <n> pages`, and never a page name.
 DM15|skills/st-update/SKILL.md|^## Design migration||Yes: first take `sha256sum '<c>/design/app.figcraft'` and keep it for the check below.
 DM16|skills/st-update/SKILL.md|^## Design migration||A detached HEAD in `<c>` (`git -C '<c>' symbolic-ref -q HEAD` fails): do not commit, and give the exact commit command.
+DM17|skills/st-update/SKILL.md|^## Design migration|^Run `<fc> cli run|When `apps/<app>/design/` now holds a `*.figcraft` file, skip that app and list it as `has its own saved design`.
+DM18|skills/st-update/SKILL.md|^## Design migration||After each app's check, also after a skip or a failed step or check, run `rm -rf '<c>/apps/<app>/design/.read/migrate'`, so no `trim.json` is left behind.
 DM13|README.md|||stay there until `/stratum:st-update` moves them into the app's own saved design.
 SY1|skills/st-sync/SKILL.md|^4[.] |^5[.] |FigCraft: run `gh release view -R storytold/figcraft --json tagName -q .tagName`.
 SY2|skills/st-sync/SKILL.md|^4[.] |^5[.] |commit `sync(figcraft): supported version (v<old>..v<new>)`. The floor in `scripts/st-figcraft.sh` `check` does not change.
@@ -230,7 +235,7 @@ and after the run.
   `apps/lnk` a link to `$tmp/lnk-target` (which holds `src/linked.ts`). `$tmp/fc-info`:
   `page 8 "Admin / admin-settings"`, `page 9 "Linked / linked"`. Exactly two lines:
   - MV-i, case, `-` and `_` do not count: `move	web	8	Admin / admin-settings`.
-  - MV-j, an app folder that is a link: `stay	folder is a link	9	Linked / linked`.
+  - MV-j, an app folder that is a link is not walked: `stay	no app	9	Linked / linked`.
 - MV-k to MV-o: added `apps/admin/src/platform.ts`, `apps/admin/src/user profile.tsx`,
   `apps/.turbo/src/turbo.ts`, `apps/rd/src/readlink.ts` with `apps/rd/design/.read` a link to
   `$tmp/rd-read`, and `apps/c<tab>l/src/ctlpage.ts`. `$tmp/fc-info` holds pages 8 to 14:
@@ -246,6 +251,11 @@ and after the run.
     `stay	folder name has a control character	14	Ctl / ctlpage`.
 - DM-g: `design/app.figcraft` again and `apps/.turbo/` in `$tmp/proj`: the `design-move` detail is
   `apps without a saved design: 1` (the dot folder does not count). Both removed again.
+- MV-p: a page name with no a-z or 0-9 (`设置`): `stay	no app	15	设置`.
+- MV-q and MV-r: `$tmp/lnk-target/src/onlylink.ts` (only in the target of the `apps/lnk` link),
+  and `apps/mg/src/migpage.ts` with `apps/mg/design/.read/migrate` a link out of the fixture:
+  - MV-q, a file only in a linked app's target is not seen: `stay	no app	16	Lnk / onlylink`.
+  - MV-r, `design/.read/migrate` that is a link: `stay	folder is a link	17	Mg / migpage`.
 
 Negative controls: compare the versions as text (FV-d goes red: `"0.9.0" > "0.16.0"`); drop the
 `c == main` test (DM-a's worktree check goes red); drop the `apps/` folder test (DM-b goes red);
