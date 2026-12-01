@@ -16,7 +16,7 @@ before the build starts, so that parallel tasks can write links to each other's 
 | summary | Required. 1 or 2 short sentences, at most 200 characters, plain words (FR-003). |
 | path | Repo-relative path of a plugin file or folder. The file must exist. |
 | data | Run-time path of a data file in the project or on the machine. Never checked for existence. |
-| tags | `#vendored` on the 11 vendored skills only (FR-008). |
+| tags | `#vendored` on the 16 vendored skills only (FR-008). |
 
 An element has `path` or `data` or neither (groups, actors, events). Never both.
 
@@ -159,7 +159,7 @@ does not declare it, and names it in its report. The integration task (T018) dec
 | `git` | git repository |
 | `claude` | Claude Code |
 
-### Skills (40; `model/skills-core.c4`, `skills-tools.c4`, `skills-vendored.c4`)
+### Skills (45; `model/skills-core.c4`, `skills-tools.c4`, `skills-vendored.c4`)
 
 Each: kind `skill`, title `/<name>`, `path 'skills/<name>'`.
 
@@ -167,7 +167,7 @@ Each: kind `skill`, title `/<name>`, `path 'skills/<name>'`.
 |------|-----|
 | `skills-core.c4` (10) | `skills.st`, `skills.st-full`, `skills.st-fast`, `skills.st-quick`, `skills.st-define`, `skills.st-plan`, `skills.st-inspect`, `skills.st-build`, `skills.st-close`, `skills.st-design` |
 | `skills-tools.c4` (19) | `skills.st-review`, `skills.st-test`, `skills.st-debug`, `skills.st-git`, `skills.st-triage`, `skills.st-worker`, `skills.st-herdr-workspace`, `skills.st-pr`, `skills.st-issues`, `skills.st-handoff`, `skills.st-status`, `skills.st-init`, `skills.st-update`, `skills.st-sync`, `skills.st-template`, `skills.st-constitution`, `skills.st-model`, `skills.st-shape`, `skills.st-theme` |
-| `skills-vendored.c4` (11, all `#vendored`) | `skills.st-ponytail`, `skills.st-ponytail-review`, `skills.st-ponytail-audit`, `skills.st-ponytail-debt`, `skills.st-ponytail-gain`, `skills.st-ponytail-help`, `skills.st-grill`, `skills.st-ui-ux`, `skills.st-impeccable`, `skills.st-graphify`, `skills.st-hallmark` |
+| `skills-vendored.c4` (16, all `#vendored`) | `skills.st-ponytail`, `skills.st-ponytail-review`, `skills.st-ponytail-audit`, `skills.st-ponytail-debt`, `skills.st-ponytail-gain`, `skills.st-ponytail-help`, `skills.st-grill`, `skills.st-ui-ux`, `skills.st-impeccable`, `skills.st-graphify`, `skills.st-hallmark`, `skills.st-emil-design-eng`, `skills.st-mobile-native`, `skills.st-break-ui`, `skills.st-pick-ui-library`, `skills.st-animate-expo` |
 
 ### Agents (15; `model/agents.c4`)
 

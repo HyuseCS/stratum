@@ -546,6 +546,11 @@ graph TB
   User@{ shape: rectangle, label: "User" }
   SkillsSt_design@{ shape: rectangle, label: "/st-design" }
   SkillsSt_ui_ux@{ shape: rectangle, label: "/st-ui-ux" }
+  SkillsSt_emil_design_eng@{ shape: rectangle, label: "/st-emil-design-eng" }
+  SkillsSt_mobile_native@{ shape: rectangle, label: "/st-mobile-native" }
+  SkillsSt_break_ui@{ shape: rectangle, label: "/st-break-ui" }
+  SkillsSt_pick_ui_library@{ shape: rectangle, label: "/st-pick-ui-library" }
+  SkillsSt_animate_expo@{ shape: rectangle, label: "/st-animate-expo" }
   SkillsSt_ponytail_review@{ shape: rectangle, label: "/st-ponytail-review" }
   AgentsSt_design@{ shape: rectangle, label: "st-design agent" }
   AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
@@ -603,7 +608,13 @@ number`" .-> AgentsSt_triage
   AgentsSt_build -. "`brief-mode build report`" .-> SkillsSt_quick
   AgentsSt_build -. "`build report: files, tests, findings`" .-> SkillsSt_build
   AgentsSt_build -. "`build report for a shortcut fix`" .-> SkillsSt_close
-  AgentsSt_build -. "`screen task to build`" .-> SkillsSt_ui_ux
+  AgentsSt_build -. "`Flutter screen task to build`" .-> SkillsSt_ui_ux
+  AgentsSt_build -. "`screen task to build`" .-> SkillsSt_emil_design_eng
+  AgentsSt_build -. "`web screen task to build`" .-> SkillsSt_mobile_native
+  AgentsSt_build -. "`screen task to build`" .-> SkillsSt_break_ui
+  AgentsSt_build -. "`library list when the task picks a 
+library`" .-> SkillsSt_pick_ui_library
+  AgentsSt_build -. "`screen task in an Expo project`" .-> SkillsSt_animate_expo
   AgentsSt_close -. "`drift fixes and shortcuts`" .-> SkillsSt_fast
   AgentsSt_close -. "`drift fixes, gaps, shortcuts and lessons`" .-> SkillsSt_close
   AgentsSt_debug -. "`root cause, fix and test result`" .-> SkillsSt_fast
@@ -853,12 +864,12 @@ graph TB
   StratumGit_instructions_kept@{ shape: rectangle, label: ".stratum/git-instructions-kept" }
   StratumDecisions_md@{ shape: rectangle, label: ".stratum/decisions.md" }
   FeatureDecisions_md@{ shape: rectangle, label: "specs/NNN-feature/decisions.md" }
-  ProjectPackage_json@{ shape: rectangle, label: "package.json" }
   ProjectDesign_system@{ shape: rectangle, label: "design-system" }
   ProjectImpeccable@{ shape: rectangle, label: ".impeccable" }
   ProjectProduct_md@{ shape: rectangle, label: "PRODUCT.md" }
   ProjectGraphify_out@{ shape: rectangle, label: "graphify-out" }
   ProjectHallmark@{ shape: rectangle, label: ".hallmark" }
+  ProjectPackage_json@{ shape: rectangle, label: "package.json" }
   ProjectApps_app_ordinance_md@{ shape: rectangle, label: "apps/APP/ORDINANCE.md" }
   StratumResearch@{ shape: rectangle, label: ".stratum/research" }
   ProjectDesign_md@{ shape: rectangle, label: "DESIGN.md" }
@@ -1045,6 +1056,7 @@ questions`" .-> ProjectGraphify_out_graph_report_md
   AgentsSt_research -. "`one file per scope in a feature`" .-> FeatureResearch_files
   AgentsSt_build -. "`design rules for screen tasks`" .-> ProjectDesign_md
   AgentsSt_build -. "`file map`" .-> ProjectGraphify_out_graph_report_md
+  AgentsSt_build -. "`expo in the nearest package file`" .-> ProjectPackage_json
   AgentsSt_close -. "`file map`" .-> ProjectGraphify_out_graph_report_md
   AgentsSt_debug -. "`file map`" .-> ProjectGraphify_out_graph_report_md
   AgentsSt_fast -. "`file map`" .-> ProjectGraphify_out_graph_report_md

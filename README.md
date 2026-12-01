@@ -147,7 +147,8 @@ When a change touches shared config, test setup, a schema or migration, middlewa
 | `st-pr [base]` | Open a draft PR from git facts and the spec; ready when CI passes. |
 | `st-sync` | Maintainers: port upstream changes into Stratum's forks. |
 | `st-grill` | Grilling interview, one question at a time. |
-| `st-ui-ux`, `st-impeccable`, `st-hallmark` | Design build rules, design review, new-look engine. `st-ui-ux` is deprecated: a replacement is planned ([#120](https://github.com/HyuseCS/stratum/issues/120)). |
+| `st-ui-ux`, `st-impeccable`, `st-hallmark` | Design build rules for Flutter, design review, new-look engine. `st-ui-ux` is deprecated: `st-build` loads it only for Flutter screen tasks. |
+| `st-emil-design-eng`, `st-mobile-native`, `st-break-ui`, `st-pick-ui-library`, `st-animate-expo` | Screen build rules for web and React Native: UI polish, phone fixes for web apps, worst-case data, a library list (read as a file), Expo motion. |
 | `st-graphify` | Build or query the code graph. |
 | `st-ponytail`, `st-ponytail-review`, `-audit`, `-debt`, `-gain`, `-help` | Minimal-code mode and its reviews. |
 
@@ -407,7 +408,7 @@ label uses the `model` colors unless you set it. Other color options from the
 
 ## Duplicate installs
 
-If ponytail, impeccable, ui-ux-pro-max, graphify's skill, grilling, or hallmark are also installed globally,
+If ponytail, impeccable, ui-ux-pro-max, graphify's skill, grilling, hallmark, or emilkowalski/skills are also installed globally,
 their hooks or skills can run twice. `st-init` turns off a global ponytail or Token Weather plugin
 in the project's `.claude/settings.json`. `st-status` lists the rest. Turn the global ones off for
 projects that use Stratum.
@@ -472,6 +473,6 @@ claude plugin validate .claude-plugin/plugin.json
 
 Stratum is MIT licensed. It contains modified copies of GitHub Spec Kit, vibecode-pro-max-kit,
 ponytail, mattpocock/skills, ui-ux-pro-max, impeccable, graphify's skill, Token
-Weather, hallmark, the theme colors of claude-powerline, and a page built from the system-atlas
+Weather, hallmark, emilkowalski/skills, the theme colors of claude-powerline, and a page built from the system-atlas
 skill, each under its own MIT or Apache-2.0 license.
 See [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) and `licenses/`.

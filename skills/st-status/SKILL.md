@@ -25,9 +25,9 @@ block. Change nothing.
    Design lane: run `bash <plugin root>/scripts/st-design-check.sh` from the project root and print its lines word for word: node 18 or later, `puppeteer-core`, and Chrome or Chromium, each missing one with its install command.
    FigCraft is optional, for the custom mode: run `bash <plugin root>/scripts/st-figcraft.sh check` and print its lines word for word under `FigCraft (optional, for the custom mode):`, or `FigCraft (optional, for the custom mode): ok` when it prints none.
 5. **Duplicates:** list Stratum skills that also exist outside the plugin and could run twice or
-   clash: `~/.claude/skills/{grill-me,grilling,impeccable,graphify,ui-ux-pro-max,hallmark}`, the ponytail
-   plugin in `~/.claude/settings.json` `enabledPlugins`, a token-weather plugin. Name them and say
-   which to turn off for this project. For each global `ponytail@ponytail` or token-weather plugin
+   clash: `~/.claude/skills/{grill-me,grilling,impeccable,graphify,ui-ux-pro-max,hallmark,emil-design-eng,mobile-native,break-ui,pick-ui-library,animate-expo}`, the ponytail
+   plugin and the `emil@emilkowalski` plugin in `~/.claude/settings.json` `enabledPlugins`, a token-weather plugin. Name them and say
+   which to turn off for this project. For each global `ponytail@ponytail`, `emil@emilkowalski` or token-weather plugin
    that is on and not set to `false` in the project's `.claude/settings.json` `enabledPlugins`,
    give the line to add: `"<key>": false`. Never change global files.
 6. **Upstream sync:** days since `synced` in `<plugin root>/vendor.lock`. Over 30 days: say so.

@@ -283,7 +283,7 @@ model {
       }
     }
     package-json = datafile 'package.json' {
-      summary 'The project package file. /st-design reads the framework and the dev script port from it.'
+      summary 'The project package file. /st-design reads the framework and dev script port, and st-build reads it for expo.'
       metadata {
         data 'package.json'
       }
@@ -295,7 +295,7 @@ model {
       }
     }
     design-system = datafile 'design-system' {
-      summary 'The persisted design system: MASTER.md and page overrides. /st-ui-ux writes and reads it.'
+      summary 'The persisted design system: MASTER.md and page overrides. /st-ui-ux writes and reads it for Flutter screen tasks.'
       metadata {
         data 'design-system'
       }
