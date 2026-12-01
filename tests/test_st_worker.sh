@@ -109,6 +109,7 @@ case "$1 $2" in
   printf 'pane\t%s\n' "$p" >> "$T/made"
   jq -nc --arg p "$p" '{result:{type:"pane_created",pane:{pane_id:$p}}}' ;;
 "agent read")
+  [ -z "${STUB_READ_OK:-}" ] || { n=$(( $(cat "$T/n_rd" 2>/dev/null || echo 0) + 1 )); echo $n > "$T/n_rd"; [ "$n" -le "$STUB_READ_OK" ] || exit 1; }
   if [ -e "$T/swap.after" ]; then n=$(( $(cat "$T/n_read" 2>/dev/null || echo 0) + 1 )); echo $n > "$T/n_read"; [ "$n" -le "$(cat "$T/swap.at")" ] || mv "$T/swap.after" "$T/pane.txt"; fi
   f=$T/pane.$3.txt; [ -e "$f" ] || f=$T/pane.txt
   if [ "$5" = visible ]; then cat "$f" 2>/dev/null || printf 'STUB PANE %s\n' "$X"
@@ -970,6 +971,9 @@ check "AQ19 review screen with no heading in the read lines: exit 1, not blocked
 mk; states blocked working; truncreview > "$tmp/pane.txt"
 run bash "$script" answer T004 --text "use main"
 check "AQ20 blocked worker on a review screen with the heading scrolled out, --text: exit 1, the review-screen line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows the review screen. Answer it with --keys. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; states blocked working; truncreview > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "AQ21 blocked worker on a review screen with the heading scrolled out, --keys 1 with no --screen: exit 1, the answer-with-screen line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows the review screen. Answer it with --screen. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
 for a in --keys --text; do
   fresh; reset
   run bash "$script" answer T004 $a -x
@@ -2610,6 +2614,9 @@ mk; states blocked working; printf '%s\n' 'Working on it.' > "$tmp/pane.txt"; rm
 realreview > "$tmp/swap.after"; echo 2 > "$tmp/swap.at"
 run bash "$script" answer T004 --record "$qrec" --text "use main"
 check "QC8 no question: the post-paste read shows a review screen: exit 1, the closed line, the text sent, no Enter, no record line" '[ $rc = 1 ] && [ "$out" = "Text sent, Enter not sent: the question closed." ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\npane\tsend-text\t%s\tuse main" "$(pane)")" ] && [ ! -s "$qrec" ]'
+mk; states blocked working; printf '%s\n' 'Working on it.' > "$tmp/pane.txt"; rm -f "$qrec"
+STUB_READ_OK=2 run bash "$script" answer T004 --record "$qrec" --text "use main"
+check "QC9 no question: the post-paste read fails: exit 1, the closed line, the text sent, no Enter, no record line" '[ $rc = 1 ] && [ "$out" = "Text sent, Enter not sent: the question closed." ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\npane\tsend-text\t%s\tuse main" "$(pane)")" ] && [ ! -s "$qrec" ]'
 mk; states blocked; { printf '%s\n' "● I can add the allow rule, so the dialog does not ask again. I don't ask again after that."; seq -f '  line %g' 10; dialogpane; } > "$tmp/pane.txt"
 run bash "$script" wait T004; h=$(shash); states blocked working; reset
 run bash "$script" answer T004 --screen "$h" --text "use main"
@@ -2681,6 +2688,12 @@ check "QS15 Ready words in an answer with the heading scrolled out: wait prints 
 mk; states done; realreview | awk '{ print } /^  2\. Cancel$/ { print "Enter to select · ↑/↓ to navigate · Esc to cancel" }' > "$tmp/pane.txt"
 STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
 check "QS16 review screen with an Enter to select footer below 2. Cancel: exit 4, one screen line, hash = rhash of the heading through Cancel" '[ $rc = 4 ] && [ "$(grep -c "^screen" <<<"$out")" = 1 ] && [ "$(shash)" = "$(rhash "$tmp/pane.txt")" ]'
+mk; states done; realreview | sed 1,6d | awk '{ print } /^  2\. Cancel$/ { print "Enter to select · ↑/↓ to navigate · Esc to cancel" }' > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS17 review screen with the heading scrolled out and an Enter to select footer below 2. Cancel: wait prints no screen line" '[ $rc != 4 ] && ! grep -q "^screen" <<<"$out"'
+mk; states done; printf '%s\n' 'Review your answers' '' '❯ show me the menu' '● The menu has:' '  1. Submit answers' '  2. Cancel' > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS18 an old review heading, a newer prompt line, then output that lists the two menu labels: wait prints no screen line" '[ $rc != 4 ] && ! grep -q "^screen" <<<"$out"'
 mk; states done; dialogpane > "$tmp/pane.txt"; states done working; rm -f "$qrec"
 run bash "$script" answer T004 --screen "$qh" --record "$qrec" --keys 2
 check "QD1 answer --keys 2 --record: exit 0, one line: UTC time, worker, tab, answer, the block joined by ' | ', keys 2" '[ $rc = 0 ] && qrow answer "$(blk "$tmp/pane.txt")" "keys 2"'

@@ -221,11 +221,13 @@ anchor() {
       for (f = h + 1; h && f <= NR && l[f] !~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/; f++);
       ok = h && f < NR && l[f + 1] ~ /^([[:space:]]|❯)*2\. Cancel[[:space:]]*$/
       for (i = h + 1; ok && i <= NR; i++)
-        if (l[i] ~ /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/ || i > f + 1 && l[i] ~ /^([[:space:]]|│)*(❯[[:space:]]*)?[0-9]+\.[[:space:]]/) ok = 0
+        if (l[i] ~ /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/ || i > f + 1 && l[i] ~ /^([[:space:]]|│)*(❯[[:space:]]*)?[0-9]+\.[[:space:]]/ || i < f && l[i] ~ /^([[:space:]]|│)*❯/ && l[i] !~ /^([[:space:]]|│)*❯[[:space:]]*[0-9]+\.[[:space:]]/) ok = 0
       if (ok) { print f, "review", h; exit }
       if (!a) exit 1
       r = l[a] ~ /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/
       for (i = a + 1; !r && i <= NR; i++) if (l[i] ~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/) exit 1
+      for (i = a - 1; !r && i > 1 && l[i] !~ /^([[:space:]]|│)*(❯[[:space:]]*)?[0-9]+\.[[:space:]]/; i--);
+      if (!r && i > 1 && l[i] ~ /^([[:space:]]|❯)*2\. Cancel[[:space:]]*$/ && l[i - 1] ~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/) exit 1
       print a, (r ? "ready" : "question")
     }' <<<"$1"
 }
@@ -609,6 +611,7 @@ answer)
     QT=$(tail -n 15 <<<"$SC")
   fi
   if [ -n "${keys+x}" ]; then
+    [ -n "$q" ] || [ -n "${scr+x}" ] || ! rsign "$SC" || fail "The pane shows the review screen. Answer it with --screen. Nothing sent."
     h agent send-keys "$N" "${keys[@]}"
     a="keys ${keys[*]}"
   else
@@ -621,8 +624,7 @@ answer)
     fi
     h pane send-text "$PANE" "$text"
     sleep 1 # ponytail: fixed 1 s for pasted text to settle before Enter (live T013 lost the Enter with none), raise it if a live run loses it again
-    screen || SC=
-    ! rsign "$SC" && { [ -z "$q" ] || { ! perm && qblock; }; } || fail "Text sent, Enter not sent: the question closed."
+    screen && ! rsign "$SC" && { [ -z "$q" ] || { ! perm && qblock; }; } || fail "Text sent, Enter not sent: the question closed."
     h pane send-keys "$PANE" enter
     a="text $text"
   fi
