@@ -67,7 +67,7 @@ Setup stops (a missing tool, the one-time /mcp reconnect, the app or saved desig
    ask me to change it. Say when it looks good." A reply that asks for a change: start the agent,
    step change, with the reply, then stop again. Any reply that says the design is good ("good",
    "done", "looks good"): go on.
-5. Start the agent, step save. When it reports the window closed: say "The design tool window was
+5. Start the agent, step save: its Save, then Read, then Tokens. When it reports the window closed: say "The design tool window was
    closed, so the unsaved changes are lost.", run Start again, start the agent, step draw, from
    the last saved design, and stop again at step 4.
    Any other failed save, read or token step: show the agent's report and stop, and build no code from an older saved design.
