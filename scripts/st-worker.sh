@@ -224,7 +224,7 @@ anchor() {
       ok = h && f < NR && l[f + 1] ~ /^([[:space:]]|❯)*2\. Cancel[[:space:]]*$/
       for (i = h + 1; ok && i <= NR; i++)
         if (l[i] ~ /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/ || i > f + 1 && l[i] ~ /^([[:space:]]|│)*(❯[[:space:]]*)?[0-9]+\.[[:space:]]/ || i < f && l[i] ~ /^([[:space:]]|│)*❯/ && l[i] !~ /^([[:space:]]|│)*❯[[:space:]]*[0-9]+\.[[:space:]]/) ok = 0
-      if (ok) { print f, "review", h; exit }
+      if (ok) { print f, "review"; exit }
       if (!a) exit 1
       r = l[a] ~ /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/
       for (i = a + 1; r && i <= NR && l[i] ~ /^[[:space:]]*$/; i++);
@@ -236,11 +236,11 @@ anchor() {
     }' <<<"$1"
 }
 qblock() {
-  local en o f hd
+  local en o f
   o=$(anchor "$SC") || return 1
-  read -r en f hd <<<"$o"
+  read -r en f <<<"$o"
   live "$en" "$SC" || return 1
-  if [ "$f" = review ]; then BT=$(sed -n "$hd,$((en + 1))p" <<<"$SC"); else BT=$(head -n "$en" <<<"$SC" | tail -n 15); fi
+  if [ "$f" = review ]; then BT=$(head -n "$((en + 1))" <<<"$SC"); elif [ "$f" = ready ]; then BT=$(head -n "$en" <<<"$SC"); else BT=$(head -n "$en" <<<"$SC" | tail -n 15); fi
   if [ "$f" = ready ]; then
     o=$(tail -n "+$((en + 1))" <<<"$SC" | awk '!s && /^[[:space:]]*$/ { next } /^([[:space:]]|❯)*[0-9]+\.[[:space:]]/ { s = 1; print; next } { exit }')
     [ -z "$o" ] || BT+=$'\n'$o
@@ -251,7 +251,12 @@ qblock() {
 live() { awk -v n="$1" 'NR > n && /^([[:space:]]|│)*❯/ && !/^([[:space:]]|│)*❯[[:space:]]*[0-9]+\.[[:space:]]/ { f = 1 } END { exit f }' <<<"$2"; }
 readpane() { "${H[@]}" agent read "$N" --source visible >"$t" 2>/dev/null; }
 unsent() { readpane && grep -a '^❯' "$t" | tail -n 1 | grep -qaE '^❯.{0,2}/goal '; }
-question() { local a; readpane && ! grep -qaE "$PERM" "$t" && a=$(anchor "$(<"$t")") && { [[ $a != *' ready' ]] || grep -qaE '^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$' "$t"; } && live "${a%% *}" "$(<"$t")"; }
+question() {
+  local a
+  readpane && ! grep -qaE "$PERM" "$t" || return 1
+  a=$(anchor "$(<"$t")") || { rsign "$(<"$t")"; return; }
+  { [[ $a != *' ready' ]] || grep -qaE '^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$' "$t"; } && live "${a%% *}" "$(<"$t")"
+}
 shown() {
   BM= SH=
   if screen && perm; then

@@ -18,9 +18,10 @@ Impact area: core runtime
     - Else today's rule with one change. The anchor is the last line that matches `Enter to select` or the whole-line `^[[:space:]]*Ready to submit your answers\?[[:space:]]*$`. Today any line that contains the Ready words counts. For a `Ready` line, `question` keeps today's check that a `1. Submit answers` option line is in the pane. It prints `<line> question` or `<line> ready`. An `Enter to select` anchor fails when a `1. Submit answers` option line is below it (QS13), or when the last numbered option line above it is `2. Cancel` with `1. Submit answers` on the line before it (QS17). A `Ready` anchor fails when the next line that is not empty is not `1. Submit answers`, so a `Ready` label in an answer line does not flip a real review to the `Ready` form (QS20).
     - No heading in the read lines: the real form does not count, and the screen gets no hash from the real form.
 - scripts/st-worker.sh `qblock` (:215-226): take `en` and the form from the anchor helper (replaces :217). Keep `live "$en" "$SC"`.
-  - `question` and `ready`: build the block as today (:219-223). The Ready test at :220 uses the whole-line match. QS5 and QS6 stay green with no edit.
-  - `review`: `BT` = lines `H` to the `2. Cancel` line, all lines between included.
-- scripts/st-worker.sh `question` (:230): keep `readpane && ! grep -qaE "$PERM" "$t"` first. Replace both pattern uses (the presence test and the line number passed to `live`) with the anchor helper on `"$(<"$t")"`. If the line number given to `live` is empty, `live` checks the whole pane.
+  - `question`: build the block as today (the 15 lines that end at the `Enter to select` line).
+  - `ready`: `BT` = read lines 1 to the Ready line, plus the option lines after it (empty lines between skipped). QS5 and QS6 stay green with no edit.
+  - `review`: `BT` = read lines 1 to the `2. Cancel` line. Every answer on the screen is in the hash, whichever line the anchor picks (QD22, QD23). The anchor prints no `H`.
+- scripts/st-worker.sh `question` (:230): keep `readpane && ! grep -qaE "$PERM" "$t"` first. Replace both pattern uses (the presence test and the line number passed to `live`) with the anchor helper on `"$(<"$t")"`. When the anchor finds no block, `question` returns `rsign` of the visible pane: an open review with no hash reads as blocked with no `screen` line, never as finished (QS21). AQ11, AQ12, AQ19, WD14 and QS15 to QS20 now expect blocked or the no-screen-hash line.
 - scripts/st-worker.sh `answer --text`, the key lookup (:597-601), one snapshot. The form check and the `Type something.` lookup use the same text:
   - With `--screen`: the text is the `SC` of the `qblock` call at :587. Check `! rsign "$SC"`, then look up the key in `BT` as today.
   - Without `--screen`: after the `readpane` at :598, check `! rsign "$(<"$t")"`, then look up the key in that same `$t`.
@@ -74,12 +75,12 @@ Fail first (red before the build):
 Guards (green before the build, must stay green after it, not fail first):
 - A3 (:895), R10b (:1101), AQ1, AQ1b, QC1, QC2, QC3, AQ7, AQ8, AQ9, QS5, QS6, QD18: no change. A3 and R10b still send the Enter (no review sign on their pane).
 - tests/test_st_worker.sh QC5 - as QC4 with `realreview` in `swap.after`: same result, no Enter, no record line. It is green today only because `qblock` does not see the real form - `bash tests/test_st_worker.sh`
-- tests/test_st_worker.sh AQ11 - heading not alone on its line: `'42: the Review your answers screen'`, `'❯ 1. Submit answers'`, `'  2. Cancel'`. `answer --keys 1`: exit 1, `not blocked: done`, nothing sent - `bash tests/test_st_worker.sh`
-- tests/test_st_worker.sh AQ12 - lone heading with the options only above it: `'❯ 1. Submit answers'`, `'  2. Cancel'`, `'Review your answers'`, `'All set.'`. `answer --keys 1`: exit 1, `not blocked: done`, nothing sent - `bash tests/test_st_worker.sh`
+- tests/test_st_worker.sh AQ11 - heading not alone on its line: `'42: the Review your answers screen'`, `'❯ 1. Submit answers'`, `'  2. Cancel'`. `answer --keys 1`: exit 1, the no-screen-hash line (a review sign with no block), nothing sent - `bash tests/test_st_worker.sh`
+- tests/test_st_worker.sh AQ12 - lone heading with the options only above it: `'❯ 1. Submit answers'`, `'  2. Cancel'`, `'Review your answers'`, `'All set.'`. `answer --keys 1`: exit 1, the no-screen-hash line, nothing sent - `bash tests/test_st_worker.sh`
 - tests/test_st_worker.sh AQ13 - `realreview` with an input box `'❯ '` below it (`live` guard): exit 1, `not blocked: done`, nothing sent - `bash tests/test_st_worker.sh`
 - tests/test_st_worker.sh AQ14 - `' Do you want to proceed?'` above `realreview` (PERM guard): exit 1, `not blocked: done`, nothing sent - `bash tests/test_st_worker.sh`
-- tests/test_st_worker.sh AQ19 - `realreview` with lines 1 to 6 removed (no heading in the read lines): `answer --keys 1`: exit 1, `not blocked: done`, nothing sent - `bash tests/test_st_worker.sh`
-- tests/test_st_worker.sh WD14 - as WD3: `states working`, a pane that prints `'Done. The menu has:'`, `'❯ 1. Submit answers'`, `'  2. Cancel'` with no heading, `STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004`: exit 3, `state working`, no `screen` line - `bash tests/test_st_worker.sh`
+- tests/test_st_worker.sh AQ19 - `realreview` with lines 1 to 6 removed (no heading in the read lines): `answer --keys 1`: exit 1, the no-screen-hash line, nothing sent - `bash tests/test_st_worker.sh`
+- tests/test_st_worker.sh WD14 - as WD3: `states working`, a pane that prints `'Done. The menu has:'`, `'❯ 1. Submit answers'`, `'  2. Cancel'` with no heading, `STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004`: exit 4, `state blocked`, no `screen` line (a review sign with no block reads as blocked, even while working) - `bash tests/test_st_worker.sh`
 
 ## Risks
 - The i120 sample comes from `agent read --source visible`. `qblock` reads `recent-unwrapped --lines 40`. The builder checks one live review screen with `herdr agent read <worker> --source recent-unwrapped --lines 40` and confirms that the lone heading and the two option lines look as in `realreview`.
