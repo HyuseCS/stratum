@@ -3,7 +3,8 @@
 The custom mode's design tool: FigCraft (https://github.com/storytold/figcraft), 0.16.0 or later,
 alpha. A swap to another tool changes this file, `scripts/st-figcraft.sh`, the `figcraft` entry in
 `.claude-plugin/plugin.json`, the MCP tool names on the `tools:` line of `agents/st-design.md`,
-`skills/st-init/SKILL.md` step 10, `skills/st-status/SKILL.md` step 4 and `README.md` (D14).
+`skills/st-init/SKILL.md` step 10, `skills/st-status/SKILL.md` step 4, `scripts/st-design-check.sh`,
+`scripts/st-update.sh`, `skills/st-update/SKILL.md`, `skills/st-sync/SKILL.md` step 4 and `README.md` (D14).
 `<fc>` is `bash <plugin root>/scripts/st-figcraft.sh`. The MCP tools are FigCraft's server,
 attached to the app that Start runs: `mcp__plugin_stratum_figcraft__<tool>`.
 
