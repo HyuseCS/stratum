@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
 common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && main=$(dirname "$common") || main=.
+cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" || exit 1
 af=.stratum/advisor.json
 [ -e "$af" ] || af=$main/.stratum/advisor.json
 exec python3 -I - "$af" "$@" <<'PY'
@@ -115,12 +116,13 @@ if exists and new == cur:
 if not ok(new):
     out(1, "refused: the new values fail the advisor rules. Nothing changed.")
 
-tmp = f"{path}.{os.getpid()}.tmp"
+real = os.path.realpath(path)
+tmp = f"{real}.{os.getpid()}.tmp"
 try:
-    os.makedirs(os.path.dirname(path), exist_ok=True)
+    os.makedirs(os.path.dirname(real), exist_ok=True)
     with open(tmp, "x") as f:
         f.write(json.dumps(new) + "\n")
-    os.replace(tmp, path)
+    os.replace(tmp, real)
 except OSError as e:
     try:
         os.unlink(tmp)

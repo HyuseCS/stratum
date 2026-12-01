@@ -213,6 +213,20 @@ g_script() {
   want='{"mode": "off", "effort": "high"}'
   check "edge no .stratum folder, mode off effort high writes the file" '[ $rc = 0 ] && file_is "$sf" "$want"'
 
+  fresh; put "$sf" '{"mode": "codex"}'; mkdir sub; cd sub; run effort low
+  want='{"mode": "codex", "effort": "low"}'
+  check "F2 subfolder run writes the root file, this-checkout commit note" '[ $rc = 0 ] && file_is "$sf" "$want" && [ ! -e .stratum ] && grep -qxF -- "$commit" <<<"$out"'
+
+  fresh; put "$sf" '{"mode": "codex"}'; before=$(sha "$sf")
+  git worktree add -q --detach "$tmp/wt-d" && mkdir "$tmp/wt-d/.stratum" "$tmp/wt-d/sub" && put "$tmp/wt-d/.stratum/advisor.json" '{"mode": "off"}'
+  cd "$tmp/wt-d/sub"; run effort low
+  want='{"mode": "off", "effort": "low"}'
+  check "F2 worktree subfolder run changes the worktree file, main file stays" '[ $rc = 0 ] && file_is "$tmp/wt-d/.stratum/advisor.json" "$want" && [ "$(sha "$sf")" = "$before" ] && grep -qxF -- "$commit" <<<"$out"'
+
+  fresh; put "$repo/real.json" '{"mode": "codex"}'; ln -s ../real.json "$sf"; run effort low
+  want='{"mode": "codex", "effort": "low"}'
+  check "F3 symlinked advisor.json stays a link, its target gets the values" '[ $rc = 0 ] && [ -L "$sf" ] && file_is "$repo/real.json" "$want"'
+
   check "FR-013 HOME stays empty after every script row" '[ "$homefail" = 0 ]'
 }
 
