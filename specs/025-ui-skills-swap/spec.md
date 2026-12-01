@@ -124,7 +124,7 @@ does.
 
 ### Edge Cases
 
-- A screen task touches `.dart` files and web files together: the task follows the Flutter rule for its `.dart` files and the new skills for the rest.
+- A screen task touches `.dart` files and other files together (for example `pubspec.yaml`): routing is per task, so it loads only `st-ui-ux` and none of the new skills (PR #127 review).
 - A bare React Native screen task (no web screen files, no `expo`): it loads `st-emil-design-eng` and `st-break-ui` only. `st-mobile-native` holds only web CSS and meta-tag rules, so it loads only for web screen files (D73).
 - No `package.json` above the task's files: `st-animate-expo` does not load.
 - `package.json` has `expo` only in a nested app folder, as in a monorepo with `apps/<app>/package.json`: the rule reads the `package.json` nearest to the task's files, so that task gets `st-animate-expo`.
@@ -137,7 +137,7 @@ does.
 ### Functional Requirements
 
 - **FR-001**: Stratum MUST vendor `emil-design-eng`, `mobile-native`, `break-ui`, `pick-ui-library` and `animate-expo` from `emilkowalski/skills` at commit `cdc447a`, with all their files, each in a `skills/` folder that follows the existing fork naming (D64, D66, D67).
-- **FR-002**: `agents/st-build.md` step 5 MUST load `st-ui-ux` for a screen task whose files are `.dart` files, and MUST NOT load the new skills for it (D63, D67).
+- **FR-002**: `agents/st-build.md` step 5 MUST load `st-ui-ux` for a screen task with any `.dart` file, and MUST NOT load the new skills for it (D63, D67).
 - **FR-003**: `agents/st-build.md` step 5 MUST load `st-emil-design-eng` and `st-break-ui` for every other screen task, MUST load `st-mobile-native` only for web screen files (they render HTML in a browser), and MUST NOT load `st-ui-ux` for it (D67, D73).
 - **FR-004**: `agents/st-build.md` step 5 MUST read `st-pick-ui-library` as a file when the task picks a UI library, since its frontmatter has `disable-model-invocation: true` (D64).
 - **FR-005**: `agents/st-build.md` step 5 MUST load `st-animate-expo` only when the `package.json` nearest to the task's files has `expo` in `dependencies` or `devDependencies` (D64).

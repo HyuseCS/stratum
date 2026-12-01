@@ -178,8 +178,8 @@ dependency.
 ## 5. Tools
 
 - **D11. Design.** Screen tasks outside the Design lane get build rules from five forks of
-  emilkowalski/skills (#120): `st-emil-design-eng` and `st-break-ui` for every file that is not
-  Flutter, `st-pick-ui-library` (read as a file) when the task picks a UI library, and
+  emilkowalski/skills (#120): `st-emil-design-eng` and `st-break-ui` for every task with no
+  Flutter file, `st-pick-ui-library` (read as a file) when the task picks a UI library, and
   `st-animate-expo` when the nearest `package.json` names `expo`. Web screen files also load
   `st-mobile-native` and build to four accessibility checks. Flutter (`.dart`) screen tasks still load `st-ui-ux` (ui-ux-pro-max,
   deprecated since 2026-11-26), because the forks hold no Flutter rules. impeccable reviews

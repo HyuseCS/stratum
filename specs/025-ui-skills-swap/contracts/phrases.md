@@ -17,13 +17,13 @@ DL17:
 UI1:
 
 ```text
-- `.dart` files: load `st-ui-ux`.
+- A task with any `.dart` file: load only `st-ui-ux`.
 ```
 
 UI2:
 
 ```text
-- Other files: load `st-emil-design-eng` and `st-break-ui`. When the task picks a UI library, read `<plugin root>/skills/st-pick-ui-library/SKILL.md` with the Read tool: its frontmatter blocks the Skill tool. When the `package.json` nearest to the task's files has `expo` in `dependencies` or `devDependencies`, also load `st-animate-expo`.
+- A task with no `.dart` file: load `st-emil-design-eng` and `st-break-ui`. When the task picks a UI library, read `<plugin root>/skills/st-pick-ui-library/SKILL.md` with the Read tool: its frontmatter blocks the Skill tool. When the `package.json` nearest to the task's files has `expo` in `dependencies` or `devDependencies`, also load `st-animate-expo`.
 ```
 
 UI4 (D65, D73), before UI3:
@@ -127,8 +127,8 @@ G1, `DESIGN.md` D11 (lines 179 to 183) becomes the block below. Pin: `Flutter (`
 
 ```text
 - **D11. Design.** Screen tasks outside the Design lane get build rules from five forks of
-  emilkowalski/skills (#120): `st-emil-design-eng` and `st-break-ui` for every file that is not
-  Flutter, `st-pick-ui-library` (read as a file) when the task picks a UI library, and
+  emilkowalski/skills (#120): `st-emil-design-eng` and `st-break-ui` for every task with no
+  Flutter file, `st-pick-ui-library` (read as a file) when the task picks a UI library, and
   `st-animate-expo` when the nearest `package.json` names `expo`. Web screen files also load
   `st-mobile-native` and build to four accessibility checks. Flutter (`.dart`) screen tasks still load `st-ui-ux` (ui-ux-pro-max,
   deprecated since 2026-11-26), because the forks hold no Flutter rules. impeccable reviews

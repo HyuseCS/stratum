@@ -43,12 +43,12 @@ In `THIRD_PARTY_NOTICES.md`, a table row after `hallmark`, and a line in "Change
 
 ## Screen skill routing (`agents/st-build.md` step 5)
 
-Applied per file of the screen task. A task with both kinds of file follows both rows.
+Applied per screen task, not per file. A task with any `.dart` file loads only `st-ui-ux`, and no other row applies to it.
 
 | Condition | Skills |
 |---|---|
-| file ends in `.dart` | load `st-ui-ux` |
-| any other file | load `st-emil-design-eng`, `st-break-ui` |
+| the task has any file that ends in `.dart` | load only `st-ui-ux` |
+| the task has no `.dart` file | load `st-emil-design-eng`, `st-break-ui` |
 | the task picks a UI library (chooses a package for a UI part) | read `<plugin root>/skills/st-pick-ui-library/SKILL.md` with the Read tool |
 | the `package.json` nearest to the task's files has the key `expo` in `dependencies` or `devDependencies` | also load `st-animate-expo` |
 | the file renders HTML in a browser (web, not React Native) | also load `st-mobile-native` (D73), and build to the four checks of D65 |
