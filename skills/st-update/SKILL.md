@@ -11,6 +11,10 @@ script and to git (folder, kind, name, paths, message).
 
 1. **Audit.** Run `bash <script> audit <folder>`, with the argument as `<folder>`, else the project root.
    Exit 1: show the line and stop.
+   Own questions, once per run, before the rules below, also when those rules stop the run: the `figcraft-app` and `design-move` rows never go to the gate of step 3.
+   An `outdated` `figcraft-app` row: ask one question, "Update FigCraft <installed> to the supported <supported>?". Yes: give the command of the Install line of `<plugin root>/skills/st-design/design-tool.md` for this machine: the first of `pacman`, `apt-get` and `dnf` that `command -v` finds, with `<arch>` from `uname -m`. Never run it. None of the three found: give the release page of the Install line.
+   A `design-move` row: run the Design migration section at the end. It asks at most one question and commits its own files.
+   Then leave both rows out of the rules below and of every later step, the second audit of step 4 included.
    No row other than `current`, `gone` and `listed`: say every item is current and stop. No gate.
    Only `warn`, `invalid` or `skip` rows besides those: show those rows with their details, say st-update can change nothing here, and stop. No gate.
 2. **Table.** Show one table. The header: the marketplace version and folder, and the config folder.
@@ -64,3 +68,26 @@ script and to git (folder, kind, name, paths, message).
    Last line: `Restart running Claude Code sessions in these folders to load Stratum <version>.`
 
 Never: change a user data file (FR-013), write before the gate, stage a path it did not change, run `claude plugin update` in a folder without its own record, edit `installed_plugins.json`.
+The design migration is the one exception to "change a user data file" and to "write before the gate": it is the one write before the gate of step 3, behind its own yes. It only makes new saved designs and never changes `design/app.figcraft`.
+
+## Design migration
+
+For a `design-move` row. `<fc>` is `bash <plugin root>/scripts/st-figcraft.sh`. `<c>` is the row's checkout.
+Run `bash <script> moves '<c>'` once. It reads `design/app.figcraft` and changes nothing. Exit 1: show its line and ask nothing.
+Its `move` lines give each app's page ids. Its `stay` lines give each page that stays in `design/app.figcraft`, with the reason: no app, more than one app, folder name has a quote, folder name has a control character, folder is a link, has its own saved design. No question per page.
+No `move` line: ask nothing. So a run after a migration asks nothing: each app that got pages now has its own saved design.
+Show the `move` lines per app and the `stay` lines. Then ask once: move them, or no. No: change nothing.
+A no writes nothing, so the next st-update run asks again.
+Yes: first take `sha256sum '<c>/design/app.figcraft'` and keep it for the check below.
+Then, per app of the `move` lines: `mkdir -p '<c>/apps/<app>/design/.read/migrate'`.
+With the Write tool, write `trim.json` there: for each id on a line of the `moves` output that is not a `move` line of this app, a `page.select` with `{"id": <id>}` and then a `page.delete` with `{}`.
+When `apps/<app>/design/` now holds a `*.figcraft` file, skip that app and list it as `has its own saved design`.
+Run `<fc> cli run '<c>/apps/<app>/design/.read/migrate/trim.json' --in '<c>/design/app.figcraft' --out '<c>/apps/<app>/design/<app>.figcraft' --automation-read-root '<c>' --automation-write-root '<c>/apps/<app>/design'`.
+Check that `<fc> cli info` of the new file lists exactly the moved pages, and that `sha256sum` of `design/app.figcraft` is the same as the sum taken before the first `cli run`.
+After each app's check, also after a skip or a failed step or check, run `rm -rf '<c>/apps/<app>/design/.read/migrate'`, so no `trim.json` is left behind.
+A failed step or check: report it, remove the app file this run wrote, and go on with the next app.
+A detached HEAD in `<c>` (`git -C '<c>' symbolic-ref -q HEAD` fails): do not commit, and give the exact commit command.
+Else commit the new app files in one Bash call: `git -C '<c>' add -- <files> && git -C '<c>' commit -m 'chore(stratum): move app screens out of design/app.figcraft' -m '<body>' -- <files>`.
+`<body>` has one line per app, `<app>: <n> pages`, and never a page name.
+A denied commit: quote the deny reason and give the exact command.
+Report: the pages moved per app, the apps left out and why, and the pages that stay.

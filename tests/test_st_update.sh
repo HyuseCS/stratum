@@ -596,4 +596,159 @@ printf '{"statusLine": {"type": "command", "command": "bash '"'"'%s/statusline/s
 audit "$tmp/u28"
 check "quoted statusline at an old path is outdated" [ "$(state "$tmp/u28" statusline statusLine)" = outdated ]
 
+mkdir -p "$tmp/proj/design" "$tmp/proj-wt/design" "$tmp/proj-wt/apps/b"
+printf x > "$tmp/proj/design/app.figcraft"
+printf x > "$tmp/proj-wt/design/app.figcraft"
+audit "$tmp/proj"
+check "DM-a root file and apps/a: design-move row is new" [ "$(state "$tmp/proj" design-move design/app.figcraft)" = new ]
+check "DM-a row detail counts 1 app without a saved design" [ "$(rowsof "$tmp/proj" design-move design/app.figcraft | cut -f5)" = "apps without a saved design: 1" ]
+check "DM-a audit lists the linked worktree" exits 0 [ -n "$(folderrows "$tmp/proj-wt")" ]
+check "DM-a linked worktree with the same paths has no design-move row" exits 0 [ -z "$(rowsof "$tmp/proj-wt" design-move design/app.figcraft)" ]
+mv "$tmp/proj/apps" "$tmp/apps.off"
+audit "$tmp/proj"
+check "DM-b no apps folder: no design-move row" exits 0 [ -z "$(rowsof "$tmp/proj" design-move design/app.figcraft)" ]
+mv "$tmp/apps.off" "$tmp/proj/apps"
+audit "$tmp/proj"
+dmbefore=$(state "$tmp/proj" design-move design/app.figcraft)
+mkdir -p "$tmp/proj/apps/a/design"
+printf x > "$tmp/proj/apps/a/design/a.figcraft"
+audit "$tmp/proj"
+dmd() { [ "$rc" = 0 ] && [ "$dmbefore" = new ] && [ -z "$(rowsof "$tmp/proj" design-move design/app.figcraft)" ]; }
+check "DM-d after a yes: new row before the app file, no row after" dmd
+rm -f "$tmp/proj/apps/a/design/a.figcraft"
+rmdir "$tmp/proj/apps/a/design"
+mkdir -p "$tmp/proj/apps/a/design/.read"
+printf x > "$tmp/proj/apps/a/design/.read/x.figcraft"
+audit "$tmp/proj"
+check "DM-e a figcraft file only in a subfolder of design/: row is new" [ "$(state "$tmp/proj" design-move design/app.figcraft)" = new ]
+rm -r "$tmp/proj/apps/a/design"
+: > "$tmp/proj/design/app.figcraft"
+audit "$tmp/proj"
+check "DM-f empty root file: no design-move row" exits 0 [ -z "$(rowsof "$tmp/proj" design-move design/app.figcraft)" ]
+rm "$tmp/proj/design/app.figcraft"
+audit "$tmp/proj"
+check "DM-c no root file: no design-move row" exits 0 [ -z "$(rowsof "$tmp/proj" design-move design/app.figcraft)" ]
+
+mkdir -p "$tmp/mkt/scripts"
+cp "$root/scripts/st-figcraft.sh" "$tmp/mkt/scripts/"
+printf '%s\n' '`<rel>` is `https://github.com/storytold/figcraft/releases/download/v0.16.0`.' >> "$tmp/mkt/skills/st-design/design-tool.md"
+cat > "$tmp/bin/figcraft-cli" <<EOF
+#!/usr/bin/env bash
+case "\$1" in
+  --version) cat "$tmp/fc-version" ;;
+  info)
+    [ "\${@: -1}" = "$tmp/mv/design/app.figcraft" ] || { echo 'error: no design file' >&2; exit 1; }
+    [ -e "$tmp/fc-fail" ] && { echo 'error: bad file' >&2; exit 1; }
+    cat "$tmp/fc-info" ;;
+  *) exit 1 ;;
+esac
+EOF
+chmod +x "$tmp/bin/figcraft-cli"
+fvrow() { rowsof - figcraft-app figcraft-cli | cut -f4,5; }
+fvro() { [ "$fvb" = "$(snap)" ] && "$@"; }
+printf 'figcraft-cli 0.15.9\n' > "$tmp/fc-version"
+fvb=$(snap); audit "$tmp/proj"
+check "FV-a 0.15.9 is outdated against supported 0.16.0" fvro [ "$(fvrow)" = "$(printf 'outdated\t0.15.9, supported 0.16.0')" ]
+printf 'figcraft-cli 0.16.0\n' > "$tmp/fc-version"
+fvb=$(snap); audit "$tmp/proj"
+check "FV-b 0.16.0 is current" fvro [ "$(fvrow)" = "$(printf 'current\t0.16.0, supported 0.16.0')" ]
+printf 'figcraft-cli 0.18.1\n' > "$tmp/fc-version"
+fvb=$(snap); audit "$tmp/proj"
+check "FV-b 0.18.1 is current" fvro [ "$(fvrow)" = "$(printf 'current\t0.18.1, supported 0.16.0')" ]
+: > "$tmp/fc-version"
+fvb=$(snap); audit "$tmp/proj"
+check "FV-c no version output: no figcraft-app row" fvro exits 0 [ -z "$(rowsof - figcraft-app figcraft-cli)" ]
+printf 'figcraft-cli 0.9.0\n' > "$tmp/fc-version"
+fvb=$(snap); audit "$tmp/proj"
+check "FV-d 0.9.0 is outdated, 9 is lower than 16" fvro [ "$(fvrow)" = "$(printf 'outdated\t0.9.0, supported 0.16.0')" ]
+sed -i '/releases\/download\//d' "$tmp/mkt/skills/st-design/design-tool.md"
+fvb=$(snap); audit "$tmp/proj"
+check "FV-e no Install line: no figcraft-app row" fvro exits 0 [ -z "$(rowsof - figcraft-app figcraft-cli)" ]
+
+tab=$'\t'
+mkdir -p "$tmp/mv/design" "$tmp/mv/apps/admin/src" "$tmp/mv/apps/web/src" "$tmp/mv/apps/web/node_modules" "$tmp/mv/apps/o'q/src"
+printf x > "$tmp/mv/design/app.figcraft"
+for f in apps/admin/src/settings.ts apps/admin/src/billing.ts apps/admin/src/reports.ts apps/web/src/booking.ts apps/web/src/reports.ts "apps/o'q/src/profile.ts" apps/web/node_modules/landing.js; do printf 'x\n' > "$tmp/mv/$f"; done
+printf '%s\n' 'Design file: 6 pages' 'page 2 "Admin / settings": 0 nodes' 'page 3 "Rider / booking": 0 nodes' 'page 4 "landing": 0 nodes' 'page 5 "Shared / reports": 0 nodes' 'page 6 "Admin / billing": 0 nodes' 'page 7 "Q / profile": 0 nodes' > "$tmp/fc-info"
+mvsum() { find "$tmp/mv" -type f -exec sha256sum {} + | sort; }
+mvro() { [ "$mvb" = "$(mvsum)" ] && "$@"; }
+mvline() { grep -qxF -- "$1" <<<"$out"; }
+mvrun() { mvb=$(mvsum); run moves "$tmp/mv"; }
+mvexp="move${tab}admin${tab}2${tab}Admin / settings
+move${tab}web${tab}3${tab}Rider / booking
+stay${tab}no app${tab}4${tab}landing
+stay${tab}more than one app: admin, web${tab}5${tab}Shared / reports
+move${tab}admin${tab}6${tab}Admin / billing
+stay${tab}folder name has a quote${tab}7${tab}Q / profile"
+mvrun
+check "MV-a admin moves page 2" mvro mvline "move${tab}admin${tab}2${tab}Admin / settings"
+check "MV-a admin moves page 6" mvro mvline "move${tab}admin${tab}6${tab}Admin / billing"
+check "MV-b web moves page 3" mvro mvline "move${tab}web${tab}3${tab}Rider / booking"
+check "MV-c page with no candidate app stays" mvro mvline "stay${tab}no app${tab}4${tab}landing"
+check "MV-d page in two apps stays and names both apps" mvro mvline "stay${tab}more than one app: admin, web${tab}5${tab}Shared / reports"
+check "MV-e quoted folder name stays" mvro mvline "stay${tab}folder name has a quote${tab}7${tab}Q / profile"
+check "MV-a to MV-e exactly six lines in id order, exit 0" mvro exits 0 [ "$out" = "$mvexp" ]
+mkdir -p "$tmp/mv/apps/web/design"
+printf x > "$tmp/mv/apps/web/design/web.figcraft"
+mvrun
+mvf="move${tab}admin${tab}2${tab}Admin / settings
+stay${tab}has its own saved design${tab}3${tab}Rider / booking
+stay${tab}no app${tab}4${tab}landing
+stay${tab}more than one app: admin, web${tab}5${tab}Shared / reports
+move${tab}admin${tab}6${tab}Admin / billing
+stay${tab}folder name has a quote${tab}7${tab}Q / profile"
+check "MV-f web with its own saved design stays, the other lines hold" mvro exits 0 [ "$out" = "$mvf" ]
+touch "$tmp/fc-fail"
+mvrun
+check "MV-g cli info fails: exit 1 and the one line" mvro exits 1 [ "$out" = "Design migration not checked: error: bad file" ]
+rm -f "$tmp/fc-fail"
+mvb=$(mvsum)
+run moves
+check "MV-h no path: exit 2 and the usage line ends with moves" mvro exits 2 contains "$out" "[--force] | moves <checkout>"
+rm -r "$tmp/mv/apps/web/design"
+printf 'x\n' > "$tmp/mv/apps/web/src/AdminSettingsPage.tsx"
+mkdir -p "$tmp/lnk-target/src"
+printf 'x\n' > "$tmp/lnk-target/src/linked.ts"
+ln -s "$tmp/lnk-target" "$tmp/mv/apps/lnk"
+printf '%s\n' 'Design file: 2 pages' 'page 8 "Admin / admin-settings": 0 nodes' 'page 9 "Linked / linked": 0 nodes' > "$tmp/fc-info"
+mvrun
+check "MV-i case, - and _ do not count: AdminSettingsPage.tsx holds admin-settings" mvro exits 0 mvline "move${tab}web${tab}8${tab}Admin / admin-settings"
+check "MV-j app folder that is a link is not walked: no app" mvro exits 0 mvline "stay${tab}no app${tab}9${tab}Linked / linked"
+check "MV-i and MV-j exactly two lines" mvro exits 0 [ "$out" = "move${tab}web${tab}8${tab}Admin / admin-settings
+stay${tab}no app${tab}9${tab}Linked / linked" ]
+ctl=$'c\tl'
+mkdir -p "$tmp/mv/apps/.turbo/src" "$tmp/mv/apps/rd/src" "$tmp/mv/apps/rd/design" "$tmp/rd-read" "$tmp/mv/apps/$ctl/src"
+for f in apps/admin/src/platform.ts "apps/admin/src/user profile.tsx" apps/.turbo/src/turbo.ts apps/rd/src/readlink.ts "apps/$ctl/src/ctlpage.ts"; do printf 'x\n' > "$tmp/mv/$f"; done
+ln -s "$tmp/rd-read" "$tmp/mv/apps/rd/design/.read"
+printf '%s\n' 'Design file: 7 pages' 'page 8 "Admin / admin-settings": 0 nodes' 'page 9 "Linked / linked": 0 nodes' 'page 10 "Admin / form": 0 nodes' 'page 11 "Admin / user profile": 0 nodes' 'page 12 "Turbo / turbo": 0 nodes' 'page 13 "Rd / readlink": 0 nodes' 'page 14 "Ctl / ctlpage": 0 nodes' > "$tmp/fc-info"
+mvrun
+check "MV-k platform.ts does not hold the screen form" mvro exits 0 mvline "stay${tab}no app${tab}10${tab}Admin / form"
+check "MV-l user profile.tsx holds the screen user profile" mvro exits 0 mvline "move${tab}admin${tab}11${tab}Admin / user profile"
+check "MV-m apps/.turbo is not a candidate app" mvro exits 0 mvline "stay${tab}no app${tab}12${tab}Turbo / turbo"
+check "MV-n design/.read that is a link stays" mvro exits 0 mvline "stay${tab}folder is a link${tab}13${tab}Rd / readlink"
+check "MV-o folder name with a control character stays" mvro exits 0 mvline "stay${tab}folder name has a control character${tab}14${tab}Ctl / ctlpage"
+check "MV-i to MV-o exactly seven lines in id order" mvro exits 0 [ "$out" = "move${tab}web${tab}8${tab}Admin / admin-settings
+stay${tab}no app${tab}9${tab}Linked / linked
+stay${tab}no app${tab}10${tab}Admin / form
+move${tab}admin${tab}11${tab}Admin / user profile
+stay${tab}no app${tab}12${tab}Turbo / turbo
+stay${tab}folder is a link${tab}13${tab}Rd / readlink
+stay${tab}folder name has a control character${tab}14${tab}Ctl / ctlpage" ]
+mkdir -p "$tmp/proj/design" "$tmp/proj/apps/.turbo"
+printf x > "$tmp/proj/design/app.figcraft"
+audit "$tmp/proj"
+check "DM-g apps/.turbo does not count as an app" [ "$(rowsof "$tmp/proj" design-move design/app.figcraft | cut -f5)" = "apps without a saved design: 1" ]
+rm -r "$tmp/proj/apps/.turbo" "$tmp/proj/design/app.figcraft"
+printf '%s\n' 'Design file: 1 page' 'page 15 "设置": 0 nodes' > "$tmp/fc-info"
+mvrun
+check "MV-p page name with no a-z or 0-9 stays" mvro exits 0 [ "$out" = "stay${tab}no app${tab}15${tab}设置" ]
+mkdir -p "$tmp/mv/apps/mg/src" "$tmp/mv/apps/mg/design/.read" "$tmp/mg-out"
+printf 'x\n' > "$tmp/mv/apps/mg/src/migpage.ts"
+printf 'x\n' > "$tmp/lnk-target/src/onlylink.ts"
+ln -s "$tmp/mg-out" "$tmp/mv/apps/mg/design/.read/migrate"
+printf '%s\n' 'Design file: 2 pages' 'page 16 "Lnk / onlylink": 0 nodes' 'page 17 "Mg / migpage": 0 nodes' > "$tmp/fc-info"
+mvrun
+check "MV-q a file only in a linked app's target is not seen: no app" mvro exits 0 mvline "stay${tab}no app${tab}16${tab}Lnk / onlylink"
+check "MV-r design/.read/migrate that is a link stays" mvro exits 0 mvline "stay${tab}folder is a link${tab}17${tab}Mg / migpage"
+
 exit "$fail"

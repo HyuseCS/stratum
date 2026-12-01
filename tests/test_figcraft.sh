@@ -32,6 +32,13 @@ echo "\$*" >> "$c/args"
 exec python3 -I "$tmp/answer.py" $port
 SH
 }
+app_lines() {
+  fake figcraft <<SH
+#!/bin/sh
+printf '%s\n' "\$@" >> "$c/args"
+exec python3 -I "$tmp/answer.py" $port
+SH
+}
 cli_fake() {
   fake figcraft-cli <<'SH'
 #!/bin/sh
@@ -64,6 +71,7 @@ want "F1 free port" 0 "FigCraft: started on port $port"
 check "F1 args" '[ "$(cat "$c/args")" = "--control $port --automation-read-root $proj --automation-write-root $proj/design" ]'
 check "F1 design dir" '[ -d "$proj/design" ]'
 check "F1 record: live pid and project" 'read -r p rp < "$c/run/st-figcraft-$port" && [ "$rp" = "$proj" ] && kill -0 "$p" 2>/dev/null'
+check "F1 record: one line" '[ "$(grep -c . "$c/run/st-figcraft-$port")" = 1 ]'
 
 out=$(st start "$proj"); rc=$?
 want "F2 same project" 0 "FigCraft: running on port $port"
@@ -72,6 +80,11 @@ check "F2 one launch" '[ "$(grep -c . "$c/args")" = 1 ]'
 proj2=$(mkdir -p "$c/proj2" && cd "$c/proj2" && pwd -P)
 out=$(st start "$proj2"); rc=$?
 want "F3 another project" 1 "FigCraft on port $port was not started for this project. Close it, then say go."
+
+mkdir -p "$proj/apps/x/design"
+out=$(st start "$proj"); rc=$?
+want "F16 record with no app root" 1 "FigCraft on port $port has no write root for apps/x/design. Close it, then say go."
+check "F16 one launch" '[ "$(grep -c . "$c/args")" = 1 ]'
 
 mk F4; app_ok
 coproc RESP { exec python3 -I "$tmp/answer.py" "$port" hello; }
@@ -100,6 +113,47 @@ SH
 out=$(st start "$proj"); rc=$?
 want "F12 app exits, another FigCraft answers" 1 "FigCraft did not start: error: port $port in use"
 check "F12 record removed" '[ ! -e "$c/run/st-figcraft-$port" ]'
+
+mk F13; app_lines
+mkdir -p "$proj/apps/a[1]/design" "$proj/apps/admin/design" "$proj/apps/my app/design" "$proj/apps/web/design" "$proj/apps/lib" "$proj/apps/file"
+touch "$proj/apps/file/design"
+exp_roots=$(printf '%s\n' "$proj/apps/a[1]/design" "$proj/apps/admin/design" "$proj/apps/my app/design" "$proj/apps/web/design")
+exp_args=$(printf '%s\n' --control "$port" --automation-read-root "$proj" --automation-write-root "$proj/design" --automation-write-root "$proj/apps/a[1]/design" --automation-write-root "$proj/apps/admin/design" --automation-write-root "$proj/apps/my app/design" --automation-write-root "$proj/apps/web/design")
+out=$(st start "$proj"); rc=$?
+want "F13 apps" 0 "FigCraft: started on port $port"
+check "F13 args" '[ "$(cat "$c/args")" = "$exp_args" ]'
+check "F13 record" 'read -r p rp < "$c/run/st-figcraft-$port" && kill -0 "$p" 2>/dev/null && [ "$rp" = "$proj" ] && [ "$(tail -n +2 "$c/run/st-figcraft-$port")" = "$exp_roots" ]'
+check "F13 no lib design" '[ ! -e "$proj/apps/lib/design" ]'
+
+out=$(st start "$proj"); rc=$?
+want "F14 apps again" 0 "FigCraft: running on port $port"
+check "F14 one control line" '[ "$(grep -cx -- --control "$c/args")" = 1 ]'
+
+mkdir -p "$proj/apps/new/design"
+out=$(st start "$proj"); rc=$?
+want "F15 new app design folder" 1 "FigCraft on port $port has no write root for apps/new/design. Close it, then say go."
+check "F15 one control line" '[ "$(grep -cx -- --control "$c/args")" = 1 ]'
+
+mk F17; app_lines
+mkdir -p "$c/outside/design" "$proj/apps/web/design" "$proj/apps/x"
+ln -s "$c/outside/design" "$proj/apps/x/design"
+ln -s "$c/outside" "$proj/apps/z"
+exp_roots=$(printf '%s\n' "$proj/apps/web/design")
+exp_args=$(printf '%s\n' --control "$port" --automation-read-root "$proj" --automation-write-root "$proj/design" --automation-write-root "$proj/apps/web/design")
+out=$(st start "$proj"); rc=$?
+want "F17 linked app design folders" 0 "FigCraft: started on port $port"
+check "F17 args" '[ "$(cat "$c/args")" = "$exp_args" ]'
+check "F17 record" 'read -r p rp < "$c/run/st-figcraft-$port" && kill -0 "$p" 2>/dev/null && [ "$rp" = "$proj" ] && [ "$(tail -n +2 "$c/run/st-figcraft-$port")" = "$exp_roots" ]'
+out=$(st start "$proj"); rc=$?
+want "F17 second start" 0 "FigCraft: running on port $port"
+check "F17 one control line" '[ "$(grep -cx -- --control "$c/args")" = 1 ]'
+
+mk F18; app_ok
+mkdir -p "$c/outside"
+ln -s "$c/outside" "$proj/design"
+out=$(st start "$proj"); rc=$?
+want "F18 linked root design folder" 1 "design is a link. Make it a folder, then say go."
+check "F18 no launch" '[ ! -e "$c/args" ]'
 
 mk F6
 out=$(st start "$proj"); rc=$?

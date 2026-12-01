@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage() { echo "usage: st-update.sh items | audit [<folder>] | plugin <folder> | fix <folder> <kind> <name> [--force]" >&2; exit 2; }
+usage() { echo "usage: st-update.sh items | audit [<folder>] | plugin <folder> | fix <folder> <kind> <name> [--force] | moves <checkout>" >&2; exit 2; }
 [ $# -gt 0 ] || usage
 cfg=${CLAUDE_CONFIG_DIR:-$HOME/.claude}
 case $1 in
@@ -8,6 +8,7 @@ case $1 in
   audit) [ $# -le 2 ] || usage ;;
   plugin) [ $# = 2 ] || usage ;;
   fix) [ $# = 4 ] || { [ $# = 5 ] && [ "$5" = --force ]; } || usage ;;
+  moves) [ $# = 2 ] || usage; set -- "$@" "${0%/*}" ;;
   *) usage ;;
 esac
 main=
@@ -130,6 +131,53 @@ if cmd == "plugin":
     print(out.get("message") or p.stderr.strip() or "claude plugin update failed", file=sys.stderr)
     sys.exit(again)
 
+
+def saved(d):
+    try:
+        return any(n.endswith(".figcraft") and os.path.isfile(f"{d}/{n}") for n in os.listdir(d))
+    except OSError:
+        return False
+
+
+def norm(s):
+    return re.sub(r"[^a-z0-9]+", "", s.lower())
+
+
+if cmd == "moves":
+    c = os.path.realpath(args[0])
+    try:
+        p = subprocess.run(["bash", f"{args[1]}/st-figcraft.sh", "cli", "info", "--automation-read-root", c,
+                            f"{c}/design/app.figcraft"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
+                           stderr=subprocess.STDOUT, text=True, errors="replace", timeout=30)
+        rc, out = p.returncode, p.stdout
+    except subprocess.TimeoutExpired:
+        rc, out = 1, "cli info timed out after 30 s"
+    if rc:
+        print(clean(f"Design migration not checked: {(out.strip().splitlines() or [f'exit {rc}'])[-1]}"))
+        sys.exit(1)
+    pages = sorted((int(m[1]), m[2]) for m in (re.match(r'page (\d+) "(.*)": ', l) for l in out.splitlines()) if m)
+    apps = {}
+    if os.path.isdir(f"{c}/apps"):
+        for a in sorted(os.listdir(f"{c}/apps")):
+            top = f"{c}/apps/{a}"
+            if os.path.isdir(top) and not a.startswith(".") and os.path.realpath(top) == top:
+                apps[a] = set()
+                for d, dirs, files in os.walk(top):
+                    dirs[:] = [x for x in dirs if x not in ("design", "node_modules") and not x.startswith(".")]
+                    apps[a].update(norm(x) for x in dirs + files)
+    for pid, name in pages:
+        screen = norm(name.rsplit(" / ", 1)[-1])
+        hits = sorted(a for a, ps in apps.items() if screen and any(x.startswith(screen) for x in ps))
+        a = hits[0] if hits else ""
+        top = f"{c}/apps/{a}"
+        why = ("no app" if not hits else f"more than one app: {', '.join(hits)}" if len(hits) > 1
+               else "folder name has a quote" if "'" in a
+               else "folder name has a control character" if clean(a) != a
+               else "folder is a link" if any(os.path.realpath(x) != x for x in (top, f"{top}/design", f"{top}/design/.read", f"{top}/design/.read/migrate") if os.path.isdir(x))
+               else "has its own saved design" if saved(f"{top}/design") else "")
+        print("\t".join(clean(x) for x in (("move", a) if not why else ("stay", why)) + (pid, name)))
+    sys.exit()
+
 mk = load(f"{cfg}/plugins/known_marketplaces.json", None)
 mk = mk.get("stratum") if mk else None
 loc = mk.get("installLocation") if isinstance(mk, dict) else None
@@ -145,6 +193,17 @@ if isinstance(src, dict) and src.get("source") == "directory":
         branch = git("-C", loc, "branch", "--show-current").stdout.strip() or "detached"
         if branch != "main":
             row("-", "marketplace-branch", branch, "warn", loc)
+sup = re.search(r"releases/download/v(\d+\.\d+\.\d+)", read(f"{loc}/skills/st-design/design-tool.md") or "")
+if cmd == "audit" and sup:
+    try:
+        p = subprocess.run(["bash", f"{loc}/scripts/st-figcraft.sh", "cli", "--version"], stdin=subprocess.DEVNULL,
+                           capture_output=True, text=True, errors="replace", timeout=10)
+        inst = re.search(r"\d+\.\d+\.\d+", p.stdout if p.returncode == 0 else "")
+    except (OSError, subprocess.SubprocessError):
+        inst = None
+    if inst:
+        old = tuple(map(int, inst[0].split("."))) < tuple(map(int, sup[1].split(".")))
+        row("-", "figcraft-app", "figcraft-cli", "outdated" if old else "current", f"{inst[0]}, supported {sup[1]}")
 
 try:
     agents = {f[:-3] for f in os.listdir(f"{loc}/agents") if f.endswith(".md")}
@@ -295,6 +354,12 @@ for c, branch in cos:
             there = os.path.exists(f"{c}/{n}")
             row(c, "file", n, "current" if there else "new",
                 "present" if there else "missing, run /stratum:st-constitution" if n.endswith("constitution.md") else "missing")
+
+    root = f"{c}/design/app.figcraft"
+    if c == main and os.path.isfile(root) and os.path.getsize(root) and os.path.isdir(f"{c}/apps"):
+        n = sum(os.path.isdir(f"{c}/apps/{a}") and not a.startswith(".") and not saved(f"{c}/apps/{a}/design") for a in os.listdir(f"{c}/apps"))
+        if n:
+            row(c, "design-move", "design/app.figcraft", "new", f"apps without a saved design: {n}")
 
     models = load(f"{c}/.stratum/models.json")
     if models is None:
