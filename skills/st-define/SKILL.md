@@ -16,11 +16,11 @@ In every procedure file, `<PLUGIN_ROOT>` means this plugin root.
    of order. If no description is given and state.json names a feature, redo Define on that
    feature: skip step 2 of "Steps" and revise its existing `spec.md`.
 3. If `lane` is not set, it is `full`.
-4. **Program.** In a redo (step 0.2), ask no program question: keep the line of the existing `spec.md` that starts with `Program: `, if it has one, and the program is the rest of that line; with no such line the feature has no program.
+4. **Program.** Until this step settles the program, read no file under `specs/programs/`; listing its folder names is fine. In a redo (step 0.2), ask no program question: keep the line of the existing `spec.md` that starts with `Program: `, if it has one, and the program is the rest of that line; with no such line the feature has no program.
    Else, if the description says the feature is a phase of a program (for example "phase 1 of program parasat-rebuild"), the program is the name it gives.
    Else, if `specs/programs/` holds a folder, ask one question: is this feature part of a program, and which one? Show the folder names. A "no" means the feature has no program.
    With no folder in `specs/programs/` and no program words, ask nothing: the feature has no program and Define runs as before.
-   A program name is lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`): put the description words or the answer in that form. If a `Program:` line holds a name not in that form, the feature has no program: write nothing under `specs/programs/`, read no program file, and say so.
+   A program name is lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`): put the description words or the answer in that form. If a `Program:` line holds a name not in that form, the feature has no program: write nothing under `specs/programs/`, read no program file, and say that the name is not lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`).
    If the program has no folder, make `specs/programs/<name>/decisions.md` with the line `# Program decisions: <name>`, a blank line, and the line `A line that starts with "- CHANGED by" is history: follow the decision it names.` Then show the names of the other folders in `specs/programs/`, if any, so a typo shows.
 5. **Program record.** For a feature with a program, before the first grill question, read `specs/programs/<name>/decisions.md` and each `specs/programs/<name>/*-report.md`.
    Show each live `P` decision: each line that starts with `- P`. A line that starts with `- CHANGED by` is history and is not shown.

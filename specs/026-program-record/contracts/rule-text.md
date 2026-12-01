@@ -9,11 +9,11 @@ Place: right after the line `3. If `lane` is not set, it is `full`.`
 Step 4 (US1):
 
 ```text
-4. **Program.** In a redo (step 0.2), ask no program question: keep the line of the existing `spec.md` that starts with `Program: `, if it has one, and the program is the rest of that line; with no such line the feature has no program.
+4. **Program.** Until this step settles the program, read no file under `specs/programs/`; listing its folder names is fine. In a redo (step 0.2), ask no program question: keep the line of the existing `spec.md` that starts with `Program: `, if it has one, and the program is the rest of that line; with no such line the feature has no program.
    Else, if the description says the feature is a phase of a program (for example "phase 1 of program parasat-rebuild"), the program is the name it gives.
    Else, if `specs/programs/` holds a folder, ask one question: is this feature part of a program, and which one? Show the folder names. A "no" means the feature has no program.
    With no folder in `specs/programs/` and no program words, ask nothing: the feature has no program and Define runs as before.
-   A program name is lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`): put the description words or the answer in that form. If a `Program:` line holds a name not in that form, the feature has no program: write nothing under `specs/programs/`, read no program file, and say so.
+   A program name is lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`): put the description words or the answer in that form. If a `Program:` line holds a name not in that form, the feature has no program: write nothing under `specs/programs/`, read no program file, and say that the name is not lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`).
    If the program has no folder, make `specs/programs/<name>/decisions.md` with the line `# Program decisions: <name>`, a blank line, and the line `A line that starts with "- CHANGED by" is history: follow the decision it names.` Then show the names of the other folders in `specs/programs/`, if any, so a typo shows.
 ```
 
@@ -86,8 +86,9 @@ Place: right after the step `### 4. Shortcuts` and its paragraph, before `## Nev
 ```text
 ### 5. Program report
 
-Only when the orchestrator tells you to write the program report and `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. Take the program from that line only, never from `.stratum/state.json`. With no such instruction or no such line, write no report.
-If `<name>` is not lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`), or `<project>/specs/programs/<name>/` is missing, say so in your report and write no report file.
+Only when the orchestrator tells you to write the program report and `<feature>/spec.md` has a line that starts with `Program: `; `<name>` is the rest of that line. Take the program from that line only, never from `.stratum/state.json`. With no such instruction or no such line, write no report and read no file in `specs/programs/`.
+If `<name>` is not lower-case letters and digits in words joined by hyphens (`[a-z0-9]+(-[a-z0-9]+)*`), read no file in `specs/programs/`, write no report file, and say in your report that the name is not in that form, with the form.
+If `<project>/specs/programs/<name>/` is missing, say so in your report and write no report file.
 Write `<project>/specs/programs/<name>/<feature folder name>-report.md` as a whole new file, also when it exists. Change no other file in `specs/programs/`.
 Its parts, in this order: `## What was built`, `## Known differences from the plan`, `## Risks left`, `## Forward items`, `## Release status`. A part with nothing says `None`.
 Each forward item is one line `- <NNN>-F<n>: <item>`, with `<NNN>` the feature number and `<n>` counted from 1 in this report.

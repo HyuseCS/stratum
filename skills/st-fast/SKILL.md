@@ -30,6 +30,7 @@ to `/stratum:st-full`.
    list (no gap report, no lessons unless something went wrong). Do this only after the step 6
    commit landed: the shortcut list sees only committed work. If the commit did not land, stop
    and tell the user.
+   The drift fix never lists or changes a file in `specs/programs/`.
 8. Handle the shortcut rows as in `<plugin root>/skills/st-close/SKILL.md` ("Shortcuts" step),
    and a proposed lesson as in its "Lessons" step. List the small decisions and findings (fixed and dropped).
 9. Check each drift change against the code it names (as in `<plugin root>/skills/st-close/SKILL.md`
