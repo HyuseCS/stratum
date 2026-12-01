@@ -212,12 +212,30 @@ block() {
   SH=$(sha256sum <<<"$BT")
   SH=${SH:0:12}
 }
+rsign() { grep -qaE '^[[:space:]]*(Review your answers|Ready to submit your answers\?)[[:space:]]*$|^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$' <<<"$1"; }
+anchor() {
+  awk '{ l[NR] = $0 }
+    /^[[:space:]]*Review your answers[[:space:]]*$/ { h = NR }
+    /Enter to select/ || /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/ { a = NR }
+    END {
+      for (f = h + 1; h && f <= NR && l[f] !~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/; f++);
+      ok = h && f < NR && l[f + 1] ~ /^([[:space:]]|❯)*2\. Cancel[[:space:]]*$/
+      for (i = h + 1; ok && i <= NR; i++)
+        if (l[i] ~ /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/ || i > f + 1 && l[i] ~ /^([[:space:]]|│)*(❯[[:space:]]*)?[0-9]+\.[[:space:]]/) ok = 0
+      if (ok) { print f, "review", h; exit }
+      if (!a) exit 1
+      r = l[a] ~ /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/
+      for (i = a + 1; !r && i <= NR; i++) if (l[i] ~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/) exit 1
+      print a, (r ? "ready" : "question")
+    }' <<<"$1"
+}
 qblock() {
-  local en o
-  en=$(grep -naE 'Enter to select|Ready to submit your answers\?' <<<"$SC" | tail -n 1 | cut -d: -f1) || :
-  [ -n "$en" ] && live "$en" "$SC" || return 1
-  BT=$(head -n "$en" <<<"$SC" | tail -n 15)
-  if sed -n "${en}p" <<<"$SC" | grep -qa 'Ready to submit your answers?'; then
+  local en o f hd
+  o=$(anchor "$SC") || return 1
+  read -r en f hd <<<"$o"
+  live "$en" "$SC" || return 1
+  if [ "$f" = review ]; then BT=$(sed -n "$hd,$((en + 1))p" <<<"$SC"); else BT=$(head -n "$en" <<<"$SC" | tail -n 15); fi
+  if [ "$f" = ready ]; then
     o=$(tail -n "+$((en + 1))" <<<"$SC" | awk '!s && /^[[:space:]]*$/ { next } /^([[:space:]]|❯)*[0-9]+\.[[:space:]]/ { s = 1; print; next } { exit }')
     [ -z "$o" ] || BT+=$'\n'$o
   fi
@@ -227,7 +245,7 @@ qblock() {
 live() { awk -v n="$1" 'NR > n && /^([[:space:]]|│)*❯/ && !/^([[:space:]]|│)*❯[[:space:]]*[0-9]+\.[[:space:]]/ { f = 1 } END { exit f }' <<<"$2"; }
 readpane() { "${H[@]}" agent read "$N" --source visible >"$t" 2>/dev/null; }
 unsent() { readpane && grep -a '^❯' "$t" | tail -n 1 | grep -qaE '^❯.{0,2}/goal '; }
-question() { readpane && ! grep -qaE "$PERM" "$t" && { grep -qa 'Enter to select' "$t" || { grep -qa 'Ready to submit your answers?' "$t" && grep -qaE '^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$' "$t"; }; } && live "$(grep -naE 'Enter to select|Ready to submit your answers' "$t" | tail -n 1 | cut -d: -f1)" "$(<"$t")"; }
+question() { local a; readpane && ! grep -qaE "$PERM" "$t" && a=$(anchor "$(<"$t")") && { [[ $a != *' ready' ]] || grep -qaE '^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$' "$t"; } && live "${a%% *}" "$(<"$t")"; }
 shown() {
   BM= SH=
   if screen && perm; then
@@ -594,15 +612,17 @@ answer)
     h agent send-keys "$N" "${keys[@]}"
     a="keys ${keys[*]}"
   else
+    ! rsign "$SC" || fail "The pane shows the review screen. Answer it with --keys. Nothing sent."
     if [ -n "$q" ]; then
-      if [ -n "${scr+x}" ]; then k=$BT; else readpane || fail "Cannot read the pane of $N."; k=$(<"$t"); fi
+      if [ -n "${scr+x}" ]; then k=$BT; else readpane || fail "Cannot read the pane of $N."; k=$(<"$t"); ! rsign "$k" || fail "The pane shows the review screen. Answer it with --keys. Nothing sent."; fi
       k=$(sed -nE 's/^[^0-9]*([0-9]+)\. Type something\.[[:space:]]*$/\1/p' <<<"$k" | tail -n 1)
       [ -n "$k" ] || fail "The question has no \"Type something.\" option. Answer with --keys."
       h agent send-keys "$N" "$k"
     fi
     h pane send-text "$PANE" "$text"
     sleep 1 # ponytail: fixed 1 s for pasted text to settle before Enter (live T013 lost the Enter with none), raise it if a live run loses it again
-    [ -z "$q" ] || { screen && ! perm && qblock; } || fail "Text sent, Enter not sent: the question closed."
+    screen || SC=
+    ! rsign "$SC" && { [ -z "$q" ] || { ! perm && qblock; }; } || fail "Text sent, Enter not sent: the question closed."
     h pane send-keys "$PANE" enter
     a="text $text"
   fi
