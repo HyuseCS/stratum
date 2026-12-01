@@ -11,6 +11,21 @@ dl15='User stories that tasks.md says share no files run at the same time.'
 dl16='and merge it into the feature branch yourself.'
 dl17='5. Screen tasks: load `st-ui-ux` (Skill tool) before you build, and follow the project'\''s `DESIGN.md` if one exists.'
 merge='merge it into `main`'
+v7a='| `skills/st-ui-ux` | `licenses/ui-ux-pro-max.MIT.txt` |'
+v8='Load it only when a Stratum agent step says to or the user names it.'
+v8a="description: $v8 "
+n1='| emilkowalski/skills (emil-design-eng, mobile-native, break-ui, pick-ui-library, animate-expo) | Copyright (c) 2026 Emil Kowalski | MIT | `skills/st-emil-design-eng`, `skills/st-mobile-native`, `skills/st-break-ui`, `skills/st-pick-ui-library`, `skills/st-animate-expo` | `licenses/emilkowalski-skills.MIT.txt` |'
+n2='- **emilkowalski/skills:** upstream `skills/<name>` is `skills/st-<name>` here. The `name:` line of each `SKILL.md` changes to `st-<name>`, and the `description:` of every fork except `st-pick-ui-library` starts with "Load it only when a Stratum agent step says to or the user names it." The rest of the text is unchanged.'
+fork_lock() {
+python3 -I - "$root/vendor.lock" <<'PY'
+import json, sys
+h = json.load(open(sys.argv[1])).get("emilkowalski-skills", {})
+sys.exit(not (h.get("repo") == "emilkowalski/skills" and h.get("ref") == "main" and h.get("commit") == "cdc447ac47ade70daa931b5134a56f9ba0b26e95" and h.get("license") == "MIT" and h.get("path") == ["skills/emil-design-eng", "skills/mobile-native", "skills/break-ui", "skills/pick-ui-library", "skills/animate-expo"]))
+PY
+}
+ui_key() {
+python3 -I -c 'import json, sys; sys.exit("ui-ux-pro-max" not in json.load(open(sys.argv[1])))' "$root/vendor.lock"
+}
 check "DL11 skills/st-build/SKILL.md" 'grep -qF "$dl11" "$root/skills/st-build/SKILL.md"'
 check "DL12 skills/st-build/SKILL.md" 'grep -qF "$dl12" "$root/skills/st-build/SKILL.md"'
 check "DL13 skills/st-build/SKILL.md" 'grep -qF "$dl13" "$root/skills/st-build/SKILL.md"'
@@ -20,4 +35,25 @@ check "DL16 skills/st-build/SKILL.md" 'grep -qF "$dl16" "$root/skills/st-build/S
 check "DL17 agents/st-build.md" 'grep -qF "$dl17" "$root/agents/st-build.md"'
 check "design brief gone: agents/st-build.md" '[ -f "$root/agents/st-build.md" ] && ! grep -qF "design brief" "$root/agents/st-build.md"'
 check "merge into main gone: skills/st-build/SKILL.md" '[ -f "$root/skills/st-build/SKILL.md" ] && ! grep -qF "$merge" "$root/skills/st-build/SKILL.md"'
+check "V1 skills/st-emil-design-eng/SKILL.md" '[ -f "$root/skills/st-emil-design-eng/SKILL.md" ] && [ "$(sed -n 2p "$root/skills/st-emil-design-eng/SKILL.md")" = "name: st-emil-design-eng" ]'
+check "V1 skills/st-mobile-native/SKILL.md" '[ -f "$root/skills/st-mobile-native/SKILL.md" ] && [ "$(sed -n 2p "$root/skills/st-mobile-native/SKILL.md")" = "name: st-mobile-native" ]'
+check "V1 skills/st-break-ui/SKILL.md" '[ -f "$root/skills/st-break-ui/SKILL.md" ] && [ "$(sed -n 2p "$root/skills/st-break-ui/SKILL.md")" = "name: st-break-ui" ]'
+check "V1 skills/st-pick-ui-library/SKILL.md" '[ -f "$root/skills/st-pick-ui-library/SKILL.md" ] && [ "$(sed -n 2p "$root/skills/st-pick-ui-library/SKILL.md")" = "name: st-pick-ui-library" ]'
+check "V1 skills/st-animate-expo/SKILL.md" '[ -f "$root/skills/st-animate-expo/SKILL.md" ] && [ "$(sed -n 2p "$root/skills/st-animate-expo/SKILL.md")" = "name: st-animate-expo" ]'
+check "V2 skills/st-break-ui/CATALOG.md" '[ -f "$root/skills/st-break-ui/CATALOG.md" ]'
+check "V2 skills/st-animate-expo/RECIPES.md" '[ -f "$root/skills/st-animate-expo/RECIPES.md" ]'
+check "V3 skills/st-pick-ui-library/SKILL.md" '[ -f "$root/skills/st-pick-ui-library/SKILL.md" ] && grep -qxF -- "disable-model-invocation: true" "$root/skills/st-pick-ui-library/SKILL.md"'
+check "V4 vendor.lock" 'fork_lock'
+check "V5 licenses/emilkowalski-skills.MIT.txt" '[ -f "$root/licenses/emilkowalski-skills.MIT.txt" ] && [ "$(sed -n 1p "$root/licenses/emilkowalski-skills.MIT.txt")" = "MIT License" ] && grep -qxF -- "Copyright (c) 2026 Emil Kowalski" "$root/licenses/emilkowalski-skills.MIT.txt"'
+check "N1 THIRD_PARTY_NOTICES.md" 'grep -qF -- "$n1" "$root/THIRD_PARTY_NOTICES.md"'
+check "N2 THIRD_PARTY_NOTICES.md" 'grep -qF -- "$n2" "$root/THIRD_PARTY_NOTICES.md"'
+check "V7 skills/st-ui-ux/SKILL.md" '[ -f "$root/skills/st-ui-ux/SKILL.md" ]'
+check "V7 vendor.lock ui-ux-pro-max" 'ui_key'
+check "V7 licenses/ui-ux-pro-max.MIT.txt" '[ -f "$root/licenses/ui-ux-pro-max.MIT.txt" ]'
+check "V7a THIRD_PARTY_NOTICES.md" 'grep -qF -- "$v7a" "$root/THIRD_PARTY_NOTICES.md"'
+check "V8 skills/st-emil-design-eng/SKILL.md" '[ -f "$root/skills/st-emil-design-eng/SKILL.md" ] && case "$(sed -n 3p "$root/skills/st-emil-design-eng/SKILL.md")" in "$v8a"*) ;; *) false ;; esac'
+check "V8 skills/st-mobile-native/SKILL.md" '[ -f "$root/skills/st-mobile-native/SKILL.md" ] && case "$(sed -n 3p "$root/skills/st-mobile-native/SKILL.md")" in "$v8a"*) ;; *) false ;; esac'
+check "V8 skills/st-break-ui/SKILL.md" '[ -f "$root/skills/st-break-ui/SKILL.md" ] && case "$(sed -n 3p "$root/skills/st-break-ui/SKILL.md")" in "$v8a"*) ;; *) false ;; esac'
+check "V8 skills/st-animate-expo/SKILL.md" '[ -f "$root/skills/st-animate-expo/SKILL.md" ] && case "$(sed -n 3p "$root/skills/st-animate-expo/SKILL.md")" in "$v8a"*) ;; *) false ;; esac'
+check "V8 skills/st-pick-ui-library/SKILL.md" '[ -f "$root/skills/st-pick-ui-library/SKILL.md" ] && ! sed -n 3p "$root/skills/st-pick-ui-library/SKILL.md" | grep -qF -- "$v8"'
 exit $fail

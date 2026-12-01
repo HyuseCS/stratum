@@ -7,7 +7,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cov="coverage-skills coverage-agents coverage-hooks coverage-statusline coverage-scripts coverage-procedures coverage-data"
 vw="views-full views-fast views-quick views-design views-common"
-[ $# -gt 0 ] || set -- coverage missing summaries links kinds vendored views page readme nomcp atlas validate rebuild
+[ $# -gt 0 ] || set -- coverage missing summaries links kinds vendored screen-links views page readme nomcp atlas validate rebuild
 
 gate() {
   command -v npx >/dev/null && command -v node >/dev/null || { echo "SKIP $1: npx not found"; return 1; }
@@ -125,7 +125,7 @@ VIEWS = [
 HEADS = [r[1] for r in VIEWS]
 FEATURE = ["spec.md", "plan.md", "research.md", "data-model.md", "contracts", "quickstart.md", "tasks.md", "checklists", "changes", "decisions.md", "advisor.md", "gaps.md"]
 # ponytail: vendored list copied from data-model.md, edit both when a vendored skill changes
-VENDORED = ["st-ponytail", "st-ponytail-review", "st-ponytail-audit", "st-ponytail-debt", "st-ponytail-gain", "st-ponytail-help", "st-grill", "st-ui-ux", "st-impeccable", "st-graphify", "st-hallmark"]
+VENDORED = ["st-ponytail", "st-ponytail-review", "st-ponytail-audit", "st-ponytail-debt", "st-ponytail-gain", "st-ponytail-help", "st-grill", "st-ui-ux", "st-impeccable", "st-graphify", "st-hallmark", "st-emil-design-eng", "st-mobile-native", "st-break-ui", "st-pick-ui-library", "st-animate-expo"]
 HARNESS = [
     ("skills", lambda p: os.path.isdir(at(p)), False),
     ("agents", lambda p: p.endswith(".md"), False),
@@ -278,12 +278,41 @@ def c_kinds():
 def c_vendored():
     els = parse()[0]
     want = {"skills/" + s for s in VENDORED}
+    have = {e["path"] for e in els}
+    for p in sorted(want - have):
+        fail(f"{p} has no element")
     for e in els:
         if e["path"] in want and "vendored" not in e["tags"]:
             fail(f"{e['id']} lacks #vendored")
         if e["path"] not in want and "vendored" in e["tags"]:
             fail(f"{e['id']} has #vendored but is not a vendored skill")
     done(f"{sum(e['path'] in want for e in els)} of {len(VENDORED)} vendored skills have #vendored")
+
+
+def c_screen_links():
+    agents = {x.strip() for x in open(at(DOCS, "model", "agents.c4"), encoding="utf-8")}
+    data = open(at(DOCS, "model", "data.c4"), encoding="utf-8").read()
+    for s in [
+        "agents.st-build -[starts]-> skills.st-ui-ux 'Flutter screen task to build'",
+        "agents.st-build -[starts]-> skills.st-emil-design-eng 'screen task to build'",
+        "agents.st-build -[starts]-> skills.st-mobile-native 'web screen task to build'",
+        "agents.st-build -[starts]-> skills.st-break-ui 'screen task to build'",
+        "agents.st-build -[reads]-> skills.st-pick-ui-library 'library list when the task picks a library'",
+        "agents.st-build -[starts]-> skills.st-animate-expo 'screen task in an Expo project'",
+        "agents.st-build -[reads]-> project.package-json 'expo in the nearest package file'",
+    ]:
+        if s not in agents:
+            fail(f"{s} is not a line of {DOCS}/model/agents.c4")
+    old = "agents.st-build -[starts]-> skills.st-ui-ux 'screen task to build'"
+    if old in agents:
+        fail(f"{old} is still in {DOCS}/model/agents.c4")
+    for s in [
+        "The persisted design system: MASTER.md and page overrides. /st-ui-ux writes and reads it for Flutter screen tasks.",
+        "The project package file. /st-design reads the framework and dev script port, and st-build reads it for expo.",
+    ]:
+        if f"summary '{s}'" not in data:
+            fail(f"{s} is not a summary in {DOCS}/model/data.c4")
+    done("seven agent lines, the old agent line and both data summaries as the M2 and M3 rows say")
 
 
 def view_blocks(f):
@@ -513,6 +542,7 @@ CHECKS = {
     "links": c_links,
     "kinds": c_kinds,
     "vendored": c_vendored,
+    "screen-links": c_screen_links,
     "views-full": lambda: c_lane("1-full"),
     "views-fast": lambda: c_lane("2-fast"),
     "views-quick": lambda: c_lane("3-quick"),
