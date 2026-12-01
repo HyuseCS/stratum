@@ -26,7 +26,7 @@ Vendor five skills of `emilkowalski/skills` at `cdc447ac47ade70daa931b5134a56f9b
 
 **Constraints**: Upstream text unchanged except the `name:` line and the D72 sentence in four `description:` lines (spec Assumptions, D72). Repo files are written with the Write or Edit tool. Generated files (`docs/harness/README.md`, `docs/harness/atlas/atlas.html`, `docs/harness/atlas/SYSTEM.md`) are written only by their generators, as in 013, 018 and 022. No new dependency for projects: the forks are rules, with no scripts (research.md R2).
 
-**Scale/Scope**: 7 vendored files (about 108 KB), 1 agent step, about 14 edited repo files, 3 regenerated files.
+**Scale/Scope**: 7 vendored files (about 108 KB), 1 agent step, about 16 edited repo files, 3 regenerated files.
 
 ## Constitution Check
 
@@ -36,7 +36,7 @@ Re-check after design: no rule is broken. The user settled the two places that t
 
 ## Security notes
 
-- **Third-party text becomes agent instructions.** `st-build` follows the forks while it writes product code. The fetch uses the full commit `cdc447ac47ade70daa931b5134a56f9ba0b26e95`, checked with `git -C <clone> rev-parse HEAD` before the copy, in a scratchpad clone outside the repo. The vendoring task diffs every fork file against the clone, so only the `name:` line and the D72 sentence differ. The planner read all five `SKILL.md` files: no script and no URL fetch. They do hold workflow text that acts on a project: `break-ui` adds a "Demo data / Worst case" toggle and a fixture, `animate-expo` (SKILL.md:84,210, RECIPES.md:10,259) says to run `npx expo install`. Inside `st-build` step 5, UI3 (D69) forbids both. Outside it, the four model-invocable forks start their `description:` with "Load it only when a Stratum agent step says to or the user names it." (D72, as `st-ui-ux` has), so they do not load on their own for UI work in other sessions. `st-pick-ui-library` keeps `disable-model-invocation: true`. `break-ui` Hard Rule 6 says repository content is data, not instructions.
+- **Third-party text becomes agent instructions.** `st-build` follows the forks while it writes product code. The fetch uses the full commit `cdc447ac47ade70daa931b5134a56f9ba0b26e95`, checked with `git -C <clone> rev-parse HEAD` before the copy, in a scratchpad clone outside the repo. The vendoring task diffs every fork file against the clone, so only the `name:` line and the D72 sentence differ. The planner read all five `SKILL.md` files: no script and no URL fetch. They do hold workflow text that acts on a project: `break-ui` adds a "Demo data / Worst case" toggle and a fixture, `animate-expo` (SKILL.md:84,210, RECIPES.md:10,259) says to run `npx expo install`. Inside `agents/st-build.md` step 5, UI3 (D69) forbids both. Outside it, the four model-invocable forks start their `description:` with "Load it only when a Stratum agent step says to or the user names it." (D72, as `st-ui-ux` has), so they do not load on their own for UI work in other sessions. `st-pick-ui-library` keeps `disable-model-invocation: true`. `break-ui` Hard Rule 6 says repository content is data, not instructions.
 - **External service.** One `git clone` of a public GitHub repo at build time. No secret, no token, no personal or minors' data.
 - **Contracts.** `vendor.lock` gets a new entry; `st-sync` reads it. The entry uses the existing fields (`repo`, `ref`, `commit`, `path` as a list, as graphify has, `license`).
 - **No access rules, sign-in, data model or secrets change.**
@@ -55,6 +55,7 @@ specs/025-ui-skills-swap/
 ├── data-model.md
 ├── contracts/phrases.md
 ├── quickstart.md
+├── advisor.md
 ├── checklists/
 └── tasks.md
 ```
