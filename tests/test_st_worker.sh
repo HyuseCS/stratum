@@ -109,6 +109,7 @@ case "$1 $2" in
   printf 'pane\t%s\n' "$p" >> "$T/made"
   jq -nc --arg p "$p" '{result:{type:"pane_created",pane:{pane_id:$p}}}' ;;
 "agent read")
+  [ -z "${STUB_READ_OK:-}" ] || { n=$(( $(cat "$T/n_rd" 2>/dev/null || echo 0) + 1 )); echo $n > "$T/n_rd"; [ "$n" -le "$STUB_READ_OK" ] || exit 1; }
   if [ -e "$T/swap.after" ]; then n=$(( $(cat "$T/n_read" 2>/dev/null || echo 0) + 1 )); echo $n > "$T/n_read"; [ "$n" -le "$(cat "$T/swap.at")" ] || mv "$T/swap.after" "$T/pane.txt"; fi
   f=$T/pane.$3.txt; [ -e "$f" ] || f=$T/pane.txt
   if [ "$5" = visible ]; then cat "$f" 2>/dev/null || printf 'STUB PANE %s\n' "$X"
@@ -916,9 +917,16 @@ mk; states done; { printf '%s\n' ' Do you want to proceed?' '❯ 1. Yes' '  2. N
 run bash "$script" answer T004 --keys 1
 check "AQ4 permission dialog while done is not a question: exit 1, not blocked, nothing sent" '[ $rc = 1 ] && [ "$out" = "not blocked: done" ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
 reviewpane() { printf '%s\n' ' Review your answers' ' ● Which folder holds the brief.md? → Newest brief.md folder' '' 'Ready to submit your answers?' '' '❯ 1. Submit answers' '  2. Cancel'; }
+realreview() { printf '%s\n' '❯ fix the #120 inspect' "$rule" '←  ☒ Fork loads  ☒ Bare RN  ✔ Submit  →' '' 'Review your answers' '' ' │ ● F3 (#120 inspect): 4 of the 5 forks keep their upstream descriptions, so' ' │   do?' '   → Add the line (Recommended)' ' │ ● F13 (#120 inspect): Change D67?' '   → Web files only (Recommended)' '' '❯ 1. Submit answers' '  2. Cancel' '──────── worker-i120 ─'; }
+enterreview() { realreview | awk '/F13 /{ print " │ ● F5 (#120 inspect): Should the hint say Enter to select?"; print "   → Yes (Recommended)" } { print }'; }
+readyreview() { realreview | awk '/F13 /{ print " │ ● F6 (#120 inspect): Keep the Ready to submit your answers? line?"; print "   → Yes (Recommended)" } { print }'; }
+truncreview() { enterreview | sed 1,6d; }
+typereview() { realreview | sed 's/→ Add the line (Recommended)/→ 1. Type something./'; }
+typeready() { reviewpane | sed 's/→ Newest brief.md folder/→ 1. Type something./'; }
+rhash() { sed -n '/^Review your answers$/,/^  2\. Cancel$/p' "$1" | sha256sum | cut -c1-12; }
 mk; states done working; reviewpane > "$tmp/pane.txt"
 run bash "$script" answer T004 --keys 1
-check "AQ6 review screen while done: exit 0, key 1 sent once" '[ $rc = 0 ] && [ "$(cnt "^agent\tsend-keys\tworker-t004\t1\$")" = 1 ]'
+check "AQ6 review screen while done, --keys 1 with no --screen: exit 1, the no-screen-hash line, nothing sent (QD18 sends it with --screen)" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
 mk; states done; printf '%s\n' 'Done. Ran the tests.' 'All green.' > "$tmp/pane.txt"
 run bash "$script" answer T004 --keys 1
 check "AQ7 plain output while done: exit 1, not blocked, nothing sent" '[ $rc = 1 ] && [ "$out" = "not blocked: done" ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
@@ -928,6 +936,47 @@ check "AQ8 permission line above review screen: exit 1, not blocked, nothing sen
 mk; states done; printf '%s\n' '$ grep -n Ready spec.md' '42: the "Ready to submit your answers?" screen (with "1. Submit answers / 2. Cancel")' '❯ ' > "$tmp/pane.txt"
 run bash "$script" answer T004 --keys 1
 check "AQ9 review phrase as plain text while done: exit 1, not blocked, nothing sent" '[ $rc = 1 ] && [ "$out" = "not blocked: done" ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
+mk; states done working; realreview > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "AQ10 review screen with the lone Review your answers line while done, --keys 1 with no --screen: exit 1, the no-screen-hash line, nothing sent (QD19 sends it with --screen)" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
+mk; states done; printf '%s\n' '42: the Review your answers screen' '❯ 1. Submit answers' '  2. Cancel' > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "AQ11 heading not alone on its line, Submit and Cancel lines below: exit 1, the no-screen-hash line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
+mk; states done; printf '%s\n' '❯ 1. Submit answers' '  2. Cancel' 'Review your answers' 'All set.' > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "AQ12 lone heading with the options only above it: exit 1, the no-screen-hash line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
+mk; states done; { realreview; printf '%s\n' '❯ '; } > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "AQ13 review screen with an input box below it: exit 1, not blocked: done, nothing sent" '[ $rc = 1 ] && [ "$out" = "not blocked: done" ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
+mk; states done; { printf '%s\n' ' Do you want to proceed?'; realreview; } > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "AQ14 permission line above the review screen while done: exit 1, not blocked: done, nothing sent" '[ $rc = 1 ] && [ "$out" = "not blocked: done" ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
+mk; states done working; typeready > "$tmp/pane.txt"
+run bash "$script" answer T004 --text "use main"
+check "AQ15 Ready review screen with a Type something answer, --text without --screen: exit 1, the review-screen line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows the review screen. Answer it with --keys. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; states done; typeready > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004; aqh=$(shash)
+states done working; reset
+run bash "$script" answer T004 --screen "$aqh" --text "use main"
+check "AQ16 Ready review screen, hash from wait, --screen --text: exit 1, the review-screen line, nothing sent" '[ -n "$aqh" ] && [ $rc = 1 ] && [ "$out" = "The pane shows the review screen. Answer it with --keys. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; states done working; typereview > "$tmp/pane.txt"
+run bash "$script" answer T004 --text "use main"
+check "AQ17 review screen with a Type something answer and no Ready line, --text without --screen: exit 1, the review-screen line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows the review screen. Answer it with --keys. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; states done working; typereview > "$tmp/pane.txt"
+run bash "$script" answer T004 --screen "$(rhash "$tmp/pane.txt")" --text "use main"
+check "AQ18 review screen with a Type something answer, --screen <hash> --text: exit 1, the review-screen line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows the review screen. Answer it with --keys. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; states done; realreview | sed 1,6d > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "AQ19 review screen with no heading in the read lines: exit 1, the no-screen-hash line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
+mk; states blocked working; truncreview > "$tmp/pane.txt"
+run bash "$script" answer T004 --text "use main"
+check "AQ20 blocked worker on a review screen with the heading scrolled out, --text: exit 1, the no-screen-hash line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; states blocked working; truncreview > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "AQ21 blocked worker on a review screen with the heading scrolled out, --keys 1 with no --screen: exit 1, the no-screen-hash line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; states done working; realreview | awk '/F13 /{ for (i = 1; i <= 40; i++) print "   → answer " i } { print }' > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "AQ22 the visible read holds the whole review (a question), the 40-line screen read is clipped, --keys 1 with no --screen: exit 1, the no-screen-hash line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
 for a in --keys --text; do
   fresh; reset
   run bash "$script" answer T004 $a -x
@@ -2217,6 +2266,9 @@ check "WD12 answer to a quoted dialog above a framed input box: not blocked: wor
 mk; states working; sentpane > "$tmp/pane.txt"; dialogpane > "$tmp/swap.after"; echo 1 > "$tmp/swap.at"
 run bash "$script" answer T004 --text hi
 check "WD13 answer --text, a live question appears after the first read of a working worker: not blocked: working, nothing sent" '[ $rc = 1 ] && [ "$out" = "not blocked: working" ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; states working; printf '%s\n' 'Done. The menu has:' '❯ 1. Submit answers' '  2. Cancel' > "$tmp/pane.txt"
+STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "WD14 wait, a menu with 1. Submit answers and 2. Cancel and no Review your answers line, while working: exit 4, state blocked, no screen line" '[ $rc = 4 ] && hasline "state\tblocked\tworker-t004\t%s" "$(pane)" && ! grep -q "^screen" <<<"$out"'
 mk; states done working; printf 'R\n' > "$lw/result.md"; apd; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"; printf 'src/a.py\n' > "$lw/.stratum/approve/owns"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" followup T004 --task "$round" --test "$testcmd"
 check "FU6 autonomous worker: the round Owns paths are added" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "$(printf "src/a.py\nsrc/b.py")" ]'
@@ -2545,6 +2597,29 @@ mk; states done working; dialogpane > "$tmp/pane.txt"
 printf '%s\n' 'Done. Ran the tests.' 'All green.' > "$tmp/swap.after"; echo 3 > "$tmp/swap.at"
 run bash "$script" answer T004 --text "use main"
 check "QC2 the question closes after the typed text, answer --text with no --screen: exit 1, the closed line, key 3 and the text sent, no Enter" '[ $rc = 1 ] && [ "$out" = "Text sent, Enter not sent: the question closed." ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\nagent\tsend-keys\tworker-t004\t3\npane\tsend-text\t%s\tuse main" "$(pane)")" ]'
+mk; states done working; dialogpane > "$tmp/pane.txt"; rm -f "$qrec"
+reviewpane > "$tmp/swap.after"; echo 2 > "$tmp/swap.at"
+run bash "$script" answer T004 --screen "$qh" --record "$qrec" --text "use main"
+check "QC4 the question closes to the Ready form after the typed text, answer --screen <hash> --text: exit 1, the closed line, key 3 and the text sent, no Enter, no record line" '[ $rc = 1 ] && [ "$out" = "Text sent, Enter not sent: the question closed." ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\nagent\tsend-keys\tworker-t004\t3\npane\tsend-text\t%s\tuse main" "$(pane)")" ] && [ ! -s "$qrec" ]'
+mk; states done working; dialogpane > "$tmp/pane.txt"; rm -f "$qrec"
+realreview > "$tmp/swap.after"; echo 2 > "$tmp/swap.at"
+run bash "$script" answer T004 --screen "$qh" --record "$qrec" --text "use main"
+check "QC5 the question closes to a review screen with no Ready line after the typed text: exit 1, the closed line, key 3 and the text sent, no Enter, no record line" '[ $rc = 1 ] && [ "$out" = "Text sent, Enter not sent: the question closed." ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\nagent\tsend-keys\tworker-t004\t3\npane\tsend-text\t%s\tuse main" "$(pane)")" ] && [ ! -s "$qrec" ]'
+mk; states done working; dialogpane > "$tmp/pane.txt"; rm -f "$qrec"
+truncreview > "$tmp/swap.after"; echo 2 > "$tmp/swap.at"
+run bash "$script" answer T004 --screen "$qh" --record "$qrec" --text "use main"
+check "QC7 the question closes to a truncated review screen with Enter to select in a kept answer, after the typed text: exit 1, the closed line, no Enter, no record line" '[ $rc = 1 ] && [ "$out" = "Text sent, Enter not sent: the question closed." ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\nagent\tsend-keys\tworker-t004\t3\npane\tsend-text\t%s\tuse main" "$(pane)")" ] && [ ! -s "$qrec" ]'
+mk; states done working; dialogpane > "$tmp/pane.txt"
+typereview > "$tmp/swap.after"; echo 2 > "$tmp/swap.at"
+run bash "$script" answer T004 --text "use main"
+check "QC6 no --screen: the lookup read shows a review screen with a Type something answer: exit 1, the review-screen line, zero send-keys and zero send-text" '[ $rc = 1 ] && [ "$out" = "The pane shows the review screen. Answer it with --keys. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; states blocked working; printf '%s\n' 'Working on it.' > "$tmp/pane.txt"; rm -f "$qrec"
+realreview > "$tmp/swap.after"; echo 2 > "$tmp/swap.at"
+run bash "$script" answer T004 --record "$qrec" --text "use main"
+check "QC8 no question: the post-paste read shows a review screen: exit 1, the closed line, the text sent, no Enter, no record line" '[ $rc = 1 ] && [ "$out" = "Text sent, Enter not sent: the question closed." ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\npane\tsend-text\t%s\tuse main" "$(pane)")" ] && [ ! -s "$qrec" ]'
+mk; states blocked working; printf '%s\n' 'Working on it.' > "$tmp/pane.txt"; rm -f "$qrec"
+STUB_READ_OK=2 run bash "$script" answer T004 --record "$qrec" --text "use main"
+check "QC9 no question: the post-paste read fails: exit 1, the closed line, the text sent, no Enter, no record line" '[ $rc = 1 ] && [ "$out" = "Text sent, Enter not sent: the question closed." ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\npane\tsend-text\t%s\tuse main" "$(pane)")" ] && [ ! -s "$qrec" ]'
 mk; states blocked; { printf '%s\n' "● I can add the allow rule, so the dialog does not ask again. I don't ask again after that."; seq -f '  line %g' 10; dialogpane; } > "$tmp/pane.txt"
 run bash "$script" wait T004; h=$(shash); states blocked working; reset
 run bash "$script" answer T004 --screen "$h" --text "use main"
@@ -2575,6 +2650,72 @@ states blocked; { dialogpane; printf '%s\n' "$rule" '❯ ' "$rule" '  ⏵⏵ aut
 run bash "$script" wait T004
 check "QS7 a question block with an input box below it is not an open question: exit 4, no screen line; its twin with only a status line below prints the block hash" '[ $rc = 4 ] && ! grep -q "^screen" <<<"$out" && [ "$h1" = "$(qhash "$tmp/pane.txt")" ]'
 
+mk; states done; realreview > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS8 wait, review screen with the lone Review your answers line: exit 4, one screen line, hash = rhash of the review block" '[ $rc = 4 ] && [ "$(grep -c "^screen" <<<"$out")" = 1 ] && [ "$(shash)" = "$(rhash "$tmp/pane.txt")" ]'
+mk; states done working; realreview > "$tmp/pane.txt"
+run bash "$script" answer T004 --screen "$(rhash "$tmp/pane.txt")" --keys 1
+check "QD19 review screen, answer --screen <hash> --keys 1 while done: exit 0, key 1 sent once" '[ $rc = 0 ] && [ "$(cnt "^agent\tsend-keys\tworker-t004\t1\$")" = 1 ]'
+mk; rm -f "$wr.seen"; states done; realreview > "$tmp/pane.txt"
+wrun
+check "QS9 watch, review screen with the lone Review your answers line: exit 4, one screen line, hash = rhash of the review block" '[ $rc = 4 ] && [ "$(grep -c "^screen" <<<"$out")" = 1 ] && [ "$(shash)" = "$(rhash "$tmp/pane.txt")" ]'
+realreview > "$tmp/rr.txt"
+mk; states done; { cat "$tmp/rr.txt"; printf '%s\n' '  ⏵⏵ auto mode on (shift+tab to cycle)'; } > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004; qs10=$(shash)
+states done; realreview | sed 's/Web files only/All files/' > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004; qs10b=$(shash)
+check "QS10 review screen with a status line below the options: the hash of the lone review block; an answer line changed: another hash" '[ "$qs10" = "$(rhash "$tmp/rr.txt")" ] && [ -n "$qs10b" ] && [ "$qs10b" != "$qs10" ]'
+mk; states done; enterreview > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004; qs11=$(shash)
+check "QS11 wait, review screen with an answer that says Enter to select: exit 4, one screen line, hash = rhash of the review block" '[ $rc = 4 ] && [ "$(grep -c "^screen" <<<"$out")" = 1 ] && [ "$(shash)" = "$(rhash "$tmp/pane.txt")" ]'
+mk; states done working; enterreview | sed 's/Web files only/All files/' > "$tmp/pane.txt"
+run bash "$script" answer T004 --screen "$qs11" --keys 1
+check "QD20 review screen, answer below the Enter to select answer changed, answer --screen <hash of the QS11 wait> --keys 1: exit 1, the other-prompt line, nothing sent" '[ $rc = 1 ] && [ "$out" = "$anotherprompt" ] && nosend'
+mk; states done; readyreview > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004; qs12=$(shash)
+check "QS12 wait, review screen with the Ready words in an answer: exit 4, one screen line, hash = rhash of the review block" '[ $rc = 4 ] && [ "$(grep -c "^screen" <<<"$out")" = 1 ] && [ "$(shash)" = "$(rhash "$tmp/pane.txt")" ]'
+mk; states done working; readyreview | sed 's/Web files only/All files/' > "$tmp/pane.txt"
+run bash "$script" answer T004 --screen "$qs12" --keys 1
+check "QD21 review screen, answer below the Ready words answer changed, answer --screen <hash of the QS12 wait> --keys 1: exit 1, the other-prompt line, nothing sent" '[ $rc = 1 ] && [ "$out" = "$anotherprompt" ] && nosend'
+mk; states done; truncreview > "$tmp/pane.txt"; qs13=$(qhashl "$tmp/pane.txt")
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004; qs13w=$(grep -c "^screen" <<<"$out")
+states done working; reset
+run bash "$script" answer T004 --screen "$qs13" --keys 1
+check "QS13 review screen with the heading scrolled out and Enter to select in a kept answer: wait prints no screen line, answer --screen with the old Enter to select hash: exit 1, nothing sent" '[ "$qs13w" = 0 ] && [ $rc = 1 ] && nosend'
+mk; states done; { realreview; dialogpane; } > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS14 review screen lines above a live Enter to select question: exit 4, one screen line, hash = the question block hash, not rhash" '[ $rc = 4 ] && [ "$(grep -c "^screen" <<<"$out")" = 1 ] && [ "$(shash)" = "$(qhashl "$tmp/pane.txt")" ] && [ "$(shash)" != "$(rhash "$tmp/pane.txt")" ]'
+mk; states done; readyreview | sed 1,6d > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS15 Ready words in an answer with the heading scrolled out: wait reports blocked (exit 4) with no screen line" '[ $rc = 4 ] && ! grep -q "^screen" <<<"$out"'
+mk; states done; realreview | awk '{ print } /^  2\. Cancel$/ { print "Enter to select · ↑/↓ to navigate · Esc to cancel" }' > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS16 review screen with an Enter to select footer below 2. Cancel: exit 4, one screen line, hash = rhash of the heading through Cancel" '[ $rc = 4 ] && [ "$(grep -c "^screen" <<<"$out")" = 1 ] && [ "$(shash)" = "$(rhash "$tmp/pane.txt")" ]'
+mk; states done; realreview | sed 1,6d | awk '{ print } /^  2\. Cancel$/ { print "Enter to select · ↑/↓ to navigate · Esc to cancel" }' > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS17 review screen with the heading scrolled out and an Enter to select footer below 2. Cancel: wait reports blocked (exit 4) with no screen line" '[ $rc = 4 ] && ! grep -q "^screen" <<<"$out"'
+mk; states done; printf '%s\n' 'Review your answers' '' '❯ show me the menu' '● The menu has:' '  1. Submit answers' '  2. Cancel' > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS18 an old review heading, a newer prompt line, then output that lists the two menu labels: wait reports blocked (exit 4) with no screen line" '[ $rc = 4 ] && ! grep -q "^screen" <<<"$out"'
+mk; states done; realreview | awk '{ print } /Add the line/ { print "     Review your answers" }' > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS19 review screen with an answer line that holds only the Review your answers label: wait reports blocked (exit 4) with no screen line" '[ $rc = 4 ] && ! grep -q "^screen" <<<"$out"'
+mk; states done; realreview | awk '{ print } /Add the line/ { print "     Ready to submit your answers?" }' > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS20 review screen with an answer line that holds only the Ready to submit your answers? label: wait reports blocked (exit 4) with no screen line" '[ $rc = 4 ] && ! grep -q "^screen" <<<"$out"'
+oldreview() { printf '%s\n' 'Review your answers'; seq -f '  output %g' 40; printf '%s\n' '❯ '; }
+mk; states done; oldreview > "$tmp/pane.txt"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS22 an old review heading, 40 lines of output, an idle prompt below: wait does not say blocked, no screen line" '[ $rc != 4 ] && ! grep -q "^state.blocked" <<<"$out" && ! grep -q "^screen" <<<"$out"'
+mk; states done working; oldreview > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "QS22b the same pane, answer --keys 1: exit 1, not blocked: done, nothing sent" '[ $rc = 1 ] && [ "$out" = "not blocked: done" ] && nosend'
+mk; states done working; { printf '%s\n' 'Review your answers'; seq -f '  output %g' 40; } > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "QS23 a review heading, then 40 output lines and no idle prompt (a review sign with no block), answer --keys 1: exit 1, the no-screen-hash line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && nosend'
+mk; states done; realreview | awk '{ print } /Add the line/ { print "     Review your answers" }' > "$tmp/pane.txt"; printf 'R\n' > "$(wt)/result.md"
+STUB_FAIL_UNTIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "QS21 done worker with result.md on a review screen with no hash: exit 4, state blocked, no screen line, not finished" '[ $rc = 4 ] && hasline "state\tblocked\tworker-t004\t%s" "$(pane)" && ! grep -q "^screen" <<<"$out" && ! grep -q "^state.finished" <<<"$out"'
 mk; states done; dialogpane > "$tmp/pane.txt"; states done working; rm -f "$qrec"
 run bash "$script" answer T004 --screen "$qh" --record "$qrec" --keys 2
 check "QD1 answer --keys 2 --record: exit 0, one line: UTC time, worker, tab, answer, the block joined by ' | ', keys 2" '[ $rc = 0 ] && qrow answer "$(blk "$tmp/pane.txt")" "keys 2"'

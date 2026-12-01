@@ -137,7 +137,7 @@ When a change touches shared config, test setup, a schema or migration, middlewa
 | `st-status` | Feature, phase, lane, tasks done, git guard options, next gate, missing tools, duplicate installs, days since the last upstream sync, model overrides. |
 | `st-shape arrow\|rounded\|slanted\|blocks\|flat` | Set the statusline shape. |
 | `st-theme <name>` | Set the color theme of the statusline and Token Weather. |
-| `st-model <agent> <value>...` | Set an agent's model or effort for this project. Plain words work too: "make st-close use opus". |
+| `st-model <agent> <value>...`, `st-model advisor [<key> <value>]...` | Set an agent's model or effort for this project. Plain words work too: "make st-close use opus". With `advisor`: show or set the Codex advisor's mode, model and effort in `.stratum/advisor.json`. |
 | `st-handoff` | Write the session handoff. |
 | `st-init` | Set up a project. |
 | `st-update [folder]` | Audit the project's Stratum files in every checkout, then update the install, statusline and harness lines after one OK. |
@@ -266,6 +266,7 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   A worktree with no file reads the main checkout's file. With no file in either, the point prints `no advisor: mode not set. Write .stratum/advisor.json with "mode": "auto", "codex", "both" or "off".` and the lane stops to ask you the mode, then writes it to the main checkout. `st-init` writes the file for new projects.
   With no `codex` on PATH you get one line, `no advisor: codex not found`, and the flow runs as before, with `/advisor` if you set one.
   Optional `model` and `effort` keys in the same file pick the Codex model and reasoning effort, for example `{"mode": "codex", "model": "gpt-6-astra", "effort": "high"}`. Without them Codex uses its own default.
+  Run `/stratum:st-model advisor` to see the mode, the model and the effort, and `/stratum:st-model advisor mode <mode>`, `model <name>`, `effort <level>` or `default` to set them. It checks each value with the rules of `scripts/st-advisor.sh` and never writes a file that a point would block. It does not commit: commit `.stratum/advisor.json` to share it.
   Inside herdr, Codex runs as the agent `st-codex-<workspace label>` (in a worker, `st-codex-worker-<id>`, in the worker's own workspace) in a `Codex` tab of your workspace, one per workspace, with your own Codex setup: your Codex home, config, login, history, skills, trust and approvals. You can watch each review there and use the tab yourself between points. Review prompts and the files Codex reads land in your own Codex history.
   A point never types into the tab while your own turn runs, and never closes it. When `model` or `effort` in `.stratum/advisor.json` changed, the point prints a line: close the tab to apply the new values.
   A review in the tab has no time limit. It ends early only when the tab ends (you close it or Codex exits): the point is then `BLOCKED`, and it does not run the review in the background. Press Esc in the tab to stop a hung review.
@@ -426,6 +427,7 @@ python3 tests/test_model_hook.py
 python3 tests/test_phase_hook.py
 python3 tests/test_approve_hook.py
 bash tests/test_advisor.sh
+bash tests/test_advisor_config.sh
 bash tests/test_design_check.sh
 bash tests/test_design_lane.sh
 bash tests/test_figcraft.sh
