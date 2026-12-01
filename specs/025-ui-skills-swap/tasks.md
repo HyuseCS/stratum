@@ -76,7 +76,7 @@ The feature test command is `bash tests/test_screen_rules.sh && bash tests/test_
 
 **Independent Test**: `bash tests/test_screen_rules.sh` after Phase 6.
 
-- [ ] T008 [US5] Write the failing pins in `tests/test_screen_rules.sh` for contracts/phrases.md "Docs": set `dl13` to the new DL13 string; add `R2 README.md`, `R3 README.md`, `R4 README.md`, `R5 README.md` (gone), `G1 DESIGN.md` (the G1 pin), `G2 DESIGN.md`, `G3 DESIGN.md`, `G4 DESIGN.md` (gone), `S1 skills/st-status/SKILL.md`, `S2 skills/st-status/SKILL.md` and `S3 skills/st-status/SKILL.md` (D70), `P1`, `P2`, `P3` (two strings) and `P4` (gone) on `specs/010-workflow-overhaul/spec.md`, and `U1 skills/st-ui-ux/SKILL.md` and `U2 skills/st-ui-ux/SKILL.md` (gone). Expected red: every new row and DL13. Test: bash tests/test_screen_rules.sh.
+- [X] T008 [US5] Write the failing pins in `tests/test_screen_rules.sh` for contracts/phrases.md "Docs": set `dl13` to the new DL13 string; add `R2 README.md`, `R3 README.md`, `R4 README.md`, `R5 README.md` (gone), `G1 DESIGN.md` (the G1 pin), `G2 DESIGN.md`, `G3 DESIGN.md`, `G4 DESIGN.md` (gone), `S1 skills/st-status/SKILL.md`, `S2 skills/st-status/SKILL.md` and `S3 skills/st-status/SKILL.md` (D70), `P1`, `P2`, `P3` (two strings) and `P4` (gone) on `specs/010-workflow-overhaul/spec.md`, and `U1 skills/st-ui-ux/SKILL.md` and `U2 skills/st-ui-ux/SKILL.md` (gone). Expected red: every new row and DL13. Test: bash tests/test_screen_rules.sh.
 
 ---
 
