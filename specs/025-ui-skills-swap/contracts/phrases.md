@@ -186,7 +186,7 @@ P2, FR-025: the sentence ends `Build MUST NOT change to` and then this line:
 P3, US scenario 3 (line 186, after line 185 that ends ``**Then** `st-build` with``) and scenario 4 (line 189) become:
 
 ```text
-   its step 5 screen skills builds it, reading the project's `DESIGN.md` if one exists.
+   the st-build agent's step 5 screen skills builds it, reading the project's `DESIGN.md` if one exists.
 ```
 
 ```text
@@ -202,7 +202,7 @@ P4 (gone): this string, with its backticks, is not in `specs/010-workflow-overha
 U1 (FR-017), `skills/st-ui-ux/SKILL.md` line 3: the text `Deprecated: this skill is dated and a replacement is planned.` becomes the string below. The rest of the line stays.
 
 ```text
-Deprecated: kept only for Flutter (.dart) screen tasks in st-build step 5.
+Deprecated: kept only for Flutter (.dart) screen tasks in the st-build agent's step 5.
 ```
 
 U2 (gone): this string is not in `skills/st-ui-ux/SKILL.md`:

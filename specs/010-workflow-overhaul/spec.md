@@ -183,7 +183,7 @@ the Design lane in Build.
    `/stratum:st-design` in that mode, goes on with the other tasks, and shows the screen's report
    with the story review.
 3. **Given** a change to an existing screen, **When** Build reaches it, **Then** `st-build` with
-   its step 5 screen skills builds it, reading the project's `DESIGN.md` if one exists.
+   the st-build agent's step 5 screen skills builds it, reading the project's `DESIGN.md` if one exists.
 4. **Given** the Design lane's tool check fails or no dev server runs, **When** Build reaches the
    screen, **Then** only that task pauses, the user is told what is missing in short, simple words,
    and on "go" the screen runs again; Build never changes to `st-build` and its screen skills without telling the user.

@@ -16,3 +16,6 @@ summary: One change to test ownership would let the plan drop the custom check f
 
 ## plan | 2026-12-01T00:57:22Z | sha256 cad914ed0459b2cadae0d0b749305954255fc31af7578b7d6044772a4e050b60 | WAIVED
 reason: Codex LOW fix only: H1/H2 pins moved to test_harness_model.sh, ONLY filter dropped; no task, story or file-list change; plus two one-line Inspect text fixes (F21, F22)
+
+## decisions | 2026-12-01T01:39:22Z | /advisor
+summary: 8 build small decisions pass; check P3a/P3b and N1/N2 names in quickstart section 5; grep repo for stale st-ui-ux wording at T010

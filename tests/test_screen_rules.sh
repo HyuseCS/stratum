@@ -33,10 +33,10 @@ s2='plugin and the `emil@emilkowalski` plugin in `~/.claude/settings.json` `enab
 s3='`ponytail@ponytail`, `emil@emilkowalski` or token-weather plugin'
 p1='  MUST stay with `st-build` and the screen skills of `agents/st-build.md` step 5 (#120), and'
 p2='  `st-build` and its screen skills without telling the user (D5).'
-p3a='   its step 5 screen skills builds it, reading the project'\''s `DESIGN.md` if one exists.'
+p3a='   the st-build agent'\''s step 5 screen skills builds it, reading the project'\''s `DESIGN.md` if one exists.'
 p3b='   and on "go" the screen runs again; Build never changes to `st-build` and its screen skills without telling the user.'
 p4='`st-ui-ux`'
-u1='Deprecated: kept only for Flutter (.dart) screen tasks in st-build step 5.'
+u1='Deprecated: kept only for Flutter (.dart) screen tasks in the st-build agent'\''s step 5.'
 u2='this skill is dated and a replacement is planned'
 fork_lock() {
 python3 -I - "$root/vendor.lock" <<'PY'
