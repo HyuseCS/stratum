@@ -273,7 +273,9 @@ F1, F2, F3
 Change 002 (#105, D38): the wait runs in 10 s slices (`ponytail:` fixed slice), so a `working`
 worker is checked every 10 s. The slice count stops a hot loop when `agent wait` returns a
 timeout at once. A live dialog is a permission dialog with a head and an option line (`BM` is
-`block` or `cut`), or an open question (`Enter to select` or `Ready to submit your answers`),
+`block` or `cut`), or an open question (`Enter to select`, `Ready to submit your answers`, or
+the real review form: a lone `Review your answers` heading with the `1. Submit answers` /
+`2. Cancel` options below it),
 with no line below its head or its last question line that matches `^([[:space:]]|│)*❯`, except
 an option line (`^([[:space:]]|│)*❯[[:space:]]*[0-9]+\.[[:space:]]`). An input box below the
 dialog means the dialog is quoted output, and the worker stays `working`. The question rule holds
