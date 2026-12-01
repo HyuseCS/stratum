@@ -183,10 +183,10 @@ the Design lane in Build.
    `/stratum:st-design` in that mode, goes on with the other tasks, and shows the screen's report
    with the story review.
 3. **Given** a change to an existing screen, **When** Build reaches it, **Then** `st-build` with
-   `st-ui-ux` builds it, reading the project's `DESIGN.md` if one exists.
+   its step 5 screen skills builds it, reading the project's `DESIGN.md` if one exists.
 4. **Given** the Design lane's tool check fails or no dev server runs, **When** Build reaches the
    screen, **Then** only that task pauses, the user is told what is missing in short, simple words,
-   and on "go" the screen runs again; Build never changes to `st-ui-ux` without telling the user.
+   and on "go" the screen runs again; Build never changes to `st-build` and its screen skills without telling the user.
 5. **Given** tasks that share no files and need no other task's result, **When** the planner writes
    tasks, **Then** they are marked `[P]`, each names the files it owns, and no two tasks that run
    at the same time own the same file; user stories that share no files run at the same time.
@@ -344,11 +344,12 @@ line. Run the Plan phase and see no issue question. Search the plugin and see no
   once #57 is built (D4).
 - **FR-024**: Build MUST send a new-screen task to `/stratum:st-design` in its mode, go on with the
   other tasks, and show the screen's report with the story review. Changes to existing screens
-  MUST stay with `st-build` + `st-ui-ux`, and `agents/st-build.md` MUST read the project's
-  `DESIGN.md` in place of "the project's design brief" (D4, D6).
+  MUST stay with `st-build` and the screen skills of `agents/st-build.md` step 5 (#120), and
+  `agents/st-build.md` MUST read the project's `DESIGN.md` in place of "the project's design brief"
+  (D4, D6).
 - **FR-025**: When the Design lane cannot start in Build, only that task MUST pause; the user MUST be
   told what is missing in short, simple words; on "go" it MUST run again; Build MUST NOT change to
-  `st-ui-ux` without telling the user (D5).
+  `st-build` and its screen skills without telling the user (D5).
 - **FR-026**: The planner MUST mark as `[P]` every task that shares no file and needs no other
   task's result, MUST name the files each `[P]` task owns, MUST NOT let two tasks that run at the
   same time own the same file, MUST run user stories that share no files at the same time, and

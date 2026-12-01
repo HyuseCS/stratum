@@ -35,7 +35,7 @@ subagent absolute paths: plugin root, project root, feature dir, and its task ID
 
 A task marked `[screen: <mode>]` goes to `/stratum:st-design` (Skill tool) in that mode, not to `st-build`. Go on with the other tasks while the screen waits, and show the screen's report with the story review.
 If the Design lane cannot start (its tool check fails, or no dev server answers), pause only that task. Tell the user what is missing in short, simple words, and go on with the other tasks. On the user's "go", run the screen again from `/stratum:st-design` step 1.
-Never move a `[screen]` task to `st-build` and `st-ui-ux` without telling the user.
+Never move a `[screen]` task to `st-build` and its screen skills without telling the user.
 If `/stratum:st-design` ends with no report, the screen task stays open: tell the user.
 After the user's OK and the st-design commit, tick the `[screen]` task and have `st-git` commit tasks.md.
 A task that is both `[P]` and `[screen]` goes to `/stratum:st-design` in the main session, not to a worktree subagent.

@@ -84,7 +84,7 @@ The feature test command is `bash tests/test_screen_rules.sh && bash tests/test_
 
 **Purpose**: One task makes all the doc edits, so the full `tests/test_screen_rules.sh` is green at its end.
 
-- [ ] T009 [US5] Make the doc edits of contracts/phrases.md "Docs" (FR-011, FR-015, FR-017), by text, not line number, where an earlier edit moved the lines:
+- [X] T009 [US5] Make the doc edits of contracts/phrases.md "Docs" (FR-011, FR-015, FR-017), by text, not line number, where an earlier edit moved the lines:
   - `skills/st-build/SKILL.md:38`: replace it with the DL13 string.
   - `skills/st-status/SKILL.md` step 5: the brace list on line 28 to S1, line 29 to S2, and on line 30 add `emil@emilkowalski` to the plugins that get the `"<key>": false` line, as S3 (D70); rewrap the lines after it only if needed.
   - `README.md` (T004's R1 row moved the lines below line 150 down by one): the `st-ui-ux` row to R2, the line that starts `If ponytail, impeccable` to R3 (the paragraph keeps its next lines), the credits line that starts `Weather, hallmark,` to R4. Keep the R1 row.
