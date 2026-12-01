@@ -162,7 +162,7 @@ does.
 
 ### Measurable Outcomes
 
-- **SC-001**: Non-Flutter screen tasks built by `st-build` load the new skills and not `st-ui-ux`. The step 5 text pins check the rule, and the live sample of three projects (tasks.md T016, quickstart.md section 6) checks a running build.
+- **SC-001**: Non-Flutter screen tasks built by `st-build` load the new skills and not `st-ui-ux`. The step 5 text pins check the rule, and the live sample of three projects (tasks.md T011, quickstart.md section 6) checks a running build.
 - **SC-002**: Flutter screen tasks still load `st-ui-ux`. The step 5 text pins and the same live sample check it. Project_Pool needs no change.
 - **SC-003**: The test command exits 0, and each changed pin goes red when the old text is put back.
 - **SC-004**: The next monthly `st-sync` run lists upstream changes of `emilkowalski/skills` with no manual setup.

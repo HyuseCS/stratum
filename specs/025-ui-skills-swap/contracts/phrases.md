@@ -2,7 +2,7 @@
 
 Exact text the build writes, and the pin that checks it. Each string is the full content of the fenced block under its id, one line, with no leading or trailing space unless the block shows it. A pin is `grep -qF -- "<string>" <file>` unless the item says otherwise. Ids that start with `DL` keep the ids of `specs/010-workflow-overhaul/contracts/phrases.md`; the others are new.
 
-Each check in `tests/test_screen_rules.sh` is named `<id> <file or word>`, for example `UI4 agents/st-build.md`. With `ONLY=<regex>` in the environment the script runs only the checks whose id matches `^(<regex>) `, and it fails with `FAIL no check matches <regex>` when none does. Example: `ONLY='G[1-4]' bash tests/test_screen_rules.sh`.
+Each check in `tests/test_screen_rules.sh` is named `<id> <file or word>`, for example `UI4 agents/st-build.md`. Every task runs the whole file. H1 and H2 are not in that file: they are the `screen-links` check of `tests/test_harness_model.sh`.
 
 ## Step 5 of `agents/st-build.md` (FR-002 to FR-007, FR-014)
 
@@ -83,7 +83,7 @@ N1, a table row after the `hallmark` row:
 | emilkowalski/skills (emil-design-eng, mobile-native, break-ui, pick-ui-library, animate-expo) | Copyright (c) 2026 Emil Kowalski | MIT | `skills/st-emil-design-eng`, `skills/st-mobile-native`, `skills/st-break-ui`, `skills/st-pick-ui-library`, `skills/st-animate-expo` | `licenses/emilkowalski-skills.MIT.txt` |
 ```
 
-N2, in "Changes made by Stratum", after the `hallmark` item:
+N2, in "Changes made by Stratum", after the end of the two-line `hallmark` item (after its `install-hook.mjs` line):
 
 ```text
 - **emilkowalski/skills:** upstream `skills/<name>` is `skills/st-<name>` here. The `name:` line of each `SKILL.md` changes to `st-<name>`, and the `description:` of every fork except `st-pick-ui-library` starts with "Load it only when a Stratum agent step says to or the user names it." The rest of the text is unchanged.
@@ -235,9 +235,9 @@ M2, `docs/harness/model/agents.c4` line 117 becomes these seven lines (two leadi
   agents.st-build -[reads]-> project.package-json 'expo in the nearest package file'
 ```
 
-H1: each of the seven M2 lines (without the leading spaces) is in `docs/harness/model/agents.c4`, and `agents.st-build -[starts]-> skills.st-ui-ux 'screen task to build'` is not.
+H1 (`screen-links` in `tests/test_harness_model.sh`): each of the seven M2 lines (without the leading spaces) is a line of `docs/harness/model/agents.c4`, and `agents.st-build -[starts]-> skills.st-ui-ux 'screen task to build'` is not.
 
-M3, `docs/harness/model/data.c4` summaries of `design-system` and `package-json` (H2 pins both):
+M3, `docs/harness/model/data.c4` summaries of `design-system` and `package-json` (H2, also in `screen-links`, pins both):
 
 ```text
 The persisted design system: MASTER.md and page overrides. /st-ui-ux writes and reads it for Flutter screen tasks.

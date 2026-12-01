@@ -61,7 +61,7 @@ Expected, one line (planner run, 2026-11-30): `3fea8f7 Recommend Base UI's Drawe
 
 ## 5. Negative controls
 
-Each in a copy, so the repo stays as it is: `c=$(mktemp -d); cp -r . "$c/r"`, change the copy, run the test with `ST_ROOT="$c/r"`, then `rm -rf "$c"`.
+All cases use one scratch copy, so the repo stays as it is. From the repo root, make it once: `c=$(mktemp -d); cp -r . "$c/r"`. For each case, in order: change the path in the copy, run the command, record that the expected `FAIL` line shows, then restore that path from the tree before the next case: `rm -rf "$c/r/<path>" && cp -r "<path>" "$c/r/<path>"` (for `skills/st-break-ui` and for each single file). After the last case, `rm -rf "$c"`.
 
 | Change in the copy | Command | Expected |
 |---|---|---|
@@ -74,6 +74,7 @@ Each in a copy, so the repo stays as it is: `c=$(mktemp -d); cp -r . "$c/r"`, ch
 | `rm "$c/r/licenses/ui-ux-pro-max.MIT.txt"` | same | `FAIL V7` |
 | Set line 3 of `skills/st-break-ui/SKILL.md` back to the upstream line 3 | same | `FAIL V8` |
 | Put `this skill is dated and a replacement is planned` back in line 3 of `skills/st-ui-ux/SKILL.md` | same | `FAIL U2` |
+| In `docs/harness/model/agents.c4`, put back `agents.st-build -[starts]-> skills.st-ui-ux 'screen task to build'` in place of the `Flutter screen task to build` line | `ST_ROOT="$c/r" bash tests/test_harness_model.sh screen-links` | `FAIL screen-links` (H1) |
 | Delete `#vendored` from `st-break-ui` in `docs/harness/model/skills-vendored.c4` | `ST_ROOT="$c/r" bash tests/test_harness_model.sh vendored` | `FAIL vendored: skills.st-break-ui lacks #vendored` |
 | Delete the `st-animate-expo` element from `skills-vendored.c4` | same | `FAIL vendored: skills/st-animate-expo has no element` |
 | Delete the `st-mobile-native` row cell from the README skills row | `ST_ROOT="$c/r" bash tests/test_no_frontend_design.sh` (`tests/test_inspect.sh` ignores `ST_ROOT`) | `FAIL README skills` |
