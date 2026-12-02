@@ -31,7 +31,7 @@ description: "Task list for the worker goal check that can end"
 
 ### Tests
 
-- [ ] T001 [US1] [US2] Goal text, round header and hand-back sentence tests in tests/test_st_worker.sh and tests/test_worker_rules.sh, red until T002.
+- [x] T001 [US1] [US2] Goal text, round header and hand-back sentence tests in tests/test_st_worker.sh and tests/test_worker_rules.sh, red until T002.
   - Goal text: replace the literal `P` at tests/test_st_worker.sh line 267 with the new goal prompt of contracts/goal-prompt.md, with `` \`$testcmd\` `` for `<test>` and branch `repo-t004`. Write the backticks around `## Round ` and `# Brief:` as `` \` `` inside the double quotes. `P` stays the one literal goal text in the file.
   - Followup: delete the `fuP=` line (line 2225), and use `"$P"` in place of `"$fuP"` in the FU1 "one /goal prompt" check (line 2231). Today `fuP` is the same text as `P` (checked).
   - Real-branch worker: replace the `P94=` literal (line 2324) with `P94=${P//repo-t004/repo-94}`. Today `P94` differs from `P` only by the branch `repo-94` (checked).
@@ -43,7 +43,7 @@ description: "Task list for the worker goal check that can end"
 
 ### Implementation
 
-- [ ] T002 [US1] [US2] New goal text and round header in scripts/st-worker.sh, and the hand-back sentence in skills/st-worker/SKILL.md.
+- [x] T002 [US1] [US2] New goal text and round header in scripts/st-worker.sh, and the hand-back sentence in skills/st-worker/SKILL.md.
   - scripts/st-worker.sh line 129, in `goalp()`: replace the `P=` string with the goal prompt of contracts/goal-prompt.md, with `$test` for `<test>` and `$1` for `<branch>`, every backtick written as `` \` ``. Keep line 130 (the 4000-character refusal) and the callers at lines 404, 495 and 515 as they are. Do not touch the headless `HP` line (line 950).
   - scripts/st-worker.sh line 528, in `followup`: replace the second `printf` argument with the round header of contracts/goal-prompt.md, with `$r` for `<n>`. Keep the `## Round %s` line, the format string and every other line of the block.
   - skills/st-worker/SKILL.md step 2 (line 15): add the hand-back sentence of contracts/goal-prompt.md right after `then write the result file with the PR URL on the Open line."` and before `Read the project's worktree naming rule`, with one space on each side. Change no other text in step 2: issue #128 may edit it in another worker.
