@@ -11,3 +11,7 @@ graphify-out/
 .stratum/models.json
 __pycache__/
 .stratum/advisor/
+**/.claude/settings.local.json
+.stratum/approve/
+.stratum/autonomous/
+.hallmark/

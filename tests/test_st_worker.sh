@@ -1278,6 +1278,27 @@ run bash "$script" headless T004 --task "$task" --test "$testcmd"
 check "H12b only .stratum/state.json changed: exit 0, claude is called, no Working tree line" '[ $rc = 0 ] && [ -e "$tmp/claude_args" ] && ! grep -qxF "Working tree is not clean." <<<"$out"'
 printf '{}\n' > "$repo/.stratum/state.json"
 
+fresh; rm -f "$tmp/claude_args"
+h13="$tmp/repo-h13"; mkdir -p "$h13/.stratum" "$tmp/xdg"
+printf '{}\n' > "$h13/.stratum/state.json"
+bash "$root/scripts/st-update.sh" items | awk -F'\t' '$1 == "ignore" { print $2 }' > "$h13/.gitignore"
+GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null XDG_CONFIG_HOME="$tmp/xdg" git -C "$h13" init -q
+GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null XDG_CONFIG_HOME="$tmp/xdg" git -C "$h13" add .gitignore .stratum/state.json
+GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null XDG_CONFIG_HOME="$tmp/xdg" git -C "$h13" -c user.name=t -c user.email=t@t commit -q -m first
+GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null XDG_CONFIG_HOME="$tmp/xdg" RUNDIR="$h13" run bash "$script" headless T004 --task "$task" --test "$testcmd"
+check "H13 control: clean repo, headless exit 0 and claude is called" '[ $rc = 0 ] && [ -e "$tmp/claude_args" ]'
+rm -f "$tmp/claude_args"
+GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null XDG_CONFIG_HOME="$tmp/xdg" CLAUDE_CODE_SESSION_ID=h13-session RUNDIR="$h13" run bash "$script" autonomous-on
+check "H13 autonomous-on turns the mode on: exit 0, the on line" '[ $rc = 0 ] && [ "$out" = "$(printf "autonomous on\tlocal")" ]'
+mkdir -p "$h13/.stratum/advisor" "$h13/.stratum/approve" "$h13/.hallmark" "$h13/.claude" "$h13/apps/a/.claude"
+printf 'r\n' > "$h13/.stratum/advisor/r.md"
+printf 'x\n' > "$h13/.stratum/approve/x"
+printf 'salt\n' > "$h13/.hallmark/salt"
+printf '{}\n' > "$h13/.claude/settings.local.json"
+printf '{}\n' > "$h13/apps/a/.claude/settings.local.json"
+GIT_CONFIG_NOSYSTEM=1 GIT_CONFIG_GLOBAL=/dev/null XDG_CONFIG_HOME="$tmp/xdg" RUNDIR="$h13" run bash "$script" headless T004 --task "$task" --test "$testcmd"
+check "H13 untracked advisor, approve, hallmark and settings files: exit 0, claude is called, no Working tree line" '[ $rc = 0 ] && [ -e "$tmp/claude_args" ] && ! grep -qxF "Working tree is not clean." <<<"$out"'
+
 fresh; rm -f "$tmp/claude_nums"
 NOENV=1 run bash "$script" headless T004 --task "$task" --test "$testcmd"
 turns=$(sed -n 1p "$tmp/claude_nums" 2>/dev/null); cost=$(sed -n 2p "$tmp/claude_nums" 2>/dev/null)
