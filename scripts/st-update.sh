@@ -323,10 +323,10 @@ for c, branch in cos:
         row(c, "install", "stratum@stratum", "listed", "no install" + worker)
     statusline(c, main_rec if follows else (own.get(c) or [None])[0] or main_rec)
 
-    probe = [n + "x" if n.endswith("/") else n for n in IGNORE]
-    hit = set(git("-C", c, "check-ignore", "--no-index", "--", *probe).stdout.splitlines())
-    for n, q in zip(IGNORE, probe):
-        row(c, "ignore", n, "current" if q in hit else "new", ".gitignore")
+    probe = [[n + "x" if n.endswith("/") else n] + ([n[3:]] if n.startswith("**/") else []) for n in IGNORE]
+    hit = set(git("-C", c, "check-ignore", "--no-index", "--", *sum(probe, [])).stdout.splitlines())
+    for n, qs in zip(IGNORE, probe):
+        row(c, "ignore", n, "current" if all(q in hit for q in qs) else "new", ".gitignore")
 
     txt = {n: read(f"{c}/{n}") for n in ("AGENTS.md", "CLAUDE.md", "CLAUDE.local.md")}
     has_agents = txt["AGENTS.md"] is None or "@AGENTS.md" in [l.strip() for l in (txt["CLAUDE.md"] or "").splitlines()]

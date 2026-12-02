@@ -547,7 +547,17 @@ check "U32 apps/a/.hallmark/salt is ignored" isign apps/a/.hallmark/salt
 while IFS= read -r n; do
   check "U33 plugin .gitignore has the line $n" grep -qxF -- "$n" "$root/.gitignore"
 done < <(bash "$script" items | awk -F'\t' '$1 == "ignore" { print $2 }')
-check "U33 plugin .gitignore ignores skills/st-hallmark/.hallmark/salt" [ "$(git -C "$root" check-ignore -v --no-index -- skills/st-hallmark/.hallmark/salt | cut -d: -f1)" = .gitignore ]
+pluginsalt() { [ "$(git -C "$root" check-ignore -v --no-index -- skills/st-hallmark/.hallmark/salt | cut -d: -f1)" = .gitignore ] && git -C "$root" check-ignore -q --no-index -- skills/st-hallmark/.hallmark/salt; }
+check "U33 plugin .gitignore ignores skills/st-hallmark/.hallmark/salt" pluginsalt
+
+git init -q -b main "$tmp/u34"
+mkdir -p "$tmp/u34/.stratum"
+bash "$script" items | awk -F'\t' '$1 == "ignore" && $2 != "**/.claude/settings.local.json" { print $2 }' > "$tmp/u34/.gitignore"
+printf '*/.claude/settings.local.json\n' >> "$tmp/u34/.gitignore"
+git -C "$tmp/u34" add -A
+git -C "$tmp/u34" commit -qm init
+audit "$tmp/u34"
+check "U34 consumer .gitignore with only */.claude/settings.local.json leaves the **/ row new" [ "$(state "$tmp/u34" ignore '**/.claude/settings.local.json')" = new ]
 
 git init -q -b main "$tmp/u27"
 mkdir -p "$tmp/u27-out"
