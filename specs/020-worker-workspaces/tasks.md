@@ -8,7 +8,7 @@ description: "Tasks for 020 worker workspaces"
 
 **Tests**: required (FR-011, FR-012). Each test task comes before the task that builds it and must fail first.
 
-**Build rules (plan.md)**: minimal code, no new functions or options, no explanatory comments; only `# ponytail: <limit>, <when to upgrade>` markers. Do not touch `answer`, `wait`, `watch`, `screen`, `find_worker` or `scripts/st-codex-agent.sh` (issue #93 changes them).
+**Build rules (plan.md)**: minimal code, no new functions or options, no explanatory comments; only `# ponytail: <limit>, <when to upgrade>` markers. Do not touch `answer`, `wait`, `watch`, `screen`, `find_worker` or `scripts/st-codex-agent.sh` (issue #93 changes them). Issue #130 (changes/001) edits `scripts/st-codex-agent.sh` on purpose.
 
 ## Format: `- [ ] T### [P?] [Story] What. Owns: <files, [P] only>. Test: <cmd>.`
 

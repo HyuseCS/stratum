@@ -72,7 +72,15 @@ if [ -n "$tab" ]; then
 else
   hd tab create --workspace "$ws" --cwd "$root" --label Codex --no-focus
   made=$(jget result tab tab_id <<<"$out")
+  [[ $made =~ ^[A-Za-z0-9][A-Za-z0-9:_-]*$ ]] || die "ERROR: bad tab id from herdr: $made"
   pane=$(jget result root_pane pane_id <<<"$out")
+  got=$(jget result tab workspace_id <<<"$out")
+  # ponytail: the log grows by one line per new Codex tab, cap it if it ever gets large
+  (umask 077; mkdir -p "$tabs" && echo "$(date -u +%FT%TZ) ws=$ws landed=$got tab=$made pane=${HERDR_PANE_ID:-} reply=$(head -n1 <<<"$out")" >> "$tabs/$name.log")
+  if [ "$got" != "$ws" ]; then
+    herdr tab close "$made" >/dev/null 2>&1 || die "ERROR: Codex tab made in workspace ${got:-unknown}, not $ws (close of tab $made failed, close it by hand)"
+    die "ERROR: Codex tab made in workspace ${got:-unknown}, not $ws (tab $made closed)"
+  fi
   [ -n "$pane" ] || die "ERROR: $(head -n1 <<<"$out")"
   for i in 1 2 3 4 5 6 7 8 9 10; do
     out=$(herdr agent start "$name" --kind codex --pane "$pane" --timeout 120000 -- --no-alt-screen "$@" 2>&1) && break
@@ -81,7 +89,6 @@ else
     [ "$code" = agent_pane_busy ] && [ $i -lt 10 ] || die "ERROR: $(head -n1 <<<"$out")"
     sleep 1
   done
-  [[ $made =~ ^[A-Za-z0-9:_-]+$ ]] || die "ERROR: bad tab id from herdr: $made"
   (umask 077; mkdir -p "$tabs" && printf '%s\n' "$made" "$@" > "$tabs/$name") || die "ERROR: cannot write $tabs/$name"
   [ "$code" = agent_not_ready ] && { mark; hw agent wait "$name" --until idle --until done || ended; }
 fi
