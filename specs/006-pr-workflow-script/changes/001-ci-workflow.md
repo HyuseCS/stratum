@@ -12,7 +12,8 @@ Impact area: core runtime (project tooling)
 
 Workflow (draft from the parallel agent is the starting point, untracked today):
 
-- `.github/workflows/ci.yml` - keep the draft (`contents: read`, one ubuntu-latest job, the test
+- `.github/workflows/ci.yml` - keep the draft (`contents: read`, one ubuntu-latest job with
+  `timeout-minutes: 30` (st-review: a hang must not hold a runner for the 6 h default), the test
   loop, plugin validate). Changes:
   1. Triggers: `pull_request:` with no branch filter (PRs into any branch run CI). `push` stays
      `branches: [main]`.
