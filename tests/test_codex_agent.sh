@@ -31,10 +31,15 @@ case "$1 $2" in
     printf '{"id":"x%s","result":{"agents":%s}}\n' "$RANDOM" "$(cat "$S/agents")" ;;
   "tab create")
     ws=$HERDR_WORKSPACE_ID
+    [ -f "$S/tab_ws" ] && ws=$(cat "$S/tab_ws")
     printf 'p%s%s' "$RANDOM" "$RANDOM" > "$S/pane"
     printf '%s:t%s' "$ws" "$RANDOM" > "$S/tab"
-    printf '{"id":"x%s","result":{"tab":{"tab_id":"%s","workspace_id":"%s"},"root_pane":{"pane_id":"%s"}}}\n' "$RANDOM" "$(cat "$S/tab")" "$ws" "$(cat "$S/pane")" ;;
+    [ -f "$S/tab_id" ] && cp "$S/tab_id" "$S/tab"
+    pane=$(cat "$S/pane")
+    [ -f "$S/nopane" ] && pane=
+    printf '{"id":"x%s","result":{"tab":{"tab_id":"%s","workspace_id":"%s"},"root_pane":{"pane_id":"%s"}}}\n' "$RANDOM" "$(cat "$S/tab")" "$ws" "$pane" ;;
   "tab close")
+    [ -f "$S/close_fail" ] && err tab_not_found "no such tab"
     printf '{"id":"x","result":{}}\n' ;;
   "agent start")
     [ -f "$S/start_sleep" ] && "$REAL_SLEEP" "$(cat "$S/start_sleep")"
@@ -149,6 +154,7 @@ new; go -m m1 -c 'model_reasoning_effort="high"'
 pane=$(cat "$S/pane" 2>/dev/null)
 check "C1 no tab: tab create without --env, agent start with -- --no-alt-screen and the options, exit 0" '[ $rc -eq 0 ] && [ "$(cnt "^tab create --workspace $HERDR_WORKSPACE_ID --cwd $pp --label Codex --no-focus\$")" = 1 ] && [ "$(cnt "^agent start st-codex-t1 --kind codex --pane $pane --timeout 120000 -- --no-alt-screen -m m1 -c model_reasoning_effort=\"high\"\$")" = 1 ]'
 check "C1 settings record: tab id and options, folder 700, file 600" '[ "$(cat "$tabs/st-codex-t1")" = "$(printf "%s\n" "$(cat "$S/tab")" -m m1 -c "model_reasoning_effort=\"high\"")" ] && [ "$(stat -c %a "$tabs")" = 700 ] && [ "$(stat -c %a "$tabs/st-codex-t1")" = 600 ]'
+check "C1-log tab create log: one line, file 600, ws, landed and tab set, a reply, no tab close" '[ "$(grep -c "" "$tabs/st-codex-t1.log" 2>/dev/null)" = 1 ] && [ "$(stat -c %a "$tabs/st-codex-t1.log")" = 600 ] && grep -qF "ws=$HERDR_WORKSPACE_ID landed=$HERDR_WORKSPACE_ID tab=$(cat "$S/tab")" "$tabs/st-codex-t1.log" && grep -qF "reply=" "$tabs/st-codex-t1.log" && [ "$(cnt "^tab close")" = 0 ]'
 
 new; agent_json st-codex-t1 "$HERDR_WORKSPACE_ID"; settings; go
 check "C2 tab idle, record matches: no create, start or close, one prompt, no settings line" '[ $rc -eq 0 ] && [ "$(cnt "^tab create")" = 0 ] && [ "$(cnt "^agent start")" = 0 ] && [ "$(cnt "^tab close")" = 0 ] && [ "$(cnt "^agent prompt st-codex-t1 ")" = 1 ] && ! outhas "codex: the Codex tab runs with"'
@@ -180,6 +186,21 @@ check "C9 name live in another workspace: exit 5, in use elsewhere, no create, s
 
 new; agent_json st-codex-t1 "$HERDR_WORKSPACE_ID" /elsewhere; go
 check "C9 name live in this workspace with another cwd: exit 5, in use elsewhere, no create, start, prompt, send-keys or close" '[ $rc -eq 5 ] && outline "codex: tab name st-codex-t1 in use elsewhere" && [ "$(cnt "^tab create")" = 0 ] && [ "$(cnt "^agent start")" = 0 ] && [ "$(cnt "^agent prompt")" = 0 ] && [ "$(cnt "^agent send-keys")" = 0 ] && [ "$(cnt "^tab close")" = 0 ]'
+
+new; echo wsOTHER > "$S/tab_ws"; go
+check "C27 new tab in another workspace: exit 1, ERROR names it and the closed tab, one tab close of that tab, no start or prompt, no record or marker, log has landed=wsOTHER" '[ $rc -eq 1 ] && outline "ERROR: Codex tab made in workspace wsOTHER, not $HERDR_WORKSPACE_ID (tab $(cat "$S/tab") closed)" && [ "$(grep -cxF -- "tab close $(cat "$S/tab")" "$S/log.txt")" = 1 ] && [ "$(cnt "^agent start")" = 0 ] && [ "$(cnt "^agent prompt")" = 0 ] && [ ! -e "$tabs/st-codex-t1" ] && [ ! -e "$tabs/st-codex-t1.review" ] && grep -qF "landed=wsOTHER" "$tabs/st-codex-t1.log"'
+
+new; echo wsOTHER > "$S/tab_ws"; touch "$S/close_fail"; go
+check "C28 new tab in another workspace and its close fails: exit 1, ERROR says to close it by hand, no start" '[ $rc -eq 1 ] && outline "ERROR: Codex tab made in workspace wsOTHER, not $HERDR_WORKSPACE_ID (close of tab $(cat "$S/tab") failed, close it by hand)" && [ "$(cnt "^agent start")" = 0 ]'
+
+new; echo wsOTHER > "$S/tab_ws"; touch "$S/nopane"; go
+check "C29 new tab in another workspace with no pane: exit 1, ERROR names it and the closed tab, one tab close, log has landed=wsOTHER" '[ $rc -eq 1 ] && outline "ERROR: Codex tab made in workspace wsOTHER, not $HERDR_WORKSPACE_ID (tab $(cat "$S/tab") closed)" && [ "$(cnt "^tab close")" = 1 ] && grep -qF "landed=wsOTHER" "$tabs/st-codex-t1.log"'
+
+new; echo 'bad;id' > "$S/tab_id"; echo wsOTHER > "$S/tab_ws"; go
+check "C30 bad tab id from herdr in another workspace: exit 1, ERROR names it, no tab close, no agent start" '[ $rc -eq 1 ] && outline "ERROR: bad tab id from herdr: bad;id" && [ "$(cnt "^tab close")" = 0 ] && [ "$(cnt "^agent start")" = 0 ]'
+
+new; echo '--help' > "$S/tab_id"; echo wsOTHER > "$S/tab_ws"; go
+check "C31 tab id that starts with a hyphen in another workspace: exit 1, ERROR names it, no tab close" '[ $rc -eq 1 ] && outline "ERROR: bad tab id from herdr: --help" && [ "$(cnt "^tab close")" = 0 ]'
 
 new; agent_json st-codex-t1 "$HERDR_WORKSPACE_ID"; settings; repo; echo 'printf changed > a.txt' > "$S/on_prompt"; go
 check "C10 Codex changes a tracked file: exit 4, BLOCKED names it, new content kept" '[ $rc -eq 4 ] && outline "BLOCKED: Codex changed files during the review: a.txt" && [ "$(cat "$proj/a.txt")" = changed ]'
@@ -350,7 +371,7 @@ new; agent_json st-codex-t1 "$HERDR_WORKSPACE_ID"; settings; go
 check "C22 marker holds a live pid during the prompt and is gone after exit" '[ -e "$S/marker_live" ] && [ ! -e "$tabs/st-codex-t1.review" ]'
 check "C24 no agent read call at all" '[ "$(cnt "^agent read")" = 0 ]'
 
-check "C8 no tab close in any case of this file" 'grep -q "^agent prompt" "$ALLLOG" && ! grep -q "^tab close" "$ALLLOG"'
+check "C8 exactly 3 tab close lines in the whole file run, from C27, C28 and C29" 'grep -q "^agent prompt" "$ALLLOG" && [ "$(grep -c "^tab close" "$ALLLOG")" = 3 ]'
 check "C22 marker gone after every case of this file" '[ "$left" = 0 ]'
 
 exit $fail

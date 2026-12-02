@@ -302,7 +302,7 @@ case "$1 $2" in
   "workspace list")
     lab=$(cat "$d/hlabel" 2>/dev/null)
     [ -e "$d/hnows" ] && echo '{"result":{"workspaces":[]}}' || echo "{\"result\":{\"workspaces\":[{\"workspace_id\":\"$HERDR_WORKSPACE_ID\",\"label\":\"${lab:-demo}\"}]}}" ;;
-  "tab create") echo '{"result":{"tab":{"tab_id":"w1:t2"},"root_pane":{"pane_id":"w1:p2"}}}' ;;
+  "tab create") tws=$HERDR_WORKSPACE_ID; [ -e "$d/htabws" ] && tws=wOther; echo "{\"result\":{\"tab\":{\"tab_id\":\"w1:t2\",\"workspace_id\":\"$tws\"},\"root_pane\":{\"pane_id\":\"w1:p2\"}}}" ;;
   "agent start") echo '{"result":{"agent":"codex","name":"st-codex-demo","pane_id":"w1:p2"}}' ;;
   "agent prompt") printf '%s\n' "$@" > "$d/h.args"
     [ "$m" = gone ] && { echo '{"error":{"code":"agent_not_found","message":"agent st-codex-demo not found"}}'; exit 1; }
@@ -351,7 +351,7 @@ wait "$holder" 2>/dev/null
 rm -rf "$proj/.git/stratum-codex-$ws.lock"
 check "(k5) lock held: BLOCKED: Codex agent busy with another review, codex exec not run" '[ "$(head -n1 <<<"$out")" = "BLOCKED: Codex agent busy with another review" ] && [ ! -e "$tmp/argv" ] && ! grep -vqx "workspace list" "$tmp/herdr.log" 2>/dev/null'
 
-hreset() { rm -f "$tmp/htab" "$tmp/helsewhere" "$tmp/hnows" "$tmp/hlabel" "$tmp/hstatus"; }
+hreset() { rm -f "$tmp/htab" "$tmp/helsewhere" "$tmp/hnows" "$tmp/hlabel" "$tmp/hstatus" "$tmp/htabws"; }
 hreset
 rm -rf "$tmp/state/stratum/codex-tabs"
 hrun nofolder
@@ -538,6 +538,10 @@ hreset
 touch "$tmp/helsewhere"
 hrun nofolder
 check "(M17) name live in another workspace: codex exec runs, no tab create, agent start or agent prompt, last line says so" '[ $rc = 0 ] && [ -f "$tmp/argv" ] && ! grep -qE "^(tab create|agent start|agent prompt)" "$tmp/herdr.log" && [ "$(tail -n1 <<<"$out")" = "codex: headless (Codex tab name st-codex-demo in use elsewhere)" ]'
+hreset
+touch "$tmp/htabws"
+hrun nofolder
+check "(M32) new tab in another workspace: exit 0, ERROR names it and the closed tab, codex exec runs, no agent start or agent prompt, last line says the tab failed" '[ $rc = 0 ] && grep -qxF "ERROR: Codex tab made in workspace wOther, not wQ9 (tab w1:t2 closed)" <<<"$out" && [ -f "$tmp/argv" ] && ! grep -qE "^(agent start|agent prompt)" "$tmp/herdr.log" && [ "$(tail -n1 <<<"$out")" = "codex: headless (Codex tab failed)" ]'
 hreset
 hrun nofolder
 check "(M18) tab path: no logged timeout call runs st-lock.sh or st-codex-agent.sh, last line names the tab" '[ $rc = 0 ] && [ "$(tail -n1 <<<"$out")" = "codex: tab st-codex-demo" ] && ! grep -qE "st-lock.sh|st-codex-agent.sh" "$tmp/timeout.log" 2>/dev/null'
