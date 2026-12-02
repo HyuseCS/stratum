@@ -44,7 +44,7 @@ D=${probe%%$'\n'*}
 [[ $D == /* ]] || fail "Folder not found on ${machine:-local}: $folder"
 git=$(tail -n +2 <<<"$probe" | awk '/^# branch\.head /{h=$3} /^# branch\.ab /{ab="ahead " substr($3,2) ", behind " substr($4,2) " (as of last fetch)"} /^# branch\./{g=1} /^[^#]/{n++} END{if(!g)print "not a git repo"; else print h ", " (n ? n " changed" : "clean") ", " (ab ? ab : "no upstream")}')
 
-WS= rep=()
+WS= rep=() t=
 declare -A st prog
 
 report() {

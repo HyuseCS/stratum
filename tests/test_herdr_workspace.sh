@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2088
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 script="$root/scripts/st-herdr-workspace.sh"

@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2088
 set -u
 root="${ST_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 fail=0
