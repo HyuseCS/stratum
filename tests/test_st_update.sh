@@ -530,7 +530,7 @@ check "U26 the skipped settings.json row is byte-equal" [ "$jsonsum" = "$(sha256
 audit "$tmp/u26"
 check "U26 second audit keeps only the settings.json row" [ "$(rowsof "$tmp/u26" allow 'Skill(stratum:st-gone)' | cut -f4,5)" = "$(printf 'discontinued\t.claude/settings.json')" ]
 
-for n in '**/.claude/settings.local.json' '.stratum/advisor/' '.stratum/approve/' '.stratum/autonomous/' '.hallmark/'; do
+for n in .stratum/handoff.md .stratum/lessons.md .stratum/weather.json .stratum/powerline.json .stratum/git-guard.json .stratum/worker .stratum/models.json graphify-out/ '**/.claude/settings.local.json' '.stratum/advisor/' '.stratum/approve/' '.stratum/autonomous/' '.hallmark/'; do
   check "U31 items has an ignore row for $n" [ -n "$(bash "$script" items | awk -F'\t' -v n="$n" '$1 == "ignore" && $2 == n')" ]
 done
 
