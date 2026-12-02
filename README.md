@@ -441,6 +441,7 @@ bash tests/test_session_hooks.sh
 bash tests/test_shortcuts.sh
 bash tests/test_state.sh
 bash tests/test_st_worker.sh
+bash tests/test_st_worktree.sh
 bash tests/test_statusline.sh
 bash tests/test_verify.sh
 bash tests/test_prereq.sh

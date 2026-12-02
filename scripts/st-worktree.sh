@@ -6,7 +6,16 @@ main="$(git rev-parse --show-toplevel)"
 wt="$(dirname "$main")/$(basename "$main")-$2"
 
 cd "$main"
-if [ ! -d "$wt" ]; then
+if [ -e "$wt" ] || [ -L "$wt" ]; then
+  gd="$(git -C "$wt" rev-parse --absolute-git-dir 2>/dev/null || true)"
+  if ! { [ -n "$gd" ] &&
+    [ "$(git -C "$wt" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" = "$(git rev-parse --path-format=absolute --git-common-dir)" ] &&
+    [ "$(git -C "$wt" symbolic-ref -q HEAD 2>/dev/null)" = "refs/heads/$branch" ] &&
+    [ "$(cd "$gd" 2>/dev/null && cd "$(dirname "$(cat gitdir 2>/dev/null)")" 2>/dev/null && pwd -P)" = "$wt" ]; }; then
+    echo "st-worktree.sh: $wt exists and is not a worktree of this repo on $branch" >&2
+    exit 1
+  fi
+else
   if git show-ref --verify --quiet "refs/heads/$branch"; then
     git worktree add "$wt" "$branch"
   else
