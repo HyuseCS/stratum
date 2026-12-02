@@ -22,8 +22,11 @@ line of the file, because the test greps it with `grep -qF`.
      Put a task that builds on a teammate's work on that teammate's machine: no commit crosses machines (D25).
      When the request names a model ("model <name>"), pass `--model <name>` to `start` or `headless` (D27); else pass none.
   2. Per task: the task text from `<feature>/tasks.md` (or the user's words), the test command the
-     task names (none: ask the user), the lane: the default lane is `plain edit, no lane`, and pass a
-     Stratum lane only when the user names one in the request (D29). For a saved machine, the repo path there (unknown: ask the user).
+     task names (none: ask the user), the lane: a lane the user names in the request always wins. Else a
+     numbered task from `<feature>/tasks.md` gets `plain edit, no lane`, a whole GitHub issue with no
+     feature folder gets `/stratum:st #<n>`, another task that changes code gets
+     `/stratum:st-fast, feature <feature dir>` (no feature folder: ask the user), and a task with no
+     code change (text, docs) gets `plain edit, no lane` (D40). A headless worker takes no lane. For a saved machine, the repo path there (unknown: ask the user).
   3. Record the base: `git rev-parse HEAD` of the current branch before the first `start`. This sha is `<base>` in step 8.
      Write the roster to a scratchpad file: one line per worker, `worker-<id>`, machine (`local`
      for this machine), branch (`worker-<id>`), task id, split by TAB. Write each task text to its
@@ -40,7 +43,9 @@ line of the file, because the test greps it with `grep -qF`.
        permission for the task's own command, a choice the plan already settles): answer it at
        once. A big decision (spec, scope, approach, privacy, access, data model, contracts,
        dependencies, cannot be undone, reaches an audience, costs a lot): put the question to the
-       user with the worker's name and the pane text first. Send the answer with
+       user with the worker's name and the pane text first. A gate of the worker's lane (the st-fast
+       change plan, or a gate of the lane `/stratum:st` picks) is never a small decision: it always
+       goes to the user. Send the answer with
        `bash <plugin root>/scripts/st-worker.sh answer <id> --keys <key>... [--machine <m>]` for a dialog option; the option number comes from the dialog text in the pane every time, since the worker sets the order. A typed answer is two calls: first the key of "Type something.", then `bash <plugin root>/scripts/st-worker.sh answer <id> --text <text> [--machine <m>]`.
        `not blocked` means the user answered in the pane: send nothing more.
        `wait`, `watch` and `answer` also treat a `working` worker whose screen shows a live dialog
@@ -118,8 +123,8 @@ line of the file, because the test greps it with `grep -qF`.
 | `#17 no retry` | `After a failure, do not run start again` |
 | `#17 F7 red before` | `red before the merge: no merge` |
 | `#17 F7 red after` | `red after it: stop, bring it to the user, merge no later branch` |
-| `#17 D29 lane default` | `` the default lane is `plain edit, no lane` `` |
-| `#17 D29 lane named` | `pass a Stratum lane only when the user names one` |
+| `#17 D40 lane named` | `a lane the user names in the request always wins` |
+| `#17 D40 lane code` | `` another task that changes code gets `/stratum:st-fast, feature <feature dir>` (no feature folder: ask the user) `` |
 
 The phrase is the cell text inside its outer backticks, with no space at either end.
 

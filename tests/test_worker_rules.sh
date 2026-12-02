@@ -44,6 +44,10 @@ W40|skills/st-worker/SKILL.md|Read the project's worktree naming rule from `.str
 W41|skills/st-worker/SKILL.md|The branch is `<project>[-<env>]-<issue>`, with `_<id in lower case>` added for a worker on one task. With no issue it is `<project>[-<env>]-<task words>`: the task's first heading in lower case, each run of other characters than letters and digits as one `_`, cut to 30 characters; with no heading, the id in lower case. `<project>` is `--project`, else the main checkout's folder name in lower case. If `start` stops with `Roster row for <name> must name branch <branch>.`, put that branch in the row and run `start` again.
 W42|skills/st-worker/SKILL.md|`bash <plugin root>/scripts/st-worker.sh start "<id>" --task "<file>" --test "<cmd>" --lane "<lane>" --roster "<file>" [--project "<p>"] [--env "<e>"] [--issue "<n>" [--issue-task]]`
 W43|README.md|Each worker's worktree folder and branch get the same name: `<project>-<issue>` (for example `stratum-94`), `<project>-<issue>_<task id>` for one task, or `<project>-<env>-<issue>` when the project's naming rule has an env part; with no issue the task words take the issue's place. `start` also writes `.stratum/worker` with the worker id: the worker checks use it, and `close` deletes it last.
+W44|skills/st-worker/SKILL.md|a whole GitHub issue with no feature folder gets `/stratum:st #<n>`
+W45|skills/st-worker/SKILL.md|Else a numbered task from `<feature>/tasks.md` gets `plain edit, no lane`
+W46|skills/st-worker/SKILL.md|A gate of the worker's lane (the st-fast change plan, or a gate of the lane `/stratum:st` picks) is never a small decision: it always goes to the user.
+W47|skills/st-worker/SKILL.md|a task with no code change (text, docs) gets `plain edit, no lane` (D40). A headless worker takes no lane.
 W24|skills/st/SKILL.md|An in-session subagent (the Agent tool) asks the user, not you: you cannot answer, approve or deny its permission prompt. Never run an action a subagent was denied in its place: bring the denial to the user.
 W30|skills/st/SKILL.md|First put the `model` and `effort` from `.stratum/models.json` in the Agent call yourself, so the hook changes nothing.
 W25|skills/st/SKILL.md|An Agent call denied because a hook changed its input after auto mode reviewed it: send it once more with exactly the input the denial quotes. Denied again: tell the user.
@@ -207,6 +211,8 @@ G42|specs/022-worker-monitors/contracts/st-worker-skill.md|not only letters, dig
 G43|specs/022-worker-monitors/contracts/monitor-guard.md|still refuse a stale answer
 G44|specs/022-worker-monitors/contracts/monitor-guard.md|label in lower case
 G45|specs/022-worker-monitors/data-model.md|label in lower case
+G46|skills/st-worker/SKILL.md|the default lane is `plain edit, no lane`
+G47|skills/st-worker/SKILL.md|pass a Stratum lane only when the user names one
 TABLE
 if sed -n '/^12\. /,$p' "$root/skills/st-worker/SKILL.md" | grep -qF -- 'The records of the earlier session were shown by that session and are not shown again.'; then echo "ok   K22 earlier records line in step 12"; else echo "FAIL K22 earlier records line in step 12"; fail=1; fi
 if head -n 5 "$root/skills/st-autonomous/SKILL.md" | grep -qx "name: st-autonomous" && head -n 5 "$root/skills/st-autonomous/SKILL.md" | grep -qx "disable-model-invocation: true"; then echo "ok   AU4 frontmatter"; else echo "FAIL AU4 frontmatter"; fail=1; fi
