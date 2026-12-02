@@ -100,3 +100,22 @@ Left as history, not changed: the old goal text in `specs/008-herdr-workers/deci
 ## Complexity Tracking
 
 None.
+
+## Validate
+
+Date: 2026-12-02. Verdict: CONDITIONAL
+
+| Check | Verdict | Findings |
+|-------|---------|----------|
+| 1. Setup and dependencies | PASS | none. Bash 5.3.20, Claude Code 2.1.332 (as the plan says), herdr 0.9.5, jq 1.8.2 are installed. No new dependency. |
+| 2. Test coverage per requirement | CONCERN | F1, F2, F3. Baseline `bash tests/test_st_worker.sh`: exit 0, 1027 ok, 0 FAIL (as plan line 26 says). FR-001 to FR-006 and SC-004 have exact-text checks (`grep -qxF`) that can fail. SC-001 to SC-003 have only the manual live run (T003). |
+| 3. Breaking changes | PASS | F6. Only `tests/test_st_worker.sh` quotes the two texts (grep), and T001 updates it. No stored data, no migration. |
+| 4. Security and privacy | PASS | none. No secret, access rule or personal data. The goal text holds the same data as today. The orchestrator review (SKILL.md steps 7 and 8) stays the guard. |
+
+F1. spec.md:50, spec.md:29 -> The spec says a task on the Open line that the brief did not give back keeps the goal "not met". plan.md:68 says the check stops it only while the brief read is in the transcript. No test or quickstart step tries it. -> User decision: change the edge case so it says that the orchestrator review is the guard, or add a quickstart step where the worker puts an own task on the Open line.
+
+F2. skills/st-worker/SKILL.md:15, plan.md:96, research.md:51 -> The goal ends only when the brief gives a task back to the orchestrator in clear words. SKILL.md step 2 does not tell the orchestrator how to write this, and the plan keeps SKILL.md unchanged. The live run uses the goal's own words ("given to the orchestrator"). R3 says that a brief that says only "do not run T049" (the #129 case) is not proven. -> User decision: add one sentence to SKILL.md step 2 with the hand-back words, and a task for it, or accept R3 as a known risk.
+
+F3. quickstart.md:33 -> The demo task says the test "exits 1". `grep -qx hello hello.txt` on a missing file exits 2 (I ran it). The worker gets a wrong fact and can stop to look into it. -> st-plan: write "It exits non-zero at this point."
+
+F6. plan.md:34 -> The maximum length of the test command plus the branch name goes from 3872 to 3437 characters. A worker with a test command in this range now gets a refusal. -> st-plan: name this in the PR body. No code change.
