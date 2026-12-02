@@ -5,11 +5,12 @@ FRs: 008 FR-001 (a worker gets its own git worktree made with `git worktree add`
 Impact area: core runtime
 
 ## Files
-- scripts/st-worktree.sh - replace `if [ ! -d "$wt" ]; then ... fi` (:9-15) with: the path counts as taken when `[ -e "$wt" ] || [ -L "$wt" ]`. A taken path is accepted only when all four hold, each by string equality, and a git error or a missing file counts as no:
-  1. `git -C "$wt" rev-parse --show-toplevel` equals `$wt`.
-  2. `git -C "$wt" rev-parse --path-format=absolute --git-common-dir` equals the same command run in `$main`.
-  3. `git -C "$wt" symbolic-ref -q HEAD` equals `refs/heads/$branch`. Not the `--short` form: with a tag and a branch both named `rel`, `--short` gives `heads/rel`.
-  4. The file `<git -C "$wt" rev-parse --absolute-git-dir>/gitdir` exists and its content equals `$wt/.git`. This is git's own registration, so a `cp -r` copy of a worktree fails. Probe on git 2.56.1: a real worktree's gitdir file holds `$wt/.git`.
+- scripts/st-worktree.sh - replace `if [ ! -d "$wt" ]; then ... fi` (:9-15) with: the path counts as taken when `[ -e "$wt" ] || [ -L "$wt" ]`. A taken path is accepted only when all three hold, each by string equality, and a git error or a missing file counts as no:
+  1. `git -C "$wt" rev-parse --path-format=absolute --git-common-dir` equals the same command run in `$main`.
+  2. `git -C "$wt" symbolic-ref -q HEAD` equals `refs/heads/$branch`. Not the `--short` form: with a tag and a branch both named `rel`, `--short` gives `heads/rel`.
+  3. Git's own registration of `$wt` holds. With `<admin>` the output of `git -C "$wt" rev-parse --absolute-git-dir`, the file `<admin>/gitdir` must exist, and the directory of its content, resolved from inside `<admin>` with `cd` and `pwd -P`, must equal `$wt`. The content is `$wt/.git` for a normal worktree and a path relative to `<admin>` for one made with `git worktree add --relative-paths` (C13). This is git's own registration, so a `cp -r` copy of a worktree fails.
+
+  No `--show-toplevel` check is in the build. On git 2.56.1 a copy reports its own folder there, so check 3 is the one that refuses a copy.
 
   Else print `st-worktree.sh: <wt> exists and is not a worktree of this repo on <branch>` to stderr, print nothing to stdout, exit 1. When the path is not taken, the `git worktree add` branch stays as it is. The link steps (:17-24) and `echo "$wt"` do not change. Do not read `git worktree list --porcelain`: it keeps a stale record after the folder is deleted.
 - tests/test_st_worktree.sh - new test, cases below.
@@ -26,7 +27,7 @@ Red before the build:
 - C3 two worktrees, wrong pairing: `git worktree add -b br-a "$tmp/main-a"` and `git worktree add -b br-b "$tmp/main-b"`, run `st-worktree.sh br-b a`. Expect rc 1, no links in `$tmp/main-a`.
 - C4 stale record: `git worktree add -b br-s "$tmp/main-s"`, `rm -rf "$tmp/main-s"` with no prune, `mkdir "$tmp/main-s"`, run `st-worktree.sh br-s s`. Expect rc 1, no links. (Probe: porcelain still lists `main-s` on br-s, the live check says no.)
 - C5 dangling symlink: `ln -s "$tmp/nowhere" "$tmp/main-d"`, run `st-worktree.sh br-d d`. Expect rc 1, `$tmp/main-d` is still a symlink to `$tmp/nowhere`, no `br-d` branch.
-- C6 copied worktree: `git worktree add -b br-o "$tmp/main-o"`, `cp -r "$tmp/main-o" "$tmp/main-c"`, run `st-worktree.sh br-o c`. Expect rc 1, stdout empty, no links in `$tmp/main-c`. Then run `st-worktree.sh br-o o`: rc 0, stdout ends with `$tmp/main-o`. (Probe: the copy passes checks 1 to 3 and fails only check 4.)
+- C6 copied worktree: `git worktree add -b br-o "$tmp/main-o"`, `cp -r "$tmp/main-o" "$tmp/main-c"`, run `st-worktree.sh br-o c`. Expect rc 1, stdout empty, no links in `$tmp/main-c`. Then run `st-worktree.sh br-o o`: rc 0, stdout ends with `$tmp/main-o`. (Probe: the copy passes checks 1 and 2 and fails only check 3.)
 - C7 independent repo: `git init -b br-i "$tmp/main-i"`, run `st-worktree.sh br-i i`. Expect rc 1, stdout empty, no links.
 
 Green before and after (guards):
@@ -35,6 +36,7 @@ Green before and after (guards):
 - C10 tag and branch with one name: `git tag rel`, `git branch rel`, `git worktree add "$tmp/main-rel" rel`, run `st-worktree.sh rel rel`. Expect rc 0, stdout ends with `$tmp/main-rel`. It goes red if the build uses the `--short` form. (Probe: `--short` gives `heads/rel`, the full ref passes.)
 - C11 no folder: run `st-worktree.sh br-new new`. Expect rc 0, `git -C "$tmp/main-new" symbolic-ref --short HEAD` is `br-new`, settings symlink made.
 - C12 usage: one argument gives rc 2.
+- C13 relative-paths worktree: `git worktree add -q --relative-paths -b br-r "$tmp/main-r"`, run `st-worktree.sh br-r r`. Expect rc 0, stdout ends with `$tmp/main-r`. Its gitdir file holds a relative path, so check 3 must resolve it.
 
 ## Risks
 - R1: an empty folder at the path is now refused too. The request asks for this.
