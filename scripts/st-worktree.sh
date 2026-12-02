@@ -4,6 +4,7 @@ set -euo pipefail
 branch="$1"
 main="$(git rev-parse --show-toplevel)"
 wt="$(dirname "$main")/$(basename "$main")-$2"
+wt="${wt%"${wt##*[!/]}"}"
 
 cd "$main"
 if [ -e "$wt" ] || [ -L "$wt" ]; then

@@ -104,8 +104,16 @@ run br-only
 check "C12 usage rc 2" '[ "$rc" = 2 ]'
 
 git -C "$tmp/main" worktree add -q --relative-paths -b br-r "$tmp/main-r"
+check "C13 setup: gitdir holds a relative path" 'reg="$(git -C "$tmp/main-r" rev-parse --absolute-git-dir)/gitdir"; [ -s "$reg" ] && [ "$(head -c1 "$reg")" != / ]'
 run br-r r
 check "C13 relative-paths worktree rc 0" '[ "$rc" = 0 ]'
 check "C13 stdout ends with path" '[ "$(last)" = "$tmp/main-r" ]'
+
+run br-t topic/
+first=$(last)
+check "C14 first call rc 0" '[ "$rc" = 0 ]'
+run br-t topic/
+check "C14 second call rc 0" '[ "$rc" = 0 ]'
+check "C14 second call prints the same path" '[ -n "$first" ] && [ "$(last)" = "$first" ]'
 
 exit $fail
