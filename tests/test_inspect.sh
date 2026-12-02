@@ -86,7 +86,7 @@ check "one agent" '[ "$n" = 1 ]'
 
 (cd "$root" && git grep -qwE 'st-(check|validate)' -- . ':!specs'); old_rc=$?
 check "old names gone" '[ "$old_rc" = 1 ]'
-count=$(ls "$root/agents" | grep -c '\.md$')
+agents=("$root"/agents/*.md); count=${#agents[@]}
 check "17 agents" '[ "$count" = 17 ]'
 phrases <<'EOF'
 rename skills/st/SKILL.md:32	skills/st/SKILL.md	`/stratum:st-plan`, `/stratum:st-inspect`, `/stratum:st-build`

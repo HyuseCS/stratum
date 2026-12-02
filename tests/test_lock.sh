@@ -16,7 +16,7 @@ git -C "$repo" worktree add -q --detach "$wt"
 held=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)/stratum-test.lock
 re='^lock: waited 1 s for test; held by pid [0-9]+ since [0-9TZ:-]+; ran nothing$'
 held_wait() { local i=0; while [ ! -d "$held" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; [ -d "$held" ]; }
-cd "$repo"
+cd "$repo" || exit 1
 
 bash "$lock" -- sh -c 'touch "$1"; exit 7' sh "$tmp/free"; arc=$?
 check "(a) free lock: command runs and exit 7 passes through" '[ "$arc" = 7 ] && [ -e "$tmp/free" ]'
