@@ -25,8 +25,8 @@ line of the file, because the test greps it with `grep -qF`.
      task names (none: ask the user), the lane: a lane the user names in the request always wins. Else a
      numbered task from `<feature>/tasks.md` gets `plain edit, no lane`, a whole GitHub issue with no
      feature folder gets `/stratum:st #<n>`, another task that changes code gets
-     `/stratum:st-fast, feature <feature dir>` (no feature folder: ask the user), and a task with no
-     code change (text, docs) gets `plain edit, no lane` (D40). A headless worker takes no lane. For a saved machine, the repo path there (unknown: ask the user).
+     `/stratum:st-fast, feature specs/<NNN-name>` (no feature folder: ask the user), and a task with no
+     code change (text, docs) gets `plain edit, no lane` (D40). A headless worker takes no lane. A request that names headless and a lane: ask the user. For a saved machine, the repo path there (unknown: ask the user).
   3. Record the base: `git rev-parse HEAD` of the current branch before the first `start`. This sha is `<base>` in step 8.
      Write the roster to a scratchpad file: one line per worker, `worker-<id>`, machine (`local`
      for this machine), branch (`worker-<id>`), task id, split by TAB. Write each task text to its
@@ -124,7 +124,7 @@ line of the file, because the test greps it with `grep -qF`.
 | `#17 F7 red before` | `red before the merge: no merge` |
 | `#17 F7 red after` | `red after it: stop, bring it to the user, merge no later branch` |
 | `#17 D40 lane named` | `a lane the user names in the request always wins` |
-| `#17 D40 lane code` | `` another task that changes code gets `/stratum:st-fast, feature <feature dir>` (no feature folder: ask the user) `` |
+| `#17 D40 lane code` | `` another task that changes code gets `/stratum:st-fast, feature specs/<NNN-name>` (no feature folder: ask the user) `` |
 
 The phrase is the cell text inside its outer backticks, with no space at either end.
 

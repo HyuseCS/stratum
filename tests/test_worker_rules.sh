@@ -49,6 +49,7 @@ W45|skills/st-worker/SKILL.md|a whole GitHub issue with no feature folder gets `
 W46|skills/st-worker/SKILL.md|Else a numbered task from `<feature>/tasks.md` gets `plain edit, no lane`
 W47|skills/st-worker/SKILL.md|A gate of the worker's lane (the st-fast change plan, or a gate of the lane `/stratum:st` picks) is never a small decision: it always goes to the user.
 W48|skills/st-worker/SKILL.md|a task with no code change (text, docs) gets `plain edit, no lane` (D40). A headless worker takes no lane.
+W49|skills/st-worker/SKILL.md|A headless worker takes no lane. A request that names headless and a lane: ask the user.
 W24|skills/st/SKILL.md|An in-session subagent (the Agent tool) asks the user, not you: you cannot answer, approve or deny its permission prompt. Never run an action a subagent was denied in its place: bring the denial to the user.
 W30|skills/st/SKILL.md|First put the `model` and `effort` from `.stratum/models.json` in the Agent call yourself, so the hook changes nothing.
 W25|skills/st/SKILL.md|An Agent call denied because a hook changed its input after auto mode reviewed it: send it once more with exactly the input the denial quotes. Denied again: tell the user.

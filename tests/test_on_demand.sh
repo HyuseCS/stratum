@@ -250,7 +250,7 @@ phrases <<'EOF'
 #17 F7 red before	skills/st-worker/SKILL.md	red before the merge: no merge
 #17 F7 red after	skills/st-worker/SKILL.md	red after it: stop, bring it to the user, merge no later branch
 #17 D40 lane named	skills/st-worker/SKILL.md	a lane the user names in the request always wins
-#17 D40 lane code	skills/st-worker/SKILL.md	another task that changes code gets `/stratum:st-fast, feature <feature dir>` (no feature folder: ask the user)
+#17 D40 lane code	skills/st-worker/SKILL.md	another task that changes code gets `/stratum:st-fast, feature specs/<NNN-name>` (no feature folder: ask the user)
 EOF
 check "#17 skill" 'f="$root/skills/st-worker/SKILL.md"; [ -f "$f" ] && grep -qx "name: st-worker" "$f" && grep -q "^# /stratum:st-worker" "$f"'
 check "#17 FR-009 order" 'f="$root/skills/st-worker/SKILL.md"; [ -f "$f" ] && r=$(grep -nF "/stratum:st-review" "$f" | head -1 | cut -d: -f1) && m=$(grep -nF "git merge --no-ff" "$f" | head -1 | cut -d: -f1) && c=$(grep -nF "st-worker.sh close" "$f" | head -1 | cut -d: -f1) && [ -n "$r" ] && [ -n "$m" ] && [ -n "$c" ] && [ "$r" -lt "$m" ] && [ "$m" -lt "$c" ]'
