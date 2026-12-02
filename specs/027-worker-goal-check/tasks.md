@@ -19,7 +19,7 @@ description: "Task list for the worker goal check that can end"
 - Build rules for every build task: minimal code, no new function, option or abstraction, no explanatory comment (only a `# ponytail: <limit>, <when to upgrade>` marker), and no other line changes.
 - The exact texts are in contracts/goal-prompt.md. Copy them word for word.
 - Line numbers are from before T001. T001 adds and removes lines, so later lines move. Find each place by its variable or check name.
-- The test command of T001 and T002 runs every test file that reads `skills/st-worker/SKILL.md`: `bash tests/test_st_worker.sh && bash tests/test_worker_rules.sh && bash tests/test_lane_steps.sh && bash tests/test_state.sh && bash tests/test_on_demand.sh`.
+- The test command of T002 runs every test file that reads `skills/st-worker/SKILL.md`: `bash tests/test_st_worker.sh && bash tests/test_worker_rules.sh && bash tests/test_lane_steps.sh && bash tests/test_state.sh && bash tests/test_on_demand.sh`. T001 runs its two test files with `;`, so the red set of the second file shows even when the first file fails.
 
 ---
 
@@ -39,7 +39,7 @@ description: "Task list for the worker goal check that can end"
   - Round header: after the FU1 "brief starts with the round 2 text" check (line 2229) add `check "FU1 line 3 of brief.md is the round 2 header" '[ "$(sed -n 3p "$lw/brief.md")" = "<header>" ]'`, with `<header>` the round header of contracts/goal-prompt.md and `<n>` = 2. After the FU2 check (line 2234) add the same check named "FU2 line 3 of brief.md is the round 3 header", with `<n>` = 3.
   - Hand-back sentence: in tests/test_worker_rules.sh, add one row right after the `W43|` row (line 46) of the first table: `W44|skills/st-worker/SKILL.md|` followed by the hand-back sentence of contracts/goal-prompt.md, word for word.
   - Before T002 these must show `FAIL`: in tests/test_st_worker.sh S1 "one agent prompt with P", S3, R1, R11, FU1 "one /goal prompt", RB2 (both), OW5, NM1, P6c (3 lines), the FU1 and FU2 header checks, and NC1, NC2, NC3 and NC7 "real script is green" (18 lines). In tests/test_worker_rules.sh: W44. P6b passes before and after. A scratch copy of the repo with these tests showed exactly this red set on the old files, and after T002: tests/test_st_worker.sh 1033 ok with 0 FAIL, W44 ok, and the other three files exit 0.
-  - Test: bash tests/test_st_worker.sh && bash tests/test_worker_rules.sh && bash tests/test_lane_steps.sh && bash tests/test_state.sh && bash tests/test_on_demand.sh.
+  - Test: bash tests/test_st_worker.sh; bash tests/test_worker_rules.sh.
 
 ### Implementation
 
@@ -55,7 +55,7 @@ description: "Task list for the worker goal check that can end"
 
 ## Phase 2: Polish & Cross-Cutting Concerns
 
-- [ ] T003 Live run, an operator check given to the orchestrator: run quickstart.md section 2 (sections 2.1 to 2.5) by hand in a herdr pane and record pass or fail for SC-001, SC-002 and SC-003 in the PR body, with the plan.md PR body note (the longest test command plus branch name goes from 3872 to 3437 characters). The worker does not run it. It gates the first release: the merge of branch `stratum-129` to main. It does not gate the build. Test: bash tests/test_st_worker.sh, then quickstart.md section 2 by hand.
+- [ ] T003 Live run, an operator check given to the orchestrator: run quickstart.md section 2 (sections 2.1 to 2.5) by hand in a herdr pane and record pass or fail for SC-001, SC-002 and SC-003 in the PR body, with the plan.md PR body note (the longest test command plus branch name goes from 3872 to 3437 characters). The worker does not run it. It gates the first release: the merge of branch `stratum-129` to main. It does not gate the build. On the revision that passed T002, do not run the test files again: go straight to the live run. Test: quickstart.md section 2 by hand.
 
 ---
 
