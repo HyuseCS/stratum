@@ -10,7 +10,7 @@ Impact area: core runtime
 ## Files
 - `scripts/st-codex-agent.sh:73-84` - Put the steps after `hd tab create` in this order:
   1. `made=$(jget result tab tab_id <<<"$out")`. Move the line-84 check
-     `[[ $made =~ ^[A-Za-z0-9:_-]+$ ]] || die "ERROR: bad tab id from herdr: $made"` up to come
+     `[[ $made =~ ^[A-Za-z0-9][A-Za-z0-9:_-]*$ ]] || die "ERROR: bad tab id from herdr: $made"` up to come
      right after it, and remove it from line 84. Then no tab id reaches `tab close` before it is
      checked.
   2. `pane=$(jget result root_pane pane_id <<<"$out")` and
