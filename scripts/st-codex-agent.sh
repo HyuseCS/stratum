@@ -72,7 +72,7 @@ if [ -n "$tab" ]; then
 else
   hd tab create --workspace "$ws" --cwd "$root" --label Codex --no-focus
   made=$(jget result tab tab_id <<<"$out")
-  [[ $made =~ ^[A-Za-z0-9:_-]+$ ]] || die "ERROR: bad tab id from herdr: $made"
+  [[ $made =~ ^[A-Za-z0-9][A-Za-z0-9:_-]*$ ]] || die "ERROR: bad tab id from herdr: $made"
   pane=$(jget result root_pane pane_id <<<"$out")
   got=$(jget result tab workspace_id <<<"$out")
   # ponytail: the log grows by one line per new Codex tab, cap it if it ever gets large

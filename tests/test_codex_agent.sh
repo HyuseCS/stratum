@@ -196,8 +196,11 @@ check "C28 new tab in another workspace and its close fails: exit 1, ERROR says 
 new; echo wsOTHER > "$S/tab_ws"; touch "$S/nopane"; go
 check "C29 new tab in another workspace with no pane: exit 1, ERROR names it and the closed tab, one tab close, log has landed=wsOTHER" '[ $rc -eq 1 ] && outline "ERROR: Codex tab made in workspace wsOTHER, not $HERDR_WORKSPACE_ID (tab $(cat "$S/tab") closed)" && [ "$(cnt "^tab close")" = 1 ] && grep -qF "landed=wsOTHER" "$tabs/st-codex-t1.log"'
 
-new; echo 'bad;id' > "$S/tab_id"; go
-check "C30 bad tab id from herdr: exit 1, ERROR names it, no tab close, no agent start" '[ $rc -eq 1 ] && outline "ERROR: bad tab id from herdr: bad;id" && [ "$(cnt "^tab close")" = 0 ] && [ "$(cnt "^agent start")" = 0 ]'
+new; echo 'bad;id' > "$S/tab_id"; echo wsOTHER > "$S/tab_ws"; go
+check "C30 bad tab id from herdr in another workspace: exit 1, ERROR names it, no tab close, no agent start" '[ $rc -eq 1 ] && outline "ERROR: bad tab id from herdr: bad;id" && [ "$(cnt "^tab close")" = 0 ] && [ "$(cnt "^agent start")" = 0 ]'
+
+new; echo '--help' > "$S/tab_id"; echo wsOTHER > "$S/tab_ws"; go
+check "C31 tab id that starts with a hyphen in another workspace: exit 1, ERROR names it, no tab close" '[ $rc -eq 1 ] && outline "ERROR: bad tab id from herdr: --help" && [ "$(cnt "^tab close")" = 0 ]'
 
 new; agent_json st-codex-t1 "$HERDR_WORKSPACE_ID"; settings; repo; echo 'printf changed > a.txt' > "$S/on_prompt"; go
 check "C10 Codex changes a tracked file: exit 4, BLOCKED names it, new content kept" '[ $rc -eq 4 ] && outline "BLOCKED: Codex changed files during the review: a.txt" && [ "$(cat "$proj/a.txt")" = changed ]'
