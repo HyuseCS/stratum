@@ -54,7 +54,7 @@ The orchestrator sends a followup round. The round's task goes on top of `brief.
 
 ### Functional Requirements
 
-- **FR-001**: The `/goal` condition MUST hold only facts the goal check can see in the transcript: the test command exits 0, the change is committed on the worker's branch, `result.md` is written, and each task of the newest round of `brief.md` is done or is named on the Open line of `result.md` as given to the orchestrator by the brief.
+- **FR-001**: The `/goal` condition MUST hold only facts the goal check can see in the transcript: the test command exits 0, the change is committed on the worker's branch, `result.md` is written, and each task of the newest round of `brief.md` is done or is named on the Open line of `result.md` as given to the orchestrator by `brief.md`.
 - **FR-002**: The goal prompt MUST still tell the worker to read `brief.md` first and follow it, as a start instruction, not as a part of the condition.
 - **FR-003**: The newest round MUST be the round at the top of `brief.md`. Tasks of earlier rounds MUST NOT keep the goal open.
 - **FR-004**: The round header that `followup` writes MUST NOT say that earlier round tasks still apply. The facts, rules and result format of the brief still apply.

@@ -94,8 +94,8 @@ skills/st-worker/
 └── SKILL.md              # step 2 (line 15): one added sentence
 
 tests/
-├── test_st_worker.sh     # P line 267, P6 line 578-579, FU1 line 2229, fuP line 2225, P94 line 2324
-└── test_worker_rules.sh  # first table (ends at line 116): one new row W44
+├── test_st_worker.sh     # goal text line 267, length checks P6 to P6c line 578-585, FU1 and FU2 header checks line 2235 and 2241, real-branch goal P94 line 2331
+└── test_worker_rules.sh  # first table (rows end at line 116, TABLE terminator at line 117): row W44 at line 47
 ```
 
 **Structure Decision**: edit four existing files only. `README.md` quotes neither text (checked with grep), so it does not change. Issue #128 runs in another worker and may also edit SKILL.md step 2, so this change adds one sentence there and changes no other text.

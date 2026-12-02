@@ -9,7 +9,7 @@ No stored data changes. Two texts change. The exact texts are in [contracts/goal
 - Fields: test command (one line, no `(` or `)`, checked before `goalp`), branch name.
 - Rules:
   - One line. Starts with `/goal `.
-  - At most 4000 characters. Over the limit: `The /goal prompt is over 4000 characters.`, exit 1, no herdr call.
+  - At most 4000 characters. Over the limit: `The /goal prompt is over 4000 characters.`, exit 1. `start` makes no herdr call before the refusal. `goal` and `followup` first read the worker's tab list (`find_worker`), then refuse before any prompt is sent or brief is written.
   - The same text for the same branch and test command, in every command and every round.
   - Parts: the condition (four facts), the newest-round rule, the start step (labelled as not part of the condition).
 

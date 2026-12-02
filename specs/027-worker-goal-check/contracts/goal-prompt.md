@@ -12,7 +12,7 @@ Sent by `start`, `goal` and `followup` of `scripts/st-worker.sh`. `resend` sends
 
 The backticks around `<test>`, `## Round ` and `# Brief:` are part of the text. In the shell string of `goalp` they are written as `` \` ``.
 
-Length: 563 characters plus the length of `<test>` and `<branch>`. Over 4000: `The /goal prompt is over 4000 characters.`, exit 1, no herdr call (unchanged).
+Length: 563 characters plus the length of `<test>` and `<branch>`. Over 4000: `The /goal prompt is over 4000 characters.`, exit 1 (unchanged). `start` makes no herdr call before the refusal. `goal` and `followup` first read the worker's tab list (`find_worker`), then refuse before any prompt is sent or brief is written.
 
 Replaces:
 
