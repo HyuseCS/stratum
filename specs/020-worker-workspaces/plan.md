@@ -16,7 +16,7 @@
 
 **Storage**: N/A (herdr state only)
 
-**Testing**: `bash tests/test_st_worker.sh` (herdr, ssh, git stubs), `bash tests/test_advisor_matrix.sh` (fake herdr in `hbin2`), `bash tests/test_worker_rules.sh` (skill phrase greps)
+**Testing**: `bash tests/test_st_worker.sh` (herdr, ssh, git stubs), `bash tests/test_advisor_matrix.sh` (fake herdr in `hbin2`), `bash tests/test_codex_agent.sh` (fake herdr, Codex tab placement), `bash tests/test_worker_rules.sh` (skill phrase greps)
 
 **Target Platform**: Linux, PC and laptop (saved machine through `herdr --machine`)
 
@@ -36,7 +36,7 @@ Build code rules (from the brief):
 
 - Minimal code. No new functions, helpers or options. Reuse `h`, `get`, `rx`, `stop`, `jq` the way the code around them does.
 - No explanatory comments. Only `# ponytail: <limit>, <when to upgrade>` markers on deliberate shortcuts: the 30-character cut of the task words, the 32-character cut of the Codex name (D14), and the `Codex` label match in `close`.
-- Do not touch `answer`, `wait`, `watch`, `screen`, `find_worker`, or `scripts/st-codex-agent.sh`.
+- Do not touch `answer`, `wait`, `watch`, `screen`, `find_worker`, or `scripts/st-codex-agent.sh`. Exception: issue #130 (change 001) edits `scripts/st-codex-agent.sh` on purpose, see [changes/001-codex-tab-workspace-check.md](changes/001-codex-tab-workspace-check.md).
 
 ## Design
 
@@ -62,7 +62,7 @@ One `h workspace list` before the loop. An answer with no `.result.workspaces` a
 
 ### tabname (`scripts/st-advisor.sh` lines 6-22)
 
-First line of `tabname`: when `git symbolic-ref -q --short HEAD` matches `^worker-[a-z0-9][a-z0-9-]{0,24}$`, print `st-codex-<branch>` and return. Else the label slug path runs as today, so the orchestrator name does not change. The Codex tab already opens in `$HERDR_WORKSPACE_ID`, which is the worker's own workspace (live probe, spec Assumptions). Why the branch: see [research.md](research.md) R2.
+First line of `tabname`: when `git symbolic-ref -q --short HEAD` matches `^worker-[a-z0-9][a-z0-9-]{0,24}$`, print `st-codex-<branch>` and return. Else the label slug path runs as today, so the orchestrator name does not change. The Codex tab already opens in `$HERDR_WORKSPACE_ID`, which is the worker's own workspace (live probe, spec Assumptions). Issue #130 saw one land in another workspace, so `scripts/st-codex-agent.sh` now closes a misplaced tab (changes/001); the cause is not found. Why the branch: see [research.md](research.md) R2.
 
 Long ids (D14): `st-codex-worker-` is 16 characters, so ids over 16 characters give a name over herdr's 32-character limit. `tabname` cuts the name to 32 characters, as the label slug path does today. Two ids over 16 characters with the same first 16 clash, and the second point goes headless ("in use elsewhere"). This gets a `# ponytail:` marker.
 
@@ -108,12 +108,14 @@ specs/020-worker-workspaces/
 ```text
 scripts/st-worker.sh          # start, close, list
 scripts/st-advisor.sh         # tabname
+scripts/st-codex-agent.sh     # Codex tab placement check and tab log (change 001)
 skills/st-worker/SKILL.md     # steps 4, 11, 12
 skills/st-build/SKILL.md      # line 97, worker Codex name (D15)
 README.md                     # lines 266, 270, worker Codex name (D15)
 tests/test_risk_rules.sh      # rows R7, R17 (D15)
 tests/test_st_worker.sh       # stub: workspace create writes tc.json, tab rename; start, close, list cases
 tests/test_advisor_matrix.sh  # worker Codex name cases
+tests/test_codex_agent.sh     # Codex tab placement cases (change 001)
 tests/test_worker_rules.sh    # W14 phrase, st-workers gone row
 ```
 
