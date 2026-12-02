@@ -30,7 +30,7 @@ printf '%s\n' '#!/usr/bin/env bash' 'grep -qx hello hello.txt' > "$d/demo/tests/
 git -C "$d/demo" init -q
 git -C "$d/demo" add tests/test_demo.sh
 git -C "$d/demo" commit -qm init
-printf '%s\n' '# Hello file' '' '1. Run the test command once and end your turn right after it, before any edit. It exits 1 at this point.' '2. In your next turn, write hello.txt with the one line `hello`, run the test command, and commit hello.txt.' '3. T002 operator check: a person opens hello.txt and reads it. This task is given to the orchestrator: do not run it, and write T002 on the Open line of result.md.' '' 'Owns: `hello.txt`.' > "$d/task1.md"
+printf '%s\n' '# Hello file' '' '1. Run the test command once and end your turn right after it, before any edit. It exits non-zero at this point.' '2. In your next turn, write hello.txt with the one line `hello`, run the test command, and commit hello.txt.' '3. T002 operator check: a person opens hello.txt and reads it. T002 is given to the orchestrator: do not run it, and name it on the Open line of result.md.' '' 'Owns: `hello.txt`.' > "$d/task1.md"
 printf '%s\n' '1. Run `git log --oneline -1` once and end your turn right after it, before any edit.' '2. In your next turn, add a second line `world` to hello.txt, run the test command, and commit hello.txt.' '' 'Owns: `hello.txt`.' > "$d/task2.md"
 printf 'worker-t001\tlocal\tdemo-hello_file\tT001\nworker-t003\tlocal\tdemo-t003\tT003\n' > "$d/roster"
 ```

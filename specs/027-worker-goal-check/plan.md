@@ -8,10 +8,11 @@
 
 A pane worker's `/goal` never ends when its brief gives tasks back to the orchestrator. The goal text says "read brief.md ... and follow it", and the goal check reads that as "do every task in brief.md", in every round.
 
-The fix changes two strings in `scripts/st-worker.sh`:
+The fix changes two strings in `scripts/st-worker.sh` and adds one sentence to `skills/st-worker/SKILL.md`:
 
-1. `goalp()` (line 128-131) builds a new goal text. The condition holds only facts the check can see in the transcript, and it names the newest round. The "read brief.md first" part is a start step, outside the condition. `start`, `goal`, `resend` and `followup` all send it, as today.
+1. `goalp()` (line 128-131) builds a new goal text. The condition holds only facts the check can see in the transcript, and it names the newest round. The "read brief.md first" part is a start step, outside the condition. `start`, `goal` and `followup` send it, as today. `resend` sends the prompt that is already typed in the input box.
 2. The round header that `followup` writes (line 528) no longer says the rest of the brief still applies. Only the facts, team rules and result format still apply.
+3. Step 2 of `skills/st-worker/SKILL.md` gets one sentence (FR-007): the orchestrator writes each task the worker must not do in the task text with the goal's words, `<task id> is given to the orchestrator: do not run it, and name it on the Open line of result.md.` So the brief and the goal use the same words.
 
 The exact texts are in [contracts/goal-prompt.md](contracts/goal-prompt.md). No new function, option or file.
 
@@ -23,7 +24,7 @@ The exact texts are in [contracts/goal-prompt.md](contracts/goal-prompt.md). No 
 
 **Storage**: files in the worker worktree: `brief.md`, `result.md`, `result-round<n>.md`. No format change.
 
-**Testing**: `bash tests/test_st_worker.sh` (herdr stub, 1027 checks, green at the plan start, about 90 s). The live proof is a manual run in [quickstart.md](quickstart.md).
+**Testing**: `bash tests/test_st_worker.sh` (herdr stub, 1027 checks, green at the plan start, about 90 s). `bash tests/test_worker_rules.sh` greps skill phrases. `tests/test_lane_steps.sh`, `tests/test_state.sh` and `tests/test_on_demand.sh` also read `skills/st-worker/SKILL.md`. All four are green at the plan start. The live proof is a manual run in [quickstart.md](quickstart.md).
 
 **Target Platform**: Linux and macOS shells that run herdr and Claude Code.
 
@@ -33,7 +34,7 @@ The exact texts are in [contracts/goal-prompt.md](contracts/goal-prompt.md). No 
 
 **Constraints**: the goal text is one line, starts with `/goal ` (`unsent()` at `scripts/st-worker.sh:254` greps for it), and is at most 4000 characters (Claude Code limit). The fixed part of the new text is 563 characters, so a test command plus branch name of up to 3437 characters fits.
 
-**Scale/Scope**: two strings in one script, the matching test checks.
+**Scale/Scope**: two strings in one script, one sentence in one skill, the matching test checks.
 
 ## Constitution Check
 
@@ -50,7 +51,7 @@ Result: pass. Re-check after Phase 1: pass, the design adds no file and no optio
 The checklist is [checklists/goal-check.md](checklists/goal-check.md). Each point that needs a plan choice:
 
 - CHK001: the condition holds four facts: the test command exits 0, the commit on the branch, `result.md` is written, and the newest-round task list. The check sees the first three from tool calls and their output. It sees the task list and the hand-back words only through the worker's read of `brief.md` in the transcript. See risk R1 in [research.md](research.md).
-- CHK002: "given to the orchestrator by brief.md" means the brief's words give the task back. The worker's own choice to skip a task does not count. The check can tell the two apart only while the brief read is in the transcript (R1). The orchestrator's review before the merge (`skills/st-worker/SKILL.md` step 7 and 8) still reads the Open line.
+- CHK002: "given to the orchestrator by brief.md" means the brief's words give the task back. The worker's own choice to skip a task does not count. The new SKILL.md sentence makes the brief say it in the goal's words: `<task id> is given to the orchestrator`. The check can tell the two apart only while the brief read is in the transcript (R1), so it may miss a task the worker named on the Open line on its own. The orchestrator's review of `result.md` before the merge (`skills/st-worker/SKILL.md` step 7 and 8) is the guard (spec Edge Cases).
 - CHK003: the start step goes last, after the label "Start step, not part of the condition:".
 - CHK004: fixed part 563 characters. A test command plus branch up to 3437 characters fits. A new test checks the exact 4000 and 4001 edges.
 - CHK005, CHK006: "newest round" has one meaning: from the first line of `brief.md` to the next line that starts with `## Round ` or `# Brief:`, else to the end of the file. A round 1 brief starts with `# Brief:` and has no `## Round` line, so its newest round is the whole file.
@@ -65,7 +66,7 @@ The checklist is [checklists/goal-check.md](checklists/goal-check.md). Each poin
 The change touches a contract (the goal text and round header, a CLI-visible text: T002) and an external service (the `/goal` check is a Claude model call: T002, and the live run T003). No access rule, sign-in, secret, personal data or data model changes.
 
 - What leaves the machine: the goal text goes to the Claude Code goal check as today. It holds the test command and the branch name, as today. It holds no new data.
-- The goal is a stop rule, not a guard. A worker can write a task on the Open line that the brief did not give back. The check stops that only while the brief read is in its transcript (R1). The orchestrator review before the merge stays the real guard: it reads `result.md` and the diff.
+- The goal is a stop rule, not a guard. A worker can name a task on the Open line that the brief did not give back, and the goal check may miss it and say met (R1). The orchestrator's review of `result.md` and the diff before the merge is the guard.
 
 ## Project Structure
 
@@ -89,13 +90,29 @@ specs/027-worker-goal-check/
 scripts/
 └── st-worker.sh          # goalp() line 128-131, followup round header line 528
 
+skills/st-worker/
+└── SKILL.md              # step 2 (line 15): one added sentence
+
 tests/
-└── test_st_worker.sh     # P line 267, P6 line 578-579, FU1 line 2229, fuP line 2225, P94 line 2324
+├── test_st_worker.sh     # P line 267, P6 line 578-579, FU1 line 2229, fuP line 2225, P94 line 2324
+└── test_worker_rules.sh  # first table (ends at line 116): one new row W44
 ```
 
-**Structure Decision**: edit the two existing files only. `skills/st-worker/SKILL.md` and `README.md` quote neither text (checked with grep), so they do not change.
+**Structure Decision**: edit four existing files only. `README.md` quotes neither text (checked with grep), so it does not change. Issue #128 runs in another worker and may also edit SKILL.md step 2, so this change adds one sentence there and changes no other text.
 
 Left as history, not changed: the old goal text in `specs/008-herdr-workers/decisions.md:13`, `specs/008-herdr-workers/research.md:160`, `specs/008-herdr-workers/contracts/script.md:168`, `specs/020-worker-workspaces/plan.md:218`, `specs/020-worker-workspaces/contracts/cli.md:73`.
+
+## Risks
+
+Details are in [research.md](research.md).
+
+- R1: the check sees the task list and the hand-back words only through the brief read in the transcript.
+- R3: the live run covers less than real briefs.
+- R4 (known limit, no code): a task file line that starts with `## Round ` or `# Brief:` ends the newest round early, so the check can miss tasks below that line.
+
+## PR body note
+
+Name this in the PR body: the longest test command plus branch name that fits the goal prompt goes from 3872 to 3437 characters. A worker with a test command in this range now gets the refusal `The /goal prompt is over 4000 characters.`
 
 ## Complexity Tracking
 

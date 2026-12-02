@@ -16,7 +16,7 @@ The worker `parafibr-prod-2841` (2026-12-01) ran 5 rounds. Its goal check said "
 
 ### User Story 1 - A worker's goal ends when its own tasks are done (Priority: P1)
 
-The orchestrator starts a pane worker with a brief. Some tasks in the brief are for the orchestrator (for example a human browser check). The worker does its own tasks, the test command exits 0, it commits, and it lists the handed-back tasks under Open in `result.md`. The goal ends by itself. Nobody types `/goal clear`.
+The orchestrator starts a pane worker with a brief. Some tasks in the brief are for the orchestrator (for example a human browser check). The worker does its own tasks, the test command exits 0, it commits, and it names the handed-back tasks on the Open line of `result.md`. The goal ends by itself. Nobody types `/goal clear`.
 
 **Why this priority**: This is the bug. Today the worker loops until Claude Code's cap of 9 blocked turn ends, and the user must clear the goal by hand.
 
@@ -24,9 +24,9 @@ The orchestrator starts a pane worker with a brief. Some tasks in the brief are 
 
 **Acceptance Scenarios**:
 
-1. **Given** a brief that gives task X to the orchestrator, **When** the worker finishes every other task, the test exits 0, the work is committed and `result.md` lists X under Open, **Then** the goal check says met and the worker stops.
+1. **Given** a brief that gives task X to the orchestrator, **When** the worker finishes every other task, the test exits 0, the work is committed and `result.md` names X on the Open line, **Then** the goal check says met and the worker stops.
 2. **Given** the same worker, **When** the test command exits non-zero, **Then** the goal check says not met.
-3. **Given** the same worker, **When** a task that is the worker's own is not done and not under Open as given to the orchestrator, **Then** the goal check says not met.
+3. **Given** the same worker, **When** a task that is the worker's own is not done and not named on the Open line as given to the orchestrator, **Then** the goal check says not met.
 
 ---
 
@@ -47,19 +47,20 @@ The orchestrator sends a followup round. The round's task goes on top of `brief.
 ### Edge Cases
 
 - A brief with no task given back: the goal ends as it does today, when the test exits 0, the work is committed and `result.md` is written.
-- The worker writes a task under Open that the brief did not give back: the goal stays not met for that task. Only the brief can hand a task back.
+- The worker names a task on the Open line that the brief did not give back: the goal check may miss it and say met, because it does not read files. The orchestrator's review of `result.md` before the merge is the guard. Only the brief can hand a task back.
 - The goal prompt grows past the 4000-character limit: `start`, `goal` and `followup` refuse it, as today.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: The `/goal` condition MUST hold only facts the goal check can see in the transcript: the test command exits 0, the change is committed on the worker's branch, `result.md` is written, and each task of the newest round of `brief.md` is done or is listed under Open in `result.md` as given to the orchestrator by the brief.
+- **FR-001**: The `/goal` condition MUST hold only facts the goal check can see in the transcript: the test command exits 0, the change is committed on the worker's branch, `result.md` is written, and each task of the newest round of `brief.md` is done or is named on the Open line of `result.md` as given to the orchestrator by the brief.
 - **FR-002**: The goal prompt MUST still tell the worker to read `brief.md` first and follow it, as a start instruction, not as a part of the condition.
 - **FR-003**: The newest round MUST be the round at the top of `brief.md`. Tasks of earlier rounds MUST NOT keep the goal open.
 - **FR-004**: The round header that `followup` writes MUST NOT say that earlier round tasks still apply. The facts, rules and result format of the brief still apply.
-- **FR-005**: `start`, `goal`, `resend` and `followup` MUST send the same goal text for the same branch and test command.
+- **FR-005**: `start`, `goal` and `followup` MUST send the same goal text for the same branch and test command. `resend` sends the prompt that is already typed in the worker's input box.
 - **FR-006**: The goal prompt MUST stay at or under 4000 characters, and the existing refusal over that limit MUST stay.
+- **FR-007**: The st-worker skill MUST tell the orchestrator to write each task the worker must not do (for example an operator check) in the task text with the words the goal uses: `<task id> is given to the orchestrator: do not run it, and name it on the Open line of result.md.`
 
 ### Key Entities
 
@@ -70,10 +71,10 @@ The orchestrator sends a followup round. The round's task goes on top of `brief.
 
 ### Measurable Outcomes
 
-- **SC-001**: In the live run, a worker whose brief gives one task back ends its goal with 0 hand `/goal clear` and 0 hits of the 9-turn cap.
+- **SC-001**: In the live run, a worker whose brief gives one task back ends its goal with 0 hand `/goal clear` and 0 goal-loop stop warnings.
 - **SC-002**: In the live run, one followup round on that worker ends its goal with 0 hand `/goal clear`.
 - **SC-003**: The goal check still says not met at least once while the worker's own task is not done (it does not end early).
-- **SC-004**: The test suite checks the exact goal text for `start`, `goal` and `followup`, and the round header text.
+- **SC-004**: The test suite checks the exact goal text for `start`, `goal` and `followup`, the round header text, and the hand-back sentence of the st-worker skill.
 
 ## Assumptions
 
