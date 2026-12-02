@@ -170,7 +170,7 @@ lessons holding st-close	agents/st-close.md	you may write `.stratum/lessons.md`
 lessons holding empty	skills/st-close/SKILL.md	Remove a dropped lesson from
 lessons holding empty	skills/st-close/SKILL.md	a kept lesson once its rule is in the target file
 lessons holding empty	skills/st-close/SKILL.md	has `.stratum/lessons.md`
-lessons holding st-init	skills/st-init/SKILL.md	`.stratum/lessons.md`,
+lessons holding st-init	scripts/st-update.sh	".stratum/lessons.md"
 lessons holding design	DESIGN.md	`.stratum/lessons.md` (not tracked by git)
 ordinance read	agents/st-plan.md	`<project>/apps/<app>/ORDINANCE.md` for each app the feature touches
 ordinance read	agents/st-inspect.md	`<project>/apps/<app>/ORDINANCE.md` for each app the feature touches
