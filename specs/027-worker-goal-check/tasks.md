@@ -55,7 +55,7 @@ description: "Task list for the worker goal check that can end"
 
 ## Phase 2: Polish & Cross-Cutting Concerns
 
-- [ ] T003 Live run, an operator check given to the orchestrator: run quickstart.md section 2 (sections 2.1 to 2.5) by hand in a herdr pane and record pass or fail for SC-001, SC-002 and SC-003 in the PR body, with the plan.md PR body note (the longest test command plus branch name goes from 3872 to 3437 characters). The worker does not run it. It gates the first release: the merge of branch `stratum-129` to main. It does not gate the build. On the revision that passed T002, do not run the test files again: go straight to the live run. Test: quickstart.md section 2 by hand.
+- [x] T003 Live run, an operator check given to the orchestrator: run quickstart.md section 2 (sections 2.1 to 2.5) by hand in a herdr pane and record pass or fail for SC-001, SC-002 and SC-003 in the PR body, with the plan.md PR body note (the longest test command plus branch name goes from 3872 to 3437 characters). The worker does not run it. It gates the first release: the merge of branch `stratum-129` to main. It does not gate the build. On the revision that passed T002, do not run the test files again: go straight to the live run. Test: quickstart.md section 2 by hand.
 
 ---
 

@@ -10,3 +10,6 @@ summary: Keep the combined test and implementation tasks. Two small changes to t
 
 ## plan | 2026-12-02T03:08:25Z | sha256 24e8ba08b480f467221acb29987446bc8cea00afaa80452c0e4d07fe4c557f1e | WAIVED
 reason: Codex plan round 2 REVISE had only MEDIUM and LOW findings; the fix changed only T001 and T003 test commands in tasks.md, no approach change
+
+## decisions | 2026-12-02T04:24:56Z | /advisor
+summary: /advisor on 027 story decisions: all 6 stand, none to the user; run T003 live before Close and add a followup round with no code change
