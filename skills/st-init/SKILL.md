@@ -12,9 +12,8 @@ overwrite an existing file; report it and move on.
    `{"feature_directory": null, "phase": null, "lane": null}`.
    If `.stratum/commit-standard` is missing, ask one question: "Turn on the commit subject check (optional, default no)? The git guard then denies a commit subject that is not `type(scope): what`, like `fix(019): handle empty list`."
    Yes: write the empty file `.stratum/commit-standard`. It is committed. No: write nothing. Say how to change it later: add or delete the file.
-2. **Git ignore.** Ensure `.gitignore` has these lines: `.stratum/handoff.md`,
-   `.stratum/lessons.md`, `.stratum/weather.json`, `.stratum/powerline.json`,
-   `.stratum/git-guard.json`, `.stratum/worker`, `.stratum/models.json`, `graphify-out/`.
+2. **Git ignore.** Run `bash <plugin root>/scripts/st-update.sh items`. For each row with the
+   first field ignore, ensure `.gitignore` has the second field as a line.
 3. **Git guard.** If `.stratum/git-guard.json` is missing, ask the user in one question: guard
    modes per repo (recommended) or the global plugin options? Per repo: write
    `.stratum/git-guard.json` with all eight keys (`commit`, `worktree_remove`, `worktree_prune`,

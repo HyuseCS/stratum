@@ -20,7 +20,8 @@ git_out=$(hook st-git); quick_out=$(hook st-quick)
 check "hook st-git haiku xhigh" 'grep -q "\"model\": \"haiku\"" <<<"$git_out" && grep -q "\"effort\": \"xhigh\"" <<<"$git_out" && ! grep -q deny <<<"$git_out"'
 check "hook st-quick opus high" 'grep -q "\"model\": \"opus\"" <<<"$quick_out" && grep -q "\"effort\": \"high\"" <<<"$quick_out" && ! grep -q deny <<<"$quick_out"'
 
-check "st-init step 2 lists models.json" 'sed -n "/^2\. /,/^3\. /p" "$init" | grep -qF ".stratum/models.json"'
+check "st-init step 2 names st-update.sh items" 'sed -n "/^2\. /,/^3\. /p" "$init" | grep -qF "st-update.sh items"'
+check "st-update items prints the models.json ignore row" 'bash "$root/scripts/st-update.sh" items | grep -qP "^ignore\t\.stratum/models\.json\t"'
 check "st-init names the template" 'grep -qF "templates/models.json" "$init"'
 check "st-init step 4 asks the question" 'sed -n "/^4\. /,/^5\. /p" "$init" | grep -qF "Change the model or effort for any agent?"'
 check "st-init step 4 skips an existing file" 'sed -n "/^4\. /,/^5\. /p" "$init" | grep -qF "If \`.stratum/models.json\` exists, skip this step and change nothing."'

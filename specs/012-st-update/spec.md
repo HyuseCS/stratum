@@ -69,11 +69,11 @@ A maintainer who changes what st-init writes gets a red test until the st-update
 
 **Why this priority**: Without it the project drifts again, which is the bug in this issue. It helps maintainers, not users, so it comes last.
 
-**Independent Test**: Add a `.gitignore` line to st-init only and run the test. It goes red. Remove the line and it goes green.
+**Independent Test**: Add a backticked `.gitignore` name to st-init step 2 by hand and run the test. It goes red. Remove the name and it goes green. The `.gitignore` names live in one list, `IGNORE` in `scripts/st-update.sh`, which st-init step 2 reads through `st-update.sh items`.
 
 **Acceptance Scenarios**:
 
-1. **Given** st-init names a `.gitignore` line, a pointer line, a `.stratum/` file or a settings key that the item list does not have, **When** the test runs, **Then** it fails and names the item.
+1. **Given** st-init step 2 names a `.gitignore` name by hand, or st-init names a pointer line, a `.stratum/` file or a settings key that the item list does not have, **When** the test runs, **Then** it fails and names the item.
 
 ---
 

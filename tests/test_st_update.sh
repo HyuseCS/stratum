@@ -516,7 +516,7 @@ check "U25 non-git folder pointer keeps CLAUDE.md" [ "$(rowsof "$tmp/u23" pointe
 printf 'x\n' >> "$tmp/u25/.gitignore"
 audit "$tmp/u25"
 check "U25 uncommitted .gitignore wins over the lookup" [ "$(rowsof "$tmp/u25" ignore .stratum/models.json | cut -f4,5)" = "$(printf 'skip\t.gitignore has uncommitted changes')" ]
-check "U25 no ignore or pointer name holds an ERE special character but ." [ -z "$(bash "$script" items | awk -F'\t' '$1 == "ignore" || $1 == "pointer" { print $2 }' | grep -E '[][(){}*+?|^$\\]')" ]
+check "U25 no ignore or pointer name holds an ERE special character but . and *" [ -z "$(bash "$script" items | awk -F'\t' '$1 == "ignore" || $1 == "pointer" { print $2 }' | grep -E '[][(){}+?|^$\\]')" ]
 
 mkdir -p "$tmp/u26/.stratum" "$tmp/u26/.claude"
 printf '{"permissions": {"allow": ["Skill(stratum:st-gone)"]}}\n' > "$tmp/u26/.claude/settings.json"
@@ -529,6 +529,47 @@ check "U26 fix of the local row exits 0 and changes that file" exits 0 contains 
 check "U26 the skipped settings.json row is byte-equal" [ "$jsonsum" = "$(sha256sum "$tmp/u26/.claude/settings.json")" ]
 audit "$tmp/u26"
 check "U26 second audit keeps only the settings.json row" [ "$(rowsof "$tmp/u26" allow 'Skill(stratum:st-gone)' | cut -f4,5)" = "$(printf 'discontinued\t.claude/settings.json')" ]
+
+for n in .stratum/handoff.md .stratum/lessons.md .stratum/weather.json .stratum/powerline.json .stratum/git-guard.json .stratum/worker .stratum/models.json graphify-out/ '**/.claude/settings.local.json' '.stratum/advisor/' '.stratum/approve/' '.stratum/autonomous/' '.hallmark/'; do
+  check "U31 items has an ignore row for $n" [ -n "$(bash "$script" items | awk -F'\t' -v n="$n" '$1 == "ignore" && $2 == n')" ]
+done
+
+git init -q "$tmp/u32"
+bash "$script" items | awk -F'\t' '$1 == "ignore" { print $2 }' > "$tmp/u32/.gitignore"
+notign() { git -C "$tmp/u32" check-ignore -q --no-index -- "$1"; [ $? = 1 ]; }
+isign() { git -C "$tmp/u32" check-ignore -q --no-index -- "$1"; }
+for p in .stratum/state.json .stratum/advisor.json .stratum/constitution.md .stratum/commit-standard .stratum/git-instructions-kept .stratum/templates/x.md .stratum/worker-setup.sh .claude/settings.json apps/a/.claude/settings.json; do
+  check "U32 $p is not ignored" notign "$p"
+done
+check "U32 apps/a/.claude/settings.local.json is ignored" isign apps/a/.claude/settings.local.json
+check "U32 apps/a/.hallmark/salt is ignored" isign apps/a/.hallmark/salt
+
+while IFS= read -r n; do
+  check "U33 plugin .gitignore has the line $n" grep -qxF -- "$n" "$root/.gitignore"
+done < <(bash "$script" items | awk -F'\t' '$1 == "ignore" { print $2 }')
+pluginsalt() { [ "$(git -C "$root" check-ignore -v --no-index -- skills/st-hallmark/.hallmark/salt | cut -d: -f1)" = .gitignore ] && git -C "$root" check-ignore -q --no-index -- skills/st-hallmark/.hallmark/salt; }
+check "U33 plugin .gitignore ignores skills/st-hallmark/.hallmark/salt" pluginsalt
+
+git init -q -b main "$tmp/u34"
+mkdir -p "$tmp/u34/.stratum"
+bash "$script" items | awk -F'\t' '$1 == "ignore" && $2 != "**/.claude/settings.local.json" { print $2 }' > "$tmp/u34/.gitignore"
+printf '*/.claude/settings.local.json\n' >> "$tmp/u34/.gitignore"
+git -C "$tmp/u34" add -A
+git -C "$tmp/u34" commit -qm init
+audit "$tmp/u34"
+check "U34 consumer .gitignore with only */.claude/settings.local.json leaves the **/ row new" [ "$(state "$tmp/u34" ignore '**/.claude/settings.local.json')" = new ]
+
+git init -q -b main "$tmp/u35"
+mkdir -p "$tmp/u35/.stratum" "$tmp/u35-claude"
+bash "$script" items | awk -F'\t' '$1 == "ignore" { print $2 }' > "$tmp/u35/.gitignore"
+ln -s ../u35-claude "$tmp/u35/.claude"
+git -C "$tmp/u35" add .gitignore
+git -C "$tmp/u35" commit -qm init
+audit "$tmp/u35"
+while IFS= read -r n; do
+  [ "$n" = '**/.claude/settings.local.json' ] && continue
+  check "U35 .claude as a symlink keeps the $n row current" [ "$(state "$tmp/u35" ignore "$n")" = current ]
+done < <(bash "$script" items | awk -F'\t' '$1 == "ignore" { print $2 }')
 
 git init -q -b main "$tmp/u27"
 mkdir -p "$tmp/u27-out"
