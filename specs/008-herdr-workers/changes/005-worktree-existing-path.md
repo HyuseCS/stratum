@@ -12,6 +12,8 @@ Impact area: core runtime
 
   No `--show-toplevel` check is in the build. On git 2.56.1 a copy reports its own folder there, so check 3 is the one that refuses a copy.
 
+  The script strips trailing slashes from `$wt` before any check (`scripts/st-worktree.sh:7`), so the name `topic/` gives the same path as `topic`.
+
   Else print `st-worktree.sh: <wt> exists and is not a worktree of this repo on <branch>` to stderr, print nothing to stdout, exit 1. When the path is not taken, the `git worktree add` branch stays as it is. The link steps (:17-24) and `echo "$wt"` do not change. Do not read `git worktree list --porcelain`: it keeps a stale record after the folder is deleted.
 - tests/test_st_worktree.sh - new test, cases below.
 - README.md:445 - add `bash tests/test_st_worktree.sh` after `bash tests/test_st_worker.sh` in the Tests list. Do not touch the unrelated uncommitted hunk near README.md:209.
@@ -36,7 +38,8 @@ Green before and after (guards):
 - C10 tag and branch with one name: `git tag rel`, `git branch rel`, `git worktree add "$tmp/main-rel" rel`, run `st-worktree.sh rel rel`. Expect rc 0, stdout ends with `$tmp/main-rel`. It goes red if the build uses the `--short` form. (Probe: `--short` gives `heads/rel`, the full ref passes.)
 - C11 no folder: run `st-worktree.sh br-new new`. Expect rc 0, `git -C "$tmp/main-new" symbolic-ref --short HEAD` is `br-new`, settings symlink made.
 - C12 usage: one argument gives rc 2.
-- C13 relative-paths worktree: `git worktree add -q --relative-paths -b br-r "$tmp/main-r"`, run `st-worktree.sh br-r r`. Expect rc 0, stdout ends with `$tmp/main-r`. Its gitdir file holds a relative path, so check 3 must resolve it.
+- C13 relative-paths worktree: `git worktree add -q --relative-paths -b br-r "$tmp/main-r"`, run `st-worktree.sh br-r r`. Expect rc 0, stdout ends with `$tmp/main-r`. Setup check first: the gitdir file is non-empty and does not start with `/`, so C13 cannot pass on a git without `--relative-paths`. Check 3 must resolve the relative path.
+- C14 trailing slash: `st-worktree.sh br-t topic/`, run twice. Expect rc 0 on both calls, and the second call's last stdout line equal to the first call's. The strip at `scripts/st-worktree.sh:7` keeps that path equal to the `pwd -P` value check 3 compares.
 
 ## Risks
 - R1: an empty folder at the path is now refused too. The request asks for this.

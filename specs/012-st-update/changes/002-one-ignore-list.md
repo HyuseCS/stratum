@@ -17,9 +17,12 @@ Impact area: core runtime
 - D3. The settings rule is `**/.claude/settings.local.json`. `.claude/settings.local.json` has an
   inner slash, so git anchors it to the root, and audit also writes the statusline into registered
   subfolders (`scripts/st-update.sh:383-385`). `.claude/settings.json` stays tracked at every level.
-  The audit probe stays as is: with no global excludes, `git check-ignore --no-index` on the literal
-  path `**/.claude/settings.local.json` matches the `**/` rule and not a root-only
-  `.claude/settings.local.json` rule (checked in a scratch repo).
+  The audit probe checks two paths for a `**/` name: the literal `**/.claude/settings.local.json` and
+  the root form `.claude/settings.local.json` (`scripts/st-update.sh:326-329`). The row is `current`
+  only when `git check-ignore --no-index` ignores both. With no global excludes, the literal path
+  matches the `**/` rule and not a root-only `.claude/settings.local.json` rule (checked in a scratch
+  repo). A `*/.claude/settings.local.json` rule matches the literal path only, so the row stays `new`
+  (U34).
 - D4. The `removed in` lookup already escapes `*` (`scripts/st-update.sh:412`). The U25 check at
   `tests/test_st_update.sh:519` that bans ERE characters other than `.` in `ignore` names now also
   allows `*`.
@@ -85,8 +88,13 @@ Impact area: core runtime
   `bash tests/test_st_update.sh`
 - `tests/test_st_update.sh` U33 - the plugin repo's `.gitignore` has each `ignore` name from
   `items` as an exact line (`grep -qxF`, so `.git/info/exclude` cannot pass it), and
-  `git check-ignore` ignores `skills/st-hallmark/.hallmark/salt`. Red today on the 4 missing
-  lines. - `bash tests/test_st_update.sh`
+  `git check-ignore -v` names `.gitignore` as the source and `git check-ignore -q` exits 0 on
+  `skills/st-hallmark/.hallmark/salt` (`-q` is also needed, since `-v` also prints a `!` re-include
+  match). Red today on the 4 missing lines. - `bash tests/test_st_update.sh`
+- `tests/test_st_update.sh` U34 - a consumer `.gitignore` holds every `ignore` name from `items`
+  except `**/.claude/settings.local.json`, plus `*/.claude/settings.local.json`: the `**/` row is
+  `new`. A literal-only probe reads `current` here, so the root form is probed too. -
+  `bash tests/test_st_update.sh`
 - `tests/test_st_worker.sh` H13 - the issue's reproduction. A new repo commits a `.gitignore` that
   holds every `ignore` name from `items`, plus `.stratum/state.json`. Then `autonomous-on` with a
   session id. Then write `.stratum/advisor/r.md`, `.stratum/approve/x`, `.hallmark/salt`,
