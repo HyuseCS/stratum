@@ -150,7 +150,7 @@ is enough.
   (`<(sed '/^  push:/,/branches: \[main\]/d' .github/workflows/ci.yml)`) must exit 1. Measured on
   a scratch file with the planned triggers: exit 0. Without `push`: exit 1. Before the build, the
   current draft (`pull_request: branches: [main]`) fails with "pull_request filter", exit 1.
-- T4 the edited files still pass - the full suite in the scratch clone above, in a clean env
+- T4 the edited files still pass - the full suite in a second, fresh scratch clone made the same way (not the T1-neg clone, whose tracked `scripts/zz-neg.sh` would fail `tests/test_harness_model.sh`), in a clean env
   (empty HOME, `GIT_CONFIG_GLOBAL=/dev/null`, `GIT_CONFIG_NOSYSTEM=1`, no codex/herdr/claude on
   PATH), run with the T2 loop. Coverage: `scripts/st-herdr-workspace.sh` by
   `tests/test_herdr_workspace.sh` and `tests/test_on_demand.sh`. `scripts/common.sh` by every
