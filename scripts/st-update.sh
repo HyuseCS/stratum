@@ -324,7 +324,7 @@ for c, branch in cos:
     statusline(c, main_rec if follows else (own.get(c) or [None])[0] or main_rec)
 
     probe = [[n + "x" if n.endswith("/") else n] + ([n[3:]] if n.startswith("**/") else []) for n in IGNORE]
-    hit = set(git("-C", c, "check-ignore", "--no-index", "--", *sum(probe, [])).stdout.splitlines())
+    hit = {q for q in sum(probe, []) if git("-C", c, "check-ignore", "-q", "--no-index", "--", q).returncode == 0}
     for n, qs in zip(IGNORE, probe):
         row(c, "ignore", n, "current" if all(q in hit for q in qs) else "new", ".gitignore")
 

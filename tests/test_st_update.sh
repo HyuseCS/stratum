@@ -559,6 +559,18 @@ git -C "$tmp/u34" commit -qm init
 audit "$tmp/u34"
 check "U34 consumer .gitignore with only */.claude/settings.local.json leaves the **/ row new" [ "$(state "$tmp/u34" ignore '**/.claude/settings.local.json')" = new ]
 
+git init -q -b main "$tmp/u35"
+mkdir -p "$tmp/u35/.stratum" "$tmp/u35-claude"
+bash "$script" items | awk -F'\t' '$1 == "ignore" { print $2 }' > "$tmp/u35/.gitignore"
+ln -s ../u35-claude "$tmp/u35/.claude"
+git -C "$tmp/u35" add .gitignore
+git -C "$tmp/u35" commit -qm init
+audit "$tmp/u35"
+while IFS= read -r n; do
+  [ "$n" = '**/.claude/settings.local.json' ] && continue
+  check "U35 .claude as a symlink keeps the $n row current" [ "$(state "$tmp/u35" ignore "$n")" = current ]
+done < <(bash "$script" items | awk -F'\t' '$1 == "ignore" { print $2 }')
+
 git init -q -b main "$tmp/u27"
 mkdir -p "$tmp/u27-out"
 printf 'auto\n' > "$tmp/u27-out/commit-mode"

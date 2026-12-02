@@ -3,7 +3,7 @@ set -euo pipefail
 [ $# -eq 2 ] || { echo "usage: st-worktree.sh <branch> <name>" >&2; exit 2; }
 branch="$1"
 main="$(git rev-parse --show-toplevel)"
-wt="$(dirname "$main")/$(basename "$main")-$2"
+wt="$main-$2"
 wt="${wt%"${wt##*[!/]}"}"
 
 cd "$main"
