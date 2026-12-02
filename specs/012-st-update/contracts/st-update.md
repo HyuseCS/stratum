@@ -20,7 +20,7 @@ can run on a copy of the script alone. The static names are the `install`, `stat
 `ignore`, `pointer`, `file` and `gone-file` names, plus one line for each settings key
 (`statusLine`, `enabledPlugins`, `permissions.allow`). The dynamic kinds print their source as
 the name: `plugins-off` `<config>/settings.json`, `figcraft` `skills/st-design/design-tool.md`,
-`models-key` `agents/`, `allow` `skills/`. Exit 0. The FR-020 test compares st-init with this
+`models-key` `agents/`, `allow` `skills/`. Exit 0. st-init step 2 reads the `ignore` rows. The FR-020 test compares st-init with this
 output.
 
 ### 1b. `audit [<folder>]`
@@ -195,8 +195,11 @@ run `claude plugin update` in a folder without its own record, edit `installed_p
 | U19 | script runs no `git add`, `git commit`, `git push` (grep of the script) | FR-016 |
 | U20 | fake marketplace folder is a git repo on branch `feat-x`: `marketplace-branch` row `warn` naming `feat-x`; on `main`: no row; not a git repo: no row | Edge case (branch) |
 | U21 | `pointer` fix on a folder with no `AGENTS.md`: `CLAUDE.md` gets only `@.stratum/constitution.md` | FR-013 |
-| U25 | a git checkout whose second commit drops `.stratum/models.json`, `.stratum/weather.json.bak`, `xstratum/handoff_md` from `.gitignore` and `@.stratum/constitution.md` from `CLAUDE.md`: the `ignore .stratum/models.json` and `pointer @.stratum/constitution.md` rows are `new` with `removed in <sha>`; `ignore .stratum/handoff.md` (an unescaped `.` would match `xstratum/handoff_md`) and `ignore .stratum/weather.json` keep `.gitignore`; `ignore .stratum/lessons.md`, whose line and a `!` line are in both commits, keeps `.gitignore`; `ignore .stratum/powerline.json`, whose only removed line is `x/.stratum/powerline.json`, keeps `.gitignore`; a non-git folder pointer keeps `CLAUDE.md`; an uncommitted `.gitignore` gives `skip`; no `ignore` or `pointer` name holds an ERE special character but `.` | FR-004 |
+| U25 | a git checkout whose second commit drops `.stratum/models.json`, `.stratum/weather.json.bak`, `xstratum/handoff_md` from `.gitignore` and `@.stratum/constitution.md` from `CLAUDE.md`: the `ignore .stratum/models.json` and `pointer @.stratum/constitution.md` rows are `new` with `removed in <sha>`; `ignore .stratum/handoff.md` (an unescaped `.` would match `xstratum/handoff_md`) and `ignore .stratum/weather.json` keep `.gitignore`; `ignore .stratum/lessons.md`, whose line and a `!` line are in both commits, keeps `.gitignore`; `ignore .stratum/powerline.json`, whose only removed line is `x/.stratum/powerline.json`, keeps `.gitignore`; a non-git folder pointer keeps `CLAUDE.md`; an uncommitted `.gitignore` gives `skip`; no `ignore` or `pointer` name holds an ERE special character but `.` and `*` | FR-004 |
 | U26 | the same dead `allow` entry in both settings files: two `discontinued` rows; `fix` of the `.claude/settings.local.json` row changes only that file; a second `audit` keeps only the `.claude/settings.json` row | FR-009 |
+| U31 | `items` has an `ignore` row for each of the 8 names before change 002 and `**/.claude/settings.local.json`, `.stratum/advisor/`, `.stratum/approve/`, `.stratum/autonomous/`, `.hallmark/` | FR-003 |
+| U32 | in a repo whose `.gitignore` holds every `ignore` name from `items`, `git check-ignore --no-index` ignores none of `.stratum/state.json`, `.stratum/advisor.json`, `.stratum/constitution.md`, `.stratum/commit-standard`, `.stratum/git-instructions-kept`, `.stratum/templates/x.md`, `.stratum/worker-setup.sh`, `.claude/settings.json`, `apps/a/.claude/settings.json`, and ignores `apps/a/.claude/settings.local.json` and `apps/a/.hallmark/salt` | FR-003, FR-016 |
+| U33 | the plugin repo's `.gitignore` has each `ignore` name from `items` as an exact line (`grep -qxF`), and `git check-ignore` ignores `skills/st-hallmark/.hallmark/salt` | FR-003 |
 | Build extras (no U number) | `tests/test_st_update.sh` also checks: an unsafe `plugins-off` key is `invalid`; a tracked path named in `.gitignore` is `current` and `fix ignore` on it prints `same`; `plugin` with an `ok` outcome and an unmoved record exits 1; `fix` on an outdated `install` row exits 3; `gone-file` on a directory exits 3; `audit` never calls `claude`; a JSON write through a symlink outside the checkout exits 3 and leaves the target byte-equal, through a symlink inside the checkout changes the link target and keeps the link, a planted `<file>.tmp` symlink is not followed, a new file gets mode 644 and an existing one keeps its mode; an append through a `CLAUDE.md` symlink outside the checkout exits 3 and `audit` keeps that row `new` with the detail `CLAUDE.md`, inside writes into the target; `gone-file` through a `.stratum` symlink to a folder outside the checkout exits 3 and the outside file stays, a `commit-mode` that is a symlink is removed, `fix` prints `changed .stratum/commit-mode` and the target stays byte-equal; a deleted tracked `.stratum/state.json` is `skip` with `.stratum/state.json has uncommitted changes`; on a detached main checkout an ignored missing `.stratum/state.json` stays `new` and a tracked missing `.stratum/advisor.json` is `skip` with the detached reason; a committed `CLAUDE.md -> docs/instructions.md` with a dirty target is `skip` with `docs/instructions.md has uncommitted changes`, with a clean target `fix` prints `changed docs/instructions.md`; an install path with a space: `fix statusline` writes `bash '<path>/statusline/st-statusline.sh'`, a second `audit` is `current`, the command runs the script, and a quoted command at an old path is `outdated`; a lone surrogate in a JSON write exits 3, leaves no `.tmp` file and the file byte-equal; a folder that is not a git repo gets no `skip` row; a corrupt `.git/index` gives `git status failed for CLAUDE.md` as the `skip` detail | FR-003, FR-011, FR-013, FR-017 |
 
 `tests/test_update_rules.sh`: phrase rows on `skills/st-update/SKILL.md` for steps 1 to 8 above,
@@ -232,15 +235,19 @@ like `tests/test_plan_rules.sh`:
 
 `tests/test_update_items.sh`, `root="${ST_ROOT:-<repo>}"`:
 
-1. From `$root/skills/st-init/SKILL.md` collect: the backticked names in step 2 (`.gitignore`
-   lines), the `@` lines in step 6 (pointer lines), each backticked `.stratum/<name>.json` or
+1. Step 2 of `$root/skills/st-init/SKILL.md` must name `st-update.sh items`, and its backticked spans
+   must be only `.gitignore` and that command. Else `FAIL st-init step 2 does not name st-update.sh items`
+   or `FAIL st-init step 2 holds its own spans: <spans>`. The `.gitignore` names are not collected
+   here: they are the `ignore` rows of `items`. From the same file collect: the `@` lines in step 6
+   (pointer lines), each backticked `.stratum/<name>.json` or
    `.stratum/<name>.md` without `<` (files), and the settings keys from steps 7, 8 and 10: the
    first `"<key>":` in a backticked span right after `Merge in` or `merge`, when the key has no
    `<`, and each backticked name right after the word `into`. Today that gives `statusLine`,
    `enabledPlugins` and `permissions.allow`. The test has no fixed list of keys.
 2. Run `bash $root/scripts/st-update.sh items`.
 3. Each collected name missing from the items: `FAIL st-init names <name>, st-update items lack it`.
-4. Negative control, only when `ST_ROOT` is not set: copy `skills/st-init/SKILL.md` and
-   `scripts/st-update.sh` into a temp root, add `` `.stratum/zz-drift.json` `` to step 2 of the
-   copy, run `ST_ROOT=<temp> bash tests/test_update_items.sh`, and check exit 1 and the name
-   `.stratum/zz-drift.json` in its output.
+4. Negative controls, only when `ST_ROOT` is not set: copy `skills/st-init/SKILL.md` and
+   `scripts/st-update.sh` into a temp root for each. (a) Add `` `.stratum/zz-drift.json` `` to the
+   `.stratum/state.json` span of step 1 of the copy, run `ST_ROOT=<temp> bash tests/test_update_items.sh`,
+   and check exit 1 and the name `.stratum/zz-drift.json` in its output. (b) Append `` `coverage` ``
+   to the end of the step 2 line of the copy, run the same, and check exit 1 and a `FAIL` line naming `coverage`.

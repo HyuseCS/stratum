@@ -74,8 +74,8 @@ Impact area: core runtime
 - `tests/test_model_files.sh` - step 2 names `st-update.sh items` and `items` prints
   `ignore<TAB>.stratum/models.json`. Red today: step 2 lacks the command. -
   `bash tests/test_model_files.sh`
-- `tests/test_st_update.sh` U31 - `items` has an `ignore` row for each of the 5 new names. Red
-  today. - `bash tests/test_st_update.sh`
+- `tests/test_st_update.sh` U31 - `items` has an `ignore` row for each of the 13 names (the old 8 and the 5 new
+  ones), so dropping any name goes red. Red today on the 5 new names. - `bash tests/test_st_update.sh`
 - `tests/test_st_update.sh` U32 - in a repo whose `.gitignore` is every `ignore` name from
   `items`, `git check-ignore --no-index` matches none of `.stratum/state.json`,
   `.stratum/advisor.json`, `.stratum/constitution.md`, `.stratum/commit-standard`,

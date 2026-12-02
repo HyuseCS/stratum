@@ -51,13 +51,13 @@ One thing Stratum puts in a project. `st-update.sh items` prints the list. Each 
 | where | the file it lives in |
 | committed | true for `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json` |
 
-The list, from st-init:
+The list. The `ignore` names are `IGNORE` in `scripts/st-update.sh`, which st-init step 2 reads through `st-update.sh items`. The other rows come from st-init:
 
 | Kind | Names | Where | Rule |
 |------|-------|-------|------|
 | `install` | `stratum@stratum` | install record | FR-005 |
 | `statusline` | `statusLine` | `.claude/settings.local.json` | research R8 |
-| `ignore` | `.stratum/handoff.md`, `.stratum/lessons.md`, `.stratum/weather.json`, `.stratum/powerline.json`, `.stratum/git-guard.json`, `.stratum/models.json`, `graphify-out/` | `.gitignore` (checked with `git check-ignore --no-index`, any source) | D10, research R1 |
+| `ignore` | `.stratum/handoff.md`, `.stratum/lessons.md`, `.stratum/weather.json`, `.stratum/powerline.json`, `.stratum/git-guard.json`, `.stratum/worker`, `.stratum/models.json`, `graphify-out/`, `**/.claude/settings.local.json`, `.stratum/advisor/`, `.stratum/approve/`, `.stratum/autonomous/`, `.hallmark/` | `.gitignore` (checked with `git check-ignore --no-index`, any source) | D10, research R1 |
 | `pointer` | `@AGENTS.md`, `@.stratum/constitution.md` | `CLAUDE.md` (checked in `AGENTS.md`, `CLAUDE.md`, `CLAUDE.local.md`) | D10, research R2 |
 | `plugins-off` | each `ponytail@ponytail` or `*token-weather*` key that is `true` in `<config>/settings.json` `enabledPlugins` | `.claude/settings.json` (checked in it and `.claude/settings.local.json`) | D10, research R3 |
 | `figcraft` | each Tools-line name of `skills/st-design/design-tool.md` | `.claude/settings.json` `permissions.allow` | research R10 |

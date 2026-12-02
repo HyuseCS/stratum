@@ -39,7 +39,7 @@ names the branch (research R16).
 `.gitignore`, `CLAUDE.md`, `.claude/settings.json`, `.claude/settings.local.json`,
 `.stratum/models.json`, `.stratum/state.json`, and deletes `.stratum/commit-mode` (data-model.md). The four st-init question files are written by the skill after st-init's question, never by the script (`fix` refuses those names).
 
-**Testing**: `bash tests/test_st_update.sh` (new, fixture with a `claude` stub, cases U1 to U21, U25, U26),
+**Testing**: `bash tests/test_st_update.sh` (new, fixture with a `claude` stub, cases U1 to U21, U25, U26, U31 to U33),
 `bash tests/test_update_rules.sh` (new, skill phrases), `bash tests/test_update_items.sh` (new,
 FR-020 with a built-in negative control), existing `bash tests/test_inspect.sh`,
 `bash tests/test_no_frontend_design.sh`, `bash tests/test_local_files.sh`,
@@ -51,7 +51,7 @@ FR-020 with a built-in negative control), existing `bash tests/test_inspect.sh`,
 
 **Performance Goals**: N/A. One `claude plugin update` per folder, about 2 s each.
 
-**Constraints**: No comments except `ponytail:` markers. Minimal diff. st-init unchanged (D9).
+**Constraints**: No comments except `ponytail:` markers. Minimal diff. st-init changed only in step 2, which reads `st-update.sh items` (change 002).
 The script runs no git command that changes a commit, branch or file (`git status` may refresh `.git/index`, research R13). Nothing changes before the
 gate (FR-010).
 
@@ -131,6 +131,7 @@ agent rules.
 - Change 001 (changes/001-skip-item-removed-in.md, D1 to D3): the gate takes `skip <item>`, and a
   `new` `ignore` or `pointer` row whose line a past commit removed gets `removed in <sha>`. Research
   R17.
+- Change 002 (changes/002-one-ignore-list.md, D1 to D7): `IGNORE` in `scripts/st-update.sh` is the one `ignore` list, 13 names. st-init step 2 reads it through `st-update.sh items`, and the drift test fails on any other backticked span in step 2.
 - No open decisions.
 
 ## Project Structure
@@ -148,7 +149,8 @@ specs/012-st-update/
 ├── contracts/
 │   └── st-update.md     # script subcommands, skill steps, test cases, drift test
 ├── changes/
-│   └── 001-skip-item-removed-in.md
+│   ├── 001-skip-item-removed-in.md
+│   └── 002-one-ignore-list.md
 ├── checklists/
 └── tasks.md
 ```
@@ -161,7 +163,7 @@ skills/
 scripts/
 └── st-update.sh            # new: items, audit, plugin, fix
 tests/
-├── test_st_update.sh       # new: U1 to U21, U25, U26
+├── test_st_update.sh       # new: U1 to U21, U25, U26, U31 to U33
 ├── test_update_rules.sh    # new: skill phrases
 └── test_update_items.sh    # new: FR-020 drift test with built-in negative control
 README.md                   # skills row, first-time command, tests block

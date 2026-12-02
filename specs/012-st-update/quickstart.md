@@ -24,8 +24,8 @@ Each must go red, then green again after the undo. Undo with the Edit tool, not 
 
 | # | Break | Expected |
 |---|-------|----------|
-| N1 | Add `` `.stratum/zz-drift.json` `` to step 2 of `skills/st-init/SKILL.md` | Covered by the built-in control of `tests/test_update_items.sh` (T013, contract section 4 step 4), which runs on every green run. Not run by hand |
-| N2 | Remove the line `graphify-out/` from the `items` list in `scripts/st-update.sh` | `bash tests/test_update_items.sh` exits 1 and names `graphify-out/` |
+| N1 | Add `` `.stratum/zz-drift.json` `` to step 2 of `skills/st-init/SKILL.md` | `bash tests/test_update_items.sh` exits 1 and names `.stratum/zz-drift.json`. The built-in controls of `tests/test_update_items.sh` (contract section 4 step 4) cover it on every green run. Not run by hand |
+| N2 | Remove the `@AGENTS.md` pointer row from the `items` list in `scripts/st-update.sh` | `bash tests/test_update_items.sh` exits 1 and names `@AGENTS.md` |
 | N3 | In `scripts/st-update.sh` `fix statusline`, drop the check that the record is updated | U11 in `bash tests/test_st_update.sh` fails |
 | N4 | In `audit`, drop the `git status` check | U15 fails |
 | N5 | In `plugin`, drop the check of other records | U10 fails |
