@@ -27,7 +27,7 @@ r1() {
   limit="$(sec "$sct" Limit)"
   grep -qxE "$labels" <<< "$outcome" || fail 1 "Test $n Outcome '$outcome' is not $labels"
   ids="$(grep -oE '[ABC][0-9]' <<< "$approaches" | sort -u)"
-  if [ -z "$ids" ] || [ "$(wc -l <<< "$ids")" -gt 3 ] || grep -qvxE "$letter[1-3]" <<< "$ids"; then
+  if [ -z "$ids" ] || [ "$(wc -l <<< "$ids")" -gt 3 ] || grep -qvxE "${letter}[1-3]" <<< "$ids"; then
     fail 1 "Test $n Approaches tried needs 1 to 3 IDs $letter<1-3>"
   fi
   case "$outcome" in pass|'full pass') pass=1 ;; *) pass=0 ;; esac

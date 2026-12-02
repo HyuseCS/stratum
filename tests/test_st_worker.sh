@@ -1,4 +1,5 @@
 #!/usr/bin/env bash
+# shellcheck disable=SC2088
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 script="$root/scripts/st-worker.sh"
@@ -200,7 +201,8 @@ shift
 exec "$@"
 EOF
 chmod +x "$tmp/bin/herdr" "$tmp/bin/ssh" "$tmp/bin/git" "$tmp/bin/sleep" "$tmp/bin/timeout"
-export STUB_T="$tmp" STUB_REAL_GIT="$(command -v git)"
+STUB_REAL_GIT=$(command -v git)
+export STUB_T="$tmp" STUB_REAL_GIT
 sc="$tmp/stubcheck"; mkdir -p "$sc"; : > "$sc/x"; for f in ws tabs panes; do echo '[]' > "$sc/$f.json"; done
 STUB_T=$sc "$tmp/bin/herdr" workspace create --cwd /x --label L --no-focus > /dev/null
 STUB_T=$sc "$tmp/bin/herdr" tab rename "$(jq -r .result.tab.tab_id "$sc/tc.json" 2>/dev/null)" worker-z > /dev/null
@@ -1443,7 +1445,7 @@ apd() { mkdir -p "$lw/.stratum/approve"; }
 mkreq() { apd; jq -nc --arg c "$2" '{tool_name:"Bash",tool_input:{command:$c},time:"2026-10-31T00:00:00Z"}' > "$lw/.stratum/approve/$1.req"; }
 apx() { mk; apd; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"; autoset "$sid"; rm -f "$rec" "$repo/pwned" "$tmp/pwned"; }
 ih() { sha256sum <<<"$1" | cut -c1-64; }
-apv() { CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" approve T004 --request "$rid" --input-hash "$(ih "$(cat)")" --record "$rec" "$@"; }
+apv() { CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" approve T004 --request "$rid" --input-hash "$(ih "$(cat)")" --record "$rec"; }
 recok() { [ "$(grep -c . "$rec")" = 1 ] && awk -F'\t' -v t="$1" 'NF==5 && $2=="worker-t004" && $3=="tab worker-t004" && $4=="Bash" && index($5,t){f=1} END{exit !f}' "$rec"; }
 xsetup() { rm -rf "$rrepo" "$rw" "$tmp/rlink" "$tmp/rtarget"; mkdir -p "$rrepo/.stratum"; }
 ax() { rfresh; xsetup; printf 'worker-t004\tlaptop\trrepo-t004\tT004\t%s\nworker-t005\tlocal\tworker-t005\tT005\n' "$rrepo" > "$aroster"; }

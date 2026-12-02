@@ -158,18 +158,18 @@ g_script() {
 
   fresh; put "$sf" '{"mode": "codex"}'; before=$(sha "$sf")
   git worktree add -q --detach "$tmp/wt-a" && mkdir "$tmp/wt-a/.stratum" && put "$tmp/wt-a/.stratum/advisor.json" '{"mode": "off"}'
-  cd "$tmp/wt-a"; run effort low
+  cd "$tmp/wt-a" || exit 1; run effort low
   want='{"mode": "off", "effort": "low"}'
   check "FR-008 own file changes, main file stays, commit note" '[ $rc = 0 ] && file_is "$tmp/wt-a/.stratum/advisor.json" "$want" && [ "$(sha "$sf")" = "$before" ] && grep -qF -- "$commit" <<<"$out"'
 
   fresh; put "$sf" '{"mode": "codex"}'; main=$(pwd -P)
-  git worktree add -q --detach "$tmp/wt-b"; cd "$tmp/wt-b"; run effort low
+  git worktree add -q --detach "$tmp/wt-b"; cd "$tmp/wt-b" || exit 1; run effort low
   want='{"mode": "codex", "effort": "low"}'
   t="Commit $main/.stratum/advisor.json in the main checkout to share it."
   check "FR-008 no own file: main file changes, main commit note" '[ $rc = 0 ] && file_is "$sf" "$want" && grep -qF -- "$t" <<<"$out" && [ ! -e "$tmp/wt-b/.stratum/advisor.json" ]'
 
   fresh; main=$(pwd -P)
-  git worktree add -q --detach "$tmp/wt-c"; cd "$tmp/wt-c"; run mode off model gpt-5
+  git worktree add -q --detach "$tmp/wt-c"; cd "$tmp/wt-c" || exit 1; run mode off model gpt-5
   want='{"mode": "off", "model": "gpt-5"}'
   t="Commit $main/.stratum/advisor.json in the main checkout to share it."
   check "FR-008 no file in either: main file made, main commit note" '[ $rc = 0 ] && file_is "$sf" "$want" && grep -qF -- "$t" <<<"$out" && [ ! -e "$tmp/wt-c/.stratum/advisor.json" ]'
@@ -213,13 +213,13 @@ g_script() {
   want='{"mode": "off", "effort": "high"}'
   check "edge no .stratum folder, mode off effort high writes the file" '[ $rc = 0 ] && file_is "$sf" "$want"'
 
-  fresh; put "$sf" '{"mode": "codex"}'; mkdir sub; cd sub; run effort low
+  fresh; put "$sf" '{"mode": "codex"}'; mkdir sub; cd sub || exit 1; run effort low
   want='{"mode": "codex", "effort": "low"}'
   check "F2 subfolder run writes the root file, this-checkout commit note" '[ $rc = 0 ] && file_is "$sf" "$want" && [ ! -e .stratum ] && grep -qxF -- "$commit" <<<"$out"'
 
   fresh; put "$sf" '{"mode": "codex"}'; before=$(sha "$sf")
   git worktree add -q --detach "$tmp/wt-d" && mkdir "$tmp/wt-d/.stratum" "$tmp/wt-d/sub" && put "$tmp/wt-d/.stratum/advisor.json" '{"mode": "off"}'
-  cd "$tmp/wt-d/sub"; run effort low
+  cd "$tmp/wt-d/sub" || exit 1; run effort low
   want='{"mode": "off", "effort": "low"}'
   check "F2 worktree subfolder run changes the worktree file, main file stays" '[ $rc = 0 ] && file_is "$tmp/wt-d/.stratum/advisor.json" "$want" && [ "$(sha "$sf")" = "$before" ] && grep -qxF -- "$commit" <<<"$out"'
 
