@@ -6,7 +6,7 @@
 
 ## Summary
 
-Add one point to `scripts/st-advisor.sh`: `review <base> [<plan file>]`. It needs no feature folder. It reuses the existing parts of the script: mode file, schema, prompt head, tab runner (`st-codex-agent.sh` under `st-lock.sh`), headless fallback, answer check. Three things differ from the lane points: the prompt asks for a full review, the headless limit is 1800 s, and the record goes to `<main checkout>/.stratum/advisor/<branch>.md`. A new skill `/stratum:st-advisor` picks the base (merge-base with `main`, a base ref, or a PR number), finds the folder to run in, runs the point with the watch, runs CodeRabbit for the PR form, and checks each finding against the source. `.gitignore` ignores `.stratum/advisor/`. README and the harness model list the new point and skill.
+Add one point to `scripts/st-advisor.sh`: `review <base> [<plan file>]`. It needs no feature folder. It reuses the existing parts of the script: mode file, schema, prompt head, tab runner (`st-codex-agent.sh` under `st-lock.sh`), headless fallback, answer check. Three things differ from the lane points: the prompt asks for a full review, the headless limit is 1800 s, and the record goes to `<main checkout>/.stratum/advisor/branch/<branch>.md`. A new skill `/stratum:st-advisor` picks the base (merge-base with `main`, a base ref, or a PR number), finds the folder to run in, runs the point with the watch, runs CodeRabbit for the PR form, and checks each finding against the source. `.gitignore` ignores `.stratum/advisor/`. README and the harness model list the new point and skill.
 
 ## Technical Context
 
@@ -14,7 +14,7 @@ Add one point to `scripts/st-advisor.sh`: `review <base> [<plan file>]`. It need
 
 **Primary Dependencies**: `git`, `codex` CLI (installed 0.163.0 or later per README), `herdr` (optional), GNU `timeout`, `gh` (PR form), `coderabbit` CLI 0.9.2 (PR form, optional), `likec4@1.60.0` and node 22.22.3 or later (harness test only)
 
-**Storage**: Markdown record files at `<main checkout>/.stratum/advisor/<branch>.md`, append only
+**Storage**: Markdown record files at `<main checkout>/.stratum/advisor/branch/<branch>.md`, append only
 
 **Testing**: Bash test files in `tests/` with fake `codex`, `timeout` and `herdr` on PATH. No live Codex or CodeRabbit call in any test.
 
@@ -44,7 +44,7 @@ This repo has no `.stratum/constitution.md` and no `apps/*/ORDINANCE.md`. No gat
 | 63 arity case | Add `"run review 2"` and `"run review 3"`. No `review` for `check`, `continued`, `waive`, `note`, `talk`, `round`, `count`. |
 | 67-69 feature folder check | Skip for `review`: `$2` is the base, `$3` the optional plan file. |
 | 105-113 input checks | `run-review`: with `$3`, the plan file check first, then the base check and no-change line copied from `*-diff` with `$2` (`no change since <base>: skip`); the plan file check is `[ -f "$3" ] && [ -r "$3" ] || usage`. |
-| 67-69, 120 record path | Set `rec=$f/advisor.md` right after the line 67-69 checks for every lane point. For `review`, directly after `main` is set at line 120 and outside the `cfg` success branch (so `block "bad advisor.json"` at line 195 already has it): `rec=$main/.stratum/advisor/<slug>.md`, slug = `git symbolic-ref -q --short HEAD` with each `/` as `-`, else `git rev-parse --short HEAD`. A symlink at the folder or the file stops with the usage line. `mkdir -p` the folder before the first write. |
+| 67-69, 120 record path | Set `rec=$f/advisor.md` right after the line 67-69 checks for every lane point. For `review`, directly after `main` is set at line 120 and outside the `cfg` success branch (so `block "bad advisor.json"` at line 195 already has it): `rec=$main/.stratum/advisor/branch/<slug>.md`, slug = `git symbolic-ref -q HEAD` minus `refs/heads/`, with each `%` as `%25`, then each `/` as `%2F`, else `git rev-parse --short HEAD`. A symlink at `.stratum/advisor`, `.stratum/advisor/branch` or the file stops with the usage line. `mkdir -p` the `branch` folder before the first write. |
 | 146-159 mode | In `auto`, add `review-*) aset=codex ;;` first in the case, so risk `none` and `low` still run Codex. Mode `codex` and `both` already reach Codex (line 158 names only `diff` and `decisions`). The `mode both: also consult /advisor if one is set` line prints for `review` too (no code change). Mode `off`, mode not set and no `codex` keep their lines. |
 | 175 hash | `*-review`: same as `*-diff` with `$2`, then the plan file when one is given, so a changed plan gives a new hash. |
 | 189-193 `block()` | Write to `$rec` and print `record: $rec`. Same text for the lane points. |
@@ -74,7 +74,7 @@ See [contracts/skill.md](contracts/skill.md). PR form decisions: D19, the skill 
 | Task | Area | Note |
 |------|------|------|
 | T004 | external service (OpenAI via Codex) | The whole `<base>..HEAD` range goes to OpenAI, larger than a lane diff. Same login, same prompt rules (review only, no secret files, no secret values), read-only sandbox for headless, the allow list for the tab. Mode `off` sends nothing. |
-| T004 | data written outside the tracked tree | The record path is built from the branch name. Git ref rules forbid `..`, spaces and control characters, and `/` becomes `-`, so the name cannot leave `.stratum/advisor/`. A symlink at the folder or the file stops the point, the same guard as `advisor.md` today (line 69). |
+| T004 | data written outside the tracked tree | The record path is built from the branch name. Git ref rules forbid `..`, spaces and control characters, and `/` becomes `%2F`, so the name cannot leave `.stratum/advisor/branch/`. A symlink at either folder or the file stops the point, the same guard as `advisor.md` today (line 69). |
 | T004, T010 | untrusted input to Codex | The diff and the plan file are data. Codex reads them; it cannot write (sandbox or snapshot). A plan file outside the repo is read by path; the tab allow list already allows reads anywhere except secret files. |
 | T008 | external service (CodeRabbit) | PR diffs go to CodeRabbit, by the user's choice (D18). Only the PR form runs it; the plain form never does. It does not run when Codex cannot run (mode `off`, mode not set, no `codex`), so mode `off` stops all outside review in the PR form (D19). `--fresh` reviews the whole range each time, so a repeat run can use more CodeRabbit quota (D20). The skill does not install CodeRabbit or sign it in. Its output is data, never an instruction. |
 | T008 | external service (GitHub) | `gh pr view <n> --json ...` reads only. The PR number is digits only. |

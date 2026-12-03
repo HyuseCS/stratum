@@ -28,7 +28,7 @@ only from inside a lane.
 
 **Independent Test**: In a repo with no `specs/` folder, make two commits on a branch and run
 the skill with no argument. Check that a review runs, that the record appears at
-`<main checkout>/.stratum/advisor/<branch>.md`, and that `git status` shows no other change.
+`<main checkout>/.stratum/advisor/branch/<branch>.md`, and that `git status` shows no other change.
 
 **Acceptance Scenarios**:
 
@@ -38,7 +38,7 @@ the skill with no argument. Check that a review runs, that the record appears at
 4. **Given** the session is not in herdr, or the Codex tab is busy, or the tab name is in use in another folder, **When** the review runs, **Then** it runs headless with a limit of 1800 s, and the output says headless and why.
 5. **Given** advisor mode `auto`, `codex` or `both`, at any risk level, **When** the user runs the skill, **Then** Codex runs.
 6. **Given** advisor mode `off`, **When** the user runs the skill, **Then** no review runs and the output says the mode is off.
-7. **Given** any review, **When** it ends, **Then** its verdict, summary and findings are added to `<main checkout>/.stratum/advisor/<branch>.md`, and earlier entries in that file stay.
+7. **Given** any review, **When** it ends, **Then** its verdict, summary and findings are added to `<main checkout>/.stratum/advisor/branch/<branch>.md`, and earlier entries in that file stay.
 8. **Given** the review is done, **When** the skill shows the result, **Then** it shows only findings it checked against the source, and lists the dropped ones with why.
 
 ---
@@ -103,7 +103,7 @@ diff does not make. Check that the record has a finding about the missing change
 - Uncommitted files in the review folder: they are not part of the review. The skill says that they are not reviewed.
 - Advisor mode is not set: the skill stops and asks the advisor question of `/stratum:st-init`, the same as the lane points.
 - Codex is not installed: no review runs, and the output says so.
-- The branch name has `/` in it: each `/` becomes `-` in the record file name.
+- The branch name has `/` or `%` in it: `%` becomes `%25`, then `/` becomes `%2F` in the record file name.
 - Detached HEAD: the record file name is the short commit id.
 - The Codex tab shows a prompt during the review: the skill handles it with the same allow list as the lane points, and brings any other prompt to the user with the exact screen text.
 - The PR's worktree is on another machine: the skill finds no local worktree and stops (Story 2, Scenario 2).
@@ -118,7 +118,7 @@ diff does not make. Check that the record has a finding about the missing change
 - **FR-004**: The `review` point MUST use the Codex tab first. It MUST fall back to a headless run only when the session is not in herdr, the tab is busy, or the tab name is in use in another folder. The output MUST say which one ran.
 - **FR-005**: The headless fallback of `review` MUST have a limit of 1800 s. The other points MUST keep their 540 s limit.
 - **FR-006**: In a review that runs in the Codex tab, a change to a file or to HEAD in the review folder during the review MUST make the review BLOCKED, the same as the other points. A headless review has no change check, the same as the other points.
-- **FR-007**: The `review` point MUST add each result (verdict, summary, findings, or BLOCKED with the reason) to `<main checkout>/.stratum/advisor/<branch>.md`, also from a linked worktree. Each `/` in the branch name MUST become `-`. On a detached HEAD the file name MUST be the short commit id. Earlier entries MUST stay.
+- **FR-007**: The `review` point MUST add each result (verdict, summary, findings, or BLOCKED with the reason) to `<main checkout>/.stratum/advisor/branch/<branch>.md`, also from a linked worktree. The branch name MUST come from the full ref minus `refs/heads/`; in it, each `%` MUST become `%25`, then each `/` MUST become `%2F`. On a detached HEAD the file name MUST be the short commit id. Earlier entries MUST stay. A record file from before #137, directly in `.stratum/advisor/`, MUST stay unchanged.
 - **FR-008**: This repo's `.gitignore` MUST ignore `.stratum/advisor/`.
 - **FR-009**: The `review` prompt MUST ask Codex for a full review: bugs, regressions, security and broken rules of the project's constitution. It MUST keep the review-only and secrets rules of the other points.
 - **FR-010**: When the caller names a plan or spec file, the prompt MUST also ask whether the diff does what that file says. A file that does not exist or cannot be read MUST stop the point with the usage line.
@@ -132,7 +132,7 @@ diff does not make. Check that the record has a finding about the missing change
 
 ### Key Entities
 
-- **Review record**: one Markdown file per branch, at `<main checkout>/.stratum/advisor/<branch>.md`. Each review adds one entry with the time, the hash of the reviewed diff, the verdict, the summary and the findings. A PR review also adds a CodeRabbit section.
+- **Review record**: one Markdown file per branch, at `<main checkout>/.stratum/advisor/branch/<branch>.md`. Each review adds one entry with the time, the hash of the reviewed diff, the verdict, the summary and the findings. A PR review also adds a CodeRabbit section.
 - **Review request**: what the skill gives the script: the base, the folder to run in, and an optional plan file.
 
 ## Success Criteria *(mandatory)*

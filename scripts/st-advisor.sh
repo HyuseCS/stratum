@@ -129,9 +129,10 @@ bad=0 say=
 if [ $cmd = run ] || [ $cmd = round ]; then
   common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && main=$(dirname "$common") || main=.
   if [ $point = review ]; then
-    slug=$(git symbolic-ref -q --short HEAD) || slug=$(git rev-parse --short HEAD) || exit 1
-    rec=$main/.stratum/advisor/${slug//\//-}.md
-    [ -L "$main/.stratum/advisor" ] || [ -L "$rec" ] && usage
+    slug=$(git symbolic-ref -q HEAD) && slug=${slug#refs/heads/} || slug=$(git rev-parse --short HEAD) || exit 1
+    slug=${slug//[%]/%25}
+    rec=$main/.stratum/advisor/branch/${slug//\//%2F}.md
+    [ -L "$main/.stratum/advisor" ] || [ -L "$main/.stratum/advisor/branch" ] || [ -L "$rec" ] && usage
   fi
   af=.stratum/advisor.json
   [ -e "$af" ] || af=$main/.stratum/advisor.json
@@ -179,7 +180,7 @@ PY
     command -v codex >/dev/null || { echo "no advisor: codex not found"; exit 0; }
   fi
 fi
-[ $point = review ] && { mkdir -p "$main/.stratum/advisor" || exit 1; }
+[ $point = review ] && { mkdir -p "$main/.stratum/advisor/branch" || exit 1; }
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 
