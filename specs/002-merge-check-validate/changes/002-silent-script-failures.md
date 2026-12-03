@@ -89,9 +89,45 @@ Command for all: `bash tests/test_verify.sh && bash tests/test_lock.sh && bash t
 - A live owner stalled more than 1 minute between `mkdir` and its `pid` write loses its lock to a
   waiter. The gap is two shell lines. An empty folder left by a kill waits up to 2 minutes before
   a waiter frees it (`-mmin +1` rounds).
-- The `ponytail:` race at `scripts/st-lock.sh:22` stays: two waiters that see a dead or empty lock
-  in the same second can both remove it and both run. The no-pid branch shares this race. Named in
-  the same `ponytail:` line.
 - The read-only test does not work as root (`chmod` does not stop root). The test runs as the user.
 - Exit 1 on SessionEnd and PreCompact: the hooks docs do not say where the stderr line shows for
   these events. The user may not see it.
+
+## Round 2: two waiters on one stale lock
+
+What: the Codex HIGH from the change review (2026-12-03T01:52:32Z). Two waiters that see the same
+dead or old lock can both remove it, and the second can remove the lock the first just took.
+
+### Files
+- `scripts/st-lock.sh` - a waiter frees a lock only while it holds a guard folder `$lock.reap`
+  (`mkdir`, POSIX). Inside the guard it reads the pid and the age again and removes the lock only
+  if it is still stale (dead owner, or no pid and older than 1 minute). A lock just taken by another
+  waiter has a live pid or a fresh folder, so it stays. Then it removes the guard and tries
+  `mkdir "$lock"` again.
+  A guard left by a killed waiter: when `$lock.reap` is older than 1 minute, the waiter takes the
+  guard one level down (`$lock.reap/reap`, then `$lock.reap/reap/reap` and so on). The holder of
+  the deepest guard removes the whole `$lock.reap` tree when it is done. No waiter ever removes a
+  guard that a live waiter holds, so there is no new remove race. Each level needs one more killed
+  waiter, so a leftover guard never blocks runs forever.
+  A waiter that does not get the guard, or finds the lock no longer stale, falls through to the
+  normal wait, so the timeout still counts.
+  The `ponytail:` line about the race goes away.
+- `tests/test_lock.sh` - two new cases, see Tests.
+
+### Tests (written first)
+- (l) Three rounds of 6 waiters at the same time on one dead lock. Each run makes `$tmp/in` with
+  `mkdir` (else it logs an overlap), sleeps, and removes it. Expect no overlap and 18 runs. Red
+  today: the second waiter removes the first waiter's new lock, so two runs overlap or a run is
+  lost. The race is timing-bound, so (n) is the case that is red every time.
+- (n) A dead lock while another waiter holds a fresh `$lock.reap`: `--timeout 1` exits 75, runs
+  nothing, and the lock and the guard stay. Red today: the waiter removes the lock and runs.
+- (o) An old empty lock that turns live between the first check and the check inside the guard (a
+  fake `find` first on `PATH` writes a live pid after it runs): `--timeout 1` exits 75, runs
+  nothing, the lock stays. It is red when the check inside the guard is missing.
+- (m) A dead lock plus an old `$lock.reap` guard (`touch -t 202001010000`): the run starts in under
+  2 s, and the guard tree is gone after. It guards the killed-waiter case.
+
+### Risks
+- A waiter stalled for more than 1 minute between its check and its `rm` inside the guard (for
+  example a laptop that sleeps in exactly that line) can remove a lock taken in the meantime. The
+  window is one shell line, the same class as the `mkdir`-to-`pid` stall above.

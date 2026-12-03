@@ -69,4 +69,35 @@ check "(j) no pid, folder older than 1 min: runs at once and the folder is gone 
 rm -rf "$held"; mkdir "$held"
 bash "$lock" --timeout 1 -- touch "$tmp/kran"; krc=$?
 check "(k) no pid, folder fresh (live owner before its pid write): exit 75, nothing ran, folder kept" '[ "$krc" = 75 ] && [ ! -e "$tmp/kran" ] && [ -d "$held" ]'
+
+rm -rf "$held" "$held.reap"
+for i in 1 2 3; do
+  sh -c 'exit 0' & dead=$!; wait "$dead"
+  rm -rf "$held"; mkdir "$held"; printf '%s\n' "$dead" > "$held/pid"; date -u +%Y-%m-%dT%H:%M:%SZ > "$held/since"
+  for n in 1 2 3 4 5 6; do
+    bash "$lock" --timeout 30 -- sh -c 'mkdir "$1/in" 2>/dev/null || echo overlap >> "$1/bad"; echo x >> "$1/runs"; sleep 0.3; rmdir "$1/in" 2>/dev/null' sh "$tmp" 2>/dev/null &
+  done
+  wait
+done
+check "(l) three rounds of 6 waiters on one dead lock: no overlap" '[ ! -e "$tmp/bad" ]'
+check "(l) three rounds of 6 waiters on one dead lock: 18 runs" '[ "$(grep -c "" "$tmp/runs" 2>/dev/null)" = 18 ]'
+
+rm -rf "$held" "$held.reap"
+sh -c 'exit 0' & dead=$!; wait "$dead"
+mkdir "$held"; printf '%s\n' "$dead" > "$held/pid"; date -u +%Y-%m-%dT%H:%M:%SZ > "$held/since"
+mkdir "$held.reap"; touch -t 202001010000 "$held.reap"
+SECONDS=0; bash "$lock" --timeout 5 -- touch "$tmp/guarded"; mrc=$?; msec=$SECONDS
+check "(m) dead lock plus old guard: runs at once" '[ "$mrc" = 0 ] && [ -e "$tmp/guarded" ] && [ "$msec" -lt 2 ]'
+check "(m) dead lock plus old guard: guard tree gone after" '[ ! -e "$held.reap" ]'
+
+rm -rf "$held" "$held.reap"
+mkdir "$held" "$held.reap"; printf '%s\n' "$dead" > "$held/pid"
+bash "$lock" --timeout 1 -- touch "$tmp/nran" 2>/dev/null; nrc=$?
+check "(n) dead lock while another waiter holds the guard: exit 75, nothing ran, lock and guard kept" '[ "$nrc" = 75 ] && [ ! -e "$tmp/nran" ] && [ -d "$held" ] && [ -d "$held.reap" ]'
+
+rm -rf "$held" "$held.reap"; mkdir "$held" "$tmp/fbin"; touch -t 202001010000 "$held"
+printf '#!/bin/sh\n"%s" "$@"\necho %s > "%s/pid" 2>/dev/null\n' "$(command -v find)" "$$" "$held" > "$tmp/fbin/find"; chmod +x "$tmp/fbin/find"
+PATH="$tmp/fbin:$PATH" bash "$lock" --timeout 1 -- touch "$tmp/oran" 2>/dev/null; orc=$?
+check "(o) old empty lock turns live before the guard check: exit 75, nothing ran, lock kept" '[ "$orc" = 75 ] && [ ! -e "$tmp/oran" ] && [ -d "$held" ]'
+rm -rf "$held" "$held.reap"
 exit $fail

@@ -15,16 +15,24 @@ done
 [[ $name =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$ ]] || usage
 common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || { echo "lock: not in a git repo" >&2; exit 2; }
 lock="$common/stratum-$name.lock"
+stale() {
+  pid=$(cat "$lock/pid" 2>/dev/null)
+  if [ -n "$pid" ]; then ! kill -0 "$pid" 2>/dev/null
+  else [ -n "$(find "$lock" -prune -mmin +1 2>/dev/null)" ]; fi
+}
+reap() {
+  local g="$lock.reap" freed=1
+  until mkdir "$g" 2>/dev/null; do
+    [ -n "$(find "$g" -prune -mmin +1 2>/dev/null)" ] || return 1
+    g="$g/reap"
+  done
+  stale && rm -rf "$lock" && freed=0
+  rm -rf "$lock.reap"
+  return $freed
+}
 waited=0 told=0
 until mkdir "$lock" 2>/dev/null; do
-  pid=$(cat "$lock/pid" 2>/dev/null)
-  if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
-    # ponytail: two waiters that see a dead owner or an old empty folder in the same second can both remove the folder and both run, use a real lock tool if that bites
-    rm -rf "$lock" && continue
-  fi
-  if [ -z "$pid" ] && [ -n "$(find "$lock" -prune -mmin +1 2>/dev/null)" ]; then
-    rm -rf "$lock" && continue
-  fi
+  stale && reap && continue
   [ "$told" = 1 ] || [ -z "$pid" ] || { echo "lock: waiting for $name (pid $pid)" >&2; told=1; }
   if [ "$waited" -ge "$timeout" ]; then
     echo "lock: waited $waited s for $name; held by pid $pid since $(cat "$lock/since" 2>/dev/null); ran nothing" >&2
