@@ -3,7 +3,7 @@
 What: GitHub issue #136. Three scripts fail with no signal. `st-verify.sh` passes on a path that
 does not exist. `st-lock.sh` waits forever on a lock folder with no `pid` file. `st-handoff-facts.sh`
 hides a failed write. Each one now says what happened and fails where it must.
-FRs: no FR in 002 covers these scripts (see F1 in the report). Lock: 010 FR-009 ("a lock whose
+FRs: no FR in 002 covers these scripts. Lock: 010 FR-009 ("a lock whose
 owner process is gone MUST be freed", no `flock`). Verify: DESIGN D22 and 004
 `contracts/commands.md` FR-004 row. Handoff facts: no FR.
 Impact area: core runtime
