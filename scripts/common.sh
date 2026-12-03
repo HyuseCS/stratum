@@ -7,7 +7,7 @@ project_root() {
     local dir
     dir="$(pwd)"
     while [[ "$dir" != "/" ]]; do
-        [[ -d "$dir/.stratum" ]] && { echo "$dir"; return; }
+        [[ -d "$dir/.stratum" || -e "$dir/.git" ]] && { echo "$dir"; return; }
         dir="$(dirname "$dir")"
     done
     git rev-parse --show-toplevel 2>/dev/null || pwd

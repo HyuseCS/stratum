@@ -57,4 +57,37 @@ check "P8 unknown template: exit 1, not found" '[ $rc = 1 ] && grep -qF "not fou
 out=$(pre --bogus); rc=$?
 check "P9 unknown option: exit 1" '[ $rc = 1 ] && grep -qF "Unknown option" <<<"$out"'
 
+outer="$tmp/outer"; inner="$outer/inner"; wt="$outer/wt"; plain="$outer/plain"
+mkdir -p "$outer/.stratum/templates" "$outer/specs/001-x" "$inner/sub" "$wt/sub" "$plain/sub"
+git init -q "$outer"
+git init -q "$inner"
+printf 'gitdir: x\n' > "$wt/.git"
+printf '{"feature_directory": "specs/001-x"}\n' > "$outer/.stratum/state.json"
+printf '# x\n' > "$outer/specs/001-x/spec.md"
+printf '# mine\n' > "$outer/.stratum/templates/plan.md"
+
+out=$(cd "$inner/sub" && bash "$root/scripts/check-prerequisites.sh" --require-spec 2>&1); rc=$?
+check "P10 nested repo: exit 1, Run st-define first" '[ $rc = 1 ] && grep -qF "Run st-define first" <<<"$out"'
+
+out=$(cd "$wt/sub" && bash "$root/scripts/check-prerequisites.sh" 2>&1); rc=$?
+check "P10 worktree .git file: exit 1, names outer/wt state" '[ $rc = 1 ] && grep -qF "$wt/.stratum/state.json" <<<"$out"'
+
+out=$(cd "$inner/sub" && bash "$root/scripts/resolve-template.sh" plan 2>&1); rc=$?
+check "P10 nested repo template: exit 0, plugin template" '[ $rc = 0 ] && [ "$out" = "$root/templates/plan.md" ]'
+
+out=$(cd "$plain/sub" && bash "$root/scripts/check-prerequisites.sh" --require-spec 2>&1); rc=$?
+check "P10 plain folder control: exit 0, REPO_ROOT = outer" '[ $rc = 0 ] && [ "$(field "$out" REPO_ROOT)" = "$outer" ]'
+
+printf '{\n  "feature_directory":\n    "specs/001-x",\n  "phase": null\n}\n' > "$proj/.stratum/state.json"
+out=$(pre --require-spec); rc=$?
+check "P11 feature_directory split over lines: exit 0, FEATURE_DIR = feature" '[ $rc = 0 ] && [ "$(field "$out" FEATURE_DIR)" = "$feat" ]'
+
+printf '{bad\n' > "$proj/.stratum/state.json"
+out=$(pre); rc=$?
+check "P12 invalid state.json: exit 1, No feature_directory" '[ $rc = 1 ] && grep -qF "No feature_directory" <<<"$out"'
+
+printf '{"feature_directory": null}\n' > "$proj/.stratum/state.json"
+out=$(pre --paths-only); rc=$?
+check "P12 null feature_directory: exit 1, No feature_directory" '[ $rc = 1 ] && grep -qF "No feature_directory" <<<"$out"'
+
 exit $fail

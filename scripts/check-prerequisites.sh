@@ -22,7 +22,7 @@ done
 REPO_ROOT="$(project_root)"
 STATE="$REPO_ROOT/.stratum/state.json"
 [[ -f "$STATE" ]] || { echo "ERROR: $STATE not found. Run st-define first." >&2; exit 1; }
-FEATURE_DIR="$(sed -n 's/.*"feature_directory"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$STATE" | head -n 1)"
+FEATURE_DIR="$(python3 -I -c 'import json,sys; v=json.load(open(sys.argv[1])).get("feature_directory"); print(v if isinstance(v, str) else "")' "$STATE" 2>/dev/null || true)"
 [[ -n "$FEATURE_DIR" ]] || { echo "ERROR: No feature_directory in $STATE. Run st-define first." >&2; exit 1; }
 [[ "$FEATURE_DIR" == /* ]] || FEATURE_DIR="$REPO_ROOT/$FEATURE_DIR"
 FEATURE_DIR="${FEATURE_DIR%/}"
