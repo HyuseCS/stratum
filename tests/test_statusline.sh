@@ -16,7 +16,9 @@ printf '\e[0m\e[48;2;25;23;36m\e[38;2;235;188;186m ✱ Opus 5.5 \e[0m\e[48;2;38;
 SH
 chmod +x "$tmp/bin/bunx"
 echo '{"pluginConfigs":{"stratum@stratum":{"options":{"commit":"deny"}}}}' > "$tmp/home/.claude/settings.json"
-echo full > "$tmp/home/.claude/.ponytail-active"
+env -i PATH="$PATH" HOME="$tmp/home" CLAUDE_PROJECT_DIR="$tmp/home/proj" node -e 'require(process.argv[1]).setMode("full")' "$root/hooks/ponytail/ponytail-runtime.js"
+pf=$(ls "$tmp/home/.claude/ponytail-modes"/*)
+rm "$tmp/home/.claude/.ponytail-active"
 input="{\"workspace\":{\"current_dir\":\"$tmp/home/proj\"}}"
 
 run() { printf '%s' "$input" | PATH="$tmp/bin:$PATH" HOME="$tmp/home" CLAUDE_CONFIG_DIR= COLUMNS="$1" bash "$root/statusline/st-statusline.sh"; }
@@ -27,16 +29,33 @@ wide=$(run 200 | plain)
 l1=$(sed -n 1p <<<"$wide"); l2=$(sed -n 2p <<<"$wide")
 check "wide: two lines" '[ "$(wc -l <<<"$wide")" = 2 ]'
 check "line 1: Stratum, path, time left; branch right" '[[ "$l1" == " 󰌨 Stratum "*" ~/proj "*"⧖ 12m "*" ⎇ main ● " ]]'
-check "line 2: model, ponytail left; commit right" '[[ "$l2" == " ✱ Opus 5.5 "*" Ponytail "*" commit: deny " ]]'
+check "line 2: model, ponytail left; commit right" '[[ "$l2" == " ✱ Opus 5.5 "*" Ponytail "*" commit: deny " ]] && ! grep -qE "Ponytail (off|lite|ultra)" <<<"$l2"'
 check "width 100: right side ends at the edge" '[ "$(run 100 | plain | head -1 | cols)" = 92 ] && [ "$(run 100 | plain | sed -n 2p | cols)" = 92 ]'
 check "width 48: path shortened to folder name, time kept" 'out=$(run 48 | plain); grep -q " proj " <<<"$out" && ! grep -q "~/proj" <<<"$out" && grep -q "12m" <<<"$out"'
-check "ponytail off: level shown" 'echo off > "$tmp/home/.claude/.ponytail-active"; out=$(run 200 | plain); echo full > "$tmp/home/.claude/.ponytail-active"; grep -q "Ponytail off" <<<"$out"'
+check "ponytail off: level shown" 'echo full > "$tmp/home/.claude/.ponytail-active"; echo off > "$pf"; out=$(run 200 | plain); echo full > "$pf"; rm "$tmp/home/.claude/.ponytail-active"; grep -q "Ponytail off" <<<"$out"'
 runi() { printf '%s' "$2" | PATH="$tmp/bin:$PATH" HOME="$tmp/home" CLAUDE_CONFIG_DIR= COLUMNS="$1" bash "$root/statusline/st-statusline.sh"; }
 ws="\"workspace\":{\"current_dir\":\"$tmp/home/proj\"}"
 check "thinking level in the model segment" '[[ "$(runi 200 "{$ws,\"effort\":{\"level\":\"xhigh\"},\"thinking\":{\"enabled\":true}}" | plain | sed -n 2p)" == " ✱ Opus 5.5 xhigh "*" Ponytail "* ]]'
 check "thinking off" 'runi 200 "{$ws,\"effort\":{\"level\":\"high\"},\"thinking\":{\"enabled\":false}}" | plain | grep -q " ✱ Opus 5.5 off "'
 check "no thinking data: model alone" 'grep -q " ✱ Opus 5.5 " <<<"$wide" && ! grep -qE "Opus 5.5 (off|on|high)" <<<"$wide"'
 check "no SR-OPUS-5" '! grep -q "SR" <<<"$wide"'
+runp() { printf '%s' "$1" | HOME="$tmp/home" CLAUDE_CONFIG_DIR= bash "$tmp/home/.claude/ponytail-statusline.sh"; }
+cp "$root/hooks/ponytail/ponytail-statusline.sh" "$tmp/home/.claude/"
+check "per-project ponytail mode beats the shared flag" 'echo lite > "$pf"; echo ultra > "$tmp/home/.claude/.ponytail-active"; out=$(run 200 | plain); echo full > "$pf"; rm "$tmp/home/.claude/.ponytail-active"; sed -n 2p <<<"$out" | grep -q "Ponytail lite"'
+check "ponytail-statusline.sh copy shows the per-project mode" 'echo lite > "$pf"; echo ultra > "$tmp/home/.claude/.ponytail-active"; out=$(runp "{\"workspace\":{\"project_dir\":\"$tmp/home/proj\"}}" | plain); echo full > "$pf"; rm "$tmp/home/.claude/.ponytail-active"; [ "$out" = "[PONYTAIL:LITE]" ]'
+check "ponytail-statusline.sh: no per-project file, no badge" 'echo ultra > "$tmp/home/.claude/.ponytail-active"; out=$(runp "{\"workspace\":{\"project_dir\":\"$tmp/home/other\"}}"); rc=$?; rm "$tmp/home/.claude/.ponytail-active"; [ -z "$out" ] && [ "$rc" = 0 ]'
+check "Stratum: no per-project file, shared flag ignored" 'echo ultra > "$tmp/home/.claude/.ponytail-active"; out=$(runi 200 "{\"workspace\":{\"current_dir\":\"$tmp/home/other\"}}" | plain); rm "$tmp/home/.claude/.ponytail-active"; sed -n 2p <<<"$out" | grep -q "Ponytail off"'
+check "no project dir: both scripts show the shared flag" 'echo ultra > "$tmp/home/.claude/.ponytail-active"; out=$(runi 200 "{}" | plain); c=$(runp "{}" | plain); rm "$tmp/home/.claude/.ponytail-active"; sed -n 2p <<<"$out" | grep -q "Ponytail ultra" && [ "$c" = "[PONYTAIL:ULTRA]" ]'
+env -i PATH="$PATH" HOME="$tmp/home" CLAUDE_PROJECT_DIR="$tmp/home/proj/sub" node -e 'require(process.argv[1]).setMode("ultra")' "$root/hooks/ponytail/ponytail-runtime.js"
+env -i PATH="$PATH" HOME="$tmp/home" CLAUDE_PROJECT_DIR="$tmp/home/proj" node -e 'require(process.argv[1]).setMode("lite")' "$root/hooks/ponytail/ponytail-runtime.js"
+echo off > "$tmp/home/.claude/.ponytail-active"
+check "session moved into a subdir: key is project_dir" 'j="{\"workspace\":{\"project_dir\":\"$tmp/home/proj\",\"current_dir\":\"$tmp/home/proj/sub\"}}"; out=$(runi 200 "$j" | plain); c=$(runp "$j" | plain); s=$(runi 200 "{\"workspace\":{\"project_dir\":\"$tmp/home/proj/sub\",\"current_dir\":\"$tmp/home/proj/sub\"}}" | plain); sed -n 2p <<<"$out" | grep -q "Ponytail lite" && [ "$c" = "[PONYTAIL:LITE]" ] && sed -n 2p <<<"$s" | grep -q "Ponytail ultra"'
+env -i PATH="$PATH" HOME="$tmp/home" CLAUDE_PROJECT_DIR="$tmp/home/tr/" node -e 'require(process.argv[1]).setMode("lite")' "$root/hooks/ponytail/ponytail-runtime.js"
+echo ultra > "$tmp/home/.claude/.ponytail-active"
+check "key matches the writer for a trailing slash" 'j="{\"workspace\":{\"project_dir\":\"$tmp/home/tr/\"}}"; out=$(runi 200 "$j" | plain); c=$(runp "$j" | plain); sed -n 2p <<<"$out" | grep -q "Ponytail lite" && [ "$c" = "[PONYTAIL:LITE]" ]'
+rm -r "$tmp/home/.claude/ponytail-modes"
+env -i PATH="$PATH" HOME="$tmp/home" CLAUDE_PROJECT_DIR="$tmp/home/proj" node -e 'require(process.argv[1]).setMode("full")' "$root/hooks/ponytail/ponytail-runtime.js"
+rm "$tmp/home/.claude/.ponytail-active" "$tmp/home/.claude/ponytail-statusline.sh"
 for w in 40 30 20; do
   out=$(run $w | plain)
   check "width $w: every line fits" '[ "$(while read -r l; do cols <<<"$l"; done <<<"$out" | sort -n | tail -1)" -lt '$w' ]'
@@ -111,6 +130,10 @@ check "shape blocks: no shaped edges" 'out=$(run 100); ! grep -qP "[\x{e0b0}-\x{
 rm "$tmp/home/proj/.stratum/powerline.json"
 echo '{"theme":"nord",}' > "$tmp/home/proj/.stratum/powerline.json"
 check "broken powerline.json: statusline still prints" 'out=$(run 200 | plain); grep -q "Stratum" <<<"$out" && grep -q "commit:" <<<"$out"'
+rm "$tmp/home/proj/.stratum/powerline.json"
+run 200 >/dev/null; cp "$tmp/seen-config.json" "$tmp/seen-base.json"; rm "$tmp/seen-config.json"
+echo '[]' > "$tmp/home/proj/.stratum/powerline.json"
+check "powerline.json is a list: defaults used" 'out=$(run 200); rc=$?; [ "$rc" = 0 ] && plain <<<"$out" | sed -n 1p | grep -q Stratum && cmp -s "$tmp/seen-base.json" "$tmp/seen-config.json"'
 rm "$tmp/home/proj/.stratum/powerline.json"
 ad="$tmp/home/proj/.stratum/autonomous"
 sid() { printf '{%s,"session_id":"%s"}' "$ws" "$1"; }
