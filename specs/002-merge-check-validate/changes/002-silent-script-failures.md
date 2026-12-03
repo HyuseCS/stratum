@@ -261,4 +261,27 @@ one path shared by the flock file and the fallback folder. Round 4 removes both 
 - A background child that keeps fd 9 now holds the lock until it ends. Later runs wait for it and
   time out with exit 75.
 - A folder left at `stratum-<name>.lock` by the pre-flock version makes a flock caller exit 2
-  ("cannot open"). It must be removed by hand once.
+  ("cannot open"). It must be removed by hand once. (Fixed in round 5.)
+
+## Round 5: two lock fixes from the review of 87fb9dd
+
+### Files
+- `scripts/st-lock.sh`
+  - HIGH 1: the `flock` file has its own name, `stratum-<name>.flock`. The `mkdir` fallback goes
+    back to the released folder `stratum-<name>.lock`, so it excludes owners on the released
+    version, and a folder left there never touches the `flock` path.
+  - HIGH 2: anything at the `flock` path that is not a regular file stops the run before it is
+    opened (`lock: <path> is not a regular file; ran nothing`, exit 2). The holder line is read
+    only from a regular file.
+  - Everything else stays as in round 4.
+- `tests/test_lock.sh` - the paths follow the new names. New: (o) a stale folder of the released
+  version at `stratum-test.lock` does not stop a `flock` run, and the folder stays; (x) a FIFO and
+  a folder at the `flock` path give exit 2 and run nothing (bounded with `timeout`). Both are red
+  on 87fb9dd.
+- `specs/010-workflow-overhaul/spec.md` FR-009, `decisions.md` D31, `contracts/scripts.md`
+  section 3, `data-model.md` section 4: the new path names.
+
+### Dropped
+- HIGH 3 of the review of 87fb9dd (a lock path swapped for a symlink while a run waits): not
+  fixed. Swapping a path inside `.git` needs write access to `.git`, which already allows
+  rewriting the git hooks, so it crosses no trust boundary (orchestrator's call).

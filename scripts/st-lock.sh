@@ -14,20 +14,22 @@ done
 [[ $timeout =~ ^[0-9]+$ ]] || usage
 [[ $name =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$ ]] || usage
 common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || { echo "lock: not in a git repo" >&2; exit 2; }
-lock="$common/stratum-$name.lock"
-dir="$lock.d"
-for p in "$lock" "$dir"; do [ ! -L "$p" ] || { echo "lock: $p is a symlink; ran nothing" >&2; exit 2; }; done
+flk="$common/stratum-$name.flock"
+dir="$common/stratum-$name.lock"
+for p in "$flk" "$dir"; do [ ! -L "$p" ] || { echo "lock: $p is a symlink; ran nothing" >&2; exit 2; }; done
 waited=0 told=0 pid= since=
 if command -v flock >/dev/null 2>&1; then
-  exec 9<>"$lock" || { echo "lock: cannot open $lock; ran nothing" >&2; exit 2; }
+  [ ! -e "$flk" ] || [ -f "$flk" ] || { echo "lock: $flk is not a regular file; ran nothing" >&2; exit 2; }
+  exec 9<>"$flk" || { echo "lock: cannot open $flk; ran nothing" >&2; exit 2; }
+  holder() { [ -f "$flk" ] && read -r pid since 2>/dev/null < "$flk"; }
   flock -n 9 || {
-    read -r pid since 2>/dev/null < "$lock"
+    holder
     [ -z "$pid" ] || echo "lock: waiting for $name (pid $pid)" >&2
     flock -E 75 -w "$timeout" 9; rc=$?
-    [ $rc = 75 ] && { read -r pid since 2>/dev/null < "$lock"; echo "lock: waited $timeout s for $name; held by pid $pid since $since; ran nothing" >&2; exit 75; }
-    [ $rc = 0 ] || { echo "lock: flock failed on $lock (exit $rc); ran nothing" >&2; exit 2; }
+    [ $rc = 75 ] && { holder; echo "lock: waited $timeout s for $name; held by pid $pid since $since; ran nothing" >&2; exit 75; }
+    [ $rc = 0 ] || { echo "lock: flock failed on $flk (exit $rc); ran nothing" >&2; exit 2; }
   }
-  echo "$$ $(date -u +%Y-%m-%dT%H:%M:%SZ)" >&9 || { echo "lock: could not write $lock; ran nothing" >&2; exit 1; }
+  echo "$$ $(date -u +%Y-%m-%dT%H:%M:%SZ)" >&9 || { echo "lock: could not write $flk; ran nothing" >&2; exit 1; }
   "$@"
   exit
 fi

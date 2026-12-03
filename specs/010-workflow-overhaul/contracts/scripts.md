@@ -208,13 +208,15 @@ st-codex-agent.sh <feature dir> <prompt file> <answer file> <codex home> [-m <mo
 st-lock.sh [--name <name>] [--timeout <seconds>] -- <command> [args...]
 ```
 
-- Lock with `flock` installed: the file `<git common dir>/stratum-<name>.lock`, opened once on
-  fd 9 and held with one `flock -w <timeout>`. The owner writes `<pid> <since>` into it. The file
-  is never deleted; a leftover file is a free lock. The command keeps fd 9, so the lock stays held
-  while the command or any child that keeps fd 9 runs, even if the wrapper is killed. A `flock`
-  error that is not a timeout, or a path that cannot be opened: exit 2.
-- Lock without `flock`: the folder `<git common dir>/stratum-<name>.lock.d/` with `pid` and
-  `since` (data-model section 4). Its own path, so a `flock` file never blocks it. Callers with
+- Lock with `flock` installed: the regular file `<git common dir>/stratum-<name>.flock`, opened
+  once on fd 9 and held with one `flock -w <timeout>`. The owner writes `<pid> <since>` into it.
+  The file is never deleted; a leftover file is a free lock. The command keeps fd 9, so the lock
+  stays held while the command or any child that keeps fd 9 runs, even if the wrapper is killed.
+  Anything at the path that is not a regular file (`lock: <path> is not a regular file; ran
+  nothing`), a `flock` error that is not a timeout, or a path that cannot be opened: exit 2.
+- Lock without `flock`: the folder `<git common dir>/stratum-<name>.lock/` with `pid` and
+  `since` (data-model section 4), the released path, so owners on the released version and this
+  version exclude each other. A folder left there never touches the `flock` path. Callers with
   and without `flock` on one machine do not exclude each other (`ponytail:`).
 - A symlink at either path: `lock: <path> is a symlink; ran nothing`, exit 2, nothing removed.
   `--name` default `test`, `--timeout` default `600`, digits only.

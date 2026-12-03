@@ -13,7 +13,9 @@ wt="$tmp/wt"
 git init -q "$repo"
 git -C "$repo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m init
 git -C "$repo" worktree add -q --detach "$wt"
-held=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)/stratum-test.lock
+gd=$(git -C "$repo" rev-parse --path-format=absolute --git-common-dir)
+held="$gd/stratum-test.flock"
+dl="$gd/stratum-test.lock"
 re='^lock: waited [12] s for test; held by pid [0-9]+ since [0-9TZ:-]+; ran nothing$'
 upto() { local i=0; while [ ! -e "$1" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done; [ -e "$1" ]; }
 fb="$tmp/fb"; mkdir "$fb"
@@ -28,11 +30,11 @@ modes=fallback; command -v flock >/dev/null && modes="flock fallback"
 for mode in $modes; do
   if [ $mode = flock ]; then R=("$BASH" "$lock"); else R=(env "PATH=$fb" "$BASH" "$lock"); fi
   d="$tmp/$mode"; mkdir "$d"
-  rm -rf "$held" "$held.d"
+  rm -rf "$held" "$dl"
 
   "${R[@]}" -- sh -c 'touch "$1"; exit 7' sh "$d/free"; arc=$?
   check "(a) free lock: command runs and exit 7 passes through" '[ "$arc" = 7 ] && [ -e "$d/free" ]'
-  check "(a) no lock folder left" '[ ! -e "$held.d" ]'
+  check "(a) no lock folder left" '[ ! -e "$dl" ]'
 
   "${R[@]}" -- sh -c 'touch "$1"; sleep 3; date +%s > "$2"' sh "$d/bin" "$d/aend" & apid=$!
   check "(b) holder started" 'upto "$d/bin"'
@@ -52,17 +54,17 @@ for mode in $modes; do
   if [ $mode = flock ]; then
     printf '%s 2020-01-01T00:00:00Z\n' "$dead" > "$held"
   else
-    mkdir "$held.d"; printf '%s\n' "$dead" > "$held.d/pid"; date -u +%Y-%m-%dT%H:%M:%SZ > "$held.d/since"
+    mkdir "$dl"; printf '%s\n' "$dead" > "$dl/pid"; date -u +%Y-%m-%dT%H:%M:%SZ > "$dl/since"
   fi
   SECONDS=0; "${R[@]}" -- touch "$d/stale"; drc=$?; dsec=$SECONDS
-  check "(d) stale lock: runs at once, no folder left" '[ "$drc" = 0 ] && [ -e "$d/stale" ] && [ "$dsec" -lt 2 ] && [ ! -e "$held.d" ]'
+  check "(d) stale lock: runs at once, no folder left" '[ "$drc" = 0 ] && [ -e "$d/stale" ] && [ "$dsec" -lt 2 ] && [ ! -e "$dl" ]'
 
   (cd "$wt" && exec "${R[@]}" -- sh -c 'touch "$1"; sleep 2' sh "$d/ein") & apid=$!
   upto "$d/ein"
   if [ $mode = flock ]; then
     check "(e) held from a worktree: the lock file is in the git common dir" '[ -f "$held" ] && [ ! -L "$held" ]'
   else
-    check "(e) held from a worktree: the lock folder is in the git common dir" '[ -d "$held.d" ] && [ -s "$held.d/pid" ]'
+    check "(e) held from a worktree: the lock folder is in the git common dir" '[ -d "$dl" ] && [ -s "$dl/pid" ]'
   fi
   wait "$apid"
 
@@ -81,8 +83,8 @@ for mode in $modes; do
   check "(h) --timeout abc: usage line and exit 2" '[ "$h1" = 2 ] && grep -qi usage "$d/h1"'
   check "(h) missing --: usage line and exit 2" '[ "$h2" = 2 ] && grep -qi usage "$d/h2"'
 
-  for p in "$held" "$held.d"; do
-    rm -rf "$held" "$held.d" "$d/tgt"; mkdir "$d/tgt"; printf '%s\n' "$dead" > "$d/tgt/pid"; printf 'keep\n' > "$d/tgt/other"
+  for p in "$held" "$dl"; do
+    rm -rf "$held" "$dl" "$d/tgt"; mkdir "$d/tgt"; printf '%s\n' "$dead" > "$d/tgt/pid"; printf 'keep\n' > "$d/tgt/other"
     ln -s "$d/tgt" "$p"
     "${R[@]}" --timeout 1 -- touch "$d/vran" 2> "$d/verr"; vrc=$?
     check "(v) H1: symlink to a folder at ${p##*/}: exit 2 with a lock: line, nothing ran, target kept" '[ "$vrc" = 2 ] && grep -q "^lock: " "$d/verr" && [ ! -e "$d/vran" ] && [ -e "$d/tgt/pid" ] && [ -e "$d/tgt/other" ]'
@@ -92,23 +94,23 @@ for mode in $modes; do
     check "(v) H2: dangling symlink at ${p##*/}: exit 2, nothing ran, target not made" '[ "$vrc" = 2 ] && [ ! -e "$d/vran" ] && [ ! -e "$d/nothere" ]'
     rm -f "$p" "$d/vran"
   done
-  rm -rf "$held" "$held.d"
+  rm -rf "$held" "$dl"
 done
 
 mode=fallback
-mkdir "$held.d"; touch -t 202001010000 "$held.d"
+mkdir "$dl"; touch -t 202001010000 "$dl"
 SECONDS=0; env "PATH=$fb" "$BASH" "$lock" --timeout 3 -- touch "$tmp/nopid"; jrc=$?; jsec=$SECONDS
-check "(j) empty lock folder older than 1 min: runs at once and the folder is gone after" '[ "$jrc" = 0 ] && [ -e "$tmp/nopid" ] && [ "$jsec" -lt 2 ] && [ ! -e "$held.d" ]'
+check "(j) empty lock folder older than 1 min: runs at once and the folder is gone after" '[ "$jrc" = 0 ] && [ -e "$tmp/nopid" ] && [ "$jsec" -lt 2 ] && [ ! -e "$dl" ]'
 
-mkdir "$held.d"
+mkdir "$dl"
 env "PATH=$fb" "$BASH" "$lock" --timeout 1 -- touch "$tmp/j2ran" 2>/dev/null; j2rc=$?
-check "(j2) fresh empty lock folder: exit 75, nothing ran, folder kept" '[ "$j2rc" = 75 ] && [ ! -e "$tmp/j2ran" ] && [ -d "$held.d" ]'
-rm -rf "$held.d"
+check "(j2) fresh empty lock folder: exit 75, nothing ran, folder kept" '[ "$j2rc" = 75 ] && [ ! -e "$tmp/j2ran" ] && [ -d "$dl" ]'
+rm -rf "$dl"
 
-printf 'x\n' > "$held.d"; touch -t 202001010000 "$held.d"
+printf 'x\n' > "$dl"; touch -t 202001010000 "$dl"
 env "PATH=$fb" "$BASH" "$lock" --timeout 1 -- touch "$tmp/kran" 2>/dev/null; krc=$?
-check "(k) old regular file at the folder path: exit 75, nothing ran, file kept" '[ "$krc" = 75 ] && [ ! -e "$tmp/kran" ] && [ "$(cat "$held.d")" = x ]'
-rm -f "$held.d"
+check "(k) old regular file at the folder path: exit 75, nothing ran, file kept" '[ "$krc" = 75 ] && [ ! -e "$tmp/kran" ] && [ "$(cat "$dl")" = x ]'
+rm -f "$dl"
 
 command -v flock >/dev/null || exit $fail
 mode=flock
@@ -116,6 +118,19 @@ rm -rf "$held"
 printf 'x\n' > "$held"
 bash "$lock" --timeout 1 -- touch "$tmp/kfran"; kfrc=$?
 check "(k) old file at the lock path is the lock file: runs, the file stays" '[ "$kfrc" = 0 ] && [ -e "$tmp/kfran" ] && [ -f "$held" ]'
+
+mkdir "$dl"
+SECONDS=0; bash "$lock" --timeout 2 -- touch "$tmp/oldran" 2>/dev/null; orc=$?; osec=$SECONDS
+check "(o) R5 H1: a stale folder of the released version at stratum-test.lock: the flock run runs at once and leaves the folder" '[ "$orc" = 0 ] && [ -e "$tmp/oldran" ] && [ "$osec" -lt 2 ] && [ -d "$dl" ]'
+rm -rf "$dl"
+
+rm -f "$held"; mkfifo "$held"
+timeout 10 bash "$lock" --timeout 1 -- touch "$tmp/fifo" 2> "$tmp/fifoerr"; frc=$?
+check "(x) R5 H2: a FIFO at the flock path: exit 2 with a lock: line, nothing ran" '[ "$frc" = 2 ] && grep -q "^lock: " "$tmp/fifoerr" && [ ! -e "$tmp/fifo" ]'
+rm -f "$held"; mkdir "$held"
+timeout 10 bash "$lock" --timeout 1 -- touch "$tmp/fdir" 2>/dev/null; fdrc=$?
+check "(x) R5 H2: a folder at the flock path: exit 2, nothing ran" '[ "$fdrc" = 2 ] && [ ! -e "$tmp/fdir" ]'
+rm -rf "$held"
 
 for i in 1 2 3; do
   for n in 1 2 3 4 5 6; do

@@ -43,13 +43,13 @@ One block per entry. Header line, then detail lines. Existing headers stay as th
 - A waive reason or note summary that is empty after that is a usage error (exit 2), and nothing
   is written.
 
-## 4. Test lock (`<git common dir>/stratum-<name>.lock` or `.lock.d/`, never committed)
+## 4. Test lock (`<git common dir>/stratum-<name>.flock` or `.lock/`, never committed)
 
 With `flock` installed (D31):
 
 | Part | Rule |
 |------|------|
-| file `stratum-<name>.lock` | opened on fd 9 and held with `flock`; never deleted |
+| file `stratum-<name>.flock` | a regular file, opened on fd 9 and held with `flock`; never deleted |
 | content | `<pid> <since>`: the owner `st-lock.sh` `$$` and `date -u +%Y-%m-%dT%H:%M:%SZ` at the take |
 
 States: free (no file, or a file no process has flocked), held (a process holds the `flock`: the
@@ -60,7 +60,7 @@ Without `flock`:
 
 | Part | Rule |
 |------|------|
-| folder `stratum-<name>.lock.d` | made with `mkdir`, the only atomic step |
+| folder `stratum-<name>.lock` | made with `mkdir`, the only atomic step; the released path |
 | `pid` | the owner `st-lock.sh` process's `$$` |
 | `since` | `date -u +%Y-%m-%dT%H:%M:%SZ` at the take |
 

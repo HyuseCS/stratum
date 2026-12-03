@@ -275,11 +275,12 @@ line. Run the Plan phase and see no issue question. Search the plugin and see no
 - **FR-009**: Stratum MUST give one lock script for test runs that cannot run at the same time:
   one run per project at a time, the others wait, a time limit (default 10 minutes) after which a
   waiting run stops, runs nothing and reports; a lock whose owner process is gone MUST be freed.
-  Where `flock` is installed it MUST use `flock` on a lock file that is never deleted, so the
-  kernel frees the lock when its last holder ends. Without `flock` (stock macOS, Git Bash) it MUST
-  fall back to a POSIX `mkdir` lock on its own path, with its races named in a `ponytail:` line.
-  A symlink at either lock path MUST stop the run (exit 2). No `pgrep`. Both paths are tested on
-  Linux (D20, D31).
+  Where `flock` is installed it MUST use `flock` on its own regular file (`stratum-<name>.flock`)
+  that is never deleted, so the kernel frees the lock when its last holder ends. Without `flock`
+  (stock macOS, Git Bash) it MUST fall back to the POSIX `mkdir` folder at the released path
+  (`stratum-<name>.lock`), with its races named in a `ponytail:` line. A symlink at either path,
+  or anything but a regular file at the `flock` path, MUST stop the run (exit 2). No `pgrep`.
+  Both paths are tested on Linux (D20, D31).
 - **FR-010**: `st-test`, `st-build`, `st-debug` and the worker brief MUST say to use the lock for
   marked tests and never to write a wait loop of their own (D20).
 
