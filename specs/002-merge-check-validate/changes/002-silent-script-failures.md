@@ -113,8 +113,8 @@ is gone.
 - `tests/test_lock.sh` - see Tests.
 
 ### Tests (written first, red on 2a4bfbd unless named)
-- (j) The issue's literal repro: a fresh empty lock folder, then `--timeout 3`: the run starts in
-  under 2 s and the folder is gone.
+- (j) An empty lock folder, then `--timeout 3`: the run starts in under 2 s and the folder is gone
+  (the third pass below ages the folder first).
 - (k) An old regular file at the lock path: exit 75, nothing ran, the file and its text stay.
 - (l) Three rounds of 6 waiters at once on one dead lock: no overlap, 18 runs. Timing-bound.
 - (m) A dead lock plus a guard of a dead waiter (`$lock/reap/pid` dead): the run starts in under
@@ -129,5 +129,43 @@ is gone.
 ### Risks
 - A reused pid makes a dead lock or guard look alive: the run waits until its timeout and runs
   nothing (no overlap).
-- A waiter killed between its `mkdir` and its `mv` leaves `stratum-<name>.new.<pid>` in the git
-  common dir. It blocks nothing, and the next process with that pid removes it.
+- A waiter killed between its `mkdir` and its `mv` leaves `stratum-<name>.new.<id>` in the git
+  common dir. It blocks nothing.
+
+## Round 2, third pass: review of 5f72198
+
+`review main` on 5f72198 gave three HIGHs. The user chose one more POSIX round, with a 10-second
+rule for a folder with no pid.
+
+### Files
+- `scripts/st-lock.sh`
+  - Owner proof: each run makes one id (`<pid>.<random>.<epoch>`). The private folder is
+    `stratum-<name>.new.<id>` and holds the file `id`. A take or a guard counts as won only when the
+    `id` at the target is this run's id (`mine`), not when the pid matches. Two runs with the same
+    pid number (two containers on one checkout) can no longer both win. `take` returns at once when
+    the target exists, so a failed take does not touch the lock folder's time.
+  - Own guard: a waiter that holds a guard in a lock that turns out live keeps that guard. Later it
+    walks past its own guard (`mine`) and frees the lock itself when the owner dies. Other waiters
+    see a live guard and wait. Before, the waiter's own live guard blocked even itself.
+  - Old-version owner: a lock folder with no pid is freed only when it is older than 10 s (`stat`,
+    GNU `-c %Y` or BSD `-f %m`). An owner on the old `mkdir` version between `mkdir` and its pid
+    write keeps its lock for 10 s.
+- `tests/test_lock.sh` - see Tests.
+
+### Tests (red on 5f72198)
+- (j) now ages the empty folder (`touch -t 202001010000`): it is freed at once.
+- (j2) A fresh empty folder: `--timeout 1` exits 75, nothing ran, the folder stays.
+- (r) A fake `mv` swaps the dead lock for a live one just before the waiter takes its guard. The
+  live owner is then killed. The waiter must run.
+- (s) A fake `mv` makes the lock with the waiter's own pid number just before its rename: exit 75,
+  nothing ran, the lock stays.
+- (q) now also checks that the `mv` pause happened.
+- Negative controls (scratch copies): pid equality in place of `mine` makes only (s) red; no
+  `mine` in the guard walk makes only (r) red; no 10-second rule makes only (j2) red.
+
+### Risks
+- The issue's literal repro (`mkdir`, then `--timeout 3`) exits 75 again for a folder younger than
+  10 s. A later try frees it. This is the user's choice, to keep an old-version owner safe.
+- `stat` and `date +%s` are not POSIX. GNU, BSD and Git Bash have them.
+- Liveness across pid namespaces: `kill -0` cannot see a process in another container, so a lock
+  from another container can look dead.

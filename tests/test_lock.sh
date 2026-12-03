@@ -62,9 +62,14 @@ check "(h) missing --: usage line and exit 2" '[ "$h2" = 2 ] && grep -qi usage "
 
 check "(i) no pgrep, flock, pkill or ps text in the script" '[ -f "$lock" ] && ! grep -Eq "(^|[^A-Za-z])(pgrep|flock|pkill|ps )" "$lock"'
 
-rm -rf "$held"; mkdir "$held"
+rm -rf "$held"; mkdir "$held"; touch -t 202001010000 "$held"
 SECONDS=0; bash "$lock" --timeout 3 -- touch "$tmp/nopid"; jrc=$?; jsec=$SECONDS
-check "(j) empty lock folder (no pid): runs at once and the folder is gone after" '[ "$jrc" = 0 ] && [ -e "$tmp/nopid" ] && [ "$jsec" -lt 2 ] && [ ! -d "$held" ]'
+check "(j) empty lock folder (no pid) older than 10 s: runs at once and the folder is gone after" '[ "$jrc" = 0 ] && [ -e "$tmp/nopid" ] && [ "$jsec" -lt 2 ] && [ ! -d "$held" ]'
+
+rm -rf "$held"; mkdir "$held"
+bash "$lock" --timeout 1 -- touch "$tmp/j2ran" 2>/dev/null; j2rc=$?
+check "(j2) fresh empty lock folder (an old-version owner before its pid write): exit 75, nothing ran, folder kept" '[ "$j2rc" = 75 ] && [ ! -e "$tmp/j2ran" ] && [ -d "$held" ]'
+rm -rf "$held"
 
 rm -rf "$held"; printf 'x\n' > "$held"; touch -t 202001010000 "$held"
 bash "$lock" --timeout 1 -- touch "$tmp/kran" 2>/dev/null; krc=$?
@@ -113,6 +118,21 @@ PATH="$tmp/mbin:$PATH" bash "$lock" --timeout 30 -- sh -c "$ovl" sh "$tmp" q 2>/
 upto "$tmp/mvslept"
 bash "$lock" --timeout 30 -- sh -c "$ovl" sh "$tmp" q 2>/dev/null & qb=$!
 wait "$qa" "$qb"
-check "(q) owner paused while it takes the lock: no overlap, 2 runs" '[ ! -e "$tmp/qbad" ] && [ "$(grep -c "" "$tmp/qruns" 2>/dev/null)" = 2 ]'
+check "(q) owner paused while it takes the lock: no overlap, 2 runs" '[ -e "$tmp/mvslept" ] && [ ! -e "$tmp/qbad" ] && [ "$(grep -c "" "$tmp/qruns" 2>/dev/null)" = 2 ]'
 rm -rf "$held" "$held.reap"
+
+mkdir "$held"; printf '%s\n' "$dead" > "$held/pid"
+sleep 30 & live=$!
+stub sbin mv "if [ \"\$2\" = \"$held/reap\" ] && [ ! -e \"$tmp/swapped\" ]; then touch \"$tmp/swapped\"; \"$(command -v rm)\" -rf \"$held\"; mkdir \"$held\"; echo $live > \"$held/pid\"; fi"
+PATH="$tmp/sbin:$PATH" bash "$lock" --timeout 10 -- touch "$tmp/rran" 2>/dev/null & ra=$!
+upto "$tmp/swapped"; sleep 1.5
+kill "$live"; wait "$live" 2>/dev/null
+wait "$ra"; rrc=$?
+check "(r) a live owner takes the lock while a waiter takes its guard, then dies: the waiter runs" '[ -e "$tmp/swapped" ] && [ "$rrc" = 0 ] && [ -e "$tmp/rran" ]'
+rm -rf "$held" "$held.reap"
+
+stub pbin mv "if [ \"\$2\" = \"$held\" ] && [ ! -e \"$tmp/samepid\" ]; then touch \"$tmp/samepid\"; mkdir \"$held\"; echo \$PPID > \"$held/pid\"; fi"
+PATH="$tmp/pbin:$PATH" bash "$lock" --timeout 1 -- touch "$tmp/sran" 2>/dev/null; src=$?
+check "(s) lock taken under the same pid number (another container) just before the rename: exit 75, nothing ran, lock kept" '[ -e "$tmp/samepid" ] && [ "$src" = 75 ] && [ ! -e "$tmp/sran" ] && [ -d "$held" ]'
+rm -rf "$held"
 exit $fail
