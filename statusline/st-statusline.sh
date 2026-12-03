@@ -8,7 +8,7 @@ while [ -z "$width" ] && [ "${pid:-1}" -gt 1 ]; do
 done
 
 ST_INPUT="$(cat)" ST_PLUGIN="$(cd "$(dirname "$0")/.." && pwd)" ST_WIDTH="$width" exec python3 - <<'PY'
-import json, os, re, shutil, signal, subprocess, tempfile, unicodedata
+import hashlib, json, os, re, shutil, signal, subprocess, tempfile, unicodedata
 
 ARROW = ""
 plugin = os.environ["ST_PLUGIN"]
@@ -19,6 +19,7 @@ except ValueError:
     data = {}
 cwd = data.get("workspace", {}).get("current_dir", "")
 proj = data.get("workspace", {}).get("project_dir") or cwd
+pdir = (proj or "").strip()
 root = proj
 while not os.path.isdir(f"{root}/.stratum") and not os.path.exists(f"{root}/.git") and os.path.dirname(root) != root:
     root = os.path.dirname(root)
@@ -39,8 +40,16 @@ if mode not in ("auto", "ask", "deny"):
           if k.split("@")[0] == "stratum" and isinstance(v, dict)), None)
 if mode not in ("auto", "ask", "deny"):
     mode = "ask"
+flag = os.path.join(config_dir, ".ponytail-active")
+if pdir:
+    p = os.path.normpath(pdir)
+    if p.startswith("//"):
+        p = p[1:]
+    if pdir.endswith("/") and not p.endswith("/"):
+        p += "/"
+    flag = os.path.join(config_dir, "ponytail-modes", hashlib.sha256(p.encode()).hexdigest())
 try:
-    level = open(os.path.join(config_dir, ".ponytail-active")).read().strip()
+    level = open(flag).read().strip()
 except OSError:
     level = ""
 level = level or "off"
@@ -66,9 +75,11 @@ def merge(base, over):
 
 cfg = json.load(open(f"{plugin}/statusline/powerline.json"))
 try:
-    merge(cfg, json.load(open(f"{proj}/.stratum/powerline.json")))
+    over = json.load(open(f"{proj}/.stratum/powerline.json"))
 except (OSError, ValueError):
-    pass
+    over = {}
+if isinstance(over, dict):
+    merge(cfg, over)
 themes = json.load(open(f"{plugin}/statusline/themes.json"))
 theme = cfg.get("theme", "rose-pine")
 custom = cfg.get("colors", {}).get("custom", {})
