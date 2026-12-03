@@ -18,15 +18,9 @@ Impact area: core runtime
   were diffed. When the command is exactly `true`, the last line is
   `ok test skipped (command true), no added comments in N files`. Else it stays
   `ok test green, no added comments in N files: <cmd>`. Exit codes stay 0, 1 and 2.
-- `scripts/st-lock.sh` - in the wait loop, when `pid` is empty and the lock folder exists and is
-  older than 1 minute (`find "$lock" -prune -mmin +1`; `-mmin` is not POSIX but GNU, macOS and Git
-  Bash `find` all have it, the three systems FR-009 names), remove it. The owner runs the command
-  only when its `pid` write succeeds, else it prints a `lock:` line, exits 1 and its trap frees the lock. Writing `pid` changes the
-  folder time, so a live owner is never older than the two lines between `mkdir` and its `pid`
-  write. Both remove branches (dead owner, old empty folder) go on only when `rm -rf` succeeds
-  (`rm -rf "$lock" && continue`). A `mkdir` that fails for another reason (no write permission)
-  finds no folder, so it falls through to the timeout and exits 75 as today. No `flock`
-  (010 FR-009, test (i)). The lock stays in the git common dir.
+- `scripts/st-lock.sh` - an empty lock folder no longer blocks. Round 1 freed it by age
+  (`find -mmin`). Round 2 below replaces that: liveness is by pid only, and the lock never exists
+  without its pid. No `flock` (010 FR-009, test (i)). The lock stays in the git common dir.
 - `hooks/st-handoff-facts.sh` - replace `$file.tmp` with `tmp=$(mktemp "$dir/handoff.md.XXXXXX")`
   (same folder, so `mv` is a rename on one file system). Set a flag and write nothing when: the old
   handoff exists but `sed` cannot read it (else the user's notes are lost), `mktemp` fails, the write
@@ -60,11 +54,7 @@ Command for all: `bash tests/test_verify.sh && bash tests/test_lock.sh && bash t
   `ls-files` and `-e`. It passes today, so it guards the build, not the current code.
 - `tests/test_verify.sh` - `verify true 'a.p?'`: exit 1 (a pattern-shaped name that is no file).
   `git rm -q a.py`, then `verify true "$proj/a.py"`: exit 0 (absolute path of a staged deletion).
-- `tests/test_lock.sh` - (j) `rm -rf "$held"; mkdir "$held"; touch -t 202001010000 "$held"` (old, no
-  `pid`), then `bash "$lock" --timeout 5 -- touch "$tmp/nopid"`: exit 0, file made, under 2 s,
-  folder gone after. Red today: exit 75 after 5 s (issue repro).
-- `tests/test_lock.sh` - (k) `mkdir "$held"` fresh with no `pid` (an owner between `mkdir` and its
-  `pid` write), then `--timeout 1`: exit 75, nothing ran. Guards against removing a live owner.
+- `tests/test_lock.sh` - (j) and (k): replaced in Round 2 (see there).
 - `tests/test_session_hooks.sh` - issue repro: remove `handoff.md`, `mkdir handoff.md.tmp`, run the
   hook: exit 0 and `handoff.md` is a file with `st-facts:start`. Red today: `handoff.md` is an
   empty folder.
@@ -86,9 +76,6 @@ Command for all: `bash tests/test_verify.sh && bash tests/test_lock.sh && bash t
   `-d` guard one at a time. Each time only its own test goes red. Then restore the line.
 
 ## Risks
-- A live owner stalled more than 1 minute between `mkdir` and its `pid` write loses its lock to a
-  waiter. The gap is two shell lines. An empty folder left by a kill waits up to 2 minutes before
-  a waiter frees it (`-mmin +1` rounds).
 - The read-only test does not work as root (`chmod` does not stop root). The test runs as the user.
 - Exit 1 on SessionEnd and PreCompact: the hooks docs do not say where the stderr line shows for
   these events. The user may not see it.
@@ -98,36 +85,49 @@ Command for all: `bash tests/test_verify.sh && bash tests/test_lock.sh && bash t
 What: the Codex HIGH from the change review (2026-12-03T01:52:32Z). Two waiters that see the same
 dead or old lock can both remove it, and the second can remove the lock the first just took.
 
-### Files
-- `scripts/st-lock.sh` - a waiter frees a lock only while it holds a guard folder `$lock.reap`
-  (`mkdir`, POSIX). Inside the guard it reads the pid and the age again and removes the lock only
-  if it is still stale (dead owner, or no pid and older than 1 minute). A lock just taken by another
-  waiter has a live pid or a fresh folder, so it stays. Then it removes the guard and tries
-  `mkdir "$lock"` again.
-  A guard left by a killed waiter: when `$lock.reap` is older than 1 minute, the waiter takes the
-  guard one level down (`$lock.reap/reap`, then `$lock.reap/reap/reap` and so on). The holder of
-  the deepest guard removes the whole `$lock.reap` tree when it is done. No waiter ever removes a
-  guard that a live waiter holds, so there is no new remove race. Each level needs one more killed
-  waiter, so a leftover guard never blocks runs forever.
-  A waiter that does not get the guard, or finds the lock no longer stale, falls through to the
-  normal wait, so the timeout still counts.
-  The `ponytail:` line about the race goes away.
-- `tests/test_lock.sh` - two new cases, see Tests.
+The first fix (commit 2a4bfbd: a `$lock.reap` guard plus a 1-minute age rule) got two new HIGHs
+from `review main`. A paused owner (between `mkdir` and its pid write) or a paused reaper (inside
+an old guard) looked dead by age, so a second run could start. The age rule was the cause, so it
+is gone.
 
-### Tests (written first)
-- (l) Three rounds of 6 waiters at the same time on one dead lock. Each run makes `$tmp/in` with
-  `mkdir` (else it logs an overlap), sleeps, and removes it. Expect no overlap and 18 runs. Red
-  today: the second waiter removes the first waiter's new lock, so two runs overlap or a run is
-  lost. The race is timing-bound, so (n) is the case that is red every time.
-- (n) A dead lock while another waiter holds a fresh `$lock.reap`: `--timeout 1` exits 75, runs
-  nothing, and the lock and the guard stay. Red today: the waiter removes the lock and runs.
-- (o) An old empty lock that turns live between the first check and the check inside the guard (a
-  fake `find` first on `PATH` writes a live pid after it runs): `--timeout 1` exits 75, runs
-  nothing, the lock stays. It is red when the check inside the guard is missing.
-- (m) A dead lock plus an old `$lock.reap` guard (`touch -t 202001010000`): the run starts in under
-  2 s, and the guard tree is gone after. It guards the killed-waiter case.
+### Files
+- `scripts/st-lock.sh` - the lock stays the folder `$lock` with `pid` and `since` (010 data model,
+  `tests/test_advisor_matrix.sh` (k5) makes one by hand).
+  - Take (`take`): fill the private folder `$common/stratum-<name>.new.<pid>` with `pid` and
+    `since`, then `mv` it to the lock path. A rename is atomic, so the lock never exists without
+    its pid. If the path already exists, `mv` puts the folder inside it. The waiter then finds a
+    pid that is not its own, removes its own folder from there, and waits.
+  - Liveness (`alive`): only `kill -0` on the pid file. No age rule anywhere, no `find`. A paused
+    process is alive, so its lock or guard stays.
+  - Free (`reap`): a lock folder with no live pid (dead owner, or no pid at all, the legacy empty
+    folder) is removed only by the waiter that holds the guard `$lock/reap`. The guard is taken the
+    same way as the lock, so it also holds a pid. A guard with a live pid blocks other reapers. A
+    guard with a dead pid is passed by taking `$lock/reap/reap`, and so on. Inside the guard the
+    waiter checks the lock again, and removes the whole lock folder (guards included) only if no
+    live pid is in it. The guard lives inside the lock it frees, so it can never apply to a newer
+    lock. Nothing is removed by age, so a pause cannot make two runs.
+  - A regular file at the lock path is never removed: `mv` cannot replace a file with a folder,
+    and `reap` runs only for a folder. The run waits and exits 75.
+  - The CLI, exit codes 0, 1, 2 and 75, both `lock:` lines and the `  sleep 1` line that (k5)
+    patches stay the same.
+- `tests/test_lock.sh` - see Tests.
+
+### Tests (written first, red on 2a4bfbd unless named)
+- (j) The issue's literal repro: a fresh empty lock folder, then `--timeout 3`: the run starts in
+  under 2 s and the folder is gone.
+- (k) An old regular file at the lock path: exit 75, nothing ran, the file and its text stay.
+- (l) Three rounds of 6 waiters at once on one dead lock: no overlap, 18 runs. Timing-bound.
+- (m) A dead lock plus a guard of a dead waiter (`$lock/reap/pid` dead): the run starts in under
+  2 s and the folder is gone. Green on 2a4bfbd too. It guards the killed-waiter case.
+- (n) A dead lock while a live waiter holds `$lock/reap`: exit 75, nothing ran, lock and guard stay.
+- (p) H2: a fake `rm` first on `PATH` pauses waiter A for 2 s just before it removes a dead lock.
+  The test then ages every guard and starts waiter B. Expect no overlap and 2 runs.
+- (q) H1: a fake `mv` pauses waiter A for 2 s while it takes the lock, then waiter B starts.
+  Expect no overlap and 2 runs. Green on 2a4bfbd too, because that code calls no `mv`. It guards
+  the take step.
 
 ### Risks
-- A waiter stalled for more than 1 minute between its check and its `rm` inside the guard (for
-  example a laptop that sleeps in exactly that line) can remove a lock taken in the meantime. The
-  window is one shell line, the same class as the `mkdir`-to-`pid` stall above.
+- A reused pid makes a dead lock or guard look alive: the run waits until its timeout and runs
+  nothing (no overlap).
+- A waiter killed between its `mkdir` and its `mv` leaves `stratum-<name>.new.<pid>` in the git
+  common dir. It blocks nothing, and the next process with that pid removes it.

@@ -62,13 +62,14 @@ check "(h) missing --: usage line and exit 2" '[ "$h2" = 2 ] && grep -qi usage "
 
 check "(i) no pgrep, flock, pkill or ps text in the script" '[ -f "$lock" ] && ! grep -Eq "(^|[^A-Za-z])(pgrep|flock|pkill|ps )" "$lock"'
 
-rm -rf "$held"; mkdir "$held"; touch -t 202001010000 "$held"
-SECONDS=0; bash "$lock" --timeout 5 -- touch "$tmp/nopid"; jrc=$?; jsec=$SECONDS
-check "(j) no pid, folder older than 1 min: runs at once and the folder is gone after" '[ "$jrc" = 0 ] && [ -e "$tmp/nopid" ] && [ "$jsec" -lt 2 ] && [ ! -d "$held" ]'
-
 rm -rf "$held"; mkdir "$held"
-bash "$lock" --timeout 1 -- touch "$tmp/kran"; krc=$?
-check "(k) no pid, folder fresh (live owner before its pid write): exit 75, nothing ran, folder kept" '[ "$krc" = 75 ] && [ ! -e "$tmp/kran" ] && [ -d "$held" ]'
+SECONDS=0; bash "$lock" --timeout 3 -- touch "$tmp/nopid"; jrc=$?; jsec=$SECONDS
+check "(j) empty lock folder (no pid): runs at once and the folder is gone after" '[ "$jrc" = 0 ] && [ -e "$tmp/nopid" ] && [ "$jsec" -lt 2 ] && [ ! -d "$held" ]'
+
+rm -rf "$held"; printf 'x\n' > "$held"; touch -t 202001010000 "$held"
+bash "$lock" --timeout 1 -- touch "$tmp/kran" 2>/dev/null; krc=$?
+check "(k) old regular file at the lock path: exit 75, nothing ran, file kept" '[ "$krc" = 75 ] && [ ! -e "$tmp/kran" ] && [ -f "$held" ] && [ "$(cat "$held")" = x ]'
+rm -f "$held"
 
 rm -rf "$held" "$held.reap"
 for i in 1 2 3; do
@@ -84,20 +85,34 @@ check "(l) three rounds of 6 waiters on one dead lock: 18 runs" '[ "$(grep -c ""
 
 rm -rf "$held" "$held.reap"
 sh -c 'exit 0' & dead=$!; wait "$dead"
-mkdir "$held"; printf '%s\n' "$dead" > "$held/pid"; date -u +%Y-%m-%dT%H:%M:%SZ > "$held/since"
-mkdir "$held.reap"; touch -t 202001010000 "$held.reap"
+mkdir -p "$held/reap"; printf '%s\n' "$dead" > "$held/pid"; printf '%s\n' "$dead" > "$held/reap/pid"
 SECONDS=0; bash "$lock" --timeout 5 -- touch "$tmp/guarded"; mrc=$?; msec=$SECONDS
-check "(m) dead lock plus old guard: runs at once" '[ "$mrc" = 0 ] && [ -e "$tmp/guarded" ] && [ "$msec" -lt 2 ]'
-check "(m) dead lock plus old guard: guard tree gone after" '[ ! -e "$held.reap" ]'
+check "(m) dead lock plus a guard of a dead waiter: runs at once, folder gone after" '[ "$mrc" = 0 ] && [ -e "$tmp/guarded" ] && [ "$msec" -lt 2 ] && [ ! -e "$held" ]'
 
 rm -rf "$held" "$held.reap"
-mkdir "$held" "$held.reap"; printf '%s\n' "$dead" > "$held/pid"
+mkdir -p "$held/reap"; printf '%s\n' "$dead" > "$held/pid"; printf '%s\n' "$$" > "$held/reap/pid"
 bash "$lock" --timeout 1 -- touch "$tmp/nran" 2>/dev/null; nrc=$?
-check "(n) dead lock while another waiter holds the guard: exit 75, nothing ran, lock and guard kept" '[ "$nrc" = 75 ] && [ ! -e "$tmp/nran" ] && [ -d "$held" ] && [ -d "$held.reap" ]'
+check "(n) dead lock while a live waiter holds the guard: exit 75, nothing ran, lock and guard kept" '[ "$nrc" = 75 ] && [ ! -e "$tmp/nran" ] && [ -d "$held" ] && [ -d "$held/reap" ]'
 
-rm -rf "$held" "$held.reap"; mkdir "$held" "$tmp/fbin"; touch -t 202001010000 "$held"
-printf '#!/bin/sh\n"%s" "$@"\necho %s > "%s/pid" 2>/dev/null\n' "$(command -v find)" "$$" "$held" > "$tmp/fbin/find"; chmod +x "$tmp/fbin/find"
-PATH="$tmp/fbin:$PATH" bash "$lock" --timeout 1 -- touch "$tmp/oran" 2>/dev/null; orc=$?
-check "(o) old empty lock turns live before the guard check: exit 75, nothing ran, lock kept" '[ "$orc" = 75 ] && [ ! -e "$tmp/oran" ] && [ -d "$held" ]'
+ovl='mkdir "$1/in" 2>/dev/null || echo overlap >> "$1/$2bad"; echo x >> "$1/$2runs"; sleep 3; rmdir "$1/in" 2>/dev/null'
+stub() { mkdir -p "$tmp/$1"; printf '#!/bin/sh\n%s\nexec "%s" "$@"\n' "$3" "$(command -v "$2")" > "$tmp/$1/$2"; chmod +x "$tmp/$1/$2"; }
+upto() { local i=0; while [ ! -e "$1" ] && [ $i -lt 100 ]; do sleep 0.1; i=$((i+1)); done; }
+
+rm -rf "$held" "$held.reap"; mkdir "$held"; printf '%s\n' "$dead" > "$held/pid"
+stub rbin rm "if [ \"\$*\" = \"-rf $held\" ] && [ ! -e \"$tmp/rmslept\" ]; then touch \"$tmp/rmslept\"; sleep 2; fi"
+PATH="$tmp/rbin:$PATH" bash "$lock" --timeout 30 -- sh -c "$ovl" sh "$tmp" p 2>/dev/null & pa=$!
+upto "$tmp/rmslept"
+for g in "$held.reap" "$held/reap"; do [ -e "$g" ] && touch -t 202001010000 "$g"; done
+bash "$lock" --timeout 30 -- sh -c "$ovl" sh "$tmp" p 2>/dev/null & pb=$!
+wait "$pa" "$pb"
+check "(p) reaper paused before it removes a dead lock: no overlap, 2 runs" '[ -e "$tmp/rmslept" ] && [ ! -e "$tmp/pbad" ] && [ "$(grep -c "" "$tmp/pruns" 2>/dev/null)" = 2 ]'
+rm -rf "$held" "$held.reap"
+
+stub mbin mv "[ -e \"$tmp/mvslept\" ] || { touch \"$tmp/mvslept\"; sleep 2; }"
+PATH="$tmp/mbin:$PATH" bash "$lock" --timeout 30 -- sh -c "$ovl" sh "$tmp" q 2>/dev/null & qa=$!
+upto "$tmp/mvslept"
+bash "$lock" --timeout 30 -- sh -c "$ovl" sh "$tmp" q 2>/dev/null & qb=$!
+wait "$qa" "$qb"
+check "(q) owner paused while it takes the lock: no overlap, 2 runs" '[ ! -e "$tmp/qbad" ] && [ "$(grep -c "" "$tmp/qruns" 2>/dev/null)" = 2 ]'
 rm -rf "$held" "$held.reap"
 exit $fail
