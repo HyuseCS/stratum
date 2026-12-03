@@ -393,7 +393,7 @@ printf blocked > "$tmp/hstatus"
 rm -f "$mk"
 akey --screen "$sh1" --keys y
 check "(M7) answer --keys y, no marker: no review waits in the Codex tab, exit 1, no send-keys" '[ $rc = 1 ] && [ "$out" = "no review waits in the Codex tab" ] && nokeys'
-sleep 120 & dead=$!; kill "$dead"; wait "$dead" 2>/dev/null
+sleep 0 & dead=$!; wait "$dead"
 echo "$dead" > "$mk"
 akey --screen "$sh1" --keys y
 check "(M8) answer, marker with a dead pid, tab blocked: no review waits in the Codex tab, exit 1, no send-keys" '[ $rc = 1 ] && [ "$out" = "no review waits in the Codex tab" ] && nokeys'
