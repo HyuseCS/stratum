@@ -573,8 +573,10 @@ check "(M28) Esc in the Codex tab: first line BLOCKED: the review was stopped in
 hreset
 setmode '{"mode": "codex"}'
 approve
-br=$(git -C "$proj" symbolic-ref --short HEAD)
-rrecf="$proj/.stratum/advisor/${br//\//-}.md"
+br=$(git -C "$proj" symbolic-ref HEAD)
+br=${br#refs/heads/}
+br=${br//[%]/%25}
+rrecf="$proj/.stratum/advisor/${br//\//%2F}.md"
 rrun() {
   rm -f "$tmp/argv" "$tmp/herdr.log" "$tmp/h.args" "$tmp/hget.n" "$tmp/timeout.log"
   printf '%s' "$1" > "$tmp/hmode"
