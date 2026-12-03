@@ -17,18 +17,24 @@ common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || {
 flk="$common/stratum-$name.flock"
 dir="$common/stratum-$name.lock"
 for p in "$flk" "$dir"; do [ ! -L "$p" ] || { echo "lock: $p is a symlink; ran nothing" >&2; exit 2; }; done
+[ ! -e "$flk" ] || [ -f "$flk" ] || { echo "lock: $flk is not a regular file; ran nothing" >&2; exit 2; }
 waited=0 told=0 pid= since=
 if command -v flock >/dev/null 2>&1; then
-  [ ! -e "$flk" ] || [ -f "$flk" ] || { echo "lock: $flk is not a regular file; ran nothing" >&2; exit 2; }
   exec 9<>"$flk" || { echo "lock: cannot open $flk; ran nothing" >&2; exit 2; }
   holder() { [ -f "$flk" ] && read -r pid since 2>/dev/null < "$flk"; }
+  SECONDS=0
   flock -n 9 || {
     holder
-    [ -z "$pid" ] || echo "lock: waiting for $name (pid $pid)" >&2
+    [ -z "$pid" ] || { echo "lock: waiting for $name (pid $pid)" >&2; told=1; }
     flock -E 75 -w "$timeout" 9; rc=$?
     [ $rc = 75 ] && { holder; echo "lock: waited $timeout s for $name; held by pid $pid since $since; ran nothing" >&2; exit 75; }
     [ $rc = 0 ] || { echo "lock: flock failed on $flk (exit $rc); ran nothing" >&2; exit 2; }
   }
+  while pid=$(cat "$dir/pid" 2>/dev/null) && [ -n "$pid" ] && kill -0 "$pid" 2>/dev/null; do
+    [ "$told" = 1 ] || { echo "lock: waiting for $name (pid $pid)" >&2; told=1; }
+    [ "$SECONDS" -lt "$timeout" ] || { echo "lock: waited $SECONDS s for $name; held by pid $pid since $(cat "$dir/since" 2>/dev/null); ran nothing" >&2; exit 75; }
+    sleep 1
+  done
   echo "$$ $(date -u +%Y-%m-%dT%H:%M:%SZ)" >&9 || { echo "lock: could not write $flk; ran nothing" >&2; exit 1; }
   "$@"
   exit

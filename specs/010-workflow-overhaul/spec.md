@@ -278,9 +278,11 @@ line. Run the Plan phase and see no issue question. Search the plugin and see no
   Where `flock` is installed it MUST use `flock` on its own regular file (`stratum-<name>.flock`)
   that is never deleted, so the kernel frees the lock when its last holder ends. Without `flock`
   (stock macOS, Git Bash) it MUST fall back to the POSIX `mkdir` folder at the released path
-  (`stratum-<name>.lock`), with its races named in a `ponytail:` line. A symlink at either path,
-  or anything but a regular file at the `flock` path, MUST stop the run (exit 2). No `pgrep`.
-  Both paths are tested on Linux (D20, D31).
+  (`stratum-<name>.lock`), with its races named in a `ponytail:` line. A `flock` run MUST also
+  wait, inside the same time limit, while that folder holds a live pid (an owner on the released
+  version). A symlink at either path, or anything but a regular file at the `flock` path, MUST
+  stop the run (exit 2), with or without `flock`. No `pgrep`. Both paths are tested on Linux
+  (D20, D31).
 - **FR-010**: `st-test`, `st-build`, `st-debug` and the worker brief MUST say to use the lock for
   marked tests and never to write a wait loop of their own (D20).
 

@@ -285,3 +285,21 @@ one path shared by the flock file and the fallback folder. Round 4 removes both 
 - HIGH 3 of the review of 87fb9dd (a lock path swapped for a symlink while a run waits): not
   fixed. Swapping a path inside `.git` needs write access to `.git`, which already allows
   rewriting the git hooks, so it crosses no trust boundary (orchestrator's call).
+
+## Round 6: wait for a live released-version owner
+
+### Files
+- `scripts/st-lock.sh`
+  - HIGH (review of 742bd18, st-lock.sh:21): after `flock` succeeds, the run waits 1 s at a time
+    while the folder `stratum-<name>.lock` holds a live pid (`kill -0`), so a run on the released
+    version and an upgraded `flock` run do not overlap during a rollout. The seconds count from
+    the start of the `flock` wait, so it is one `--timeout`. On timeout it exits 75 with the usual
+    line naming that pid; the `flock` is freed when the process ends. A folder with no pid or a
+    dead pid does not block.
+  - MEDIUM (st-lock.sh:22): the "not a regular file" check on the `.flock` path now runs before
+    the `flock` or fallback choice, so it also stops a run with no `flock` installed.
+- `tests/test_lock.sh` - new: (r) a live released-version owner makes a `flock` run wait and exit
+  75 naming its pid in 2 to 3 s; once the owner ends, the run starts. (x) a FIFO and a folder at
+  the `.flock` path give exit 2 with `flock` hidden too. All are red on 742bd18. (o) stays green.
+- `specs/010-workflow-overhaul/spec.md` FR-009, `decisions.md` D31, `contracts/scripts.md`
+  section 3.
