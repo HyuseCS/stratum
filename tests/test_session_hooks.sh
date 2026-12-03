@@ -82,4 +82,43 @@ check "worktree keeps its own file" '[ ! -L "$wt/.stratum/lessons.md" ] && [ "$(
 HOME="$tmp/home" bash "$root/hooks/st-session-start.sh" >/dev/null
 check "main checkout links nothing" '[ -z "$(find "$proj/.stratum" -type l)" ]'
 
+hp="$tmp/hproj"
+hf="$hp/.stratum/handoff.md"
+old="$tmp/old-handoff.md"
+printf '# Handoff\n\nNext step: write tests.\n' > "$old"
+
+rm -rf "$hp"; mkdir -p "$hp/.stratum/handoff.md.tmp"
+CLAUDE_PROJECT_DIR="$hp" bash "$root/hooks/st-handoff-facts.sh" >/dev/null 2>&1 </dev/null; rc=$?
+check "stale handoff.md.tmp folder: exit 0" '[ "$rc" = 0 ]'
+check "stale handoff.md.tmp folder: handoff.md is a file with the facts block" '[ -f "$hf" ] && grep -q "st-facts:start" "$hf"'
+
+rm -rf "$hp"; mkdir -p "$hp/.stratum/handoff.md"
+err=$(CLAUDE_PROJECT_DIR="$hp" bash "$root/hooks/st-handoff-facts.sh" 2>&1 >/dev/null </dev/null); rc=$?
+check "handoff.md is a folder: exit 1" '[ "$rc" = 1 ]'
+check "handoff.md is a folder: stderr starts with handoff:" '[[ "$err" == handoff:* ]]'
+check "handoff.md is a folder: no handoff.md.* temp file" '[ -z "$(find "$hp/.stratum" -name "handoff.md.*")" ]'
+
+rm -rf "$hp"; mkdir -p "$hp/.stratum"; cp "$old" "$hf"
+chmod a-w "$hp/.stratum"
+err=$(CLAUDE_PROJECT_DIR="$hp" bash "$root/hooks/st-handoff-facts.sh" 2>&1 >/dev/null </dev/null); rc=$?
+chmod u+w "$hp/.stratum"
+check "read-only .stratum: exit 1" '[ "$rc" = 1 ]'
+check "read-only .stratum: stderr starts with handoff:" '[[ "$err" == handoff:* ]]'
+check "read-only .stratum: old handoff.md kept" 'cmp -s "$hf" "$old"'
+
+rm -rf "$hp"; mkdir -p "$hp/.stratum"; cp "$old" "$hf"; chmod 000 "$hf"
+err=$(CLAUDE_PROJECT_DIR="$hp" bash "$root/hooks/st-handoff-facts.sh" 2>&1 >/dev/null </dev/null); rc=$?
+chmod 644 "$hf"
+check "unreadable handoff.md: exit 1" '[ "$rc" = 1 ]'
+check "unreadable handoff.md: stderr starts with handoff:" '[[ "$err" == handoff:* ]]'
+check "unreadable handoff.md: old bytes unchanged" 'cmp -s "$hf" "$old"'
+
+rm -rf "$hp"; mkdir -p "$hp/.stratum" "$tmp/bin"; cp "$old" "$hf"
+printf '#!/bin/sh\nexit 1\n' > "$tmp/bin/mv"; chmod +x "$tmp/bin/mv"
+err=$(PATH="$tmp/bin:$PATH" CLAUDE_PROJECT_DIR="$hp" bash "$root/hooks/st-handoff-facts.sh" 2>&1 >/dev/null </dev/null); rc=$?
+check "failing mv: exit 1" '[ "$rc" = 1 ]'
+check "failing mv: stderr starts with handoff:" '[[ "$err" == handoff:* ]]'
+check "failing mv: old bytes unchanged" 'cmp -s "$hf" "$old"'
+check "failing mv: no handoff.md.* temp file left" '! ls "$hf".* >/dev/null 2>&1'
+
 exit $fail

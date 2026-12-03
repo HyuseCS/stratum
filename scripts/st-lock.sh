@@ -14,25 +14,45 @@ done
 [[ $timeout =~ ^[0-9]+$ ]] || usage
 [[ $name =~ ^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$ ]] || usage
 common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || { echo "lock: not in a git repo" >&2; exit 2; }
-lock="$common/stratum-$name.lock"
-waited=0 told=0
-until mkdir "$lock" 2>/dev/null; do
-  pid=$(cat "$lock/pid" 2>/dev/null)
+flk="$common/stratum-$name.flock"
+dir="$common/stratum-$name.lock"
+for p in "$flk" "$dir"; do [ ! -L "$p" ] || { echo "lock: $p is a symlink; ran nothing" >&2; exit 2; }; done
+[ ! -e "$flk" ] || [ -f "$flk" ] || { echo "lock: $flk is not a regular file; ran nothing" >&2; exit 2; }
+waited=0 told=0 pid= since=
+if command -v flock >/dev/null 2>&1; then
+  exec 9<>"$flk" || { echo "lock: cannot open $flk; ran nothing" >&2; exit 2; }
+  holder() { [ -f "$flk" ] && read -r pid since 2>/dev/null < "$flk"; }
+  flock -n 9 || {
+    holder
+    [ -z "$pid" ] || echo "lock: waiting for $name (pid $pid)" >&2
+    flock -E 75 -w "$timeout" 9; rc=$?
+    [ $rc = 75 ] && { holder; echo "lock: waited $timeout s for $name; held by pid $pid since $since; ran nothing" >&2; exit 75; }
+    [ $rc = 0 ] || { echo "lock: flock failed on $flk (exit $rc); ran nothing" >&2; exit 2; }
+  }
+  echo "$$ $(date -u +%Y-%m-%dT%H:%M:%SZ)" >&9 || { echo "lock: could not write $flk; ran nothing" >&2; exit 1; }
+  "$@"
+  exit
+fi
+free() { rm -f "$dir/pid" "$dir/since"; rmdir "$dir"; } 2>/dev/null
+until mkdir "$dir" 2>/dev/null; do
+  pid=$(cat "$dir/pid" 2>/dev/null)
   if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
-    # ponytail: two waiters that see a dead owner in the same second can both remove the folder and both run, use a real lock tool if that bites
-    rm -rf "$lock"
-    continue
+    # ponytail: without flock, two waiters that see a dead owner or an old empty folder in the same second can both remove the folder and both run, an owner paused more than 1 minute between mkdir and its pid write can lose the lock, callers with flock and callers without it on one machine do not exclude each other, and neither do callers on the released folder lock and callers on the flock file, so finish running locked tests before updating Stratum; install flock everywhere if that bites
+    free && continue
+  fi
+  if [ -z "$pid" ] && [ -n "$(find "$dir" -prune -type d -mmin +1 2>/dev/null)" ]; then
+    free && continue
   fi
   [ "$told" = 1 ] || [ -z "$pid" ] || { echo "lock: waiting for $name (pid $pid)" >&2; told=1; }
   if [ "$waited" -ge "$timeout" ]; then
-    echo "lock: waited $waited s for $name; held by pid $pid since $(cat "$lock/since" 2>/dev/null); ran nothing" >&2
+    echo "lock: waited $waited s for $name; held by pid $pid since $(cat "$dir/since" 2>/dev/null); ran nothing" >&2
     exit 75
   fi
   sleep 1
   waited=$((waited + 1))
 done
-trap 'rm -rf "$lock"' EXIT
+trap free EXIT
 trap 'exit 1' HUP INT TERM
-echo $$ > "$lock/pid"
-date -u +%Y-%m-%dT%H:%M:%SZ > "$lock/since"
+echo $$ > "$dir/pid" || { echo "lock: could not write $dir/pid; ran nothing" >&2; exit 1; }
+date -u +%Y-%m-%dT%H:%M:%SZ > "$dir/since"
 "$@"

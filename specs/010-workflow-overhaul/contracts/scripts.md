@@ -208,16 +208,30 @@ st-codex-agent.sh <feature dir> <prompt file> <answer file> <codex home> [-m <mo
 st-lock.sh [--name <name>] [--timeout <seconds>] -- <command> [args...]
 ```
 
-- Lock: `<git common dir>/stratum-<name>.lock/` with `pid` and `since` (data-model section 4).
+- Lock with `flock` installed: the regular file `<git common dir>/stratum-<name>.flock`, opened
+  once on fd 9 and held with one `flock -w <timeout>`. The owner writes `<pid> <since>` into it.
+  The file is never deleted; a leftover file is a free lock. The command keeps fd 9, so the lock
+  stays held while the command or any child that keeps fd 9 runs, even if the wrapper is killed.
+  It does not see a run on the released version, which holds the folder `stratum-<name>.lock`:
+  finish running locked tests before updating Stratum. Anything at the path that is not a regular file (`lock: <path> is not
+  a regular file; ran nothing`, checked with or without `flock`), a `flock` error that is not a
+  timeout, or a path that cannot be opened: exit 2.
+- Lock without `flock`: the folder `<git common dir>/stratum-<name>.lock/` with `pid` and
+  `since` (data-model section 4), the released path, so owners on the released version and this
+  version exclude each other. A folder left there never touches the `flock` path. Callers with
+  and without `flock` on one machine do not exclude each other (`ponytail:`).
+- A symlink at either path: `lock: <path> is a symlink; ran nothing`, exit 2, nothing removed.
   `--name` default `test`, `--timeout` default `600`, digits only.
-- Free: take it, run the command as a child, remove the folder on exit, exit with the
-  command's code.
-- Held: print `lock: waiting for <name> (pid <pid>)` once on stderr, try again every 1 s.
-- Stale (`kill -0 <pid>` fails): remove the folder and try again.
+- Free: take it, run the command as a child, exit with the command's code. The folder path
+  removes `pid`, `since` and the folder (`rm -f`, `rmdir`) on exit.
+- Held: print `lock: waiting for <name> (pid <pid>)` once on stderr, then wait (`flock -w`, or
+  try again every 1 s).
+- Stale, folder path only (`kill -0 <pid>` fails, or no pid and older than 1 minute): remove
+  `pid`, `since` and the folder, and try again. Two waiters can race here (`ponytail:`).
 - Timeout: `lock: waited <s> s for <name>; held by pid <pid> since <since>; ran nothing` on stderr,
   exit 75, the command never runs.
 - Not in a git repo: `lock: not in a git repo`, exit 2. Bad args: a usage line, exit 2.
-- Uses no `pgrep`, `flock`, `ps` or `pkill`.
+- Uses `flock` when installed (D31). Uses no `pgrep`, `ps` or `pkill`.
 
 ## 4. `scripts/st-worker.sh` (changed)
 

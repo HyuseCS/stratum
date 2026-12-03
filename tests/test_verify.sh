@@ -14,7 +14,7 @@ printf '# Title\n' > "$proj/notes.md"
 git -C "$proj" add a.py notes.md
 git -C "$proj" -c user.name=t -c user.email=t@t commit -q -m first
 verify() { (cd "$proj" && bash "$root/scripts/st-verify.sh" "$@"); }
-files=(a.py notes.md "new file.py" new.md)
+files=(a.py notes.md)
 
 out=$(verify "true" "${files[@]}"); rc=$?
 check "green and clean: ok, exit 0" '[ $rc = 0 ] && grep -q "^ok" <<<"$out"'
@@ -33,12 +33,12 @@ check "ponytail and md lines pass" '[ $rc = 0 ] && grep -q "^ok" <<<"$out"'
 
 printf 'x = 1\n' > "$proj/a.py"
 printf '#!/usr/bin/env python3\ny = 2\n# explains y\n' > "$proj/new file.py"
-out=$(verify "true" "${files[@]}"); rc=$?
+out=$(verify "true" "${files[@]}" "new file.py"); rc=$?
 check "comment in a new untracked file: FAIL, names file" '[ $rc = 1 ] && grep -q "new file.py" <<<"$out" && grep -q "explains y" <<<"$out"'
 rm "$proj/new file.py"
 
 printf '# Title\n' > "$proj/new.md"
-out=$(verify "true" "${files[@]}"); rc=$?
+out=$(verify "true" "${files[@]}" new.md); rc=$?
 check "new md file passes" '[ $rc = 0 ]'
 rm "$proj/new.md"
 
@@ -80,6 +80,45 @@ printf 'x = 1\n' > "$proj/a.py"
 
 out=$(verify "true"); rc=$?
 check "no file list: exit 2" '[ $rc = 2 ]'
+
+out=$(verify "true" typo.py); rc=$?
+check "unknown path: FAIL, exit 1, names it, no ok line" '[ $rc = 1 ] && grep -qF "FAIL unknown path: typo.py" <<<"$out" && ! grep -q "^ok" <<<"$out"'
+
+out=$(verify "true" typo.md); rc=$?
+check "unknown .md path: FAIL, exit 1" '[ $rc = 1 ] && grep -qF "FAIL unknown path: typo.md" <<<"$out"'
+
+out=$(verify "true" a.py); rc=$?
+check "command true: last line is the skip line" '[ $rc = 0 ] && [ "$(tail -n1 <<<"$out")" = "ok test skipped (command true), no added comments in 1 files" ]'
+
+out=$(verify "exit 0" a.py); rc=$?
+check "real command: test green, not skipped" '[ $rc = 0 ] && grep -q "^ok test green" <<<"$out" && ! grep -q skipped <<<"$out"'
+
+out=$(verify "true" a.py notes.md); rc=$?
+check "md file not counted: in 1 files" '[ $rc = 0 ] && grep -q "no added comments in 1 files" <<<"$out"'
+
+rm "$proj/a.py"
+out=$(verify "true" a.py); rc=$?
+check "deleted on disk, still in index: exit 0" '[ ! -e "$proj/a.py" ] && [ -n "$(git -C "$proj" ls-files a.py)" ] && [ $rc = 0 ]'
+git -C "$proj" rm -q a.py
+out=$(verify "true" a.py); rc=$?
+check "git rm deletion: exit 0" '[ ! -e "$proj/a.py" ] && [ -z "$(git -C "$proj" ls-files a.py)" ] && [ $rc = 0 ]'
+git -C "$proj" reset -q
+git -C "$proj" checkout -q -- a.py
+
+out=$(verify "true" 'a.p?'); rc=$?
+check "pattern-shaped name is no file: FAIL, exit 1" '[ $rc = 1 ] && grep -qF "FAIL unknown path: a.p?" <<<"$out"'
+
+git -C "$proj" rm -q a.py
+out=$(verify "true" "$proj/a.py"); rc=$?
+check "absolute path of a staged deletion: exit 0" '[ ! -e "$proj/a.py" ] && [ -z "$(git -C "$proj" ls-files a.py)" ] && [ $rc = 0 ]'
+git -C "$proj" reset -q
+git -C "$proj" checkout -q -- a.py
+
+out=$(verify "true" /nonexistent/x.py); rc=$?
+check "path outside the repo: exit 1, no ok line" '[ $rc = 1 ] && ! grep -q "^ok" <<<"$out"'
+
+out=$(verify "git ls-files --error-unmatch -- 'a.p?'" a.py); rc=$?
+check "test command keeps git patterns: exit 0" '[ $rc = 0 ]'
 
 for s in st st-build st-fast st-quick; do
   check "skills/$s uses st-verify.sh" 'grep -qF "<plugin root>/scripts/st-verify.sh" "$root/skills/$s/SKILL.md"'

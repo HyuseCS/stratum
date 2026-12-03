@@ -43,18 +43,33 @@ One block per entry. Header line, then detail lines. Existing headers stay as th
 - A waive reason or note summary that is empty after that is a usage error (exit 2), and nothing
   is written.
 
-## 4. Test lock (`<git common dir>/stratum-<name>.lock/`, never committed)
+## 4. Test lock (`<git common dir>/stratum-<name>.flock` or `.lock/`, never committed)
+
+With `flock` installed (D31):
 
 | Part | Rule |
 |------|------|
-| folder | made with `mkdir`, the only atomic step |
+| file `stratum-<name>.flock` | a regular file, opened on fd 9 and held with `flock`; never deleted |
+| content | `<pid> <since>`: the owner `st-lock.sh` `$$` and `date -u +%Y-%m-%dT%H:%M:%SZ` at the take |
+
+States: free (no file, or a file no process has flocked), held (a process holds the `flock`: the
+wrapper, its command, or a child that keeps fd 9). The kernel frees the lock when the last holder
+ends. The content only names the owner for the messages; it does not decide the state.
+
+Without `flock`:
+
+| Part | Rule |
+|------|------|
+| folder `stratum-<name>.lock` | made with `mkdir`, the only atomic step; the released path |
 | `pid` | the owner `st-lock.sh` process's `$$` |
 | `since` | `date -u +%Y-%m-%dT%H:%M:%SZ` at the take |
-| `<name>` | `^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$`, default `test` |
 
-States: free (no folder), held (folder and live pid), stale (folder and `kill -0 <pid>` fails:
-removed by the next waiter). The owner removes the folder on exit. One lock per repo, shared by
-all its worktrees.
+States: free (no folder), held (folder and live pid), stale (folder and `kill -0 <pid>` fails, or
+no pid and older than 1 minute: removed by the next waiter). The owner removes `pid`, `since`
+and the folder on exit.
+
+Both: `<name>` is `^[A-Za-z0-9][A-Za-z0-9._-]{0,40}$`, default `test`. A symlink at either path
+stops the run. One lock per repo, shared by all its worktrees.
 
 ## 5. Autonomous flag (`<main checkout>/.stratum/autonomous`, never committed)
 
