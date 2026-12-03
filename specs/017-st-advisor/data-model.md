@@ -2,13 +2,13 @@
 
 ## Review record
 
-File: `<main checkout>/.stratum/advisor/<slug>.md`.
+File: `<main checkout>/.stratum/advisor/branch/<slug>.md`.
 
 - `<main checkout>`: `dirname "$(git rev-parse --path-format=absolute --git-common-dir)"`, run in the review folder. Same file from the main checkout and from any linked worktree.
 - `<slug>`: `git symbolic-ref -q HEAD` minus `refs/heads/`, with each `%` as `%25`, then each `/` as `%2F`. Detached HEAD: `git rev-parse --short HEAD`.
-- The folder `.stratum/advisor` or the file is a symlink: the point stops with the usage line and writes nothing.
+- The folder `.stratum/advisor`, the folder `.stratum/advisor/branch` or the file is a symlink: the point stops with the usage line and writes nothing.
 - Append only. A new entry starts with a blank line when the file is not empty. Earlier entries stay.
-- Branches `feat/x` and `feat-x` get separate record files, `feat%2Fx.md` and `feat-x.md`. Old files written under the `/` to `-` rule stay as they are.
+- Branches `feat/x` and `feat-x` get separate record files, `feat%2Fx.md` and `feat-x.md`. Old files from before #137 sit directly in `.stratum/advisor/` and stay unchanged; no new name can match them, because new files go in `branch/`.
 
 Codex entry (written by `st-advisor.sh review`, same line format as `advisor.md`):
 

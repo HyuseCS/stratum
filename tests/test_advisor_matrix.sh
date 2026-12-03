@@ -576,7 +576,7 @@ approve
 br=$(git -C "$proj" symbolic-ref HEAD)
 br=${br#refs/heads/}
 br=${br//[%]/%25}
-rrecf="$proj/.stratum/advisor/${br//\//%2F}.md"
+rrecf="$proj/.stratum/advisor/branch/${br//\//%2F}.md"
 rrun() {
   rm -f "$tmp/argv" "$tmp/herdr.log" "$tmp/h.args" "$tmp/hget.n" "$tmp/timeout.log"
   printf '%s' "$1" > "$tmp/hmode"

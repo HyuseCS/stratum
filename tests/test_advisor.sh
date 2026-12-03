@@ -490,6 +490,7 @@ c2=$(git -C "$rv" rev-parse HEAD)
 rvm="$rv/.stratum/advisor.json"
 rvs="$rv/.stratum/state.json"
 rdir="$rv/.stratum/advisor"
+rb="$rdir/branch"
 printf '{"mode": "codex"}' > "$rvm"
 rvadv() { (cd "$rv" && bash "$repo/scripts/st-advisor.sh" review "$@"); }
 rrun() { t0=$(date +%s); out=$(rvadv "$@"); rc=$?; t1=$(date +%s); }
@@ -503,13 +504,13 @@ git -C "$rv" status --porcelain > "$tmp/st.before"
 rrun "$c1"
 git -C "$rv" status --porcelain > "$tmp/st.after"
 check "FR-001 review runs with no feature folder: exit 0, verdict line with the diff hash" '[ ! -d "$rv/specs" ] && [ $rc = 0 ] && [ "$(head -n1 <<<"$out")" = "APPROVED sha256 $rh" ]'
-check "FR-009 review output: record line and headless last line" 'grep -qxF "record: $rdir/main.md" <<<"$out" && [ "$(tail -n1 <<<"$out")" = "codex: headless (not in herdr)" ]'
+check "FR-009 review output: record line and headless last line" 'grep -qxF "record: $rb/main.md" <<<"$out" && [ "$(tail -n1 <<<"$out")" = "codex: headless (not in herdr)" ]'
 check "FR-009 review prompt: head is exact, Point line names the base" 'head -n4 "$tmp/prompt" | cmp -s - "$tmp/head.expected" && grep -qxF "Point: review. Do a full review of the changes in git diff $c1..HEAD (run it yourself): bugs, regressions, security and broken rules of the project'"'"'s constitution. Do not build or fix." "$tmp/prompt"'
 check "FR-005 review timeout argv is 1800" 'lim_ok 1800'
-check "FR-007 review record header" 'rrec "$rdir/main.md" | grep -qE "^## review \| [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z \| sha256 $rh \| APPROVED$"'
+check "FR-007 review record header" 'rrec "$rb/main.md" | grep -qE "^## review \| [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z \| sha256 $rh \| APPROVED$"'
 check "SC-002 review run changes nothing in git status" '[ -s "$tmp/st.before" ] && cmp -s "$tmp/st.before" "$tmp/st.after"'
 rrun "$c1"
-check "FR-007 second run keeps the first entry" '[ "$(grep -c "^## review |" "$rdir/main.md" 2>/dev/null)" = 2 ]'
+check "FR-007 second run keeps the first entry" '[ "$(grep -c "^## review |" "$rb/main.md" 2>/dev/null)" = 2 ]'
 check "FR-008 .gitignore ignores .stratum/advisor/" 'git -C "$root" check-ignore -q .stratum/advisor/x.md'
 
 rm -f "$tmp/argv"
@@ -552,7 +553,7 @@ check "FR-003 codex not found: no advisor, no codex" '[ $rc = 0 ] && [ "$out" = 
 rm -rf "$rdir"
 git -C "$rv" checkout -q -b feat/x
 rrun "$c1"
-check "FR-007 branch feat/x writes feat%2Fx.md" '[ -f "$rdir/feat%2Fx.md" ] && [ "$(grep -c "^## review | " "$rdir/feat%2Fx.md")" = 1 ] && rrec "$rdir/feat%2Fx.md" | grep -q "| APPROVED$" && [ ! -e "$rdir/feat-x.md" ]'
+check "FR-007 branch feat/x writes feat%2Fx.md" '[ -f "$rb/feat%2Fx.md" ] && [ "$(grep -c "^## review | " "$rb/feat%2Fx.md")" = 1 ] && rrec "$rb/feat%2Fx.md" | grep -q "| APPROVED$" && [ ! -e "$rb/feat-x.md" ] && [ ! -e "$rdir/feat-x.md" ]'
 rm -rf "$rdir"
 git -C "$rv" checkout -q -b feature/ui
 rrun "$c1"
@@ -560,7 +561,7 @@ out1=$out; rc1=$rc
 git -C "$rv" checkout -q -b feature-ui
 rrun "$c1"
 out2=$out
-check "FR-007 issue 137: feature/ui and feature-ui write separate records" '[ $rc1 = 0 ] && [ $rc = 0 ] && grep -qxF "record: $rdir/feature%2Fui.md" <<<"$out1" && grep -qxF "record: $rdir/feature-ui.md" <<<"$out2" && [ "$(grep -c "^## review | " "$rdir/feature%2Fui.md")" = 1 ] && [ "$(grep -c "^## review | " "$rdir/feature-ui.md")" = 1 ]'
+check "FR-007 issue 137: feature/ui and feature-ui write separate records" '[ $rc1 = 0 ] && [ $rc = 0 ] && grep -qxF "record: $rb/feature%2Fui.md" <<<"$out1" && grep -qxF "record: $rb/feature-ui.md" <<<"$out2" && [ "$(grep -c "^## review | " "$rb/feature%2Fui.md")" = 1 ] && [ "$(grep -c "^## review | " "$rb/feature-ui.md")" = 1 ]'
 rm -rf "$rdir"
 git -C "$rv" checkout -q -b a/b
 rrun "$c1"
@@ -568,40 +569,47 @@ out1=$out; rc1=$rc
 git -C "$rv" checkout -q -b a%2Fb
 rrun "$c1"
 out2=$out
-check "FR-007 a/b and a%2Fb write separate records" '[ $rc1 = 0 ] && [ $rc = 0 ] && grep -qxF "record: $rdir/a%2Fb.md" <<<"$out1" && grep -qxF "record: $rdir/a%252Fb.md" <<<"$out2" && [ -f "$rdir/a%252Fb.md" ] && [ "$(grep -c "^## review | " "$rdir/a%2Fb.md")" = 1 ] && [ "$(grep -c "^## review | " "$rdir/a%252Fb.md")" = 1 ] && [ ! -e "$rdir/a-b.md" ]'
+check "FR-007 a/b and a%2Fb write separate records" '[ $rc1 = 0 ] && [ $rc = 0 ] && grep -qxF "record: $rb/a%2Fb.md" <<<"$out1" && grep -qxF "record: $rb/a%252Fb.md" <<<"$out2" && [ -f "$rb/a%252Fb.md" ] && [ "$(grep -c "^## review | " "$rb/a%2Fb.md")" = 1 ] && [ "$(grep -c "^## review | " "$rb/a%252Fb.md")" = 1 ] && [ ! -e "$rb/a-b.md" ]'
+rm -rf "$rdir"
+mkdir -p "$rdir"
+printf 'old a%%2Fb record\n' > "$rdir/a%2Fb.md"
+cp "$rdir/a%2Fb.md" "$tmp/legacy2.ref"
+git -C "$rv" checkout -q a/b
+rrun "$c1"
+check "FR-007 legacy a%2Fb.md keeps its bytes after a review on a/b" 'cmp -s "$rdir/a%2Fb.md" "$tmp/legacy2.ref" && [ $rc = 0 ] && grep -qxF "record: $rb/a%2Fb.md" <<<"$out" && [ "$(grep -c "^## review | " "$rb/a%2Fb.md")" = 1 ]'
 rm -rf "$rdir"
 mkdir -p "$rdir"
 printf 'legacy\n' > "$rdir/feature-ui.md"
 cp "$rdir/feature-ui.md" "$tmp/legacy.ref"
 git -C "$rv" checkout -q feature/ui
 rrun "$c1"
-check "FR-007 legacy feature-ui.md keeps its bytes" 'cmp -s "$rdir/feature-ui.md" "$tmp/legacy.ref" && [ $rc = 0 ] && grep -qxF "record: $rdir/feature%2Fui.md" <<<"$out" && [ "$(grep -c "^## review | " "$rdir/feature%2Fui.md")" = 1 ]'
+check "FR-007 legacy feature-ui.md keeps its bytes" 'cmp -s "$rdir/feature-ui.md" "$tmp/legacy.ref" && [ $rc = 0 ] && grep -qxF "record: $rb/feature%2Fui.md" <<<"$out" && [ "$(grep -c "^## review | " "$rb/feature%2Fui.md")" = 1 ]'
 rm -rf "$rdir"
 git -C "$rv" checkout -q -b topic
 git -C "$rv" tag topic
 rrun "$c1"
-check "FR-007 tag topic on branch topic writes topic.md" '[ $rc = 0 ] && grep -qxF "record: $rdir/topic.md" <<<"$out" && [ ! -e "$rdir/heads%2Ftopic.md" ]'
+check "FR-007 tag topic on branch topic writes topic.md" '[ $rc = 0 ] && grep -qxF "record: $rb/topic.md" <<<"$out" && [ ! -e "$rb/heads%2Ftopic.md" ]'
 git -C "$rv" checkout -q feat/x
 sid=$(git -C "$rv" rev-parse --short HEAD)
 git -C "$rv" checkout -q --detach
 rrun "$c1"
-check "FR-007 detached HEAD writes <short id>.md" '[ -f "$rdir/$sid.md" ] && rrec "$rdir/$sid.md" | grep -q "| APPROVED$"'
+check "FR-007 detached HEAD writes <short id>.md" '[ -f "$rb/$sid.md" ] && rrec "$rb/$sid.md" | grep -q "| APPROVED$"'
 git -C "$rv" checkout -q main
 wt="$tmp/rvwt"
 git -C "$rv" worktree add -q -b wtb "$wt"
 out=$(cd "$wt" && bash "$repo/scripts/st-advisor.sh" review "$c1"); rc=$?
-check "FR-007 linked worktree writes into the main checkout" '[ -f "$rdir/wtb.md" ] && [ ! -e "$wt/.stratum/advisor" ] && grep -qxF "record: $rdir/wtb.md" <<<"$out"'
+check "FR-007 linked worktree writes into the main checkout" '[ -f "$rb/wtb.md" ] && [ ! -e "$wt/.stratum/advisor" ] && grep -qxF "record: $rb/wtb.md" <<<"$out"'
 git -C "$rv" worktree remove --force "$wt"
 
 rm -rf "$rdir"
 FAKE_RC=1 rrun "$c1"
-check "FR-007 codex exit 1: BLOCKED in the same file" '[ $rc = 1 ] && [ "$(head -n1 <<<"$out")" = "BLOCKED: codex exited 1" ] && rrec "$rdir/main.md" | grep -q "| BLOCKED$" && [ "$(grep -A1 -F "$(rrec "$rdir/main.md")" "$rdir/main.md" | tail -n1)" = "reason: codex exited 1" ]'
+check "FR-007 codex exit 1: BLOCKED in the same file" '[ $rc = 1 ] && [ "$(head -n1 <<<"$out")" = "BLOCKED: codex exited 1" ] && rrec "$rb/main.md" | grep -q "| BLOCKED$" && [ "$(grep -A1 -F "$(rrec "$rb/main.md")" "$rb/main.md" | tail -n1)" = "reason: codex exited 1" ]'
 
 rm -rf "$rdir"
 printf '{' > "$rvm"
 rm -f "$tmp/argv"
 rrun "$c1"
-check "FR-007 bad advisor.json: BLOCKED in <slug>.md, no other file" '[ $rc = 1 ] && [ "$(head -n1 <<<"$out")" = "BLOCKED: bad advisor.json" ] && [ "$(ls "$rdir" 2>/dev/null)" = main.md ] && rrec "$rdir/main.md" | grep -q "| BLOCKED$" && [ "$(grep -A1 -F "$(rrec "$rdir/main.md")" "$rdir/main.md" | tail -n1)" = "reason: bad advisor.json" ] && [ ! -e "$tmp/argv" ]'
+check "FR-007 bad advisor.json: BLOCKED in <slug>.md, no other file" '[ $rc = 1 ] && [ "$(head -n1 <<<"$out")" = "BLOCKED: bad advisor.json" ] && [ "$(ls "$rdir" 2>/dev/null)" = branch ] && [ "$(ls "$rb" 2>/dev/null)" = main.md ] && rrec "$rb/main.md" | grep -q "| BLOCKED$" && [ "$(grep -A1 -F "$(rrec "$rb/main.md")" "$rb/main.md" | tail -n1)" = "reason: bad advisor.json" ] && [ ! -e "$tmp/argv" ]'
 printf '{"mode": "codex"}' > "$rvm"
 
 rm -rf "$rdir"
@@ -611,9 +619,16 @@ rm -f "$tmp/argv"
 rrun "$c1"
 check "FR-007 .stratum/advisor symlink: usage, exit 2, no codex, target unchanged" 'usage_rc2 && [ ! -e "$tmp/argv" ] && [ -z "$(ls -A "$tmp/linkdir")" ]'
 rm -f "$rdir"
-mkdir "$rdir"
+mkdir -p "$rdir"
+mkdir "$tmp/linkdir2"
+ln -s "$tmp/linkdir2" "$rb"
+rm -f "$tmp/argv"
+rrun "$c1"
+check "FR-007 .stratum/advisor/branch symlink: usage, exit 2, no codex, target unchanged" 'usage_rc2 && [ ! -e "$tmp/argv" ] && [ -z "$(ls -A "$tmp/linkdir2")" ]'
+rm -f "$rb"
+mkdir "$rb"
 printf 'keep\n' > "$tmp/linkfile"
-ln -s "$tmp/linkfile" "$rdir/main.md"
+ln -s "$tmp/linkfile" "$rb/main.md"
 rm -f "$tmp/argv"
 rrun "$c1"
 check "FR-007 record file symlink: usage, exit 2, no codex, target unchanged" 'usage_rc2 && [ ! -e "$tmp/argv" ] && [ "$(cat "$tmp/linkfile")" = keep ]'
@@ -625,7 +640,7 @@ chmod 000 "$tmp/plan000.md"
 rm -f "$tmp/argv" "$tmp/prompt"
 rrun "$c1" "$tmp/plan.md"
 check "FR-010 review with plan file: prompt has the Plan line" '[ $rc = 0 ] && grep -qxF "Plan: $tmp/plan.md. Also check whether the diff does what this file says. A gap is a finding." "$tmp/prompt"'
-lasth() { grep -oE 'sha256 [0-9a-f]{64}' "$rdir/main.md" | tail -n1 | cut -d' ' -f2; }
+lasth() { grep -oE 'sha256 [0-9a-f]{64}' "$rb/main.md" | tail -n1 | cut -d' ' -f2; }
 h1=$(lasth)
 printf 'do y\n' > "$tmp/plan2.md"
 rrun "$c1" "$tmp/plan2.md"

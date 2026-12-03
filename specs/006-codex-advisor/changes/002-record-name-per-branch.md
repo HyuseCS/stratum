@@ -6,9 +6,9 @@ Impact area: core runtime
 
 ## Design
 
-- D1 encoding: `%` to `%25` first, then `/` to `%2F`. In bash: `slug=${slug//[%]/%25}` then `rec=$main/.stratum/advisor/${slug//\//%2F}.md`. Order matters: `/` first is not reversible. Checked with `bash -c` (bash 5.3): `a%2Fb/c` gives `a%252Fb%2Fc`.
-- D2 old records: do not rename, move or delete old files. Write only to the new name. A branch name with no `/` and no `%` keeps the same file name, so its old file keeps growing. An old `feat-x.md` from branch `feat/x` stays readable as it is. A move is not possible: `feat-x.md` cannot tell `feat/x` from `feat-x`. Nothing in code reads the record by name: skills/st-advisor/SKILL.md reads the path from the printed `record:` line.
-- `$rec` is used as a test operand (scripts/st-advisor.sh:135, :207), a redirect target (:207), a printf argument (:208) and python argv (:281). None of these expands `%`, so `%` in the path is safe. The symlink guard at line 135 stays. The path still cannot leave `.stratum/advisor/`: no `/` survives, and git ref rules forbid `..`.
+- D1 encoding: `%` to `%25` first, then `/` to `%2F`. In bash: `slug=${slug//[%]/%25}` then `rec=$main/.stratum/advisor/branch/${slug//\//%2F}.md`. Order matters: `/` first is not reversible. Checked with `bash -c` (bash 5.3): `a%2Fb/c` gives `a%252Fb%2Fc`.
+- D2 old records: do not rename, move or delete old files. New records go to the new folder `.stratum/advisor/branch/` (round 3), so no new name can match an old file in `.stratum/advisor/`, and every old file stays unchanged. Every branch starts a new file. An old `feat-x.md` from branch `feat/x` stays readable as it is. A move is not possible: `feat-x.md` cannot tell `feat/x` from `feat-x`. Nothing in code reads the record by name: skills/st-advisor/SKILL.md reads the path from the printed `record:` line.
+- `$rec` is used as a test operand (scripts/st-advisor.sh:135, :207), a redirect target (:207), a printf argument (:208) and python argv (:281). None of these expands `%`, so `%` in the path is safe. The symlink guard at line 135 also checks `.stratum/advisor/branch`. The path cannot leave `.stratum/advisor/branch/`: no `/` survives, and git ref rules forbid `..`.
 
 - D3 branch name: read the full ref with `git symbolic-ref -q HEAD` and remove the `refs/heads/` prefix. `--short` prints `heads/topic` when a tag is also named `topic` (checked by the orchestrator), so the file name changed when a tag was added.
 
@@ -38,7 +38,6 @@ Regression run, same result as before the fix: `bash tests/test_advisor_matrix.s
 - specs/017-st-advisor/decisions.md:5 (D13)
 - specs/017-st-advisor/tasks.md:17 (T001 `feat/x` writes `feat-x.md`) and :20 (T004 `/` to `-`)
 - tests/test_advisor_matrix.sh:577 builds the record path with the old rule `${br//\//-}`. Its branch is the `git init` default (matrix:43, not pinned, `main` here), so R5 (line 598, reads `$rrecf`) stays green while that default has no `/` or `%`. The formula is stale but not wrong for that branch.
-- README.md:262 says the record is `<main checkout>/.stratum/advisor/<branch>.md`. A branch with `/` or `%` now uses the encoded name.
 - specs/022-worker-monitors/research/codex-before-decision.md:81 states the old rule (`<branch with / as ->.md`).
 - specs/006-codex-advisor/spec.md:120 (FR-007) and :134, plan.md:34, contracts/advisor.md:228 name only `<feature>/advisor.md`. The `review` point (017) writes to `.stratum/advisor/`. Pre-existing, not from this change.
 
@@ -46,7 +45,7 @@ Regression run, same result as before the fix: `bash tests/test_advisor_matrix.s
 - F1: specs/017-st-advisor/spec.md:121 (FR-007, a MUST) and specs/017-st-advisor/decisions.md:5 (D13) state the opposite rule. Spec 017 needs an edit with this merge, or the code and the spec disagree.
 
 ## Codex (REVISE, sha256 ec05fd69)
-- HIGH old-record collision: an old branch named literally `a%2Fb` wrote `a%2Fb.md`; branch `a/b` now appends to it. Fix would be a subfolder for new names, which also breaks R5 in tests/test_advisor_matrix.sh (not owned). Gate (user, 2026-12-03): keep the same folder and accept this case.
+- HIGH old-record collision: an old branch named literally `a%2Fb` wrote `a%2Fb.md`; branch `a/b` now appends to it. First accepted at the gate. Round 3 (user rule: a HIGH is fixed, never accepted): fixed with the `branch/` folder. Test row "FR-007 legacy a%2Fb.md keeps its bytes after a review on a/b"; R5 in tests/test_advisor_matrix.sh reads the new folder.
 - MEDIUM 255-byte name limit after encoding: dropped. Long names already fail today; it needs about 85 `%` or `/`.
 - MEDIUM tag with the same name: fixed as D3.
 - MEDIUM matrix R5 uses the old rule: stays green (its branch has no `/`). Not owned; in the stale list.
