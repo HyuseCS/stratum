@@ -552,7 +552,36 @@ check "FR-003 codex not found: no advisor, no codex" '[ $rc = 0 ] && [ "$out" = 
 rm -rf "$rdir"
 git -C "$rv" checkout -q -b feat/x
 rrun "$c1"
-check "FR-007 branch feat/x writes feat-x.md" '[ -f "$rdir/feat-x.md" ] && rrec "$rdir/feat-x.md" | grep -q "| APPROVED$"'
+check "FR-007 branch feat/x writes feat%2Fx.md" '[ -f "$rdir/feat%2Fx.md" ] && [ "$(grep -c "^## review | " "$rdir/feat%2Fx.md")" = 1 ] && rrec "$rdir/feat%2Fx.md" | grep -q "| APPROVED$" && [ ! -e "$rdir/feat-x.md" ]'
+rm -rf "$rdir"
+git -C "$rv" checkout -q -b feature/ui
+rrun "$c1"
+out1=$out; rc1=$rc
+git -C "$rv" checkout -q -b feature-ui
+rrun "$c1"
+out2=$out
+check "FR-007 issue 137: feature/ui and feature-ui write separate records" '[ $rc1 = 0 ] && [ $rc = 0 ] && grep -qxF "record: $rdir/feature%2Fui.md" <<<"$out1" && grep -qxF "record: $rdir/feature-ui.md" <<<"$out2" && [ "$(grep -c "^## review | " "$rdir/feature%2Fui.md")" = 1 ] && [ "$(grep -c "^## review | " "$rdir/feature-ui.md")" = 1 ]'
+rm -rf "$rdir"
+git -C "$rv" checkout -q -b a/b
+rrun "$c1"
+out1=$out; rc1=$rc
+git -C "$rv" checkout -q -b a%2Fb
+rrun "$c1"
+out2=$out
+check "FR-007 a/b and a%2Fb write separate records" '[ $rc1 = 0 ] && [ $rc = 0 ] && grep -qxF "record: $rdir/a%2Fb.md" <<<"$out1" && grep -qxF "record: $rdir/a%252Fb.md" <<<"$out2" && [ -f "$rdir/a%252Fb.md" ] && [ "$(grep -c "^## review | " "$rdir/a%2Fb.md")" = 1 ] && [ "$(grep -c "^## review | " "$rdir/a%252Fb.md")" = 1 ] && [ ! -e "$rdir/a-b.md" ]'
+rm -rf "$rdir"
+mkdir -p "$rdir"
+printf 'legacy\n' > "$rdir/feature-ui.md"
+cp "$rdir/feature-ui.md" "$tmp/legacy.ref"
+git -C "$rv" checkout -q feature/ui
+rrun "$c1"
+check "FR-007 legacy feature-ui.md keeps its bytes" 'cmp -s "$rdir/feature-ui.md" "$tmp/legacy.ref" && [ $rc = 0 ] && grep -qxF "record: $rdir/feature%2Fui.md" <<<"$out" && [ "$(grep -c "^## review | " "$rdir/feature%2Fui.md")" = 1 ]'
+rm -rf "$rdir"
+git -C "$rv" checkout -q -b topic
+git -C "$rv" tag topic
+rrun "$c1"
+check "FR-007 tag topic on branch topic writes topic.md" '[ $rc = 0 ] && grep -qxF "record: $rdir/topic.md" <<<"$out" && [ ! -e "$rdir/heads%2Ftopic.md" ]'
+git -C "$rv" checkout -q feat/x
 sid=$(git -C "$rv" rev-parse --short HEAD)
 git -C "$rv" checkout -q --detach
 rrun "$c1"

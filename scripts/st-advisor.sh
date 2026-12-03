@@ -129,8 +129,9 @@ bad=0 say=
 if [ $cmd = run ] || [ $cmd = round ]; then
   common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && main=$(dirname "$common") || main=.
   if [ $point = review ]; then
-    slug=$(git symbolic-ref -q --short HEAD) || slug=$(git rev-parse --short HEAD) || exit 1
-    rec=$main/.stratum/advisor/${slug//\//-}.md
+    slug=$(git symbolic-ref -q HEAD) && slug=${slug#refs/heads/} || slug=$(git rev-parse --short HEAD) || exit 1
+    slug=${slug//[%]/%25}
+    rec=$main/.stratum/advisor/${slug//\//%2F}.md
     [ -L "$main/.stratum/advisor" ] || [ -L "$rec" ] && usage
   fi
   af=.stratum/advisor.json

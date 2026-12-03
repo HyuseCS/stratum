@@ -1,0 +1,54 @@
+# 002 record-name-per-branch
+
+What: Fix issue #137. The `review` point names its record file from the branch with `/` changed to `-`, so `feature/ui` and `feature-ui` share `.stratum/advisor/feature-ui.md`. Give each branch a reversible file name: percent-encode `%` and `/`.
+FRs: specs/017-st-advisor FR-007 (the review record path). This change replaces its "each `/` becomes `-`" rule (see F1). No FR in specs/006-codex-advisor/spec.md names the review record file.
+Impact area: core runtime
+
+## Design
+
+- D1 encoding: `%` to `%25` first, then `/` to `%2F`. In bash: `slug=${slug//[%]/%25}` then `rec=$main/.stratum/advisor/${slug//\//%2F}.md`. Order matters: `/` first is not reversible. Checked with `bash -c` (bash 5.3): `a%2Fb/c` gives `a%252Fb%2Fc`.
+- D2 old records: do not rename, move or delete old files. Write only to the new name. A branch name with no `/` and no `%` keeps the same file name, so its old file keeps growing. An old `feat-x.md` from branch `feat/x` stays readable as it is. A move is not possible: `feat-x.md` cannot tell `feat/x` from `feat-x`. Nothing in code reads the record by name: skills/st-advisor/SKILL.md reads the path from the printed `record:` line.
+- `$rec` is used only as a printf argument or argv (scripts/st-advisor.sh:206, :207, :280), so `%` in the path is safe. The symlink guard at line 134 stays. The path still cannot leave `.stratum/advisor/`: no `/` survives, and git ref rules forbid `..`.
+
+- D3 branch name: read the full ref with `git symbolic-ref -q HEAD` and remove the `refs/heads/` prefix. `--short` prints `heads/topic` when a tag is also named `topic` (checked by the orchestrator), so the file name changed when a tag was added.
+
+## Files
+- scripts/st-advisor.sh:132-133 - the `slug=` line reads `git symbolic-ref -q HEAD` and removes `refs/heads/` (detached HEAD fallback unchanged). Add the `%` line after it, and change `${slug//\//-}` to `${slug//\//%2F}` in the `rec=` line. Detached HEAD (short id) is not changed by the encoding.
+- tests/test_advisor.sh - new checks and one changed check (below).
+- specs/006-codex-advisor/spec.md, specs/006-codex-advisor/plan.md - no edit. They cover `specs/<feature>/advisor.md` only and do not state the review record name rule.
+
+## Tests (written first, must fail before the build)
+
+All in the `rv` review block of tests/test_advisor.sh, after the `feat/x` check (line 555) and before the detached-HEAD check (line 556). `rm -rf "$rdir"` before each case. Go back to `feat/x` (or `main`) after the cases so the detached-HEAD check keeps its `sid`. Each run checks rc 0 and the exact `record:` line.
+- Change line 555: "FR-007 branch feat/x writes feat%2Fx.md" - `[ -f "$rdir/feat%2Fx.md" ]`, one APPROVED record, and `[ ! -e "$rdir/feat-x.md" ]`. Red now: old code writes `feat-x.md`.
+- Issue #137 repro: `checkout -b feature/ui`, `rrun "$c1"`, keep `out1`; `checkout -b feature-ui`, `rrun "$c1"`, keep `out2`. Check: `record: $rdir/feature%2Fui.md` in `out1`, `record: $rdir/feature-ui.md` in `out2`, the two `record:` lines differ, and each file has exactly 1 `^## review | ` header. Red now: both runs write `feature-ui.md` (2 headers, no `feature%2Fui.md`).
+- `a/b` and `a%2Fb` get different files: run on branch `a/b`, then on `a%2Fb`. Check: `record: $rdir/a%2Fb.md` in the first output, `record: $rdir/a%252Fb.md` in the second, `a%252Fb.md` exists, each file has exactly 1 review header, and no `a-b.md`. Red now: old code writes `a-b.md` and `a%2Fb.md`, so `a%252Fb.md` is missing.
+- Legacy file kept: `rm -rf "$rdir"`, `mkdir -p "$rdir"`, write `legacy\n` to `$rdir/feature-ui.md`, copy it to `$tmp/legacy.ref`, run on `feature/ui`. Check: `cmp -s "$rdir/feature-ui.md" "$tmp/legacy.ref"` and `feature%2Fui.md` has 1 review header. Red now: old code appends to `feature-ui.md`.
+- Tag with the branch name: on branch `topic`, add tag `topic`, run. Check: `record: $rdir/topic.md`, and no `heads%2Ftopic.md`. Red now: `--short` gives `heads/topic`, so old code writes `heads-topic.md`.
+- Unchanged and still green: "FR-007 linked worktree writes into the main checkout" (`wtb.md`, no `/`), the detached-HEAD check, the `main.md` checks, and both symlink checks.
+
+Gate command: `bash tests/test_advisor.sh && bash tests/test_advisor_waive.sh && bash tests/test_advisor_config.sh`
+Regression run, same result as before the fix: `bash tests/test_advisor_matrix.sh`
+
+## Stale docs (not owned, sent to the orchestrator)
+- specs/017-st-advisor/spec.md:106 and :121 (FR-007 "Each `/` in the branch name MUST become `-`")
+- specs/017-st-advisor/data-model.md:8 (slug rule) and :11 ("`feat/x` and `feat-x` share one record file")
+- specs/017-st-advisor/plan.md:47 and :77 (T004 says "`/` becomes `-`")
+- specs/017-st-advisor/research.md:9 (slug decision)
+- specs/017-st-advisor/decisions.md:5 (D13)
+- specs/017-st-advisor/tasks.md:17 (T001 `feat/x` writes `feat-x.md`) and :20 (T004 `/` to `-`)
+- tests/test_advisor_matrix.sh:577 builds the record path with the old rule `${br//\//-}`. Its branch is the `git init` default (no `/`), so R5 (line 598) stays green. The formula is stale but not wrong for that branch.
+
+## Findings
+- F1: specs/017-st-advisor/spec.md:121 (FR-007, a MUST) and specs/017-st-advisor/decisions.md:5 (D13) state the opposite rule. Spec 017 needs an edit with this merge, or the code and the spec disagree.
+
+## Codex (REVISE, sha256 ec05fd69)
+- HIGH old-record collision: an old branch named literally `a%2Fb` wrote `a%2Fb.md`; branch `a/b` now appends to it. Fix would be a subfolder for new names, which also breaks R5 in tests/test_advisor_matrix.sh (not owned). Gate (user, 2026-12-03): keep the same folder and accept this case.
+- MEDIUM 255-byte name limit after encoding: dropped. Long names already fail today; it needs about 85 `%` or `/`.
+- MEDIUM tag with the same name: fixed as D3.
+- MEDIUM matrix R5 uses the old rule: stays green (its branch has no `/`). Not owned; in the stale list.
+- LOW 017 tasks.md: added to the stale list.
+
+## Risks
+- R1: Old records from branches with `/` stay under the old name. A user who looks for them by branch name finds the new, shorter file. Accepted by D2.
+- R2: A file name with `%` can look odd in a file list. No code reads it by name.
