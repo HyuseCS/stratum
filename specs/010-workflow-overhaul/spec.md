@@ -279,8 +279,9 @@ line. Run the Plan phase and see no issue question. Search the plugin and see no
   that is never deleted, so the kernel frees the lock when its last holder ends. Without `flock`
   (stock macOS, Git Bash) it MUST fall back to the POSIX `mkdir` folder at the released path
   (`stratum-<name>.lock`), with its races named in a `ponytail:` line. Callers on the released
-  folder lock and callers on the `flock` file do not exclude each other, so locked tests MUST
-  finish running before Stratum is updated. A symlink at either path, or anything but a regular
+  folder lock and callers on the `flock` file do not exclude each other, so locked tests and
+  running Codex reviews (`scripts/st-advisor.sh` locks each Codex workspace through `st-lock.sh`)
+  MUST finish running before Stratum is updated. A symlink at either path, or anything but a regular
   file at the `flock` path, MUST stop the run (exit 2), with or without `flock`. No `pgrep`.
   Both paths are tested on Linux (D20, D31).
 - **FR-010**: `st-test`, `st-build`, `st-debug` and the worker brief MUST say to use the lock for

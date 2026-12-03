@@ -321,3 +321,14 @@ races, so the rule is that released runs drain before a rollout.
   and :119).
 - `specs/010-workflow-overhaul/spec.md` FR-009, `decisions.md` D31, `contracts/scripts.md`
   section 3: the upgrade rule, and the wait text removed.
+
+## Round 8: text only, from the review of be998e5
+
+No code change and no Codex run. The orchestrator checked both HIGHs against the source.
+
+- HIGH 1 (specs/010-workflow-overhaul/spec.md:282): the drain rule now covers locked tests and
+  running Codex reviews, because `scripts/st-advisor.sh` locks each Codex workspace through
+  `st-lock.sh`. Written in FR-009, D31 and one line in the README update section.
+- HIGH 2 (scripts/st-lock.sh:43): the fallback's known limit, accepted by the user with the flock
+  plus fallback choice. The fallback `ponytail:` line now also names it: an owner paused more
+  than 1 minute between `mkdir` and its pid write can lose the lock. Only that comment changed.

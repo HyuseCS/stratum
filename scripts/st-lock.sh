@@ -37,7 +37,7 @@ free() { rm -f "$dir/pid" "$dir/since"; rmdir "$dir"; } 2>/dev/null
 until mkdir "$dir" 2>/dev/null; do
   pid=$(cat "$dir/pid" 2>/dev/null)
   if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
-    # ponytail: without flock, two waiters that see a dead owner or an old empty folder in the same second can both remove the folder and both run, callers with flock and callers without it on one machine do not exclude each other, and neither do callers on the released folder lock and callers on the flock file, so finish running locked tests before updating Stratum; install flock everywhere if that bites
+    # ponytail: without flock, two waiters that see a dead owner or an old empty folder in the same second can both remove the folder and both run, an owner paused more than 1 minute between mkdir and its pid write can lose the lock, callers with flock and callers without it on one machine do not exclude each other, and neither do callers on the released folder lock and callers on the flock file, so finish running locked tests before updating Stratum; install flock everywhere if that bites
     free && continue
   fi
   if [ -z "$pid" ] && [ -n "$(find "$dir" -prune -type d -mmin +1 2>/dev/null)" ]; then

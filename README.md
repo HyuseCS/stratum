@@ -34,6 +34,8 @@ constitution), writes the `AGENTS.md` and `CLAUDE.md` pointers, sets the statusl
 theme, shape and Token Weather line, turns off a global ponytail or Token Weather plugin for this
 project, offers to upgrade graphify, installs its post-commit hook, and checks your tools.
 
+Before you update Stratum, let running locked tests and Codex reviews finish: the old and the new test lock do not see each other.
+
 If your install has no `st-update` yet, update it once by hand. In your project folder, run only
 the command for the scope you installed with. For a personal install:
 
