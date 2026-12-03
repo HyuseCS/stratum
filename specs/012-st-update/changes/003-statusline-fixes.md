@@ -30,11 +30,11 @@ Impact area: screens
 
 ## Files
 - `statusline/st-statusline.sh:11` - add `hashlib` to the import line.
-- `statusline/st-statusline.sh:21-22` - keep the project dir from line 21 in its own name
-  (for example `pdir = proj`) before the walk-up.
+- `statusline/st-statusline.sh:21-22` - keep the project dir from line 21, trimmed, in its own name
+  (`pdir = (proj or "").strip()`) before the walk-up.
 - `statusline/st-statusline.sh:42-46` - key the same way as the writer
-  (`ponytail-runtime.js:51-56`): trim the dir; if it is set, `p = os.path.normpath(dir)`, drop
-  one slash when `p` starts with `//`, add `/` back when the trimmed dir ends with `/` and `p`
+  (`ponytail-runtime.js:51-56`): if `pdir` is set, `p = os.path.normpath(pdir)`, drop
+  one slash when `p` starts with `//`, add `/` back when `pdir` ends with `/` and `p`
   does not (node's `path.normalize` keeps a trailing slash and folds a leading `//`); open
   `os.path.join(config_dir, "ponytail-modes", hashlib.sha256(p.encode()).hexdigest())`. Dir not
   set: `os.path.join(config_dir, ".ponytail-active")`. Same `try`, `except OSError` and
@@ -99,6 +99,7 @@ All in `tests/test_statusline.sh`, temp `HOME` as the file does now. Command:
 - T7 "key matches the writer for a trailing slash" - `setMode("lite")` with
   `CLAUDE_PROJECT_DIR="$tmp/home/tr/"`, then the shared flag set to `ultra` (`setMode` writes it
   too); input `project_dir` = `$tmp/home/tr/`: both scripts show `lite`.
+- Teardown after T7: `ponytail-modes` removed, `full` written for `$tmp/home/proj` with `setMode`, then the shared flag and the copied script removed.
 - Unchanged, run after: `bash tests/test_st_update.sh` (it names `st-statusline.sh` paths only).
 
 ## Risks
