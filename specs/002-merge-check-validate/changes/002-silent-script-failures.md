@@ -224,3 +224,41 @@ id, `stat` and 10-second code is deleted.
 Tests: (a) leaves nothing at the lock path, (t) a wrapper killed with SIGKILL leaves its command
 holding the lock, then the next run starts at once, (v) a symlink at the path exits 2 and keeps
 its target. All three are red on de962c4. k5's sed now turns `-w "$timeout" 9` into `-w 0 9`.
+
+## Round 4: simplify the flock lock
+
+The review of 9b43395 gave five HIGHs. They came from two choices: deleting the flock file, and
+one path shared by the flock file and the fallback folder. Round 4 removes both choices.
+
+### Files
+- `scripts/st-lock.sh` (56 lines, 9b43395 had 61)
+  - A symlink at `stratum-<name>.lock` or `stratum-<name>.lock.d` stops the run before anything
+    is opened or removed: `lock: <path> is a symlink; ran nothing`, exit 2 (HIGHs 1, 2).
+  - `flock` path: open the file once (`exec 9<>`), `flock -n`, else the waiting line and one
+    `flock -E 75 -w <timeout>`. No path check, no retry loop, no delete (HIGHs 3, 4, 5). The owner
+    writes `<pid> <since>` through fd 9. The command keeps fd 9.
+  - Fallback: the folder `stratum-<name>.lock.d`, so a flock file never blocks it (HIGH 5).
+    Cleanup is `rm -f pid since` plus `rmdir`, never `rm -rf` (HIGH 1). The `ponytail:` line also
+    names that callers with and without `flock` on one machine do not exclude each other.
+- `tests/test_lock.sh` - cases run with `flock` and with `flock` hidden. Holders signal with a
+  marker file, because a leftover flock file is now normal. Dropped: the round 3 cases for a
+  removed file and for a background child that does not hold the lock.
+- `specs/010-workflow-overhaul/spec.md` FR-009, `decisions.md` D31, `contracts/scripts.md`
+  section 3, `data-model.md` section 4.
+
+### Tests (red on 9b43395)
+- (v) H1: a symlink to a folder with a stale pid at either path: exit 2, a `lock:` line, nothing
+  ran, the target's files stay. H2: a dangling symlink at either path: exit 2, the target is not
+  made.
+- (u) H3: a command leaves a background child that keeps fd 9; a later run waits too (exit 75),
+  and the run that was already queued runs once the child ends. H4: that queued run ends inside
+  its one deadline. (c) also checks that `--timeout 2` ends in 2 to 3 s.
+- (t) H5: after a flock wrapper is killed with SIGKILL and its command ends, a caller without
+  `flock` runs at once.
+- (d), (j), (j2), (k) now use the `.lock.d` folder on the fallback.
+
+### Risks
+- A background child that keeps fd 9 now holds the lock until it ends. Later runs wait for it and
+  time out with exit 75.
+- A folder left at `stratum-<name>.lock` by the pre-flock version makes a flock caller exit 2
+  ("cannot open"). It must be removed by hand once.
