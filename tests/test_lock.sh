@@ -24,7 +24,8 @@ mode=both
 check "(i) no pgrep, pkill or ps text in the script" '[ -f "$lock" ] && ! grep -Eq "(^|[^A-Za-z])(pgrep|pkill|ps )" "$lock"'
 check "(i) fallback PATH hides flock" '! PATH="$fb" command -v flock >/dev/null'
 
-for mode in flock fallback; do
+modes=fallback; command -v flock >/dev/null && modes="flock fallback"
+for mode in $modes; do
   if [ $mode = flock ]; then R=("$BASH" "$lock"); else R=(env "PATH=$fb" "$BASH" "$lock"); fi
   d="$tmp/$mode"; mkdir "$d"
   rm -rf "$held" "${held%test.lock}codex-w1.lock"
@@ -93,9 +94,10 @@ for mode in flock fallback; do
   rm -rf "$held"
 
   "${R[@]}" -- true
-  check "(a) a used lock leaves no folder" '[ ! -d "$held" ]'
+  check "(a) a used lock leaves nothing at the lock path" '[ ! -e "$held" ]'
 done
 
+command -v flock >/dev/null || exit $fail
 mode=flock
 rm -rf "$held"; printf '1 2020-01-01T00:00:00Z\n' > "$held"
 for i in 1 2 3; do
@@ -107,16 +109,23 @@ done
 check "(l) three rounds of 6 waiters at once: no overlap" '[ ! -e "$tmp/bad" ]'
 check "(l) three rounds of 6 waiters at once: 18 runs" '[ "$(grep -c "" "$tmp/runs" 2>/dev/null)" = 18 ]'
 
+rm -f "$held"
 bash "$lock" --timeout 5 -- sh -c 'echo $$ > "$1"; exec sleep 30' sh "$tmp/tpid" & tpid=$!
 i=0; while [ ! -s "$tmp/tpid" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
 kill -9 "$tpid"; wait "$tpid" 2>/dev/null
+bash "$lock" --timeout 1 -- touch "$tmp/tran1" 2>/dev/null; trc1=$?
+kill "$(cat "$tmp/tpid")" 2>/dev/null; sleep 0.2
 SECONDS=0; bash "$lock" --timeout 5 -- touch "$tmp/tran"; trc=$?; tsec=$SECONDS
-kill "$(cat "$tmp/tpid")" 2>/dev/null
-check "(t) owner killed with SIGKILL: the next run starts at once" '[ "$trc" = 0 ] && [ -e "$tmp/tran" ] && [ "$tsec" -lt 2 ]'
+check "(t) wrapper killed with SIGKILL: its command still holds the lock" '[ "$trc1" = 75 ] && [ ! -e "$tmp/tran1" ]'
+check "(t) once that command ends, the next run starts at once" '[ "$trc" = 0 ] && [ -e "$tmp/tran" ] && [ "$tsec" -lt 2 ]'
 
 bash "$lock" -- sh -c 'sleep 5 > /dev/null 2>&1 & echo $! > "$1"' sh "$tmp/upid"
 SECONDS=0; bash "$lock" --timeout 3 -- touch "$tmp/uran"; urc=$?; usec=$SECONDS
 kill "$(cat "$tmp/upid")" 2>/dev/null
 check "(u) a background child of the command does not hold the lock" '[ "$urc" = 0 ] && [ -e "$tmp/uran" ] && [ "$usec" -lt 2 ]'
+
+rm -rf "$held"; printf 'keep\n' > "$tmp/target"; ln -s "$tmp/target" "$held"
+bash "$lock" --timeout 1 -- touch "$tmp/vran" 2>/dev/null; vrc=$?
+check "(v) a symlink at the lock path: exit 2, nothing ran, its target kept" '[ "$vrc" = 2 ] && [ ! -e "$tmp/vran" ] && [ "$(cat "$tmp/target")" = keep ]'
 rm -rf "$held"
 exit $fail

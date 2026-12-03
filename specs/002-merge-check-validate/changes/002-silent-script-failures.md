@@ -208,3 +208,19 @@ id, `stat` and 10-second code is deleted.
   After it, the folder is gone and later runs use `flock`.
 - `specs/010-workflow-overhaul/data-model.md` section 4 still describes only the folder. It is
   outside this round's files.
+
+### Fix round: review of de962c4
+`review main` on de962c4 gave four HIGHs. Fixes in `scripts/st-lock.sh`:
+- A killed wrapper freed the lock while its command ran: the command now keeps fd 9. The owner
+  removes the lock file on exit, so a background child holds only a removed file and blocks
+  nothing. A waiter that gets the flock checks that the path still names its file
+  (`[ "$lock" -ef /dev/fd/9 ]`), else it opens the path again.
+- The leftover file blocked runs without `flock`: the owner now removes it on exit.
+- The fallback's `rm -rf` could remove a `flock` file: it now empties the folder and uses
+  `rmdir`, which never removes a file.
+- A symlink or FIFO at the lock path: only a regular file is used, anything else exits 2.
+- MEDIUM: a `flock` error that is not a timeout exits 2, not 75 (`-E 75`). The flock cases run only
+  where `flock` exists.
+Tests: (a) leaves nothing at the lock path, (t) a wrapper killed with SIGKILL leaves its command
+holding the lock, then the next run starts at once, (v) a symlink at the path exits 2 and keeps
+its target. All three are red on de962c4. k5's sed now turns `-w "$timeout" 9` into `-w 0 9`.

@@ -340,8 +340,8 @@ approve
 
 mkdir -p "$tmp/sc"
 cp -r "$root/scripts" "$tmp/sc/scripts"
-sed -i -e 's/^  sleep 1$/  :/' -e 's/flock -w "\$timeout"/flock -w 0/' "$tmp/sc/scripts/st-lock.sh"
-check "(k5) setup: the copied lock does not sleep" '! grep -q "^  sleep 1$" "$tmp/sc/scripts/st-lock.sh" && grep -q "flock -w 0 9" "$tmp/sc/scripts/st-lock.sh"'
+sed -i -e 's/^  sleep 1$/  :/' -e 's/-w "\$timeout" 9/-w 0 9/' "$tmp/sc/scripts/st-lock.sh"
+check "(k5) setup: the copied lock does not sleep" '! grep -q "^  sleep 1$" "$tmp/sc/scripts/st-lock.sh" && grep -q -- "-w 0 9" "$tmp/sc/scripts/st-lock.sh"'
 (cd "$proj" && exec bash "$root/scripts/st-lock.sh" --name "codex-$ws" -- sh -c 'echo $$ > "$1"; exec sleep 120' sh "$tmp/k5sleep") & holder=$!
 i=0; while [ ! -s "$tmp/k5sleep" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
 sr="$tmp/sc" hrun folder

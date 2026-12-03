@@ -208,9 +208,12 @@ st-codex-agent.sh <feature dir> <prompt file> <answer file> <codex home> [-m <mo
 st-lock.sh [--name <name>] [--timeout <seconds>] -- <command> [args...]
 ```
 
-- Lock with `flock` installed: the file `<git common dir>/stratum-<name>.lock`, held with
-  `flock` on fd 9; it holds `<pid> <since>`. The command runs with fd 9 closed. The kernel frees
-  the lock when the owner dies. The file stays after the run.
+- Lock with `flock` installed: the regular file `<git common dir>/stratum-<name>.lock`, held
+  with `flock` on fd 9; it holds `<pid> <since>`. Any other file type at the path: exit 2. A run
+  owns the lock only when the path still names the file it locked; else it opens the path again.
+  The command keeps fd 9, so it holds the lock even if the wrapper is killed. The owner removes
+  the file on exit, so a background child left by the command holds only a removed file. A
+  `flock` error that is not a timeout: exit 2.
 - Lock without `flock`: the folder `<git common dir>/stratum-<name>.lock/` with `pid` and `since`
   (data-model section 4). A folder at the path also sends a `flock` machine to this path.
   `--name` default `test`, `--timeout` default `600`, digits only.
