@@ -3,6 +3,7 @@ project="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 dir="$project/.stratum"
 [ -d "$dir" ] || exit 0
 cd "$project" || exit 0
+failed=""
 
 {
   state=$(python3 - "$dir/state.json" <<'PY' 2>/dev/null
@@ -45,12 +46,22 @@ $(git status --short 2>/dev/null)
 
   file="$dir/handoff.md"
   body=""
-  [ -f "$file" ] && body=$(sed '/<!-- st-facts:start -->/,/<!-- st-facts:end -->/d' "$file")
-  if [ -n "$body" ]; then
-    printf '%s\n\n%s\n' "$body" "$block" > "$file.tmp"
+  if [ -d "$file" ]; then
+    failed=1
+  elif [ -f "$file" ] && ! body=$(sed '/<!-- st-facts:start -->/,/<!-- st-facts:end -->/d' "$file"); then
+    failed=1
+  elif ! tmp=$(mktemp "$dir/handoff.md.XXXXXX"); then
+    failed=1
   else
-    printf '%s\n' "$block" > "$file.tmp"
+    if [ -n "$body" ]; then
+      printf '%s\n\n%s\n' "$body" "$block" > "$tmp"
+    else
+      printf '%s\n' "$block" > "$tmp"
+    fi && mv "$tmp" "$file" || { rm -f "$tmp"; failed=1; }
   fi
-  mv "$file.tmp" "$file"
 } 2>/dev/null
+if [ -n "$failed" ]; then
+  echo "handoff: could not write .stratum/handoff.md, old file kept" >&2
+  exit 1
+fi
 exit 0

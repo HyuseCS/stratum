@@ -19,9 +19,11 @@ waited=0 told=0
 until mkdir "$lock" 2>/dev/null; do
   pid=$(cat "$lock/pid" 2>/dev/null)
   if [ -n "$pid" ] && ! kill -0 "$pid" 2>/dev/null; then
-    # ponytail: two waiters that see a dead owner in the same second can both remove the folder and both run, use a real lock tool if that bites
-    rm -rf "$lock"
-    continue
+    # ponytail: two waiters that see a dead owner or an old empty folder in the same second can both remove the folder and both run, use a real lock tool if that bites
+    rm -rf "$lock" && continue
+  fi
+  if [ -z "$pid" ] && [ -n "$(find "$lock" -prune -mmin +1 2>/dev/null)" ]; then
+    rm -rf "$lock" && continue
   fi
   [ "$told" = 1 ] || [ -z "$pid" ] || { echo "lock: waiting for $name (pid $pid)" >&2; told=1; }
   if [ "$waited" -ge "$timeout" ]; then
@@ -33,6 +35,6 @@ until mkdir "$lock" 2>/dev/null; do
 done
 trap 'rm -rf "$lock"' EXIT
 trap 'exit 1' HUP INT TERM
-echo $$ > "$lock/pid"
+echo $$ > "$lock/pid" || { echo "lock: could not write $lock/pid; ran nothing" >&2; exit 1; }
 date -u +%Y-%m-%dT%H:%M:%SZ > "$lock/since"
 "$@"

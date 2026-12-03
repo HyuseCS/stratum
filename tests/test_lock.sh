@@ -61,4 +61,12 @@ check "(h) --timeout abc: usage line and exit 2" '[ "$h1" = 2 ] && grep -qi usag
 check "(h) missing --: usage line and exit 2" '[ "$h2" = 2 ] && grep -qi usage "$tmp/h2"'
 
 check "(i) no pgrep, flock, pkill or ps text in the script" '[ -f "$lock" ] && ! grep -Eq "(^|[^A-Za-z])(pgrep|flock|pkill|ps )" "$lock"'
+
+rm -rf "$held"; mkdir "$held"; touch -t 202001010000 "$held"
+SECONDS=0; bash "$lock" --timeout 5 -- touch "$tmp/nopid"; jrc=$?; jsec=$SECONDS
+check "(j) no pid, folder older than 1 min: runs at once and the folder is gone after" '[ "$jrc" = 0 ] && [ -e "$tmp/nopid" ] && [ "$jsec" -lt 2 ] && [ ! -d "$held" ]'
+
+rm -rf "$held"; mkdir "$held"
+bash "$lock" --timeout 1 -- touch "$tmp/kran"; krc=$?
+check "(k) no pid, folder fresh (live owner before its pid write): exit 75, nothing ran, folder kept" '[ "$krc" = 75 ] && [ ! -e "$tmp/kran" ] && [ -d "$held" ]'
 exit $fail
