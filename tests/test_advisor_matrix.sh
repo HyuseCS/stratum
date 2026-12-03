@@ -340,13 +340,12 @@ approve
 
 mkdir -p "$tmp/sc"
 cp -r "$root/scripts" "$tmp/sc/scripts"
-sed -i 's/^  sleep 1$/  :/' "$tmp/sc/scripts/st-lock.sh"
-check "(k5) setup: the copied lock does not sleep" '! grep -q "^  sleep 1$" "$tmp/sc/scripts/st-lock.sh"'
-sleep 120 & holder=$!
-mkdir "$proj/.git/stratum-codex-$ws.lock"
-echo "$holder" > "$proj/.git/stratum-codex-$ws.lock/pid"
+sed -i -e 's/^  sleep 1$/  :/' -e 's/flock -w "\$timeout"/flock -w 0/' "$tmp/sc/scripts/st-lock.sh"
+check "(k5) setup: the copied lock does not sleep" '! grep -q "^  sleep 1$" "$tmp/sc/scripts/st-lock.sh" && grep -q "flock -w 0 9" "$tmp/sc/scripts/st-lock.sh"'
+(cd "$proj" && exec bash "$root/scripts/st-lock.sh" --name "codex-$ws" -- sh -c 'echo $$ > "$1"; exec sleep 120' sh "$tmp/k5sleep") & holder=$!
+i=0; while [ ! -s "$tmp/k5sleep" ] && [ $i -lt 50 ]; do sleep 0.1; i=$((i+1)); done
 sr="$tmp/sc" hrun folder
-kill "$holder" 2>/dev/null
+kill "$(cat "$tmp/k5sleep")" 2>/dev/null
 wait "$holder" 2>/dev/null
 rm -rf "$proj/.git/stratum-codex-$ws.lock"
 check "(k5) lock held: BLOCKED: Codex agent busy with another review, codex exec not run" '[ "$(head -n1 <<<"$out")" = "BLOCKED: Codex agent busy with another review" ] && [ ! -e "$tmp/argv" ] && ! grep -vqx "workspace list" "$tmp/herdr.log" 2>/dev/null'

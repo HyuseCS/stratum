@@ -169,3 +169,42 @@ rule for a folder with no pid.
 - `stat` and `date +%s` are not POSIX. GNU, BSD and Git Bash have them.
 - Liveness across pid namespaces: `kill -0` cannot see a process in another container, so a lock
   from another container can look dead.
+
+## Round 3: flock where it exists
+
+The review of 7726497 still gave three HIGHs (guard race, old-version grace, pid from another
+container). The user chose O1: amend 010 FR-009 so the lock uses `flock` when it is installed.
+The kernel frees a `flock` when its owner dies, so all three go away. The round 2 guard, unique
+id, `stat` and 10-second code is deleted.
+
+### Files
+- `scripts/st-lock.sh`
+  - `flock` path (when `command -v flock` finds it and no folder is at the lock path): open the
+    file `$common/stratum-<name>.lock` on fd 9, `flock -n`, else print the waiting line and
+    `flock -w <timeout>`; on timeout print the same `lock: waited ...; ran nothing` line and exit
+    75. The owner writes `<pid> <since>` into the file and runs the command with fd 9 closed, so a
+    background child does not keep the lock. The file stays after the run.
+  - Fallback (no `flock`, or a folder already at the path): the `mkdir` lock from round 1 (dead
+    pid freed, empty folder freed after 1 minute, failed pid write runs nothing). The empty-folder
+    check now needs a folder (`find -type d`), so a regular file at the path is never removed.
+    One `ponytail:` line names the two-waiter race and the upgrade (install flock).
+- `tests/test_lock.sh` - cases (a) to (k) run twice: with `flock`, and with a PATH that has no
+  `flock`. Test (i) now allows `flock`. The round 2 guard cases (m), (n), (p), (q), (r), (s) are
+  dropped. New on the flock path: (e) the lock is a file, (k) an old file at the path is the lock
+  file, (l) 18 runs with no overlap, (t) an owner killed with SIGKILL frees the lock at once, (u)
+  a background child of the command does not hold the lock.
+- `tests/test_advisor_matrix.sh` (k5) - the held lock is a real `st-lock.sh` run around `sleep`,
+  so it holds on both paths. The copy's sed also turns `flock -w "$timeout"` into `flock -w 0`.
+- `specs/010-workflow-overhaul/spec.md` FR-009, `decisions.md` D31, `contracts/scripts.md`
+  section 3: `flock` where present, POSIX fallback with a named race.
+
+### Tests
+- Red on 7726497: (e) the lock is a file, (k) on the flock path.
+- Negative control: without `9>&-`, (t) and (u) go red.
+
+### Risks
+- The fallback keeps the round 1 two-waiter race (`ponytail:`).
+- A machine with `flock` that finds an old folder at the path uses the folder path for that run.
+  After it, the folder is gone and later runs use `flock`.
+- `specs/010-workflow-overhaul/data-model.md` section 4 still describes only the folder. It is
+  outside this round's files.

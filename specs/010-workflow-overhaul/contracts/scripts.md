@@ -208,16 +208,22 @@ st-codex-agent.sh <feature dir> <prompt file> <answer file> <codex home> [-m <mo
 st-lock.sh [--name <name>] [--timeout <seconds>] -- <command> [args...]
 ```
 
-- Lock: `<git common dir>/stratum-<name>.lock/` with `pid` and `since` (data-model section 4).
+- Lock with `flock` installed: the file `<git common dir>/stratum-<name>.lock`, held with
+  `flock` on fd 9; it holds `<pid> <since>`. The command runs with fd 9 closed. The kernel frees
+  the lock when the owner dies. The file stays after the run.
+- Lock without `flock`: the folder `<git common dir>/stratum-<name>.lock/` with `pid` and `since`
+  (data-model section 4). A folder at the path also sends a `flock` machine to this path.
   `--name` default `test`, `--timeout` default `600`, digits only.
-- Free: take it, run the command as a child, remove the folder on exit, exit with the
-  command's code.
-- Held: print `lock: waiting for <name> (pid <pid>)` once on stderr, try again every 1 s.
-- Stale (`kill -0 <pid>` fails): remove the folder and try again.
+- Free: take it, run the command as a child, exit with the command's code. The folder path
+  removes the folder on exit.
+- Held: print `lock: waiting for <name> (pid <pid>)` once on stderr, then wait (`flock -w`, or
+  try again every 1 s).
+- Stale, folder path only (`kill -0 <pid>` fails, or no pid and older than 1 minute): remove the
+  folder and try again. Two waiters can race here (`ponytail:`).
 - Timeout: `lock: waited <s> s for <name>; held by pid <pid> since <since>; ran nothing` on stderr,
   exit 75, the command never runs.
 - Not in a git repo: `lock: not in a git repo`, exit 2. Bad args: a usage line, exit 2.
-- Uses no `pgrep`, `flock`, `ps` or `pkill`.
+- Uses `flock` when installed (D31). Uses no `pgrep`, `ps` or `pkill`.
 
 ## 4. `scripts/st-worker.sh` (changed)
 
