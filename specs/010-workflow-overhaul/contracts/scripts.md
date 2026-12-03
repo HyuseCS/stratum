@@ -212,9 +212,8 @@ st-lock.sh [--name <name>] [--timeout <seconds>] -- <command> [args...]
   once on fd 9 and held with one `flock -w <timeout>`. The owner writes `<pid> <since>` into it.
   The file is never deleted; a leftover file is a free lock. The command keeps fd 9, so the lock
   stays held while the command or any child that keeps fd 9 runs, even if the wrapper is killed.
-  After the `flock`, the run waits 1 s at a time while the folder `stratum-<name>.lock` holds a
-  live pid (an owner on the released version); these seconds count toward `--timeout`, and a
-  timeout names that pid. Anything at the path that is not a regular file (`lock: <path> is not
+  It does not see a run on the released version, which holds the folder `stratum-<name>.lock`:
+  finish running locked tests before updating Stratum. Anything at the path that is not a regular file (`lock: <path> is not
   a regular file; ran nothing`, checked with or without `flock`), a `flock` error that is not a
   timeout, or a path that cannot be opened: exit 2.
 - Lock without `flock`: the folder `<git common dir>/stratum-<name>.lock/` with `pid` and

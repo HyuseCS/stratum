@@ -303,3 +303,21 @@ one path shared by the flock file and the fallback folder. Round 4 removes both 
   the `.flock` path give exit 2 with `flock` hidden too. All are red on 742bd18. (o) stays green.
 - `specs/010-workflow-overhaul/spec.md` FR-009, `decisions.md` D31, `contracts/scripts.md`
   section 3.
+
+## Round 7: drop the released-version wait, write down the upgrade rule
+
+The review of 3504585 showed the round 6 wait only half works: a released-version run that
+starts after the check still overlaps. One lock both versions honor would bring back the folder
+races, so the rule is that released runs drain before a rollout.
+
+### Files
+- `scripts/st-lock.sh` - the round 6 `kill -0` poll on `stratum-<name>.lock` in the `flock` path
+  is removed. The round 6 move of the "not a regular file" check before the `flock` or fallback
+  choice stays. The `ponytail:` line also names that callers on the released folder lock and
+  callers on the `flock` file do not exclude each other, so locked tests must finish before
+  Stratum is updated.
+- `tests/test_lock.sh` - (r) is removed. (x) stays. The fallback (x) cases run only when the
+  `timeout` command exists, else the test prints a `skip` line (MEDIUM at tests/test_lock.sh:116
+  and :119).
+- `specs/010-workflow-overhaul/spec.md` FR-009, `decisions.md` D31, `contracts/scripts.md`
+  section 3: the upgrade rule, and the wait text removed.

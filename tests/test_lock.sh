@@ -112,13 +112,17 @@ env "PATH=$fb" "$BASH" "$lock" --timeout 1 -- touch "$tmp/kran" 2>/dev/null; krc
 check "(k) old regular file at the folder path: exit 75, nothing ran, file kept" '[ "$krc" = 75 ] && [ ! -e "$tmp/kran" ] && [ "$(cat "$dl")" = x ]'
 rm -f "$dl"
 
-rm -rf "$held"; mkfifo "$held"
-timeout 10 env "PATH=$fb" "$BASH" "$lock" --timeout 1 -- touch "$tmp/fbfifo" 2> "$tmp/fbfifoerr"; xfrc=$?
-check "(x) R6: a FIFO at the flock path with no flock installed: exit 2 with a lock: line, nothing ran" '[ "$xfrc" = 2 ] && grep -q "^lock: " "$tmp/fbfifoerr" && [ ! -e "$tmp/fbfifo" ]'
-rm -f "$held"; mkdir "$held"
-timeout 10 env "PATH=$fb" "$BASH" "$lock" --timeout 1 -- touch "$tmp/fbdir" 2>/dev/null; xdrc=$?
-check "(x) R6: a folder at the flock path with no flock installed: exit 2, nothing ran" '[ "$xdrc" = 2 ] && [ ! -e "$tmp/fbdir" ]'
-rm -rf "$held" "$dl"
+if command -v timeout >/dev/null; then
+  rm -rf "$held"; mkfifo "$held"
+  timeout 10 env "PATH=$fb" "$BASH" "$lock" --timeout 1 -- touch "$tmp/fbfifo" 2> "$tmp/fbfifoerr"; xfrc=$?
+  check "(x) R6: a FIFO at the flock path with no flock installed: exit 2 with a lock: line, nothing ran" '[ "$xfrc" = 2 ] && grep -q "^lock: " "$tmp/fbfifoerr" && [ ! -e "$tmp/fbfifo" ]'
+  rm -f "$held"; mkdir "$held"
+  timeout 10 env "PATH=$fb" "$BASH" "$lock" --timeout 1 -- touch "$tmp/fbdir" 2>/dev/null; xdrc=$?
+  check "(x) R6: a folder at the flock path with no flock installed: exit 2, nothing ran" '[ "$xdrc" = 2 ] && [ ! -e "$tmp/fbdir" ]'
+  rm -rf "$held" "$dl"
+else
+  echo "skip [fallback] (x) R6: no timeout command to bound the FIFO cases"
+fi
 
 command -v flock >/dev/null || exit $fail
 mode=flock
@@ -130,16 +134,6 @@ check "(k) old file at the lock path is the lock file: runs, the file stays" '[ 
 mkdir "$dl"
 SECONDS=0; bash "$lock" --timeout 2 -- touch "$tmp/oldran" 2>/dev/null; orc=$?; osec=$SECONDS
 check "(o) R5 H1: a stale folder of the released version at stratum-test.lock: the flock run runs at once and leaves the folder" '[ "$orc" = 0 ] && [ -e "$tmp/oldran" ] && [ "$osec" -lt 2 ] && [ -d "$dl" ]'
-rm -rf "$dl"
-
-mkdir "$dl"; printf '%s\n' "$$" > "$dl/pid"; date -u +%Y-%m-%dT%H:%M:%SZ > "$dl/since"
-SECONDS=0; bash "$lock" --timeout 2 -- touch "$tmp/liveran" 2> "$tmp/liveerr"; lvrc=$?; lvsec=$SECONDS
-check "(r) R6: a live released-version owner: the flock run waits, then exit 75 naming its pid, nothing ran" '[ "$lvrc" = 75 ] && [ ! -e "$tmp/liveran" ] && grep -Eq "^lock: waited [0-9]+ s for test; held by pid $$ since [0-9TZ:-]+; ran nothing$" "$tmp/liveerr" && [ "$lvsec" -ge 2 ] && [ "$lvsec" -le 3 ]'
-sleep 2 & owner=$!
-printf '%s\n' "$owner" > "$dl/pid"
-SECONDS=0; bash "$lock" --timeout 10 -- touch "$tmp/afterran" 2>/dev/null; arc2=$?; asec=$SECONDS
-wait "$owner"
-check "(r) R6: the flock run starts once the released-version owner ends" '[ "$arc2" = 0 ] && [ -e "$tmp/afterran" ] && [ "$asec" -ge 1 ] && [ "$asec" -le 4 ]'
 rm -rf "$dl"
 
 rm -f "$held"; mkfifo "$held"
