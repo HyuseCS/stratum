@@ -8,18 +8,18 @@ Impact area: core runtime
 
 - D1 encoding: `%` to `%25` first, then `/` to `%2F`. In bash: `slug=${slug//[%]/%25}` then `rec=$main/.stratum/advisor/${slug//\//%2F}.md`. Order matters: `/` first is not reversible. Checked with `bash -c` (bash 5.3): `a%2Fb/c` gives `a%252Fb%2Fc`.
 - D2 old records: do not rename, move or delete old files. Write only to the new name. A branch name with no `/` and no `%` keeps the same file name, so its old file keeps growing. An old `feat-x.md` from branch `feat/x` stays readable as it is. A move is not possible: `feat-x.md` cannot tell `feat/x` from `feat-x`. Nothing in code reads the record by name: skills/st-advisor/SKILL.md reads the path from the printed `record:` line.
-- `$rec` is used only as a printf argument or argv (scripts/st-advisor.sh:206, :207, :280), so `%` in the path is safe. The symlink guard at line 134 stays. The path still cannot leave `.stratum/advisor/`: no `/` survives, and git ref rules forbid `..`.
+- `$rec` is used as a test operand (scripts/st-advisor.sh:135, :207), a redirect target (:207), a printf argument (:208) and python argv (:281). None of these expands `%`, so `%` in the path is safe. The symlink guard at line 135 stays. The path still cannot leave `.stratum/advisor/`: no `/` survives, and git ref rules forbid `..`.
 
 - D3 branch name: read the full ref with `git symbolic-ref -q HEAD` and remove the `refs/heads/` prefix. `--short` prints `heads/topic` when a tag is also named `topic` (checked by the orchestrator), so the file name changed when a tag was added.
 
 ## Files
-- scripts/st-advisor.sh:132-133 - the `slug=` line reads `git symbolic-ref -q HEAD` and removes `refs/heads/` (detached HEAD fallback unchanged). Add the `%` line after it, and change `${slug//\//-}` to `${slug//\//%2F}` in the `rec=` line. Detached HEAD (short id) is not changed by the encoding.
+- scripts/st-advisor.sh:132-134 - the `slug=` line reads `git symbolic-ref -q HEAD` and removes `refs/heads/` (detached HEAD fallback unchanged). Add the `%` line after it, and change `${slug//\//-}` to `${slug//\//%2F}` in the `rec=` line. Detached HEAD (short id) is not changed by the encoding.
 - tests/test_advisor.sh - new checks and one changed check (below).
 - specs/006-codex-advisor/spec.md, specs/006-codex-advisor/plan.md - no edit. They cover `specs/<feature>/advisor.md` only and do not state the review record name rule.
 
 ## Tests (written first, must fail before the build)
 
-All in the `rv` review block of tests/test_advisor.sh, after the `feat/x` check (line 555) and before the detached-HEAD check (line 556). `rm -rf "$rdir"` before each case. Go back to `feat/x` (or `main`) after the cases so the detached-HEAD check keeps its `sid`. Each run checks rc 0 and the exact `record:` line.
+All in the `rv` review block of tests/test_advisor.sh, after the `feat/x` check (line 555) and before the detached-HEAD check (line 588 as built). `rm -rf "$rdir"` before each case. Go back to `feat/x` (or `main`) after the cases so the detached-HEAD check keeps its `sid`. The four new cases check rc 0 and the exact `record:` line. The changed feat/x case checks the file, one review header, APPROVED, and no `feat-x.md`.
 - Change line 555: "FR-007 branch feat/x writes feat%2Fx.md" - `[ -f "$rdir/feat%2Fx.md" ]`, one APPROVED record, and `[ ! -e "$rdir/feat-x.md" ]`. Red now: old code writes `feat-x.md`.
 - Issue #137 repro: `checkout -b feature/ui`, `rrun "$c1"`, keep `out1`; `checkout -b feature-ui`, `rrun "$c1"`, keep `out2`. Check: `record: $rdir/feature%2Fui.md` in `out1`, `record: $rdir/feature-ui.md` in `out2`, the two `record:` lines differ, and each file has exactly 1 `^## review | ` header. Red now: both runs write `feature-ui.md` (2 headers, no `feature%2Fui.md`).
 - `a/b` and `a%2Fb` get different files: run on branch `a/b`, then on `a%2Fb`. Check: `record: $rdir/a%2Fb.md` in the first output, `record: $rdir/a%252Fb.md` in the second, `a%252Fb.md` exists, each file has exactly 1 review header, and no `a-b.md`. Red now: old code writes `a-b.md` and `a%2Fb.md`, so `a%252Fb.md` is missing.
@@ -37,7 +37,10 @@ Regression run, same result as before the fix: `bash tests/test_advisor_matrix.s
 - specs/017-st-advisor/research.md:9 (slug decision)
 - specs/017-st-advisor/decisions.md:5 (D13)
 - specs/017-st-advisor/tasks.md:17 (T001 `feat/x` writes `feat-x.md`) and :20 (T004 `/` to `-`)
-- tests/test_advisor_matrix.sh:577 builds the record path with the old rule `${br//\//-}`. Its branch is the `git init` default (no `/`), so R5 (line 598) stays green. The formula is stale but not wrong for that branch.
+- tests/test_advisor_matrix.sh:577 builds the record path with the old rule `${br//\//-}`. Its branch is the `git init` default (matrix:43, not pinned, `main` here), so R5 (line 598, reads `$rrecf`) stays green while that default has no `/` or `%`. The formula is stale but not wrong for that branch.
+- README.md:262 says the record is `<main checkout>/.stratum/advisor/<branch>.md`. A branch with `/` or `%` now uses the encoded name.
+- specs/022-worker-monitors/research/codex-before-decision.md:81 states the old rule (`<branch with / as ->.md`).
+- specs/006-codex-advisor/spec.md:120 (FR-007) and :134, plan.md:34, contracts/advisor.md:228 name only `<feature>/advisor.md`. The `review` point (017) writes to `.stratum/advisor/`. Pre-existing, not from this change.
 
 ## Findings
 - F1: specs/017-st-advisor/spec.md:121 (FR-007, a MUST) and specs/017-st-advisor/decisions.md:5 (D13) state the opposite rule. Spec 017 needs an edit with this merge, or the code and the spec disagree.
