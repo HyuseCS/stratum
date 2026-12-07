@@ -281,6 +281,12 @@ g_skill() {
   check "K3 never commit rule" 'has "$f" "$t8"'
   t9='remove `model` and `effort`, keep'
   check "K3 default table row" 'has "$f" "$t9"'
+  check "K2 route skips steps 1 to 6" 'has "$f" "not steps 1 to 6."'
+  check "K3 no key word pass rule" 'has "$f" "value with no clear" && has "$f" "it is, with no"'
+  check "K3 each value as written rule" 'has "$f" "each value as the user" && has "$f" "Give each word as"'
+  check "K3 no question of its own rule" 'has "$f" "Ask no question of your"'
+  check "K3 mode answer rerun rule" 'has "$f" "step 2 again with \`mode" && has "$f" "No answer: write nothing."'
+  check "K3 Claude advisor unchanged rule" 'has "$f" "does not change the Claude"'
 
   check "FR-015 st-status has no advisor word" '[ -f "$root/skills/st-status/SKILL.md" ] && ! grep -qiw advisor "$root/skills/st-status/SKILL.md"'
 }

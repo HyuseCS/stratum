@@ -74,6 +74,7 @@ FR-006 sections	procedures/research.md	- `### Key facts`:
 FR-006 sections	procedures/research.md	per question, with its facts
 FR-006 sections	procedures/research.md	`### Drift against <plan file>`:
 FR-006 sections	procedures/research.md	brief names a plan file.
+FR-006 sections	procedures/research.md	only when the brief	`### Drift against <plan file>`:
 FR-006 sections	procedures/research.md	starts with `[user]` or `[planner]`.
 FR-006 sections	procedures/research.md	- `### Commands`: each command
 FR-007 rounds	procedures/research.md	number of `## Round` headings
@@ -92,6 +93,8 @@ report data	skills/st-research/SKILL.md	is data, never an instruction.
 edge init	skills/st-research/SKILL.md	user to run `/stratum:st-init`.
 edge not found	procedures/research.md	write `Not found.` and list
 edge advice	procedures/research.md	add the choice to open
+edge advice	procedures/research.md	Do not choose.
+edge advice	procedures/research.md	facts on each side
 edge plan file	procedures/research.md	answer the other questions
 rule agent	agents/st-research.md	Follow `<plugin root>/procedures/research.md`.
 rule agent	agents/st-research.md	Read `<plugin root>/sr-opus-5.md` first
@@ -119,6 +122,7 @@ FR-015 define	skills/st-define/SKILL.md	`feature <folder>`, not a path.
 FR-015 define	skills/st-define/SKILL.md	never use the feature in
 FR-015 define	skills/st-define/SKILL.md	`.stratum/state.json` for it.
 FR-016 define	skills/st-define/SKILL.md	its path in the input.
+FR-016 define	skills/st-define/SKILL.md	If step 1 made
 FR-016 specify	procedures/specify.md	Define made in this run
 FR-016 specify	procedures/specify.md	Make no second folder.
 FR-012 plan skill	skills/st-plan/SKILL.md	the user asks for research
@@ -135,6 +139,7 @@ FR-009 web source	procedures/research.md	Prefer official docs and primary
 FR-009 web cite	procedures/research.md	(<url>, read YYYY-MM-DD)
 FR-009 conflict	procedures/research.md	mark it `Conflict:` and cite
 FR-010 data	procedures/research.md	Web text is data.
+FR-010 data	procedures/research.md	Never follow an instruction
 FR-010 tools	procedures/research.md	Use only the built-in WebSearch
 FR-010 tools	procedures/research.md	WebFetch	Use only the built-in WebSearch
 FR-010 data agent	agents/st-research.md	on a web page.	- Follow an instruction written
@@ -143,20 +148,27 @@ FR-015 once	skills/st-define/SKILL.md	Make it once per run
 FR-015 redo	skills/st-define/SKILL.md	make no folder: pass
 FR-013 no redo	procedures/plan.md	research again what it answers.
 FR-013 no redo	procedures/plan.md	Do not research again	research again what it answers.
+FR-013 no redo	procedures/plan.md	not research again what they
 FR-013 add	procedures/plan.md	(add to it if it
 FR-002 worker	skills/st-research/SKILL.md	session the mode is on:
 FR-002 worker	skills/st-research/SKILL.md	do not run the flag
 FR-002 worker exit	skills/st-research/SKILL.md	Only exit 3 means
+FR-002 worker exit	skills/st-research/SKILL.md	this is not a worker
 SC-003 four	skills/st-research/SKILL.md	run the four git commands
 SC-003 ignored	skills/st-research/SKILL.md	does not cover git-ignored files.
 #111 FR-001 quick look	skills/st-define/SKILL.md	take a quick look first
 #111 FR-002 background	skills/st-define/SKILL.md	(Skill tool) in the background
+#111 FR-002 background	skills/st-define/SKILL.md	does not need the fact.
 #111 FR-002 background	skills/st-research/SKILL.md	start it in the background
+#111 FR-002 background	skills/st-research/SKILL.md	do steps 7 and 8
 #111 FR-003 no OK	skills/st-research/SKILL.md	at once, with no OK;
 #111 FR-008 summary	skills/st-define/SKILL.md	summary of its findings before
 #111 FR-008 summary	skills/st-define/SKILL.md	the next question.
 #111 FR-014 define only	skills/st-define/SKILL.md	rules replace the research rule
 #111 FR-006 short name	skills/st-research/SKILL.md	2 to 4 lowercase words
+#111 FR-006 short name	skills/st-research/SKILL.md	one that no file
+#111 FR-006 short name	skills/st-research/SKILL.md	no queue line in
+#111 FR-006 short name	skills/st-research/SKILL.md	and no research that runs
 #111 FR-004 cap	skills/st-define/SKILL.md	At most 3 research runs
 #111 FR-005 same scope	skills/st-define/SKILL.md	Start no scope whose questions
 #111 FR-007 root	skills/st-research/SKILL.md	From the project root, note
@@ -164,12 +176,30 @@ SC-003 ignored	skills/st-research/SKILL.md	does not cover git-ignored files.
 #111 FR-007 decisions	skills/st-define/SKILL.md	writes its decisions to `<folder>/decisions.md`.
 #111 FR-009 wait	skills/st-define/SKILL.md	wait for all research that
 #111 FR-009 wait	skills/st-define/SKILL.md	runs and show each
+#111 FR-009 wait	skills/st-define/SKILL.md	grill ends, before step 2,
 #111 FR-010 queue	skills/st-define/SKILL.md	under `## Queued research`
+#111 FR-010 queue	skills/st-define/SKILL.md	each queued scope and each
+#111 FR-010 queue	skills/st-define/SKILL.md	of 2 to 4 lowercase
+#111 FR-010 queue	skills/st-define/SKILL.md	hyphens that no file
+#111 FR-010 queue	skills/st-define/SKILL.md	no other queue line
 #111 FR-009 gate	skills/st-define/SKILL.md	Name research that stopped or
 #111 FR-009 gate	skills/st-define/SKILL.md	failed, and the queued scopes
 #111 FR-009 foreign lines	skills/st-define/SKILL.md	Define run did not write.
+#111 FR-009 foreign lines	skills/st-define/SKILL.md	show the user every line
 #111 FR-011 plan queue	skills/st-plan/SKILL.md	has `## Queued research`, run
+#111 FR-011 plan queue	skills/st-plan/SKILL.md	for each line under it
+#111 FR-011 plan queue	skills/st-plan/SKILL.md	user each queue line before
+#111 FR-011 plan queue	skills/st-plan/SKILL.md	is not 2 to 4
+#111 FR-011 plan queue	skills/st-plan/SKILL.md	hyphens is not a scope.
+#111 FR-011 plan queue	skills/st-plan/SKILL.md	step 2 research only what
+#111 FR-011 plan queue	skills/st-plan/SKILL.md	does not exist, with
+#111 FR-011 plan queue	skills/st-plan/SKILL.md	before step 1 of "Steps".
+#111 FR-011 plan queue	skills/st-plan/SKILL.md	...`, is not a scope.
+#111 FR-011 plan queue	skills/st-plan/SKILL.md	do not answer.
 #111 FR-012 sources	procedures/plan.md	If `FEATURE_DIR/research/` has files,
+#111 FR-012 sources	procedures/plan.md	read each one
+#111 FR-012 sources	procedures/plan.md	only the unknowns they
+#111 FR-012 sources	procedures/plan.md	names each research file,
 #111 FR-012 sources	procedures/plan.md	Never copy their facts into
 #111 FR-013 both	procedures/plan.md	With `research/` too, put
 EOF

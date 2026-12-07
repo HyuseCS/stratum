@@ -173,6 +173,7 @@ phrases <<'EOF'
 #15 FR-001 links	agents/st-triage.md	start with `/` or `~`
 #15 FR-001 links	agents/st-triage.md	relative,	start with `/` or `~`
 #15 FR-001 links	agents/st-triage.md	no `..` part	start with `/` or `~`
+#15 FR-001 links	agents/st-triage.md	does not start
 #15 FR-001 links	agents/st-triage.md	web page: do not read
 #15 FR-001 links	agents/st-triage.md	Any other path	web page: do not read
 #15 FR-001 links	agents/st-triage.md	ls-files --error-unmatch -- '<path>'` succeeds
@@ -181,6 +182,7 @@ phrases <<'EOF'
 #15 FR-001 links	agents/st-triage.md	`issues/N`	digits only, counts as `#N`.
 #15 FR-001 links	agents/st-triage.md	`pull/N`	digits only, counts as `#N`.
 #15 FR-002 agent	agents/st-triage.md	Cite a `file:line`
+#15 FR-002 agent	agents/st-triage.md	each claim you confirm
 #15 FR-002 agent	agents/st-triage.md	cannot check is `unchecked`,
 #15 quoted values	agents/st-triage.md	`git log --oneline --grep='<word>'`
 #15 quoted values	agents/st-triage.md	`git log --oneline -S'<text>'`
@@ -190,6 +192,7 @@ phrases <<'EOF'
 #15 FR-003 report	agents/st-triage.md	with `(closed)` after the title
 #15 FR-003 report	agents/st-triage.md	Built: each built part
 #15 FR-003 report	agents/st-triage.md	Blocker: the real blocker,
+#15 FR-003 report	agents/st-triage.md	user must provide.
 #15 FR-003 report	agents/st-triage.md	Next step: the one from
 #15 FR-003 report	agents/st-triage.md	step 6,
 #15 FR-004 agent	agents/st-triage.md	no file and never commit.
@@ -307,8 +310,11 @@ phrases <<'EOF'
 #18 FR-010 modes	skills/st-build/advisor.md	`codex`	The mode comes from `.stratum/advisor.json`:
 #18 FR-010 modes	skills/st-build/advisor.md	`both`	The mode comes from `.stratum/advisor.json`:
 #18 FR-010 modes	skills/st-build/advisor.md	`off`	The mode comes from `.stratum/advisor.json`:
+#18 FR-010 modes	skills/st-build/advisor.md	has no `mode`),
 #18 FR-010 modes	skills/st-build/advisor.md	`mode both: also consult /advisor
 #18 FR-010 no file	skills/st-build/advisor.md	reads the main checkout's file.
+#18 FR-010 no file	skills/st-build/advisor.md	No file in either
+#18 FR-010 no file	skills/st-build/advisor.md	`mode not set`
 #18 FR-010 no file	README.md	the point prints `no advisor: mode not set. Write .stratum/advisor.json with "mode": "auto", "codex", "both" or "off".`
 #18 FR-010 no file	README.md	the lane stops to ask you the mode, then writes it to the main checkout.
 #18 FR-010 no file	skills/st-build/advisor.md	stop. Ask the user the
@@ -325,6 +331,7 @@ phrases <<'EOF'
 #18 FR-015 init	skills/st-init/SKILL.md	`/advisor` if set),	advisor mode `auto` (recommended:
 #18 FR-015 init	skills/st-init/SKILL.md	`off` (no Codex, nothing sent	advisor mode `auto` (recommended:
 #18 FR-015 init	skills/st-init/SKILL.md	Write `.stratum/advisor.json` as `{"mode": "<answer>"}`.
+#18 FR-015 init	skills/st-init/SKILL.md	each point;
 #18 FR-016 readme	README.md	The orchestrator starts `scripts/st-advisor.sh watch`, runs `scripts/st-advisor.sh` in the background, and waits for the answer.
 #18 FR-016 readme	README.md	Codex only reviews: it never builds or fixes.
 #18 FR-016 readme	README.md	What leaves the machine: each call sends the prompt and the files Codex reads to OpenAI
@@ -340,6 +347,8 @@ FR-002 readme	README.md	Stratum no longer uses `~/.local/state/stratum/codex-hom
 #18 D23 readme	README.md	The background call runs with `--ignore-user-config`: neither `~/.codex/config.toml` nor a project `.codex/config.toml` is read
 #18 FR-014 init	skills/st-init/SKILL.md	Optional `model` and `effort` keys
 #18 FR-001 build worktree stop	skills/st-build/SKILL.md	stops and reports both failures
+#18 FR-001 build worktree stop	skills/st-build/SKILL.md	red after 2 tries
+#17 FR-014 build workers	skills/st-build/SKILL.md	When the user said
 #18 L18 commit build	skills/st-build/SKILL.md	tasks.md, and `<feature dir>/advisor.md`
 #18 L18 commit plan	skills/st-plan/SKILL.md	and `<feature dir>/advisor.md`
 #18 D27 plan advice only	skills/st-plan/SKILL.md	It does not validate;
@@ -348,6 +357,7 @@ FR-002 readme	README.md	Stratum no longer uses `~/.local/state/stratum/codex-hom
 #18 exit 2	skills/st-build/advisor.md	Exit 2 with a `usage:`
 #18 exit 2	skills/st-build/advisor.md	`cannot hash inputs`	Exit 2 with a `usage:`
 #18 exit 2	skills/st-build/advisor.md	recorded and nothing was sent.
+#18 exit 2	skills/st-build/advisor.md	could not read
 #18 plan-only st-fast diff point	skills/st-fast/SKILL.md	consult it on the diff:
 EOF
 check "#18 plan-only st-inspect no plan run" '! grep -qF "st-advisor.sh plan <feature dir>" "$root/skills/st-inspect/SKILL.md" && has "$root/skills/st-inspect/SKILL.md" "st-advisor.sh check plan <feature dir>"'
@@ -363,23 +373,31 @@ phrases <<'EOF'
 #pr-flow st tested first	skills/st/SKILL.md	the user says they tested
 #pr-flow st session opens PR	skills/st/SKILL.md	opens the PR itself with
 #pr-flow st session opens PR	skills/st/SKILL.md	`/stratum:st-pr` and stays open
+#pr-flow st session opens PR	skills/st/SKILL.md	until the PR
 #pr-flow st-pr report	skills/st-pr/SKILL.md	Ready for you to test.
+#pr-flow st-pr report	skills/st-pr/SKILL.md	I merge only on
 #pr-flow st-pr never merge	skills/st-pr/SKILL.md	Never merge the PR.
 #pr-flow worker own PR	skills/st-worker/SKILL.md	opens its own PR:
 #pr-flow worker own PR	skills/st-worker/SKILL.md	committed, run /stratum:st-pr main,
 #pr-flow worker no merge to main	skills/st-worker/SKILL.md	is never merged here:
 #pr-flow worker no merge to main	skills/st-worker/SKILL.md	`gh pr merge --merge`	is never merged here:
 #pr-flow worker no merge to main	skills/st-worker/SKILL.md	user says they tested it	is never merged here:
+#pr-flow worker no merge to main	skills/st-worker/SKILL.md	after the review,
+#pr-flow worker no merge to main	skills/st-worker/SKILL.md	steps 9 and 10,
+#pr-flow worker no merge to main	skills/st-worker/SKILL.md	merge --merge` only after
 #pr-flow worker feature merge	skills/st-worker/SKILL.md	merge into the feature branch
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	main closes only after
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	`gh pr view <branch> --json state -q .state`	main closes only after
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	`MERGED`	main closes only after
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	PR is ready to test	main closes only after
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	keep the pane	main closes only after
+#pr-flow worker close after merged	skills/st-worker/SKILL.md	until then tell the user
 #pr-flow worker close refuses	skills/st-worker/SKILL.md	`close` refuses while the
 #pr-flow worker close refuses	skills/st-worker/SKILL.md	branch has an open PR
 #pr-flow worker close refuses	skills/st-worker/SKILL.md	it cannot read the PRs	`close` refuses while the
 #pr-flow worker st-pr gate to user	skills/st-worker/SKILL.md	The st-pr gate question
+#pr-flow worker st-pr gate to user	skills/st-worker/SKILL.md	push before it reach
+#pr-flow worker st-pr gate to user	skills/st-worker/SKILL.md	they always go to
 #pr-flow st push word	skills/st/SKILL.md	Push only when the user
 #pr-flow st push word	skills/st/SKILL.md	gate counts as that word.
 EOF
@@ -434,6 +452,7 @@ phrases <<'EOF'
 #79 FR-011 plan file	skills/st-advisor/SKILL.md	Cannot read <file>.
 #79 FR-011 plan file	skills/st-advisor/SKILL.md	st-advisor.sh review <base> [<plan file>]
 #79 D19 bad json	skills/st-advisor/SKILL.md	keys `mode`, `model` and `effort`
+#79 D19 bad json	skills/st-advisor/SKILL.md	object with only the
 #79 D19 bad json	skills/st-advisor/SKILL.md	`BLOCKED: bad advisor.json` and stop
 #79 R1 same rules	skills/st-advisor/SKILL.md	the same rules as `scripts/st-advisor.sh`
 #79 R1 same rules	skills/st-advisor/SKILL.md	`model`, when set, matches

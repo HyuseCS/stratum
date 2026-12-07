@@ -11,6 +11,9 @@ while IFS='|' read -r id file phrase; do
 done <<'TABLE'
 S1|skills/st-close/SKILL.md|`Phase: done`
 S2|skills/st-fast/SKILL.md|`Phase: done`
+S2|skills/st-fast/SKILL.md|After the last commit lands
+S2|skills/st-fast/SKILL.md|or step 6 when
+S2|skills/st-fast/SKILL.md|step 9 is skipped),
 S3|skills/st/SKILL.md|`Lane:`
 S4|procedures/specify.md|hook writes `feature_directory`
 S5|skills/st-build/SKILL.md|`Build done.`

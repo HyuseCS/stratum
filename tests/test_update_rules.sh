@@ -23,16 +23,21 @@ R3e|skills/st-update/SKILL.md|left out of every step
 R3f|skills/st-update/SKILL.md|`skip <folder> allow <settings file>:<entry>`
 R3g|skills/st-update/SKILL.md|skip that names no row:
 R4|skills/st-update/SKILL.md|The update installs that branch.
+R4b|skills/st-update/SKILL.md|<branch>, not main.
 R5|skills/st-update/SKILL.md|bash <script> plugin <folder>
 R5b|skills/st-update/SKILL.md|with the next folder.
 R5c|skills/st-update/SKILL.md|rows from this second audit.
 R5d|skills/st-update/SKILL.md|Leave the skipped worktrees
+R5e|skills/st-update/SKILL.md|Steps 5 to 7 take
 R6|skills/st-update/SKILL.md|new `statusLine` command and ask.
+R6b|skills/st-update/SKILL.md|For each `ask` row:
 R7|skills/st-update/SKILL.md|question of st-init step 3,
+R7d|skills/st-update/SKILL.md|4, 7 or 11, one
 R7b|skills/st-update/SKILL.md|Skip: leave the file missing.
 R7c|skills/st-update/SKILL.md|user to run `/stratum:st-constitution`
 R8|skills/st-update/SKILL.md|git -C <checkout> add -- <paths> && git -C <checkout> commit -m 'chore(stratum): update harness files to <version>' -m '<one line per item>' -- <paths>
 R8b|skills/st-update/SKILL.md|commit ends with `-- <paths>`,
+R8f|skills/st-update/SKILL.md|user staged before
 R8c|skills/st-update/SKILL.md|No `-A`, no
 R8d|skills/st-update/SKILL.md|`--amend`, no `--no-verify`, no push
 R8e|skills/st-update/SKILL.md|files that `fix` printed
@@ -42,6 +47,8 @@ R10|skills/st-update/SKILL.md|blocks: keep the exact command
 R11|skills/st-update/SKILL.md|Per folder: what changed,
 R11b|skills/st-update/SKILL.md|Restart running Claude Code sessions
 R11c|skills/st-update/SKILL.md|item skipped at the gate.
+R11d|skills/st-update/SKILL.md|the user must run.
+R11e|skills/st-update/SKILL.md|Name each worktree and
 R13|README.md|claude plugin update stratum@stratum -s local
 R13b|README.md|claude plugin update stratum@stratum -s project
 R13c|README.md|bash tests/test_st_update.sh
@@ -50,6 +57,8 @@ R13e|README.md|bash tests/test_update_items.sh
 GI1|skills/st-init/SKILL.md|12. **Git instructions.**
 GI2|skills/st-init/SKILL.md|jq into only that file.
 GI2b|skills/st-init/SKILL.md|made as `{"includeGitInstructions": false}`.
+GI2c|skills/st-init/SKILL.md|Not at all: write no
+GI2d|skills/st-init/SKILL.md|is not valid JSON:
 GI3|skills/st-init/SKILL.md|`CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS` is set
 GI4|skills/st-init/SKILL.md|13. **Report**
 GI4b|skills/st-init/SKILL.md|write the empty file `.stratum/git-instructions-kept`
@@ -57,6 +66,8 @@ GI4c|skills/st-init/SKILL.md|`.stratum/advisor.json`, `.stratum/git-instructions
 GI5|skills/st-update/SKILL.md|instructions, once per run:
 GI5b|skills/st-update/SKILL.md|marker in each listed folder
 GI6|skills/st-update/SKILL.md|ponytail: one-time step for checkouts
+GI6b|skills/st-update/SKILL.md|up before 019,
+GI6c|skills/st-update/SKILL.md|every Stratum checkout on
 GI7|skills/st-update/SKILL.md|`.claude/settings.json` or `.stratum/git-instructions-kept` when
 GI7|skills/st-update/SKILL.md|the git instructions paragraph wrote
 GI8d|agents/st-git.md|`plan(NNN)`: spec and plan files
@@ -69,7 +80,7 @@ CS4b|README.md|`st-init` asks whether to write it (default no). Delete the file 
 ROWS
 
 check "R9 skills/st-update/SKILL.md" '[ "$(grep -cF -- "A denied commit: quote the deny reason and" "$root/skills/st-update/SKILL.md")" = 2 ]'
-check "R12 skills/st-update/SKILL.md" 'items skills/st-update/SKILL.md "Never: change" "a user data file" "write before the gate" "stage a path" "run \`claude plugin update\`" "edit \`installed_plugins.json\`"'
+check "R12 skills/st-update/SKILL.md" 'items skills/st-update/SKILL.md "Never: change" "a user data file" "write before the gate" "stage a path" "it did not change," "run \`claude plugin update\`" "edit \`installed_plugins.json\`"'
 check "GI8 agents/st-git.md" 'items agents/st-git.md "Form: \`git commit -m '\''subject'\''" "Single quotes." "No heredoc" "no \`-F\`" "no backticks" "no \`\$(\`" "\`\${\`" "\`<(\`" "\`>(\`" "anywhere in the message"'
 check "GI8b agents/st-git.md" 'items agents/st-git.md "Subject: \`type(scope): what changed\`," "72 characters or fewer" "lower case type" "no final period"'
 check "GI8c agents/st-git.md" 'items agents/st-git.md "Types: feat," feat fix refactor docs style test chore spec plan sync'
@@ -87,33 +98,48 @@ while IFS='|' read -r id file start end phrase; do
   check "$id $file" 'scoped "$id" "$file" "$start" "$end" "$phrase"'
 done <<'SCOPED'
 OQ1|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|never go to the gate
+OQ1b|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|run, before the rules
 FV1|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|ask one question, "Update FigCraft
 FV2|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|`uname -m`. Never run it.
 DM1|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|run the Design migration section
 DM2|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|Then leave both rows out
+DM2b|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|of every later step,
+DM2c|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|of step 4 included.
 FV3|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|give the release page
 DM3|skills/st-update/SKILL.md|^Never:|^## Design migration|never changes `design/app.figcraft`.
 DM3b|skills/st-update/SKILL.md|^Never:|^## Design migration|behind its own yes
+DM3c|skills/st-update/SKILL.md|^Never:|^## Design migration|to "write before the gate":
+DM3d|skills/st-update/SKILL.md|^Never:|^## Design migration|one write before the gate
+DM3e|skills/st-update/SKILL.md|^Never:|^## Design migration|It only makes new
 DM4|skills/st-update/SKILL.md|^## Design migration||reads `design/app.figcraft` and changes nothing.
 DM4b|skills/st-update/SKILL.md|^## Design migration||moves '<c>'
 DM5|skills/st-update/SKILL.md|^## Design migration||with the reason: no app,
+DM5b|skills/st-update/SKILL.md|^## Design migration||No question per page.
 DM6|skills/st-update/SKILL.md|^## Design migration||No `move` line: ask nothing.
+DM6b|skills/st-update/SKILL.md|^## Design migration||run after a migration asks
+DM6c|skills/st-update/SKILL.md|^## Design migration||each app that got pages
 DM7|skills/st-update/SKILL.md|^## Design migration||once: move them, or no.
 DM7b|skills/st-update/SKILL.md|^## Design migration||No: change nothing.
 DM8|skills/st-update/SKILL.md|^## Design migration||A no writes nothing,
 DM9|skills/st-update/SKILL.md|^## Design migration||a `page.select` with `{"id": <id>}`
+DM9b|skills/st-update/SKILL.md|^## Design migration||is not a `move` line
 DM10|skills/st-update/SKILL.md|^## Design migration||--in '<c>/design/app.figcraft' --out '<c>/apps/<app>/design/<app>.figcraft'
 DM11|skills/st-update/SKILL.md|^## Design migration||same as the sum taken
+DM11b|skills/st-update/SKILL.md|^## Design migration||before the first `cli run`.
 DM12|skills/st-update/SKILL.md|^## Design migration||git -C '<c>' commit -m 'chore(stratum): move app screens out of design/app.figcraft'
 DM14|skills/st-update/SKILL.md|^## Design migration||and never a page name.
 DM15|skills/st-update/SKILL.md|^## Design migration||first take `sha256sum '<c>/design/app.figcraft'`
 DM16|skills/st-update/SKILL.md|^## Design migration||fails): do not commit,
 DM17|skills/st-update/SKILL.md|^## Design migration|^Run `<fc> cli run|`*.figcraft` file, skip that app
 DM18|skills/st-update/SKILL.md|^## Design migration||run `rm -rf '<c>/apps/<app>/design/.read/migrate'`,
+DM18b|skills/st-update/SKILL.md|^## Design migration||After each app's check,
+DM18c|skills/st-update/SKILL.md|^## Design migration||also after a skip
+DM18d|skills/st-update/SKILL.md|^## Design migration||so no `trim.json`
 DM13|README.md|||stay there until `/stratum:st-update` moves them into the app's own saved design.
 SY1|skills/st-sync/SKILL.md|^4[.] |^5[.] |`gh release view -R storytold/figcraft --json tagName -q .tagName`.
 SY2|skills/st-sync/SKILL.md|^4[.] |^5[.] |commit `sync(figcraft): supported version (v<old>..v<new>)`.
 SY3|skills/st-sync/SKILL.md|^4[.] |^5[.] |both places on the Install
+SY4|skills/st-sync/SKILL.md|^4[.] |^5[.] |`check` does not change.
 SCOPED
 
 exit $fail

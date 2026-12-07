@@ -19,6 +19,7 @@ FR-002 files	more than 40 changed files
 FR-002 script	Call `Workflow({name: "stratum:pr", args})`.
 FR-002 ultracode	the latest system-reminder about Ultracode
 FR-003 current	Else take the current path:
+FR-003 steps	path: steps 2 to 4.
 FR-004 message	counts and the Ultracode state
 FR-005 read-only	git status --porcelain --untracked-files=all
 FR-006 blocked	`blocked` is true: show
@@ -29,6 +30,7 @@ L11 in progress	Never start a second run
 L11 no result	it returns no `bodyPath`
 L11 fallback	run steps 2 to 4
 review F5 stop	show the difference and stop
+review F5 before	difference and stop before
 review F6 stale body	Delete `<scratchpad>/pr-body.md` if it exists.
 review C3 diff hash	git diff HEAD | sha256sum
 review C3 untracked hash	`sha256sum` of each `??` path

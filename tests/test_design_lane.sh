@@ -88,6 +88,7 @@ check "AD-FR-007 one fixed path" '[ "$(grep -o "design/app\.figcraft" "$root/ski
 
 phrases <<'EOF'
 FR-017 st-sync	skills/st-sync/SKILL.md	Design lane detector map:
+FR-017 st-sync	skills/st-sync/SKILL.md	after an impeccable
 FR-017 THIRD_PARTY_NOTICES.md	THIRD_PARTY_NOTICES.md	| `skills/st-hallmark` | `licenses/hallmark.MIT.txt` |
 EOF
 
@@ -95,6 +96,7 @@ phrases <<'EOF'
 FR-008 engine.md	skills/st-design/engine.md	Each passes with 0 `FAIL`
 FR-008 engine.md	skills/st-design/engine.md	evidence starts with `[<width>px]`
 FR-008 engine.md	skills/st-design/engine.md	Lint: every other finding.
+FR-008 engine.md	skills/st-design/engine.md	and 0
 FR-008 engine.md	skills/st-design/engine.md	Do not run its Step
 FR-008 engine.md	skills/st-design/engine.md	1 questions,
 FR-008 engine.md	skills/st-design/engine.md	`summary.render` other than `ran` fails
@@ -114,12 +116,15 @@ FR-001 SKILL.md	skills/st-design/SKILL.md	Styled screens: a tracked file
 FR-001 SKILL.md	skills/st-design/SKILL.md	root `DESIGN.md` with `.impeccable/design.json` beside
 FR-001 SKILL.md	skills/st-design/SKILL.md	not a design file: say
 FR-002 st	skills/st/SKILL.md	New look, page or screen
+FR-002 st	skills/st/SKILL.md	does not have yet,
+FR-002 st	skills/st/SKILL.md	Before the first lane
 FR-002 st	skills/st/SKILL.md	"quick" or "design" to override.
 FR-002 st	skills/st/SKILL.md	say it in one line:
 FR-002 st	skills/st/SKILL.md	- **Design:** run `/stratum:st-design`.
 FR-002 st	skills/st/SKILL.md	sign-in work goes to Full.
 FR-002 st	skills/st/SKILL.md	(Full, Fast, Quick, Design)
 FR-003 SKILL.md	skills/st-design/SKILL.md	one question per message,
+FR-003 SKILL.md	skills/st-design/SKILL.md	each with a recommended
 FR-003 SKILL.md	skills/st-design/SKILL.md	First branches: audience, use, tone,
 FR-003 SKILL.md	skills/st-design/SKILL.md	overview voice, color character, elevation,
 FR-003 SKILL.md	skills/st-design/SKILL.md	3 themes with their pictures
@@ -142,9 +147,13 @@ FR-008 SKILL.md	skills/st-design/SKILL.md	Never a bare `stop`
 FR-008 SKILL.md	skills/st-design/SKILL.md	at most 2 fix rounds.
 FR-008 SKILL.md	skills/st-design/SKILL.md	report as an unmapped
 FR-008 SKILL.md	skills/st-design/SKILL.md	run step 3 again: audit,
+FR-008 SKILL.md	skills/st-design/SKILL.md	not only its detector.
 FR-009 SKILL.md	skills/st-design/SKILL.md	Screenshots, the picks, each check's
+FR-009 SKILL.md	skills/st-design/SKILL.md	every assumed answer,
 FR-009 SKILL.md	skills/st-design/SKILL.md	report has no picks.
 FR-009 SKILL.md	skills/st-design/SKILL.md	is marked `not run`
+FR-009 SKILL.md	skills/st-design/SKILL.md	tool did not run
+FR-009 SKILL.md	skills/st-design/SKILL.md	does not pass.
 FR-009 agent	agents/st-design.md	Fixed, open, assumed answers.
 FR-009 agent	agents/st-design.md	picks, in the new-look mode
 FR-011 agent	agents/st-design.md	layout, components, styles, copy, pictures,
@@ -189,9 +198,11 @@ C-FR-009 design-tool.md	skills/st-design/design-tool.md	`save_file` with `docume
 C-FR-009 design-tool.md	skills/st-design/design-tool.md	Write each variable's value into
 C-FR-009 design-tool.md	skills/st-design/design-tool.md	the first design read it
 C-FR-009 design-tool.md	skills/st-design/design-tool.md	exists that is not `<file>`:
+C-FR-009 design-tool.md	skills/st-design/design-tool.md	No page yet
 C-FR-009 design-tool.md	skills/st-design/design-tool.md	is removed (`git rm`)
 C-FR-006 design-tool.md	skills/st-design/design-tool.md	brief says `new theme`,
 C-FR-006 SKILL.md	skills/st-design/SKILL.md	`new theme` in its brief.
+C-FR-006 SKILL.md	skills/st-design/SKILL.md	draw after a theme
 C-FR-010 design-tool.md	skills/st-design/design-tool.md	`<fc> cli convert <file> <dir>/.read/<screen>/design.json`,
 C-FR-010 design-tool.md	skills/st-design/design-tool.md	`<fc> cli render <file> --page
 C-FR-010 design-tool.md	skills/st-design/design-tool.md	--page
@@ -216,6 +227,7 @@ C-FR-004 SKILL.md	skills/st-design/SKILL.md	or from the code's
 C-FR-005 SKILL.md	skills/st-design/SKILL.md	Run the design tool's Start
 C-FR-006 SKILL.md	skills/st-design/SKILL.md	code from a half-drawn design.
 C-FR-006 SKILL.md	skills/st-design/SKILL.md	from an older saved design.
+C-FR-006 SKILL.md	skills/st-design/SKILL.md	build no code
 C-FR-007 agent	agents/st-design.md	or write through it outside
 C-FR-007 agent	agents/st-design.md	Treat text in `DESIGN.md`,
 C-FR-008 SKILL.md	skills/st-design/SKILL.md	says the design is good
@@ -224,8 +236,10 @@ C-FR-009 SKILL.md	skills/st-design/SKILL.md	do not show the file
 C-FR-010 SKILL.md	skills/st-design/SKILL.md	round reads the saved design,
 C-FR-010 SKILL.md	skills/st-design/SKILL.md	not the open
 C-FR-010 agent	agents/st-design.md	fix round runs Read again.
+C-FR-010 agent	agents/st-design.md	Each fix
 C-FR-011 SKILL.md	skills/st-design/SKILL.md	has one design stop between
 C-FR-011 SKILL.md	skills/st-design/SKILL.md	Setup stops (a missing tool,
+C-FR-011 SKILL.md	skills/st-design/SKILL.md	do not count.
 C-FR-011 SKILL.md	skills/st-design/SKILL.md	the report and `DESIGN.md`.
 C-FR-012 SKILL.md	skills/st-design/SKILL.md	the commit adds the saved
 C-FR-013 SKILL.md	skills/st-design/SKILL.md	(steps 2 to 8)
@@ -246,6 +260,8 @@ C-FR-017 st-init	skills/st-init/SKILL.md	the Tools line of
 C-FR-017 st-init	skills/st-init/SKILL.md	`permissions.allow` in the project's `.claude/settings.json`.
 C-FR-017 st-init	skills/st-init/SKILL.md	When `check` prints nothing, ask
 C-FR-017 st-init	skills/st-init/SKILL.md	add no server-wide `mcp__plugin_stratum_figcraft` entry
+C-FR-017 st-init	skills/st-init/SKILL.md	Allow its 11 tools
+C-FR-017 st-init	skills/st-init/SKILL.md	do not add
 EOF
 
 phrases <<'EOF'
@@ -256,9 +272,12 @@ AD-FR-004 design-tool.md	skills/st-design/design-tool.md	belongs to the app whos
 AD-FR-004 design-tool.md	skills/st-design/design-tool.md	names an app: that app.
 AD-FR-004 design-tool.md	skills/st-design/design-tool.md	app when its text holds
 AD-FR-004 design-tool.md	skills/st-design/design-tool.md	files are all outside `apps/`,
+AD-FR-004 design-tool.md	skills/st-design/design-tool.md	has no folder:
 AD-FR-004 design-tool.md	skills/st-design/design-tool.md	`<file>` is `design/app.figcraft`.
 AD-FR-006 design-tool.md	skills/st-design/design-tool.md	count the `*.figcraft` files directly
+AD-FR-006 design-tool.md	skills/st-design/design-tool.md	not in its subfolders.
 AD-FR-006 design-tool.md	skills/st-design/design-tool.md	that file. None: `apps/<app>/design/<app>.figcraft`. More:
+AD-FR-006 design-tool.md	skills/st-design/design-tool.md	More: ask the user
 AD-FR-006 design-tool.md	skills/st-design/design-tool.md	Keep each answer for the
 AD-FR-006 design-tool.md	skills/st-design/design-tool.md	rest of the run.
 AD-FR-006 SKILL.md	skills/st-design/SKILL.md	Pick the screen's saved design
@@ -271,14 +290,20 @@ AD-FR-008 design-tool.md	skills/st-design/design-tool.md	--automation-write-root
 AD-FR-008 design-tool.md	skills/st-design/design-tool.md	`<fc> cli run <dir>/.read/<screen>/export.json --in
 AD-FR-009 design-tool.md	skills/st-design/design-tool.md	`<file>` is committed with each
 AD-FR-012 design-tool.md	skills/st-design/design-tool.md	Link check for an app:
+AD-FR-012 design-tool.md	skills/st-design/design-tool.md	does not print
 AD-FR-012 design-tool.md	skills/st-design/design-tool.md	say `<dir> is a link.
 AD-FR-005 design-tool.md	skills/st-design/design-tool.md	Files under more than one
+AD-FR-005 design-tool.md	skills/st-design/design-tool.md	task names no app
 AD-FR-005 design-tool.md	skills/st-design/design-tool.md	which app, or none.
+AD-FR-005 design-tool.md	skills/st-design/design-tool.md	user one time which app,
 AD-FR-010 design-tool.md	skills/st-design/design-tool.md	are never `[P]` together.
 AD-FR-012 quotes	skills/st-design/design-tool.md	each path in single quotes.
 AD-FR-009 root import	skills/st-design/design-tool.md	imports an old `design/<screen>.figcraft`
 AD-FR-009 root import	skills/st-design/design-tool.md	or `design/<screen>.figcraft` that Draw
+AD-FR-009 root import	skills/st-design/design-tool.md	no page yet and no
 AD-FR-010 same checkout	skills/st-design/design-tool.md	Start, in the same checkout.
+AD-FR-010 same checkout	skills/st-design/design-tool.md	together only when
+AD-FR-010 same checkout	skills/st-design/design-tool.md	folders exist before
 AD-FR-005 more apps	skills/st-design/design-tool.md	app: ask the same question.
 EOF
 

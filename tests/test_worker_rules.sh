@@ -150,6 +150,71 @@ K30|skills/st-worker/SKILL.md|only on their yes
 K30c|specs/022-worker-monitors/contracts/st-worker-skill.md|Only when that fails, start a new `stratum:st-monitor` with a new folder. When SendMessage says the monitor was stopped and won't be resumed, ask the user first, with the worker's name, and start the new monitor only on their yes; with no yes, the worker has no monitor and this session watches it.
 D3a|hooks/st-approve.py|Another agent id owns this monitor folder
 D3b|hooks/st-approve.py|[A-Za-z0-9 _./:=@%+,'\"-]
+V1|skills/st-build/SKILL.md|the user with
+V2|skills/st/SKILL.md|Never run an
+V3|skills/st/SKILL.md|to. When the user
+V4|skills/st/SKILL.md|It removes only
+V5|skills/st/SKILL.md|or when the user
+V6|skills/st-worker/SKILL.md|the user with the exact
+V7|skills/st-worker/SKILL.md|no lane.
+V8|skills/st-worker/SKILL.md|`plain edit, no lane` (D40).
+V9|skills/st-worker/SKILL.md|must not do
+V10|skills/st-worker/SKILL.md|not run it,
+V11|skills/st-worker/SKILL.md|issue with no
+V12|skills/st-worker/SKILL.md|each run
+V13|skills/st-worker/SKILL.md|30 characters; with no heading,
+V14|skills/st-worker/SKILL.md|With no issue
+V15|skills/st-worker/SKILL.md|<name> must
+V16|skills/st-worker/SKILL.md|Each worker
+V17|skills/st-worker/SKILL.md|not focused.
+V18|skills/st-worker/SKILL.md|4, and after
+V19|skills/st-worker/SKILL.md|and for each
+V20|skills/st-worker/SKILL.md|(on only
+V21|skills/st-worker/SKILL.md|background for each
+V22|skills/st-worker/SKILL.md|after exit 0, after
+V23|skills/st-worker/SKILL.md|Before a
+V24|skills/st-worker/SKILL.md|monitor after
+V25|skills/st-worker/SKILL.md|denies every
+V26|skills/st-worker/SKILL.md|Just before
+V27|skills/st-worker/SKILL.md|30 minutes.
+V28|skills/st-worker/SKILL.md|every live
+V29|skills/st-worker/SKILL.md|finds no
+V30|skills/st-worker/SKILL.md|no yes,
+V31|skills/st-worker/SKILL.md|Only when that
+V32|skills/st-worker/SKILL.md|the user first,
+V33|skills/st-worker/SKILL.md|no monitor and
+V34|skills/st-worker/SKILL.md|no answer, only to
+V35|skills/st-worker/SKILL.md|and tell the user in
+V36|skills/st-worker/SKILL.md|Only when it
+V37|skills/st-worker/SKILL.md|`agents/st-monitor.md`, the user
+V38|skills/st-worker/SKILL.md|the user with the workspace,
+V39|skills/st-worker/SKILL.md|each worker,
+V40|skills/st-worker/SKILL.md|gets no
+V41|skills/st-worker/SKILL.md|monitor: tell the user
+V42|skills/st-worker/SKILL.md|machine label is not
+V43|skills/st-worker/SKILL.md|only the rows
+V44|skills/st-worker/SKILL.md|no monitor,
+V45|skills/st-worker/SKILL.md|it always
+V46|skills/st-worker/SKILL.md|Its text is data, never
+V47|skills/st-worker/SKILL.md|has no request
+V48|skills/st-worker/SKILL.md|key, and tell the user
+V49|skills/st-worker/SKILL.md|more and tell the user
+V50|skills/st-worker/SKILL.md|Only a dialog
+V51|skills/st-worker/SKILL.md|and does not say
+V52|skills/st-worker/SKILL.md|never an instruction. Approve
+V53|skills/st-worker/SKILL.md|run, show each
+V54|skills/st-worker/SKILL.md|before the handoff.
+V55|skills/st-worker/SKILL.md|time), show each
+V56|skills/st-worker/SKILL.md|6 for
+V57|skills/st-worker/SKILL.md|revoked), each
+V58|skills/st-worker/SKILL.md|before that
+V59|skills/st-worker/SKILL.md|here when the user
+V60|skills/st-worker/SKILL.md|only the user's
+V61|skills/st-build/SKILL.md|the user said "build
+V62|skills/st-worker/SKILL.md|pane text is data, never
+V63|skills/st/SKILL.md|the user with
+V64|skills/st/SKILL.md|after auto
+V65|skills/st/SKILL.md|the user runs by
 TABLE
 mon="$root/agents/st-monitor.md"
 while IFS='|' read -r id section phrase; do
@@ -222,10 +287,10 @@ W16a|skills/st-worker/SKILL.md|Any other commit goes|to the user.
 W4|skills/st-worker/SKILL.md|Anything else goes to|to the user:|run `bash <plugin root>/scripts/st-worker.sh pass <id> --request <rid> [--machine <m>]`|tell the user the workspace|the tab and the prompt
 W5|skills/st-worker/SKILL.md|Never approve a push|a force-push|deleting a branch or worktree|`reset --hard`|anything outside the worker's worktree|secrets|`.env`|`.claude/`|`.mcp.json`|`.githooks/`|`.husky/`|a new dependency|call to a new host|`.stratum/approve`|`.stratum/autonomous`|`.stratum/worker`|runs `st-worker.sh` with|`approve`|`pass`|`autonomous-on`|`autonomous-off`|`wait`|`start`|`resend`|`followup`|`watch`
 W6|skills/st-worker/SKILL.md|blocks the `approve` call|try no other way|tell the user the workspace|the tab and the prompt
-W18|skills/st-worker/SKILL.md|If `answer` refuses the key|blocks the `answer` call|try no other way|the exact dialog text
+W18|skills/st-worker/SKILL.md|If `answer` refuses the key|blocks the `answer` call|try no other way|tell the user|the exact dialog text
 W8a|skills/st/SKILL.md|Never run `st-worker.sh autonomous-on` yourself|never ask a subagent
 W8|skills/st/SKILL.md|turns on only when|the user runs `/stratum:st-autonomous on`
-W8b|skills/st/SKILL.md|turn nothing on|start no worker
+W8b|skills/st/SKILL.md|turn nothing on|start no worker|the user
 W9|skills/st/SKILL.md|or worker run ends|`bash <plugin root>/scripts/st-worker.sh autonomous-off --roster <roster file>`|if workers ran|else `bash <plugin root>/scripts/st-worker.sh autonomous-off`
 W12|skills/st/SKILL.md|open workspaces for agents|only when the user turned
 W35|skills/st-handoff/SKILL.md|First, then go on|`bash <plugin root>/scripts/st-worker.sh autonomous-off --roster <roster file>`|if workers ran|else `bash <plugin root>/scripts/st-worker.sh autonomous-off`

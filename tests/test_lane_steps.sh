@@ -32,10 +32,18 @@ row 7	gone	skills/st-build/advisor.md	Then run the same point once more on the c
 row 8	gone	skills/st-build/advisor.md	The mode comes from `.stratum/advisor.json` (`codex`, `both` or `off`).
 row 12	gone	skills/st-plan/SKILL.md	then offer GitHub issues
 row 12	gone	skills/*/SKILL.md	Make GitHub issues from the tasks?
+row 13	has	skills/st-plan/SKILL.md	every task names its exact
+row 13	has	skills/st-plan/SKILL.md	no two `[P]` tasks
+row 13	has	skills/st-plan/SKILL.md	every `[P]` task names the
+row 13	has	skills/st-plan/SKILL.md	every `[screen]` task has
 row 14	gone	skills/st-full/SKILL.md	(asks: make GitHub issues?)
 row 16	has	skills/st/SKILL.md	Write each small decision
+row 16	has	skills/st/SKILL.md	advisor sends to the user
+row 16	has	skills/st/SKILL.md	undone if the user says
 row 17	gone	skills/st/SKILL.md	or at the `st-plan` question
 row 19	has	skills/st-fast/SKILL.md	small-decision list to `/advisor`
+row 19	has	skills/st-fast/SKILL.md	it sends to the user
+row 20	has	skills/st-init/SKILL.md	test red after 2 tries
 row 21	gone	skills/st-sync/SKILL.md	Run the tests in `tests/` and report the result.
 row 22	gone	agents/st-build.md	Then run the other tests that cover the files you touched.
 row 22	gone	agents/st-build.md	design brief
@@ -51,13 +59,18 @@ row 30	has	skills/st/SKILL.md	with a shell write
 row 31	has	skills/st/SKILL.md	`bash <plugin root>/scripts/st-shell-writes.sh <the lane's output file>`
 row 31	has	skills/st/SKILL.md	match sends the lane back
 row 31	has	skills/st/SKILL.md	only when the command writes
+row 31	has	skills/st/SKILL.md	and read each printed
 row 32	has	skills/st/SKILL.md	While an advisor point runs,
+row 32	has	skills/st/SKILL.md	starts after the
 row 33	has	skills/st-build/advisor.md	HEAD changed during the review
 row 34	has	skills/st/SKILL.md	on its new lines only:
+row 34	has	skills/st/SKILL.md	before you send it back,
 row 35	has	skills/st-build/SKILL.md	`bash <plugin root>/scripts/st-shell-writes.sh <the agent's output file>`
 row 35	has	skills/st-build/SKILL.md	Send it back to `st-build`
 row 35	has	skills/st-build/SKILL.md	only when the command writes
+row 35	has	skills/st-build/SKILL.md	and read each printed
 row 36	has	skills/st-build/SKILL.md	on its new lines only:
+row 36	has	skills/st-build/SKILL.md	before you send it back,
 row 37	has	scripts/st-shell-writes.sh	# ponytail: the redirect check covers only cat, echo and printf; upgrade when a lane is seen to write with another command
 EOF
 check "FR-027 row 32 items" '(f=$root/skills/st/SKILL.md; for i in "run no \`st-git\`" "start no lane" "no file in the review"; do log "$f" "$i" item; grep -F -- "While an advisor point runs," "$f" | grep -qF -- "$i" || exit 1; done)'

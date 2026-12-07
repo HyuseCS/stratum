@@ -46,6 +46,24 @@ A28|skills/st-build/advisor.md|answer --screen <hash> --keys <key>`.
 A26|skills/st-build/advisor.md|`-fprint`, `-fprint0`, `-fprintf`
 A29|skills/st-build/advisor.md|`BLOCKED: <reason>`:
 A30|skills/st-build/advisor.md|accept goes to the user
+A17|skills/st-build/advisor.md|no file in that folder
+A18|skills/st-build/advisor.md|after it. A prompt
+A18|skills/st-build/advisor.md|Every other prompt:
+A18|skills/st-build/advisor.md|show the user the exact
+A27|skills/st-build/advisor.md|only when the project has
+A7|skills/st-build/advisor.md|changed only by fixes, and
+A7|skills/st-build/advisor.md|passes until the input changes
+A1|skills/st-build/advisor.md|each finding and do not
+A2|skills/st-build/advisor.md|point again only when a
+A3|skills/st-build/advisor.md|files is not an
+A13|skills/st-build/advisor.md|nothing changed after the last
+A21|skills/st-build/advisor.md|early only this way.
+A21|skills/st-build/advisor.md|the user presses Esc
+A10|skills/st-build/SKILL.md|each story's
+A8|skills/st-build/SKILL.md|when every story had an
+A8|skills/st-build/SKILL.md|no code changed after the
+A5|skills/st-inspect/SKILL.md|at Inspect only by fixes
+A5|skills/st-inspect/SKILL.md|with no approach change,
 TABLE
 
 items A15 skills/st-build/advisor.md 'show the paths. Revert nothing.' <<'ITEMS'

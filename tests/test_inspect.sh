@@ -46,6 +46,7 @@ C8	agent	Severity: critical, high, medium, low
 C9	agent	requirements covered by tasks
 C10	agent	fix, never apply it
 C10	agent	decision or goes to st-plan
+C10	agent	Offer each
 C11	agent	operator check as a gate
 V1	agent	Do not install anything
 V1	agent	read-only commands
@@ -161,6 +162,7 @@ lessons st-close missing	skills/st-close/SKILL.md	create it with that one
 lessons st-close missing	skills/st-close/SKILL.md	user the line `@.stratum/<app>-constitution.md`
 lessons st-close missing	skills/st-close/SKILL.md	do not write the rule
 lessons st-fast skip	skills/st-fast/SKILL.md	added no `.gitignore` line
+lessons st-fast skip	skills/st-fast/SKILL.md	kept no lesson and
 split st-constitution	skills/st-constitution/SKILL.md	| `apps/<app>/ORDINANCE.md`
 split st-constitution	skills/st-constitution/SKILL.md	of the app is opened
 split st-init	skills/st-init/SKILL.md	| `apps/<app>/ORDINANCE.md`
@@ -188,6 +190,7 @@ check "no report-only lessons" '! grep -qF -- "Write no lessons file" "$root/age
 phrases <<'EOF'
 H1 st-close constitution	agents/st-close.md	constitution.md`, if present
 H2 st-close never	agents/st-close.md	Edit product code, tests,
+H2 st-close skill phase	skills/st-close/SKILL.md	After the commit lands,
 H2 readme phase	readme	the `st-close` skill (Full Close) and the `st-fast` skill set `phase` to `done` after their last commit
 H2 design phase	DESIGN.md	The `st-close` skill (Full Close) and the `st-fast` skill set `phase` to `done` after their last commit.
 EOF
@@ -202,6 +205,7 @@ phrases <<'EOF'
 #83 FR-005 plan read	agents/st-plan.md	never from `.stratum/state.json`.
 #83 FR-005 plan read	agents/st-plan.md	With no such line, read
 #83 FR-005 plan read	agents/st-plan.md	no program file.
+#83 FR-005 plan read	agents/st-plan.md	`<name>` is not lower-case
 #83 FR-005 inspect read	agents/st-inspect.md	`<project>/specs/programs/<name>/decisions.md`, when `<feature>/spec.md` has
 #83 FR-005 inspect read	agents/st-inspect.md	starts with `Program: `;
 #83 FR-005 inspect read	agents/st-inspect.md	read no program file and
@@ -209,27 +213,40 @@ phrases <<'EOF'
 #83 FR-005 inspect read	agents/st-inspect.md	never from `.stratum/state.json`.
 #83 FR-005 inspect read	agents/st-inspect.md	With no such line, read
 #83 FR-005 inspect read	agents/st-inspect.md	no program file.
+#83 FR-005 inspect read	agents/st-inspect.md	`<name>` is not lower-case
 #83 FR-010 plan cites	agents/st-plan.md	Program decisions followed: <P codes>
 #83 FR-010 plan cites	agents/st-plan.md	follow `P<n>`, not its text.
+#83 FR-010 plan cites	agents/st-plan.md	follow each live `P`
+#83 FR-010 plan cites	agents/st-plan.md	Only for a feature
 #83 FR-011 inspect flags	agents/st-inspect.md	goes against a live `P`
 #83 FR-011 inspect flags	agents/st-inspect.md	never against its old text.
+#83 FR-011 inspect flags	agents/st-inspect.md	it does not stop
+#83 FR-011 inspect flags	agents/st-inspect.md	Each such finding needs
 #83 FR-013 close heading	agents/st-close.md	### 5. Program report
 #83 FR-006 close no line	agents/st-close.md	Only when the orchestrator tells
 #83 FR-006 close no line	agents/st-close.md	never from `.stratum/state.json`.
 #83 FR-006 close no line	agents/st-close.md	write no report and read
 #83 FR-006 close no line	agents/st-close.md	no file in `specs/programs/`.
+#83 FR-006 close no line	agents/st-close.md	With no such instruction
+#83 FR-006 close no line	agents/st-close.md	or no such line,
 #83 FR-013 close missing	agents/st-close.md	If `<name>` is not lower-case
 #83 FR-013 close missing	agents/st-close.md	read no file in `specs/programs/`,
 #83 FR-013 close missing	agents/st-close.md	write no report file, and
 #83 FR-013 close missing	agents/st-close.md	say in your report that
+#83 FR-013 close missing	agents/st-close.md	is not in that form,
 #83 FR-013 close no folder	agents/st-close.md	`<project>/specs/programs/<name>/` is missing,
 #83 FR-013 close no folder	agents/st-close.md	and write no report file.
 #83 FR-018 close own report	agents/st-close.md	as a whole new file,
 #83 FR-018 close own report	agents/st-close.md	Change no other file in
 #83 FR-013 close parts	agents/st-close.md	Its parts, in this order:
 #83 FR-014 close IDs	agents/st-close.md	one line `- <NNN>-F<n>: <item>`,
+#83 FR-014 close IDs	agents/st-close.md	counted from 1 in
+#83 FR-014 close IDs	agents/st-close.md	Each forward item is
 #83 FR-018 close keep IDs	agents/st-close.md	a rerun, keep the ID
+#83 FR-018 close keep IDs	agents/st-close.md	of each item that
 #83 FR-015 close closed items	agents/st-close.md	add `## Closed forward items`
+#83 FR-015 close closed items	agents/st-close.md	ID no report lists
+#83 FR-015 close closed items	agents/st-close.md	right after `## Forward items`,
 #83 FR-013 close release	agents/st-close.md	state of the feature's branch
 #83 FR-013 close report	agents/st-close.md	Program report: its path,
 #83 FR-013 skill passes	skills/st-close/SKILL.md	write the program report.
@@ -237,6 +254,8 @@ phrases <<'EOF'
 #83 FR-013 skill none	skills/st-close/SKILL.md	If st-close reports `none`
 #83 FR-001 skill commit	skills/st-close/SKILL.md	the commit also has
 #83 close drift no programs	agents/st-close.md	change a file in `specs/programs/`
+#83 close drift no programs	agents/st-close.md	Never change
+#83 close drift no programs	agents/st-close.md	only step 5 writes there.
 #83 fast skill drift no programs	skills/st-fast/SKILL.md	never lists or changes
 #83 fast agent no programs	agents/st-fast.md	`specs/programs/` in the change plan.
 EOF
