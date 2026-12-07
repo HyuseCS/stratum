@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-07
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "#141 Tests pin whole sentences in skill files. A safe change in wording fails them, though the behavior does not change. Remove checks that freeze explanation text. Keep checks for tool names, exact tokens a hook reads, step order that matters, and outcomes you can see." Grill decisions D102 to D110 are in `decisions.md`. Counts are from `research/test-pin-census.md`.
 

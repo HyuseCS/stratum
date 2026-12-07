@@ -74,11 +74,11 @@ Expected: exit 0, the census line, and one line per `long` row. Each `long` row 
 python3 -I <scratch>/kept.py 072ade8 && git diff --quiet 072ade8 -- procedures/tasks.md
 ```
 
-`<scratch>/kept.py` (written with the Write tool, outside the repo) reads each of the 22 changed test files at `072ade8` (`git show 072ade8:tests/<file>`) and at HEAD (the work tree file), and does this:
+`<scratch>/kept.py` (written with the Write tool, outside the repo) reads each of the 21 changed test files at `072ade8` (`git show 072ade8:tests/<file>`) and at HEAD (the work tree file), and does this:
 
 1. Collect the base pins of three classes:
    - negative: the phrase field of each row of a `gone` table or a `gone` mode row, each quoted literal in a `! grep` check, and each string literal given to `assertNotIn` (also the literals of a tuple it loops over);
-   - outcome: each quoted literal in a `grep -c`, `grep -n`, `grep -x`, `grep -o`, `diff` or `sed -n` check, and each literal of an order, count or extract check;
+   - outcome: each quoted literal in a `grep -c`, `grep -n`, `grep -x`, `grep -o`, `diff` or `sed -n` check, and each literal of an order, count or extract check. A positive `grep` literal with `sed -n`, `awk` or a `grep ... |` pipe before it in its command is prose: this check does not collect it;
    - token: each positive table phrase and inline literal that the token rule of `data-model.md` calls a token.
 2. A pin is kept when its text is still a substring of the same test file at HEAD, or when it is in the planned drop list (the "Drop" column of `plan.md` "Duplicate pins").
 3. Print `LOST <file>: <class>: <text>` for each pin that is not kept, and exit 1 when there is one.

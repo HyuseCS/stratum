@@ -8,3 +8,9 @@ summary: Three changes would simplify the build while preserving the repro and d
 summary: Two simplifications remain: share the pin-log helpers and collect the exception report during the duplicate check.
 - [MEDIUM] specs/028-loosen-sentence-tests/plan.md:164: Define `log` and `has` once in `tests/lib/pins.bash` and source it relative to each test script. Evidence: The plan puts identical definitions in 19 scripts. Both functions use the caller’s existing `root` and arguments, so one helper can serve all 19. A future change to the four-field log format would then require one producer edit.
 - [LOW] specs/028-loosen-sentence-tests/tasks.md:70: Have the no-argument checker propagate child failures, then merge T027’s exception reporting into T024. Evidence: T024 passes all 19 filenames explicitly to get their exit statuses. T027 runs the same 19 files again to print the census and exceptions. The agent rule is already in place at T002, so after resolving duplicates T024 can use one successful default run to verify the files and record exceptions. T029 can still perform the final regression check.
+
+## decisions | 2026-12-07T07:31:46Z | /advisor
+summary: US1 small decisions: /advisor overloaded, no answer; decisions stand as listed
+
+## diff | 2026-12-07T07:32:01Z | /advisor
+summary: end-of-Build diff c5a6002..22f8a9a: /advisor overloaded, no answer; the US1 review fixes were each proved red on a mutated copy

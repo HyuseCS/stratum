@@ -49,11 +49,12 @@ These rules are what every US1 task applies. They answer CHK001, CHK004, CHK005,
 5. Short prose (FR-005): keep it when it matches one line. When it matches more lines, add or change words as in rule 4.
 6. Unique (FR-007): the count of lines of the whole target file that hold the text as a fixed string is 1. A line that holds it twice counts once. A scoped pin (section, step or line range) must also be unique in the whole file; its scope check stays as an extra condition.
 7. No unique run of 5 words or fewer (CHK011): take the shortest unique run of more than 5 words and mark it `long` (see `data-model.md`). Name it in the builder report with its reason. It goes to the Exceptions list below. When even the whole old text matches more than one line, change the pin to a count check (`[ "$(grep -cF -- "<text>" "<file>")" = <n> ]`), which is an outcome pin.
-8. Lists of rules (security): a pin over a never list, deny list or allow list (for example W5 `Never approve a push, ...` in `tests/test_worker_rules.sh:14`) selects the list line by its lead key words (unique, logged with `log`), then checks each listed item on that line only: `grep -F -- "<lead>" "<file>" | grep -qF -- "<item>"`, as `tests/test_on_demand.sh:260` does now. Each item check also calls `log "<file>" "<item>" item`, so `tests/test_pin_unique.sh` counts it. A bare item is not enough: `approve` is on 6 lines of `skills/st-worker/SKILL.md`, so a file-wide item check stays green when the item leaves the list. No item of a list may be lost to the shrink. A line that holds many approval or never rules (W1 and W3 pin `skills/st-worker/SKILL.md:39`) gets one key-word pin per rule sentence, not one pin for the line.
+8. Lists of rules (security): a pin over a never list, deny list or allow list (for example W5 `Never approve a push, ...` in `tests/test_worker_rules.sh:14`) selects the list line by its lead key words (unique, logged with `log`), then checks each listed item on that line only: `grep -F -- "<lead>" "<file>" | grep -qF -- "<item>"`, as the `items()` helper of `tests/test_update_rules.sh:9` does (`data-model.md`). Each item check also calls `log "<file>" "<item>" item`, so `tests/test_pin_unique.sh` counts it. A bare item is not enough: `approve` is on 6 lines of `skills/st-worker/SKILL.md`, so a file-wide item check stays green when the item leaves the list. No item of a list may be lost to the shrink. A line that holds many approval or never rules (W1 and W3 pin `skills/st-worker/SKILL.md:39`) gets one key-word pin per rule sentence, not one pin for the line.
 9. Out-of-scope rows (target in `README.md`, `DESIGN.md`, `THIRD_PARTY_NOTICES.md`, `specs/`, `hooks/`, `scripts/`, or `$tmp/hook.out`): keep them as they are, also inside grouped tables.
 10. Group names: a `phrases()` or `rows()` group keeps its name while its rows change. A group whose rows are all cut is gone.
 11. Wiring: in the 19 files of `tests/test_pin_unique.sh`'s list, every positive fixed-string pin of an in-scope file goes through `has` (or `log` for a scoped pin), tokens too. Whole-line `-x` frontmatter greps and outcome greps stay as they are.
 12. No comment lines in test code. Change only the pin text, the wiring and the lines named in this plan.
+13. Guard per clause (commit `be17936`): a shrunk pin keeps a pin for each rule clause, FR-002 token and path that the old pin guarded. A list rule takes its items as items on the lead line (rule 8). The one-line mutation of `quickstart.md` step 4 cannot show a clause that has no pin.
 
 ## Duplicate pins (FR-006, D109)
 
@@ -83,7 +84,7 @@ Positive prose pins in two test files on the same target (census D1, 13 groups).
 
 Prose pins of more than 5 words that stay. The only valid reason is rule 7: no run of 5 words or fewer from the old text is on exactly one line of the target.
 
-T027 result (2026-12-07, HEAD `c5a6002`): `bash tests/test_pin_unique.sh` exits 0 and prints `ok   census: 1378 pins, 118 token, 931 prose, 0 long, 329 item`. No `long` row, so there is no exception.
+T027 result (2026-12-07, at the Close commit of 028 (after the R1 lead-log fix)): `bash tests/test_pin_unique.sh` exits 0 and prints `ok   census: 1466 pins, 120 token, 987 prose, 0 long, 359 item`. No `long` row, so there is no exception.
 
 Rule 7 count checks (the whole old text is on 2 lines of its target, so no unique run exists; each is now an outcome pin, `grep -cF` = 2):
 
@@ -171,7 +172,7 @@ tests/test_session_hooks.sh       # shrink only, all tokens, no wiring
 tests/test_phase_hook.py          # shrink, one prose pin with its own line count, no wiring
 ```
 
-**Structure Decision**: tests stay flat in `tests/`, one file per area, as now. No shared helper file: each wired file gets the two one-line helpers `log` and `has` (`data-model.md`). Files with nothing to change get no task: `tests/test_git_guard.py`, `tests/test_harness_model.sh`, `tests/test_local_files.sh`, `tests/test_model_hook.py`, `tests/test_no_frontend_design.sh`, `tests/test_update_items.sh`, `tests/test_verify.sh` (census: tokens, negatives and outcomes only).
+**Structure Decision**: tests stay flat in `tests/`, one file per area, as now. No shared helper file: each wired file gets the one-line helper `log`, and `has` too except in `tests/test_lane_steps.sh` (`data-model.md`). Files with nothing to change get no task: `tests/test_git_guard.py`, `tests/test_harness_model.sh`, `tests/test_local_files.sh`, `tests/test_model_hook.py`, `tests/test_no_frontend_design.sh`, `tests/test_update_items.sh`, `tests/test_verify.sh` (census: tokens, negatives and outcomes only).
 
 ## Open decisions
 
