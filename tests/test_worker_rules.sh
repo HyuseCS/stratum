@@ -215,7 +215,7 @@ W1b|skills/st-worker/SKILL.md|No one-time yes, an action|on the never list|one t
 W2|skills/st-worker/SKILL.md|A normal-mode dialog has no|check the commit rule against the command the dialog shows|take the staged paths from its `git add`|send the dialog to the user when it does not show a part of the rule
 W3b|skills/st-worker/SKILL.md|Approve it one time only|small and safe|a test|a lint|an edit inside the worker's own worktree|a commit as the next line says|`bash <plugin root>/scripts/st-worker.sh approve <id> --request <rid> --input-hash <hash> --record <approvals file> [--machine <m>]`|the `inputhash` line
 W3d|skills/st-worker/SKILL.md|A request for an action|the worker's own classifier blocked|goes to the user
-W16|skills/st-worker/SKILL.md|is small and safe only|its git parts are only `git add <paths>` and `git commit`|it runs in the worker's own worktree|on the worker's own branch|it stages only files its task owns|no `--amend`|no `--no-verify`
+W16|skills/st-worker/SKILL.md|is small and safe only|its git parts are only `git add <paths>` and `git commit`|it runs in the worker's own worktree|on the worker's own branch|it stages only files its task owns|every path on the `staged` line|no `--amend`|no `--no-verify`
 W4|skills/st-worker/SKILL.md|Anything else goes to|run `bash <plugin root>/scripts/st-worker.sh pass <id> --request <rid> [--machine <m>]`|tell the user the workspace, the tab and the prompt
 W5|skills/st-worker/SKILL.md|Never approve a push|a force-push|deleting a branch or worktree|`reset --hard`|anything outside the worker's worktree|secrets|`.env`|`.claude/`|`.mcp.json`|`.githooks/`|`.husky/`|a new dependency|a network call to a new host|`.stratum/approve`|`.stratum/autonomous`|`.stratum/worker`|runs `st-worker.sh` with|`approve`|`pass`|`autonomous-on`|`autonomous-off`|`wait`|`start`|`resend`|`followup`|`watch`
 W6|skills/st-worker/SKILL.md|blocks the `approve` call|try no other way|tell the user the workspace, the tab and the prompt
@@ -312,6 +312,8 @@ if (cd "$root" && grep -rqE '(say|says) ["`](autonomous mode|stop autonomous)|ow
 if [ -f "$root/skills/st/SKILL.md" ] && ! grep -qF -- 'bash <plugin root>/scripts/st-worker.sh autonomous-on' "$root/skills/st/SKILL.md"; then echo "ok   AU8 st does not turn the mode on"; else echo "FAIL AU8 st does not turn the mode on"; fail=1; fi
 log "$root/skills/st-autonomous/SKILL.md" 'or worker run ends'
 if sed -n '/^2\. /,/^3\. /{/^3\. /!p}' "$root/skills/st-autonomous/SKILL.md" | grep -qF -- 'or worker run ends'; then echo "ok   AU9 the on step ends the mode by itself"; else echo "FAIL AU9 the on step ends the mode by itself"; fail=1; fi
+log "$root/skills/st-autonomous/SKILL.md" 'user says they are done'
+if sed -n '/^2\. /,/^3\. /{/^3\. /!p}' "$root/skills/st-autonomous/SKILL.md" | grep -qF -- 'user says they are done'; then echo "ok   AU9b the mode ends when the user is done"; else echo "FAIL AU9b the mode ends when the user is done"; fail=1; fi
 log "$root/skills/st-autonomous/SKILL.md" "only for the user's own"
 log "$root/skills/st-autonomous/SKILL.md" 'never turn it on again'
 if sed -n '/^2\. /,/^3\. /{/^3\. /!p}' "$root/skills/st-autonomous/SKILL.md" | grep -F -- "only for the user's own" | grep -qF -- 'never turn it on again'; then echo "ok   AU10 the on step runs only for the user's command"; else echo "FAIL AU10 the on step runs only for the user's command"; fail=1; fi

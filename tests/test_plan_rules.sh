@@ -34,6 +34,7 @@ PG9|skills/st-define/SKILL.md|change program decision `P<m>`, add
 PG10|skills/st-define/SKILL.md|gets the line `Program: <name>`
 PG11|skills/st-define/SKILL.md|commit also has `specs/programs/<name>/decisions.md`
 PG12|skills/st-define/SKILL.md|first grill question, read `specs/programs/<name>/decisions.md`
+PG12b|skills/st-define/SKILL.md|`specs/programs/<name>/*-report.md`
 PG13|skills/st-define/SKILL.md|Show each live `P` decision:
 PG14|skills/st-define/SKILL.md|Show each open forward item
 PG15|skills/st-define/SKILL.md|say "No open forward items."

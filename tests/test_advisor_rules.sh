@@ -17,7 +17,7 @@ items() {
 while IFS='|' read -r id file phrase; do
   check "$id" 'has "$root/$file" "$phrase"'
 done <<'TABLE'
-A1|skills/st-build/advisor.md|LOW findings counts as passed:
+A1|skills/st-build/advisor.md|only MEDIUM and LOW findings
 A2|skills/st-build/advisor.md|CRITICAL or HIGH fix changed
 A3|skills/st-build/advisor.md|The approach changed when
 A4|skills/st-build/advisor.md|Two rounds at most
@@ -41,7 +41,24 @@ A27|skills/st-build/advisor.md|no changed or new file
 A27|skills/st-build/advisor.md|Else the prompt goes to
 A24|README.md|A review in the tab has no time limit. It ends early only when the tab ends (you close it or Codex exits): the point is then `BLOCKED`, and it does not run the review in the background. Press Esc in the tab to stop a hung review.
 A28|skills/st-build/advisor.md|answer --screen <hash> --keys <key>`.
+A26|skills/st-build/advisor.md|`-fprint`, `-fprint0`, `-fprintf`
+A29|skills/st-build/advisor.md|`BLOCKED: <reason>`:
+A30|skills/st-build/advisor.md|accept goes to the user
 TABLE
+
+items A15 skills/st-build/advisor.md 'show the paths. Revert nothing.' <<'ITEMS'
+`BLOCKED: Codex changed files during the review: <paths>`
+`BLOCKED: files or HEAD changed during the review: <paths>`
+ITEMS
+
+items A21 skills/st-build/advisor.md 'tab has no time limit;' <<'ITEMS'
+`BLOCKED: the Codex tab ended during the review`
+`BLOCKED: the Codex tab failed during the review: ...`
+ITEMS
+
+items A17 skills/st-build/advisor.md 'watch` with the Monitor tool,' <<'ITEMS'
+st-advisor.sh <point>
+ITEMS
 
 items A14 skills/st-build/advisor.md 'Codex only reviews:' <<'ITEMS'
 never creates

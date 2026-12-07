@@ -22,6 +22,7 @@ FR-003 current	Else take the current path:
 FR-004 message	counts and the Ultracode state
 FR-005 read-only	git status --porcelain --untracked-files=all
 FR-006 blocked	`blocked` is true: show
+FR-006 no push	Nothing is pushed.
 FR-010 args	JSON object, not a string
 L11 background	wait for its task notification.
 L11 in progress	Never start a second run
@@ -33,5 +34,8 @@ review C3 diff hash	git diff HEAD | sha256sum
 review C3 untracked hash	`sha256sum` of each `??` path
 review F8 gate	go to `## 5. Gate`
 EOF
+
+log "$skill" "stop before the gate" item
+if grep -F -- '`blocked` is true: show' "$skill" | grep -qF -- "stop before the gate"; then echo "ok   FR-006 blocked stop"; else echo "FAIL FR-006 blocked stop"; fail=1; fi
 
 exit $fail

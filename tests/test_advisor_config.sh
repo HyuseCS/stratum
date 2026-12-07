@@ -289,8 +289,10 @@ g_init() {
   f=$root/skills/st-init/SKILL.md
   s=$(awk '/^11\. /{on=1} /^12\. /{on=0} on' "$f")
   t='later: run `/stratum:st-model advisor`,'
+  t2='/stratum:st-model advisor model <name> effort <level>'
   log "$f" "$t"
-  check "D1 step 11 names the command and has no edit the file" '[ -n "$s" ] && grep -qF -- "$t" <<<"$s" && ! grep -qF -- "edit the file" <<<"$s"'
+  log "$f" "$t2" item
+  check "D1 step 11 names the command and has no edit the file" '[ -n "$s" ] && grep -qF -- "$t" <<<"$s" && grep -F -- "$t" <<<"$s" | grep -qF -- "$t2" && ! grep -qF -- "edit the file" <<<"$s"'
 }
 
 g_readme() {

@@ -6,7 +6,6 @@ fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 log() { [ -z "${ST_PIN_LOG:-}" ] || printf '%s\t%s\t%s\t%s\n' "${0##*/}" "${1#"$root"/}" "$2" "${3:-pin}" >>"$ST_PIN_LOG"; }
 has() { log "$1" "$2" "${3:-pin}"; grep -qF -- "$2" "$1"; }
-items() { local f=$root/$1 lead=$2 ok=0 i; has "$f" "$lead" || ok=1; shift 2; for i; do log "$f" "$i" item; grep -F -- "$lead" "$f" | grep -qF -- "$i" || ok=1; done; return $ok; }
 dl11='`[screen: <mode>]` goes to `/stratum:st-design`'
 dl12='pause only that task.'
 dl13='Never move a `[screen]` task'
@@ -64,7 +63,7 @@ check "DL17 agents/st-build.md" 'has "$root/agents/st-build.md" "$dl17"'
 check "UI1 agents/st-build.md" 'has "$root/agents/st-build.md" "$ui1"'
 check "UI2 agents/st-build.md" 'has "$root/agents/st-build.md" "$ui2"'
 check "UI3 agents/st-build.md" 'has "$root/agents/st-build.md" "$ui3"'
-check "UI4 agents/st-build.md" 'items agents/st-build.md "$ui4" "text contrast at least 4.5:1" "a name or label on every control" "a visible keyboard focus" "the right HTML element for each control"'
+check "UI4 agents/st-build.md" 'f=$root/agents/st-build.md; ok=0; has "$f" "$ui4" || ok=1; for i in "text contrast at least 4.5:1" "a name or label on every control" "a visible keyboard focus" "the right HTML element for each control"; do log "$f" "$i" item; grep -F -- "$ui4" "$f" | grep -qF -- "$i" || ok=1; done; [ $ok = 0 ]'
 check "UI5 agents/st-build.md" '[ -f "$root/agents/st-build.md" ] && ! grep -qF -- "$ui5" "$root/agents/st-build.md"'
 check "UI6 agents/st-build.md" '[ -f "$root/agents/st-build.md" ] && ! grep -qF -e "$ui6a" -e "$ui6b" "$root/agents/st-build.md"'
 check "design brief gone: agents/st-build.md" '[ -f "$root/agents/st-build.md" ] && ! grep -qF "design brief" "$root/agents/st-build.md"'

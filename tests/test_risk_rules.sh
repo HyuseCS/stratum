@@ -5,6 +5,7 @@ fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 log() { [ -z "${ST_PIN_LOG:-}" ] || printf '%s\t%s\t%s\t%s\n' "${0##*/}" "${1#"$root"/}" "$2" "${3:-pin}" >>"$ST_PIN_LOG"; }
 has() { log "$1" "$2" "${3:-pin}"; grep -qF -- "$2" "$1"; }
+items() { local f=$root/$1 lead=$2 ok=0 i; has "$f" "$lead" || ok=1; shift 2; for i; do log "$f" "$i" item; grep -F -- "$lead" "$f" | grep -qF -- "$i" || ok=1; done; return $ok; }
 
 while IFS='|' read -r id file phrase; do
   check "$id" 'has "$root/$file" "$phrase"'
@@ -23,6 +24,11 @@ R17|README.md|Inside herdr, Codex runs as the agent `st-codex-<workspace label>`
 R18|README.md|With no file in either, the point prints `no advisor: mode not set. Write .stratum/advisor.json with "mode": "auto", "codex", "both" or "off".`
 R22|skills/st-build/advisor.md|`codex: the Codex tab runs
 TABLE
+
+check "R2 items" 'items skills/st/SKILL.md "Risk level: High for privacy" access "the data model" contracts secrets money "work that cannot be undone"'
+check "R5 items" 'items skills/st-build/advisor.md "\`advisors: both\`: Codex runs," "\`advisors: /advisor\`" "\`advisors: none\`"'
+check "R11 items" 'items skills/st-build/advisor.md "After the talk, record it:" "st-advisor.sh talk"'
+check "R13 items" 'items skills/st-build/SKILL.md "Send the story'\''s small-decision list" "st-advisor.sh decisions"'
 
 while IFS='|' read -r id file phrase; do
   check "$id gone" '[ -f "$root/$file" ] && ! grep -qF -- "$phrase" "$root/$file"'

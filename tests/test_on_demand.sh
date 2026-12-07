@@ -261,6 +261,7 @@ phrases <<'EOF'
 #17 start exit 4	skills/st-worker/SKILL.md	`bash <plugin root>/scripts/st-worker.sh goal <id>
 #17 C4 goal machine	skills/st-worker/SKILL.md	bash <plugin root>/scripts/st-worker.sh goal <id> --test <cmd> [--machine <m>]
 #17 C4 failure list machine	skills/st-worker/SKILL.md	<m>]` and show what exists
+#17 C4 failure list machine	skills/st-worker/SKILL.md	st-worker.sh list [--machine <m>]	<m>]` and show what exists
 #17 C4 wait machine	skills/st-worker/SKILL.md	bash <plugin root>/scripts/st-worker.sh wait <id> [--machine <m>]
 #17 C4 roster machine	skills/st-worker/SKILL.md	from the worker's roster row
 #17 C4 answer machine	skills/st-worker/SKILL.md	bash <plugin root>/scripts/st-worker.sh answer <id> [--machine <m>] --keys <key>...
@@ -354,9 +355,15 @@ phrases <<'EOF'
 #pr-flow worker own PR	skills/st-worker/SKILL.md	opens its own PR:
 #pr-flow worker own PR	skills/st-worker/SKILL.md	committed, run /stratum:st-pr main,
 #pr-flow worker no merge to main	skills/st-worker/SKILL.md	is never merged here:
+#pr-flow worker no merge to main	skills/st-worker/SKILL.md	`gh pr merge --merge`	is never merged here:
+#pr-flow worker no merge to main	skills/st-worker/SKILL.md	only after the user says they tested it	is never merged here:
 #pr-flow worker feature merge	skills/st-worker/SKILL.md	merge into the feature branch
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	main closes only after
+#pr-flow worker close after merged	skills/st-worker/SKILL.md	`gh pr view <branch> --json state -q .state`	main closes only after
+#pr-flow worker close after merged	skills/st-worker/SKILL.md	tell the user its PR is ready to test	main closes only after
+#pr-flow worker close after merged	skills/st-worker/SKILL.md	keep the pane	main closes only after
 #pr-flow worker close refuses	skills/st-worker/SKILL.md	`close` refuses while the
+#pr-flow worker close refuses	skills/st-worker/SKILL.md	or when it cannot read the PRs	`close` refuses while the
 #pr-flow worker st-pr gate to user	skills/st-worker/SKILL.md	The st-pr gate question
 #pr-flow st push word	skills/st/SKILL.md	Push only when the user
 #pr-flow st push word	skills/st/SKILL.md	gate counts as that word.

@@ -92,10 +92,13 @@ DM1|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|run the Design migration
 DM2|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|Then leave both rows out
 FV3|skills/st-update/SKILL.md|^1[.] [*][*]|^2[.] [*][*]|give the release page
 DM3|skills/st-update/SKILL.md|^Never:|^## Design migration|never changes `design/app.figcraft`.
+DM3b|skills/st-update/SKILL.md|^Never:|^## Design migration|behind its own yes
 DM4|skills/st-update/SKILL.md|^## Design migration||reads `design/app.figcraft` and changes nothing.
+DM4b|skills/st-update/SKILL.md|^## Design migration||moves '<c>'
 DM5|skills/st-update/SKILL.md|^## Design migration||with the reason: no app,
 DM6|skills/st-update/SKILL.md|^## Design migration||No `move` line: ask nothing.
 DM7|skills/st-update/SKILL.md|^## Design migration||once: move them, or no.
+DM7b|skills/st-update/SKILL.md|^## Design migration||No: change nothing.
 DM8|skills/st-update/SKILL.md|^## Design migration||A no writes nothing,
 DM9|skills/st-update/SKILL.md|^## Design migration||a `page.select` with `{"id": <id>}`
 DM10|skills/st-update/SKILL.md|^## Design migration||--in '<c>/design/app.figcraft' --out '<c>/apps/<app>/design/<app>.figcraft'

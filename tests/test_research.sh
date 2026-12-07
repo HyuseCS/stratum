@@ -60,6 +60,8 @@ FR-003 no advice	agents/st-research.md	- Give advice,
 FR-003 no advice	agents/st-research.md	a ranking	- Give advice,
 FR-003 no advice	agents/st-research.md	a pick	- Give advice,
 FR-004 order	skills/st-research/SKILL.md	Output path, in this order:
+FR-004 order	skills/st-research/SKILL.md	`<feature folder>/research/<short-name>.md`	Output path, in this order:
+FR-004 order	skills/st-research/SKILL.md	`.stratum/research/<short-name>.md`	Output path, in this order:
 FR-004 no state	skills/st-research/SKILL.md	Never take the feature folder
 FR-004 no state	agents/st-research.md	feature folder from `.stratum/state.json`.
 FR-004 one file	agents/st-research.md	Write any file except
@@ -68,6 +70,7 @@ FR-005 path	skills/st-research/SKILL.md	must be inside the project.
 FR-005 path	skills/st-research/SKILL.md	must not hold a quote.
 FR-005 path	agents/st-research.md	Write nothing outside the project
 FR-005 path	procedures/research.md	write nothing and report
+FR-005 path	procedures/research.md	`Stopped: the path is outside the project`	write nothing and report
 FR-006 sections	procedures/research.md	- `### Scope`:
 FR-006 sections	procedures/research.md	- `### Key facts`:
 FR-006 sections	procedures/research.md	`### Drift against <plan file>`:
