@@ -112,7 +112,7 @@ case "$1 $2" in
 "agent read")
   [ -z "${STUB_READ_OK:-}" ] || { n=$(( $(cat "$T/n_rd" 2>/dev/null || echo 0) + 1 )); echo $n > "$T/n_rd"; [ "$n" -le "$STUB_READ_OK" ] || exit 1; }
   if [ -e "$T/swap.after" ]; then n=$(( $(cat "$T/n_read" 2>/dev/null || echo 0) + 1 )); echo $n > "$T/n_read"; [ "$n" -le "$(cat "$T/swap.at")" ] || mv "$T/swap.after" "$T/pane.txt"; fi
-  [ -z "${STUB_NOT_IDLE:-}" ] || [ "$5" != recent-unwrapped ] || { [ -z "${STUB_NOT_IDLE_OUT:-}" ] || echo 'STUB PARTIAL'; printf '{"error":{"code":"agent_not_idle","message":"cannot read 40 lines while %s is blocked: use --source visible"}}\n' "$3" >&2; exit 1; }
+  [ -z "${STUB_NOT_IDLE:-}" ] || [ "$5" != recent-unwrapped ] || { [ "$STUB_NOT_IDLE" = swap ] && { [ ! -e "$T/swap.at" ] || [ -e "$T/swap.after" ]; }; } || { [ -z "${STUB_NOT_IDLE_OUT:-}" ] || echo 'STUB PARTIAL'; printf '{"error":{"code":"agent_not_idle","message":"cannot read 40 lines while %s is blocked: use --source visible"}}\n' "$3" >&2; exit 1; }
   f=$T/pane.$3.txt; [ -e "$f" ] || f=$T/pane.txt
   if [ "$5" = visible ]; then cat "$f" 2>/dev/null || printf 'STUB PANE %s\n' "$X"
   elif [ -e "$f" ]; then tail -n "$7" "$f"; else printf 'STUB PANE %s\n' "$X"; fi ;;
@@ -1950,6 +1950,15 @@ check "QV8 answer --text yes, same wrapped permission heading: exit 1, the permi
 mk; seq -f 'line %g' 50 > "$tmp/pane.txt"
 STUB_NOT_IDLE=1 STUB_NOT_IDLE_OUT=1 run bash "$script" result T004; txt=$(sed -n '/^pane text:$/,$p' <<<"$out" | tail -n +2)
 check "QV9 result, recent-unwrapped refused after a stdout marker, 50-line pane: pane text is exactly the last 40 lines and has no marker" '[ $rc = 1 ] && [ "$txt" = "$(seq -f "line %g" 11 50)" ] && ! grep -qF "STUB PARTIAL" <<<"$out"'
+mk; states blocked; dialogpane > "$tmp/pane.txt"; printf '%s\n' 'Do you want to' 'proceed?' '❯ 1. Yes' '  2. No' > "$tmp/swap.after"; echo 1 > "$tmp/swap.at"
+STUB_NOT_IDLE=1 run bash "$script" answer T004 --keys 1
+check "QV10 answer --keys 1, a question that turns into a wrapped permission prompt on the next read, recent-unwrapped refused: exit 1, the permission line, nothing sent" '[ $rc = 1 ] && [ "$out" = "This is a permission prompt. Tell the user the workspace, the tab and the prompt; do not answer it." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; states blocked; printf '%s\n' 'Do you want to' 'proceed?' '❯ 1. Yes' '  2. No' 'Enter to select · Esc to cancel' > "$tmp/pane.txt"
+STUB_NOT_IDLE=1 run bash "$script" answer T004 --keys 1
+check "QV11 answer --keys 1, permission heading wrapped over two lines with an Enter to select footer, recent-unwrapped refused: exit 1, the permission line, nothing sent" '[ $rc = 1 ] && [ "$out" = "This is a permission prompt. Tell the user the workspace, the tab and the prompt; do not answer it." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; states blocked; printf '%s\n' 'some output' '❯ ' > "$tmp/pane.txt"; printf '%s\n' "$rule" ' Do you want to proceed?' '❯ 1. Yes' '  2. No' > "$tmp/swap.after"; echo 2 > "$tmp/swap.at"
+STUB_NOT_IDLE=swap run bash "$script" answer T004 --text "use main"
+check "QV12 answer --text use main, no question, a permission dialog appears after the paste and recent-unwrapped is refused from then on: exit 1, the question closed line, one send-text, no Enter, no agent send-keys" '[ $rc = 1 ] && [ "$out" = "Text sent, Enter not sent: the question closed." ] && [ "$(cnt "^pane\tsend-text\t")" = 1 ] && [ "$(cnt "^pane\tsend-keys\t.*\tenter$")" = 0 ] && [ "$(cnt "^agent\tsend-keys\t")" = 0 ]'
 
 mk; states done; apd; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"
 run bash "$script" close T004

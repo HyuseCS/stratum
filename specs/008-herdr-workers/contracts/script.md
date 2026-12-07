@@ -322,7 +322,7 @@ waits no 2 s and reads no screen again: it prints `state working`, exit 0, unles
 gives `blocked`. The Enter goes by `pane send-keys`. Live on herdr 0.9.5 (2026-11-13) it submits;
 older herdr is not measured.
 
-Change 006 (research R7): when herdr refuses `recent-unwrapped`, the screen of `answer` comes from `--source visible`. With no `--screen` on that read and no recognized question, `answer` sends nothing and, with no permission dialog on the screen, prints the `This is a permission prompt.` line, exit 1.
+Change 006 (research R7): when herdr refuses `recent-unwrapped`, the screen of `answer` comes from `--source visible`. With no `--screen` on that read and no recognized question, `answer` sends nothing and, with no permission dialog on the screen, prints the `This is a permission prompt.` line, exit 1. On a visible read, the screen the input goes to must be a live question with a `Type something.` option, also for the Enter after a paste.
 
 `watch` (change 002): a `working` worker whose screen shows a live dialog is reported as
 `blocked`, the same lines and exit 4 as `wait`. Its seen key is `blocked <block hash>` for a
@@ -534,6 +534,9 @@ stub log, never from built ids.
 | QV7 | `wait --machine laptop`, as QV1: one `screen` line; both `agent read` calls on `herdr --machine laptop`, none local |
 | QV8 | `answer --keys 1` and `answer --text yes`, permission heading wrapped over two lines, `STUB_NOT_IDLE=1`: each exit 1, the permission prompt line, nothing sent |
 | QV9 | `result`, 50-line pane, `STUB_NOT_IDLE=1` and `STUB_NOT_IDLE_OUT=1` (a stdout marker before the refused read): pane text is the last 40 lines, no marker |
+| QV10 | `answer --keys 1`, a question on the `question()` read that turns into the wrapped permission prompt (QV8 shape) from the next read on, `recent-unwrapped` refused: exit 1, the permission prompt line, nothing sent |
+| QV11 | `answer --keys 1`, permission heading wrapped over two lines with an `Enter to select` footer (AQ4 shape), state blocked, `recent-unwrapped` refused: exit 1, the permission prompt line, nothing sent |
+| QV12 | `answer --text use main`, blocked, no question, `recent-unwrapped` works until the paste, then a permission dialog and `recent-unwrapped` refused: exit 1, the `question closed` line, one send-text, no Enter, no `agent send-keys` |
 | G1 | `result` here with result.md: prints `RESULT FILE <random>`, not `STUB PANE`, exit 0 |
 | G2 | `result` here, no result.md: `no result file: `, `pane text:`, the stub pane text, exit 1 |
 | C1 | `close`, state `done`, the worker tab in `w1P` beside the orchestrator's own tab `w1P:t1`: finds the worker through `tab list`, `pane list --workspace w1P`, `worktree list --cwd <WT>`; one `tab close` on the worker's tab id; zero `workspace close`; `w1P:t1` in no call; `closed`, `folder <WT> ready to remove`, exit 0 |

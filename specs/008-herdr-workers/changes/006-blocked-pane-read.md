@@ -50,6 +50,17 @@ All tests are in tests/test_st_worker.sh, with `STUB_NOT_IDLE=1` and the pane `d
 - QV9 `result` with no result.md, a 50-line pane, and a stub switch `STUB_NOT_IDLE_OUT=1` that also prints a marker line on stdout before the `recent-unwrapped` failure: the pane text is exactly the last 40 pane lines and has no marker.
 - These existing tests must stay green with no edit: AN2 (:1788, every read fails, so the fallback fails too and the permission line stays), QC9 (:2651, `STUB_READ_OK=2`, the counter only grows, so the fallback read fails too), and G2.
 
+## PR #152 review round 1 (Codex and CodeRabbit)
+- H1 A permission dialog with an `Enter to select` footer (AQ4 shape) and a wrapped heading passes `question()`, so the guard lets a hashless key out.
+- H2 (also CodeRabbit major) `q` comes from the `question()` read, not from the screen the key goes to. If the question closes or turns into another dialog between the reads, the guard still passes.
+- H3 :641 After the paste, with `q` empty and the first `screen()` read on `recent-unwrapped`, a fallback read of a new permission dialog still gets Enter.
+- Fix: one helper next to `qblock()`: `vq() { [ -z "$VIS" ] || { qblock && grep -qaE '^[^0-9]*[0-9]+\. Type something\.[[:space:]]*$' <<<"$SC"; }; }`. On a visible read, the screen the input goes to must be a live question with a `Type something.` option (a permission dialog has none). The guard at :624 becomes `{ [ -z "$VIS" ] || [ -n "$q" ]; } && vq || fail "$p"`. The post-paste check at :641 adds `vq` before Enter.
+- Tests:
+  - QV10: a question on the `question()` read that turns into the wrapped permission prompt (QV8 shape) from the next read on, `--keys 1`. It gives the permission line and sends nothing.
+  - QV11: the AQ4 shape with the heading wrapped, state blocked, `--keys 1`. It gives the permission line and sends nothing.
+  - QV12: `--text` on a blocked pane with no question, where `recent-unwrapped` works until the paste. After the paste the pane is a permission dialog and `recent-unwrapped` is refused. The text is sent, the Enter is not, and the `question closed` line is printed. QV2 and QV3 stay green.
+- The MEDIUM findings are not fixed. They are on the Open line of result.md.
+
 ## Risks
 - R1 If herdr reports a dialog as `working` during `wait` (read with recent-unwrapped) and as `blocked` during `answer` (read with visible), the two hashes can differ when a line soft-wraps. `answer` then stops safely with "The pane shows another prompt. Nothing sent." Run `wait` again to get a new hash.
 - R2 Any herdr read error now causes a second read, which can cost up to one more failed herdr call per read. The output on a total failure stays the same.

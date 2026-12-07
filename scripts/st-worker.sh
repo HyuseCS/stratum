@@ -250,6 +250,7 @@ qblock() {
   SH=$(sha256sum <<<"$BT")
   SH=${SH:0:12}
 }
+vq() { [ -z "$VIS" ] || { qblock && grep -qaE '^[^0-9]*[0-9]+\. Type something\.[[:space:]]*$' <<<"$SC"; }; }
 live() { awk -v n="$1" 'NR > n && /^([[:space:]]|│)*❯/ && !/^([[:space:]]|│)*❯[[:space:]]*[0-9]+\.[[:space:]]/ { f = 1 } END { exit f }' <<<"$2"; }
 readpane() { "${H[@]}" agent read "$N" --source visible >"$t" 2>/dev/null; }
 unsent() { readpane && grep -a '^❯' "$t" | tail -n 1 | grep -qaE '^❯.{0,2}/goal '; }
@@ -621,7 +622,7 @@ answer)
     QT=$BT q=1
     [ -z "${keys+x}" ] || [ ${#keys[@]} = 1 ] || fail "A question with --screen takes one key. Nothing sent."
   else
-    [ -z "$VIS" ] || [ -n "$q" ] || fail "$p"
+    { [ -z "$VIS" ] || [ -n "$q" ]; } && vq || fail "$p"
     QT=$(tail -n 15 <<<"$SC")
   fi
   if [ -n "${keys+x}" ]; then
@@ -638,7 +639,7 @@ answer)
     fi
     h pane send-text "$PANE" "$text"
     sleep 1 # ponytail: fixed 1 s for pasted text to settle before Enter (live T013 lost the Enter with none), raise it if a live run loses it again
-    screen && ! rsign "$SC" && { [ -z "$q" ] || { ! perm && qblock; }; } || fail "Text sent, Enter not sent: the question closed."
+    screen && ! rsign "$SC" && vq && { [ -z "$q" ] || { ! perm && qblock; }; } || fail "Text sent, Enter not sent: the question closed."
     h pane send-keys "$PANE" enter
     a="text $text"
   fi
