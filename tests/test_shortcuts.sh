@@ -5,6 +5,8 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
+log() { [ -z "${ST_PIN_LOG:-}" ] || printf '%s\t%s\t%s\t%s\n' "${0##*/}" "${1#"$root"/}" "$2" "${3:-pin}" >>"$ST_PIN_LOG"; }
+has() { log "$1" "$2" "${3:-pin}"; grep -qF -- "$2" "$1"; }
 
 mkrepo() {
   mkdir -p "$1"
@@ -128,10 +130,10 @@ commit "$r" feat
 out=$(run "$r" main); rc=$?
 check "ponytail inside a string literal: no row" '[ $rc = 0 ] && [ "$out" = "No new ponytail: markers." ]'
 
-check "agents/st-close.md names scripts/st-shortcuts.sh" 'grep -qF "scripts/st-shortcuts.sh" "$root/agents/st-close.md"'
-check "skills/st-close names scripts/st-shortcuts.sh" 'grep -qF "scripts/st-shortcuts.sh" "$root/skills/st-close/SKILL.md"'
-check "skills/st-close has --diff-filter=A" 'grep -qF -- "--diff-filter=A" "$root/skills/st-close/SKILL.md"'
-check "skills/st-close has fix now or keep" 'grep -qF "fix now or keep" "$root/skills/st-close/SKILL.md"'
-check "skills/st-fast has git rev-parse HEAD" 'grep -qF "git rev-parse HEAD" "$root/skills/st-fast/SKILL.md"'
+check "agents/st-close.md names scripts/st-shortcuts.sh" 'has "$root/agents/st-close.md" "scripts/st-shortcuts.sh"'
+check "skills/st-close names scripts/st-shortcuts.sh" 'has "$root/skills/st-close/SKILL.md" "scripts/st-shortcuts.sh"'
+check "skills/st-close has --diff-filter=A" 'has "$root/skills/st-close/SKILL.md" "--diff-filter=A"'
+check "skills/st-close has fix now or keep" 'has "$root/skills/st-close/SKILL.md" "fix now or keep"'
+check "skills/st-fast has git rev-parse HEAD" 'has "$root/skills/st-fast/SKILL.md" "git rev-parse HEAD"'
 
 exit $fail
