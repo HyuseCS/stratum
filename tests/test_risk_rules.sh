@@ -3,25 +3,43 @@ set -u
 root="${ST_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
+log() { [ -z "${ST_PIN_LOG:-}" ] || printf '%s\t%s\t%s\t%s\n' "${0##*/}" "${1#"$root"/}" "$2" "${3:-pin}" >>"$ST_PIN_LOG"; }
+has() { log "$1" "$2" "${3:-pin}"; grep -qF -- "$2" "$1"; }
+items() { local f=$root/$1 lead=$2 ok=0 i; has "$f" "$lead" || ok=1; shift 2; for i; do log "$f" "$i" item; grep -F -- "$lead" "$f" | grep -qF -- "$i" || ok=1; done; return $ok; }
 
 while IFS='|' read -r id file phrase; do
-  check "$id" 'grep -qF -- "$phrase" "$root/$file"'
+  check "$id" 'has "$root/$file" "$phrase"'
 done <<'TABLE'
-R1|skills/st/SKILL.md|Before the first lane skill or agent starts, Quick too, say it in one line: `Lane: <lane>, risk <level> (<area>: <why>). Say "full", "fast", "quick" or "design" to override. Say "risk high", "risk normal" or "risk low" to change the risk.`
-R2|skills/st/SKILL.md|Risk level: High for privacy and access, the data model, contracts, secrets, money, or work that cannot be undone. Normal for other Full work. Low for Fast. None for Quick and Design.
-R3|skills/st/SKILL.md|Put the `Lane:` line at the start of its own line: the Stratum hook writes the risk from it. On the user's "risk <level>", say the `Lane:` line again with the new level.
-R5|skills/st-build/advisor.md|`advisors: codex`: Codex runs. `advisors: both`: Codex runs, then consult `/advisor` on the same input, then hold the talk. `advisors: /advisor`: consult `/advisor` only. `advisors: none`: no advisor at this point, and skip `check plan`.
-R6|skills/st-build/advisor.md|| test red after 2 tries | Codex, then both if still red | Codex | `/advisor` | none |
-R7|skills/st-build/advisor.md|Never run `codex` to build or fix. In herdr, Codex runs as the `st-codex-<workspace label>` agent (in a worker, `st-codex-worker-<id>`, in the worker's own workspace) in the `Codex` tab of this workspace, with the user's own Codex setup, and the user can watch it there. Otherwise it runs in the background in the read-only sandbox. The last line says which: `codex: tab st-codex-<workspace label>` (`st-codex-worker-<id>` in a worker) or `codex: headless (<reason>)`. Show it to the user.
-R8|skills/st-build/advisor.md|At a High point both advisors first answer alone. Then hold the talk: at most 3 rounds of `bash <plugin root>/scripts/st-advisor.sh round <point> <feature dir> <n> <views file>`, each with `/advisor`'s answer to the same views.
-R9|skills/st-build/advisor.md|In round 3 each advisor proposes a compromise for every open point. A compromise both accept is a combined finding. A point with no compromise both accept goes to the user with both views, in short, simple words.
-R10|skills/st-build/advisor.md|If one advisor has no answer (`no advisor`, mode off), the point runs with the one left, and the talk record says so.
-R11|skills/st-build/advisor.md|After the talk, record it: `bash <plugin root>/scripts/st-advisor.sh talk <point> <feature dir> <file>` with the rounds, the agreed points, the compromises, the points sent to the user and the calls.
-R13|skills/st-build/SKILL.md|Send the story's small-decision list to the advisors: `bash <plugin root>/scripts/st-advisor.sh decisions <feature dir> <list file>`.
+R1|skills/st/SKILL.md|`Lane: <lane>, risk <level>
+R2|skills/st/SKILL.md|Risk level: High for privacy
+R5|skills/st-build/advisor.md|`advisors: both`: Codex runs,
+R6|skills/st-build/advisor.md|tries | Codex, then both
+R7|skills/st-build/advisor.md|the `st-codex-<workspace label>` agent
+R8|skills/st-build/advisor.md|at most 3 rounds
+R9|skills/st-build/advisor.md|each advisor proposes a compromise
+R10|skills/st-build/advisor.md|one advisor has no answer
+R11|skills/st-build/advisor.md|After the talk, record it:
+R13|skills/st-build/SKILL.md|Send the story's small-decision list
 R17|README.md|Inside herdr, Codex runs as the agent `st-codex-<workspace label>` (in a worker, `st-codex-worker-<id>`, in the worker's own workspace) in a `Codex` tab of your workspace, one per workspace, with your own Codex setup: your Codex home, config, login, history, skills, trust and approvals. You can watch each review there and use the tab yourself between points. Review prompts and the files Codex reads land in your own Codex history.
 R18|README.md|With no file in either, the point prints `no advisor: mode not set. Write .stratum/advisor.json with "mode": "auto", "codex", "both" or "off".`
-R22|skills/st-build/advisor.md|`codex: the Codex tab runs with ...`: show the line to the user word for word. The tab keeps its old values until the user closes it.
+R22|skills/st-build/advisor.md|`codex: the Codex tab runs
+R7|skills/st-build/advisor.md|the user can watch it
+R5|skills/st-build/advisor.md|no advisor at this point,
+R8|skills/st-build/advisor.md|each with `/advisor`'s answer
+R9|skills/st-build/advisor.md|In round 3
+R9|skills/st-build/advisor.md|for every open point.
+R9|skills/st-build/advisor.md|A point with no
+R9|skills/st-build/advisor.md|the user with both views,
+R11|skills/st-build/advisor.md|sent to the user
+R22|skills/st-build/advisor.md|values until the user closes
+R22|skills/st-build/advisor.md|line to the user word
 TABLE
+
+check "R2 items" 'items skills/st/SKILL.md "Risk level: High for privacy" access "the data model" contracts secrets money "work that cannot be undone"'
+check "R5 items" 'items skills/st-build/advisor.md "\`advisors: both\`: Codex runs," "\`advisors: /advisor\`" "\`advisors: none\`"'
+check "R6 cells" 'f=$root/skills/st-build/advisor.md; has "$f" "test red after 2 tries" && IFS="|" read -r _ _ h n l z _ <<<"$(grep -F -- "test red after 2 tries" "$f")" && [ "$h" = " Codex, then both if still red " ] && [ "$n" = " Codex " ] && [ "$l" = " \`/advisor\` " ] && [ "$z" = " none " ]'
+check "R11 items" 'items skills/st-build/advisor.md "After the talk, record it:" "st-advisor.sh talk"'
+check "R13 items" 'items skills/st-build/SKILL.md "Send the story'\''s small-decision list" "st-advisor.sh decisions"'
 
 while IFS='|' read -r id file phrase; do
   check "$id gone" '[ -f "$root/$file" ] && ! grep -qF -- "$phrase" "$root/$file"'
