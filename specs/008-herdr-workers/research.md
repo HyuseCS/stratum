@@ -217,8 +217,9 @@ Since #71 the worktree is made by `git worktree add` and the worker is one tab (
 - Decision: the brief tells the worker to ask only with the AskUserQuestion tool. On
   `blocked`, `wait` prints the last 40 lines of `H agent read <name> --source recent-unwrapped`.
   When herdr refuses that read, `wait` and `answer` read `--source visible` instead (herdr's own
-  advice). An `answer` with no `--screen` on a visible read sends nothing unless it recognized
-  the question.
+  advice). A visible read only shows: `wait` prints no `screen` line, and `answer` sends nothing,
+  with or without `--screen`, prints the by-hand line and exits 1. The user answers in the
+  worker pane.
   Live 2026-12-07, herdr 0.9.5: worker-141 on `wA4:p1`, blocked on AskUserQuestion, gave
   `agent_not_idle` for `recent-unwrapped`, and the visible read was fine. The same day a blocked
   permission pane `w9Z:p1` gave the same refusal.

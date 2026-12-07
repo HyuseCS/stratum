@@ -184,7 +184,7 @@ st() {
     blocked)
       local d
       if [ -n "$m" ]; then d=$Q/.stratum/approve/dropped; sshq "[ -f $d ] && [ ! -L $d ] && head -c 4096 -- $d | head -n 1" >"$t"; else d=$WT/.stratum/approve/dropped; [ -f "$d" ] && [ ! -L "$d" ] && head -c 4096 -- "$d" | head -n 1 >"$t"; fi && { DL=$(LC_ALL=C tr -cd '[:print:]\t' <"$t"); printf 'dropped\t%s\n' "${DL:0:400}"; }
-      ! screen || if perm; then block; [ -z "$BM" ] || printf 'screen\t%s\n' "$SH"; elif qblock; then printf 'screen\t%s\n' "$SH"; fi
+      ! screen || [ -n "$VIS" ] || if perm; then block; [ -z "$BM" ] || printf 'screen\t%s\n' "$SH"; elif qblock; then printf 'screen\t%s\n' "$SH"; fi
       echo 'pane text:'
       [ -z "$SC" ] || printf '%s\n' "$SC"
       ;;
@@ -250,7 +250,6 @@ qblock() {
   SH=$(sha256sum <<<"$BT")
   SH=${SH:0:12}
 }
-vq() { [ -z "$VIS" ] || { qblock && grep -qaE '^[^0-9]*[0-9]+\. Type something\.[[:space:]]*$' <<<"$SC"; }; }
 live() { awk -v n="$1" 'NR > n && /^([[:space:]]|│)*❯/ && !/^([[:space:]]|│)*❯[[:space:]]*[0-9]+\.[[:space:]]/ { f = 1 } END { exit f }' <<<"$2"; }
 readpane() { "${H[@]}" agent read "$N" --source visible >"$t" 2>/dev/null; }
 unsent() { readpane && grep -a '^❯' "$t" | tail -n 1 | grep -qaE '^❯.{0,2}/goal '; }
@@ -595,6 +594,7 @@ answer)
   [ -n "$q" ] || [ "$S" = blocked ] || { [ "$S" = working ] && shown && [ -n "$BM" ] && dlg=1; } || fail "not blocked: $S"
   p="This is a permission prompt. Tell the user the workspace, the tab and the prompt; do not answer it."
   [ -n "$dlg" ] || screen || fail "$p"
+  [ -z "$VIS" ] || fail "The pane is blocked and herdr shows only its visible screen. Answer it by hand in the worker pane. Nothing sent."
   if perm; then
     [ -n "${keys+x}" ] || fail "$p"
     [ -n "${scr+x}" ] || fail "A permission prompt needs --screen <hash> from the screen line of wait or watch. Nothing sent."
@@ -622,7 +622,6 @@ answer)
     QT=$BT q=1
     [ -z "${keys+x}" ] || [ ${#keys[@]} = 1 ] || fail "A question with --screen takes one key. Nothing sent."
   else
-    { [ -z "$VIS" ] || [ -n "$q" ]; } && vq || fail "$p"
     QT=$(tail -n 15 <<<"$SC")
   fi
   if [ -n "${keys+x}" ]; then
@@ -639,7 +638,7 @@ answer)
     fi
     h pane send-text "$PANE" "$text"
     sleep 1 # ponytail: fixed 1 s for pasted text to settle before Enter (live T013 lost the Enter with none), raise it if a live run loses it again
-    screen && ! rsign "$SC" && vq && { [ -z "$q" ] || { ! perm && qblock; }; } || fail "Text sent, Enter not sent: the question closed."
+    screen && [ -z "$VIS" ] && ! rsign "$SC" && { [ -z "$q" ] || { ! perm && qblock; }; } || fail "Text sent, Enter not sent: the question closed."
     h pane send-keys "$PANE" enter
     a="text $text"
   fi

@@ -61,6 +61,29 @@ All tests are in tests/test_st_worker.sh, with `STUB_NOT_IDLE=1` and the pane `d
   - QV12: `--text` on a blocked pane with no question, where `recent-unwrapped` works until the paste. After the paste the pane is a permission dialog and `recent-unwrapped` is refused. The text is sent, the Enter is not, and the `question closed` line is printed. QV2 and QV3 stay green.
 - The MEDIUM findings are not fixed. They are on the Open line of result.md.
 
+## PR #152 review round 2 (Codex)
+- H4 :620 The QV11 shape (a wrapped heading and an `Enter to select` footer) gets a question hash from `wait`, and `answer --screen` then sends the key with no permission checks.
+- H5 :253 `vq` looks for `Type something.` in all 40 rows. When an old question's footer sits above a new permission dialog, `anchor` takes the old footer, and `live()` lets the `❯ 1. Yes` rows below it pass.
+- H6 :635 The hashless `--text` path reads the pane again for the option number, so the digit can come from a screen that was not checked.
+- SUPERSEDED by the orchestrator (same area twice, so simplify), see "Round 2 fix: visible read is read-only" below. The plan that follows was not built: `vq` is replaced by `tq() { qblock && { [ -z "$VIS" ] || { grep -v '^[[:space:]]*$' <<<"$SC" | tail -n 1 | grep -qa 'Enter to select' && grep -qaE '^[^0-9]*[0-9]+\. Type something\.[[:space:]]*$' <<<"$BT"; }; }; }`. On a visible read, a screen is a question only when its last non-empty line is the `Enter to select` footer and its question block has a `Type something.` row.
+  - `st blocked` (the `wait` screen line) and `answer --screen` use `tq` in place of `qblock`.
+  - The hashless guard becomes `[ -z "$VIS" ] || { [ -n "$q" ] && tq; } || fail "$p"`.
+  - On a visible read, `--text` takes the option number from `$BT` (the checked block), not from a new read.
+  - After the paste, the check is `{ [ -z "$q" ] && [ -z "$VIS" ] || { [ -n "$q" ] && ! perm && qblock; }; }`. The `Type something.` row may show the typed text by then, so it is not required there.
+- Tests:
+  - QV13: the QV11 pane gives no `screen` line from `wait`, and `answer --screen <qhash> --keys 1` gives the "another prompt" line and sends nothing.
+  - QV14: `dialogpane` followed by the wrapped permission rows with no footer, `--keys 1`. It gives the permission line and sends nothing.
+  - QV15: `--text` where the pane turns into another question with `Type something.` at option 2 after the checked read. The key sent is 3, from the checked block.
+## Round 2 fix: visible read is read-only (orchestrator decision)
+- Rule: when the screen came from `--source visible` (`VIS=1`, herdr refused `recent-unwrapped`), the script only shows. `wait` and `panetext` print `state blocked` and the pane text. `wait` prints no `screen` line, because no hash can be used. `answer` sends nothing, with or without `--screen`, and prints `The pane is blocked and herdr shows only its visible screen. Answer it by hand in the worker pane. Nothing sent.`, exit 1. The check runs right after the `answer` screen read, so it covers `--keys`, `--text` and `--screen`. The post-paste read gets `[ -z "$VIS" ]` too, so a paste whose next read falls back sends no Enter (QV12).
+- Dropped: `vq()`, the `VIS` guard in the last branch of `answer`, and `vq` in the post-paste check. Those two lines go back to their text before change 006.
+- Narrowed scope against the spec:
+  - FR-004 (wait reports the blocked state): met. On a visible read `wait` still reports `blocked` with the pane text. Only the `screen` line is missing.
+  - FR-006 (read the question from the pane and answer it): narrowed. On herdr 0.9.5 an alternate-screen pane that is blocked cannot be answered by the script. The orchestrator reads the question from the pane text, puts it to the user, and the user answers in the worker pane by hand. A pane that herdr reads with `recent-unwrapped` keeps the full FR-006 path, unchanged.
+  - The brief's item 3 (answer treats a question dialog as a question) is therefore not met on such panes. It goes on the Open line of result.md.
+- Tests: QV1 to QV5, QV7, QV8, QV10 and QV11 change to the new rule. QV6, QV9 and QV12 stay. QV13 to QV15 of the plan above are not written.
+- Codex MEDIUMs of round 2 are not fixed. One is the hash on wrapped options. The other is that QV3 keeps the `Type something.` label after the paste.
+
 ## Risks
 - R1 If herdr reports a dialog as `working` during `wait` (read with recent-unwrapped) and as `blocked` during `answer` (read with visible), the two hashes can differ when a line soft-wraps. `answer` then stops safely with "The pane shows another prompt. Nothing sent." Run `wait` again to get a new hash.
 - R2 Any herdr read error now causes a second read, which can cost up to one more failed herdr call per read. The output on a total failure stays the same.
