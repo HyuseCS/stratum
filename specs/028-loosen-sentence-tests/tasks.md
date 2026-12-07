@@ -34,7 +34,7 @@ Runs first after T001: it owns only `agents/st-test.md`, and the US1 wave then r
 
 **Independent Test**: `grep -cF -- "shortest key words" agents/st-test.md` prints `1`.
 
-- [ ] T002 [US3] Add the line of `plan.md` "agents/st-test.md rule" as the last bullet of `## A test that can fail` in `agents/st-test.md`. Test: `[ "$(grep -cF -- "shortest key words" agents/st-test.md)" = 1 ] && bash tests/test_lock_rules.sh && bash tests/test_lane_steps.sh && bash tests/test_session_hooks.sh && bash tests/test_model_files.sh && bash tests/test_on_demand.sh && bash tests/test_inspect.sh && bash tests/test_state.sh && bash tests/test_test_scope.sh && bash tests/test_local_files.sh && bash tests/test_harness_model.sh && bash tests/test_worker_rules.sh && bash tests/test_no_frontend_design.sh && python3 tests/test_model_hook.py`.
+- [X] T002 [US3] Add the line of `plan.md` "agents/st-test.md rule" as the last bullet of `## A test that can fail` in `agents/st-test.md`. Test: `[ "$(grep -cF -- "shortest key words" agents/st-test.md)" = 1 ] && bash tests/test_lock_rules.sh && bash tests/test_lane_steps.sh && bash tests/test_session_hooks.sh && bash tests/test_model_files.sh && bash tests/test_on_demand.sh && bash tests/test_inspect.sh && bash tests/test_state.sh && bash tests/test_test_scope.sh && bash tests/test_local_files.sh && bash tests/test_harness_model.sh && bash tests/test_worker_rules.sh && bash tests/test_no_frontend_design.sh && python3 tests/test_model_hook.py`.
 
 **Checkpoint**: the rule line is on one line of `agents/st-test.md`, and the files that read it are still green.
 
