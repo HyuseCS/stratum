@@ -47,14 +47,14 @@ Runs first after T001: it owns only `agents/st-test.md`, and the US1 wave then r
 **Independent Test**: `quickstart.md` step 3 (the issue repro): red at `072ade8`, green at HEAD.
 
 - [X] T003 [P] [US1] Shrink `tests/test_advisor_config.sh`. Owns: `tests/test_advisor_config.sh`. Test: `bash tests/test_pin_unique.sh tests/test_advisor_config.sh`.
-- [ ] T004 [P] [US1] Shrink `tests/test_advisor_rules.sh`. Keep A4, A5, A7 (duplicate table). Owns: `tests/test_advisor_rules.sh`. Test: `bash tests/test_pin_unique.sh tests/test_advisor_rules.sh`.
-- [ ] T005 [P] [US1] Shrink `tests/test_design_lane.sh`. Owns: `tests/test_design_lane.sh`. Test: `bash tests/test_pin_unique.sh tests/test_design_lane.sh`.
+- [X] T004 [P] [US1] Shrink `tests/test_advisor_rules.sh`. Keep A4, A5, A7 (duplicate table). Owns: `tests/test_advisor_rules.sh`. Test: `bash tests/test_pin_unique.sh tests/test_advisor_rules.sh`.
+- [X] T005 [P] [US1] Shrink `tests/test_design_lane.sh`. Owns: `tests/test_design_lane.sh`. Test: `bash tests/test_pin_unique.sh tests/test_design_lane.sh`.
 - [ ] T006 [P] [US1] Shrink `tests/test_inspect.sh`. Drop the row `H2 st-close skill phase` (D1.1). Keep the row `rename skills/st-plan/SKILL.md:35` (D1.20). Owns: `tests/test_inspect.sh`. Test: `bash tests/test_pin_unique.sh tests/test_inspect.sh`.
 - [ ] T007 [P] [US1] Shrink `tests/test_lane_steps.sh`: add `log "$root/$file" "$phrase"` in the `has` branch of `rows()`. Drop rows 9, 10, 11, 13, 15, 18, 20 and 24 (D1.12, D1.6, D1.15, D1.19, D1.3, D1.4, D1.16, D1.7). Leave rows 28, 29 and 37 (out of scope). Leave all `gone` rows as they are, also the 14 negative duplicates (D111). Owns: `tests/test_lane_steps.sh`. Test: `bash tests/test_pin_unique.sh tests/test_lane_steps.sh`.
 - [ ] T008 [P] [US1] Shrink `tests/test_lock_rules.sh`: its `check()` calls `has "$root/$2" "$3"`. Keep L1 on `agents/st-test.md` and `skills/st-build/SKILL.md` (D1.6, D1.7). Owns: `tests/test_lock_rules.sh`. Test: `bash tests/test_pin_unique.sh tests/test_lock_rules.sh`.
 - [ ] T009 [P] [US1] Shrink `tests/test_model_files.sh`. Keep the 17 agent-name tokens of line 43 (D1.30 to D1.46). Owns: `tests/test_model_files.sh`. Test: `bash tests/test_pin_unique.sh tests/test_model_files.sh`.
 - [ ] T010 [P] [US1] Shrink `tests/test_on_demand.sh`. Drop row `#18 FR-005 revise` (line 269, D1.11). Drop the `w10` heredoc (lines 257 to 259) and the `grep -qF -- "$w10"` part of check `#17 FR-014 build skill` (line 260), and keep its count `= 1` (D1.8). Keep line 284 (D1.16). Owns: `tests/test_on_demand.sh`. Test: `bash tests/test_pin_unique.sh tests/test_on_demand.sh`.
-- [ ] T011 [P] [US1] Shrink `tests/test_plan_rules.sh`. Keep DL9 (D1.19). Owns: `tests/test_plan_rules.sh`. Test: `bash tests/test_pin_unique.sh tests/test_plan_rules.sh`.
+- [X] T011 [P] [US1] Shrink `tests/test_plan_rules.sh`. Keep DL9 (D1.19). Owns: `tests/test_plan_rules.sh`. Test: `bash tests/test_pin_unique.sh tests/test_plan_rules.sh`.
 - [X] T012 [P] [US1] Shrink `tests/test_pr_skill.sh` (it reads `$skill`, overridable by `ST_PR_SKILL`). Owns: `tests/test_pr_skill.sh`. Test: `bash tests/test_pin_unique.sh tests/test_pr_skill.sh`.
 - [X] T013 [P] [US1] Shrink `tests/test_research.sh`. The `read -r` variables of lines 22 to 39 are commands and stay as they are. Owns: `tests/test_research.sh`. Test: `bash tests/test_pin_unique.sh tests/test_research.sh`.
 - [X] T014 [P] [US1] Shrink `tests/test_risk_rules.sh`. Drop R3 (D1.2). Keep R1 (D1.3). Owns: `tests/test_risk_rules.sh`. Test: `bash tests/test_pin_unique.sh tests/test_risk_rules.sh`.
