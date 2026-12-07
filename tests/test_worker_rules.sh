@@ -252,6 +252,7 @@ done
 for l in "[st-monitor]" "end: finished | stopped | gone | needs you" "worker: worker-<id> on <machine>" "workspace: <workspace name>" "tab: worker-<id>" "screen: <hash>" "text:" "<the exact dialog, question or request text>" "answers:" "- <question> -> <answer>" "big decisions made:" "- <question> -> <answer>. advisor: <one line>. Codex: <verdict line>." "record: <record file>"; do
   if [ -f "$mon" ] && sed -n '/^## Report$/,$p' "$mon" | grep -qxF -- "$l"; then echo "ok   M6 report line $l"; else echo "FAIL M6 report line $l"; fail=1; fi
 done
+log "$mon" '- A small work question'
 if [ -f "$mon" ] && [ "$(grep -cF -e '- A permission dialog that shows' -e '- A dialog that does not show' "$mon")" = 2 ] && ! grep -F -A1 -e '- A permission dialog that shows' -e '- A dialog that does not show' "$mon" | grep -qF advisor && grep -F -A1 -e '- A small work question' "$mon" | grep -qF 'call `advisor` first'; then echo "ok   M21 no advisor for a permission dialog"; else echo "FAIL M21 no advisor for a permission dialog"; fail=1; fi
 if [ -f "$mon" ] && diff <(awk '/^````$/{c=0} c; /^````markdown$/{c=1}' "$root/specs/022-worker-monitors/contracts/monitor-agent.md") "$mon" >/dev/null; then echo "ok   D1 agent file equals the fenced block of contracts/monitor-agent.md"; else echo "FAIL D1 agent file equals the fenced block of contracts/monitor-agent.md"; fail=1; fi
 if [ "$(grep -cF 'Never approve a push' "$root/skills/st-worker/SKILL.md")" = 1 ]; then echo "ok   O1 never list once"; else echo "FAIL O1 never list once"; fail=1; fi
