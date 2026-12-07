@@ -38,11 +38,13 @@ row 13	has	skills/st-plan/SKILL.md	every `[P]` task names the
 row 13	has	skills/st-plan/SKILL.md	every `[screen]` task has
 row 14	gone	skills/st-full/SKILL.md	(asks: make GitHub issues?)
 row 16	has	skills/st/SKILL.md	Write each small decision
+row 16	has	skills/st/SKILL.md	At each story review,
 row 16	has	skills/st/SKILL.md	advisor sends to the user
 row 16	has	skills/st/SKILL.md	undone if the user says
 row 17	gone	skills/st/SKILL.md	or at the `st-plan` question
 row 19	has	skills/st-fast/SKILL.md	small-decision list to `/advisor`
 row 19	has	skills/st-fast/SKILL.md	it sends to the user
+row 19	has	skills/st-fast/SKILL.md	undone if the user says
 row 20	has	skills/st-init/SKILL.md	test red after 2 tries
 row 21	gone	skills/st-sync/SKILL.md	Run the tests in `tests/` and report the result.
 row 22	gone	agents/st-build.md	Then run the other tests that cover the files you touched.

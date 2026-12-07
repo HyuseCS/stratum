@@ -194,6 +194,7 @@ SC-003 ignored	skills/st-research/SKILL.md	does not cover git-ignored files.
 #111 FR-011 plan queue	skills/st-plan/SKILL.md	step 2 research only what
 #111 FR-011 plan queue	skills/st-plan/SKILL.md	does not exist, with
 #111 FR-011 plan queue	skills/st-plan/SKILL.md	before step 1 of "Steps".
+#111 FR-011 plan queue	skills/st-plan/SKILL.md	this step before step 2,
 #111 FR-011 plan queue	skills/st-plan/SKILL.md	...`, is not a scope.
 #111 FR-011 plan queue	skills/st-plan/SKILL.md	do not answer.
 #111 FR-012 sources	procedures/plan.md	If `FEATURE_DIR/research/` has files,
