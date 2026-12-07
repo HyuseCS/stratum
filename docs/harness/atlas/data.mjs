@@ -4,20 +4,20 @@ export const META = {
   artifactUrl: '',
   sourcePath: 'docs/harness/atlas/data.mjs',
   buildCmd: 't=$(mktemp -d) && cp ~/.claude/skills/system-atlas/assets/build.mjs ~/.claude/skills/system-atlas/assets/template.html docs/harness/atlas/data.mjs "$t" && node "$t/build.mjs" && cp "$t/atlas.html" "$t/SYSTEM.md" docs/harness/atlas/ && rm -rf "$t"',
-  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '99' }, { k: 'Lanes', v: '4' }],
+  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '111' }, { k: 'Lanes', v: '4' }],
   intro: `_**This file is generated from \`docs/harness/atlas/data.mjs\`.** The interactive atlas is built from the same data. The facts come from the LikeC4 model in \`docs/harness/model/\` and \`docs/harness/views/\`._`,
-  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 99 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 13 open questions are gaps between harness files.`,
+  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 111 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 13 open questions are gaps between harness files.`,
   costModel: [],
   deepDive: '',
   platformGives: 'Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.',
-  weOwn: 'The 40 skills, 15 agents, 17 hook files, 3 statusline files, 15 scripts, 9 procedures and the templates. The lanes, gates and advisor points live in those files.',
-  filesystem: `skills/           40 skill folders, one SKILL.md each
-agents/           15 agent files
+  weOwn: 'The 48 skills, 17 agents, 17 hook files, 3 statusline files, 16 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.',
+  filesystem: `skills/           48 skill folders, one SKILL.md each
+agents/           17 agent files
 hooks/            commands.json, hooks.json and 7 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
-scripts/          15 shell scripts
-procedures/       9 step files
+scripts/          16 shell scripts
+procedures/       10 step files
 templates/        spec, plan, tasks, checklist, constitution, pr, models.json
 docs/harness/     the LikeC4 model and views, and this atlas`,
 };
@@ -216,7 +216,7 @@ export const NODES = [
 export const FLOWS = [
   { id: 'turn', name: 'Full lane', hops: [
     ['U', 'O', 'task in plain words', { task: 'add a dark mode switch to settings' }, 'xy'],
-    ['O', 'S', 'risk level', { risk: 'medium' }, 'yx'],
+    ['O', 'S', 'risk level', { risk: 'normal' }, 'yx'],
     ['O', 'P', 'Define: feature description', { skill: '/st-define' }, 'xy'],
     ['P', 'F', 'spec and checklists', { files: ['spec.md', 'checklists/requirements.md'] }, 'xy'],
     ['G', 'U', 'gate: you agree the spec', { gate: 'you agree the spec' }, 'yx'],
@@ -282,7 +282,7 @@ export const CH = [
   { id: 'you', title: 'You and /st', reveal: ['U', 'O'],
     lede: `Strip everything away and this is Stratum: you say a task in plain words, and /st runs it.`,
     story: `<p>/st is the orchestrator. It reads where the work stands, picks a lane and a risk level, and tells you both in one line. <mark>It routes and checks, and other parts do the work.</mark></p>`,
-    flow: [['U', 'O', 'task in plain words', { task: 'add a dark mode switch to settings' }], ['O', 'U', 'lane and risk line', { lane: 'Full', risk: 'medium' }]] },
+    flow: [['U', 'O', 'task in plain words', { task: 'add a dark mode switch to settings' }], ['O', 'U', 'lane and risk line', { lane: 'Full', risk: 'normal' }]] },
   { id: 'lanes', title: 'The four lanes', reveal: ['L', 'P', 'T'],
     lede: `The lane sets how much process a task gets.`,
     story: `<p>Full runs five phases with four gates, Fast has one gate on a short change plan, Quick has none, and Design builds screens. <mark>The phase skills are the steps of the Full lane.</mark> Tool skills do one job any lane can call, like the grill.</p>`,
@@ -290,7 +290,7 @@ export const CH = [
   { id: 'disk', title: 'The spec on disk', reveal: ['F', 'S', 'R'],
     lede: `Every step writes to files, so the next step and the next session can read them.`,
     story: `<p>A feature lives in its own folder under specs: spec, plan, tasks and the rest. The phase follows procedure files and templates, and the current feature and phase sit in .stratum/state.json. <mark>The files are the memory between steps.</mark></p>`,
-    flow: [['O', 'S', 'risk level', { risk: 'medium' }], ['P', 'R', 'description and grilling summary', { procedure: 'specify.md' }], ['R', 'F', 'spec from the spec template', { file: 'spec.md' }], ['R', 'S', 'feature dir and phase define', { phase: 'define' }]] },
+    flow: [['O', 'S', 'risk level', { risk: 'normal' }], ['P', 'R', 'description and grilling summary', { procedure: 'specify.md' }], ['R', 'F', 'spec from the spec template', { file: 'spec.md' }], ['R', 'S', 'feature dir and phase define', { phase: 'define' }]] },
   { id: 'agents', title: 'The agents that do the work', reveal: ['A', 'B', 'C'],
     lede: `Skills plan the work, and agents do it in a fresh context.`,
     story: `<p>The st-plan agent writes the plan and tasks, st-test writes a failing test, st-build makes it pass, and st-close fixes drift at the end. <mark>An agent returns a report, and the skill checks it.</mark></p>`,

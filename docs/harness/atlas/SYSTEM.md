@@ -6,7 +6,7 @@ _Question status: **13 open · 0 resolved**._
 
 ## One paragraph
 
-Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 99 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 13 open questions are gaps between harness files.
+Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 111 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 13 open questions are gaps between harness files.
 
 ## Decisions locked
 
@@ -362,7 +362,7 @@ Payload shapes are what the design implies, not measured traffic.
 | # | From → To | Packet | Representative payload |
 |---|---|---|---|
 | 1 | U → O | task in plain words | `{"task":"add a dark mode switch to settings"}` |
-| 2 | O → S | risk level | `{"risk":"medium"}` |
+| 2 | O → S | risk level | `{"risk":"normal"}` |
 | 3 | O → P | Define: feature description | `{"skill":"/st-define"}` |
 | 4 | P → F | spec and checklists | `{"files":["spec.md","checklists/requirements.md"]}` |
 | 5 | G → U | gate: you agree the spec | `{"gate":"you agree the spec"}` |
@@ -456,18 +456,18 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 
 **Platform gives:** Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.
 
-**We own:** The 40 skills, 15 agents, 17 hook files, 3 statusline files, 15 scripts, 9 procedures and the templates. The lanes, gates and advisor points live in those files.
+**We own:** The 48 skills, 17 agents, 17 hook files, 3 statusline files, 16 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.
 
 ## Planned filesystem
 
 ```
-skills/           40 skill folders, one SKILL.md each
-agents/           15 agent files
+skills/           48 skill folders, one SKILL.md each
+agents/           17 agent files
 hooks/            commands.json, hooks.json and 7 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
-scripts/          15 shell scripts
-procedures/       9 step files
+scripts/          16 shell scripts
+procedures/       10 step files
 templates/        spec, plan, tasks, checklist, constitution, pr, models.json
 docs/harness/     the LikeC4 model and views, and this atlas
 ```
