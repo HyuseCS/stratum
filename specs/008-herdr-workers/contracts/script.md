@@ -240,7 +240,8 @@ No match in F1, F2 or F3: `No worker <N> on <m or local>.`, exit 1. More than on
   the normal stop below.
 - Step 6 answers `agent_not_ready`, or step 7 answers `agent_blocked` (a dialog is up; herdr sends
   no input): print the `worker` line, `state blocked`, then `pane text:` and the last 40 lines of
-  `H agent read N --source recent-unwrapped --lines 40`, the command's plain text output printed as
+  `H agent read N --source recent-unwrapped --lines 40`, or of `--source visible` when herdr refuses
+  that read, the command's plain text output printed as
   is (`agent read` prints raw pane lines, not JSON), exit 4. After step 6
   there is no step 7. `goal` is the next step once the dialog is answered.
 - Any other failure at or after step 1: print `stopped: <first stderr line>`, then the `worker`

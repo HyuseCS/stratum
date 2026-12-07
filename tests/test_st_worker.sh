@@ -112,6 +112,7 @@ case "$1 $2" in
 "agent read")
   [ -z "${STUB_READ_OK:-}" ] || { n=$(( $(cat "$T/n_rd" 2>/dev/null || echo 0) + 1 )); echo $n > "$T/n_rd"; [ "$n" -le "$STUB_READ_OK" ] || exit 1; }
   if [ -e "$T/swap.after" ]; then n=$(( $(cat "$T/n_read" 2>/dev/null || echo 0) + 1 )); echo $n > "$T/n_read"; [ "$n" -le "$(cat "$T/swap.at")" ] || mv "$T/swap.after" "$T/pane.txt"; fi
+  [ -z "${STUB_NOT_IDLE:-}" ] || [ "$5" != recent-unwrapped ] || { [ -z "${STUB_NOT_IDLE_OUT:-}" ] || echo 'STUB PARTIAL'; printf '{"error":{"code":"agent_not_idle","message":"cannot read 40 lines while %s is blocked: use --source visible"}}\n' "$3" >&2; exit 1; }
   f=$T/pane.$3.txt; [ -e "$f" ] || f=$T/pane.txt
   if [ "$5" = visible ]; then cat "$f" 2>/dev/null || printf 'STUB PANE %s\n' "$X"
   elif [ -e "$f" ]; then tail -n "$7" "$f"; else printf 'STUB PANE %s\n' "$X"; fi ;;
@@ -1910,6 +1911,45 @@ rmk; states blocked; printf '%s\n' "$rule" 'Do you want to proceed?' '❯ 1. Yes
 rrun bash "$script" wait T004 --machine laptop; h=$(shash); states blocked working
 rrun bash "$script" answer T004 --machine laptop --screen "$h" --keys 1
 check "AN14 remote worker, permission dialog, --machine before --screen and --keys: exit 0, key 1 sent on laptop" '[ $rc = 0 ] && [ "$(rcnt "agent\tsend-keys\t")" = 1 ] && rcall "agent\tsend-keys\tworker-t004\t1" && rnever 0 0'
+
+mk; states blocked; dialogpane > "$tmp/pane.txt"
+STUB_NOT_IDLE=1 run bash "$script" wait T004; txt=$(sed -n '/^pane text:$/,$p' <<<"$out" | tail -n +2)
+check "QV1 wait, blocked pane, recent-unwrapped refused: exit 4, one screen line with the question hash, pane text holds the dialog" '[ $rc = 4 ] && hasline "screen\t%s" "$(qhash "$tmp/pane.txt")" && [ "$txt" = "$(cat "$tmp/pane.txt")" ]'
+mk; states blocked working; dialogpane > "$tmp/pane.txt"
+STUB_NOT_IDLE=1 run bash "$script" answer T004 --keys 1
+check "QV2 answer --keys 1, blocked working, recent-unwrapped refused: exit 0, key 1 sent, no permission line" '[ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t1" && ! grep -qF "This is a permission prompt" <<<"$out"'
+mk; states blocked working; dialogpane > "$tmp/pane.txt"
+STUB_NOT_IDLE=1 run bash "$script" answer T004 --text "use main"
+check "QV3 answer --text use main, blocked working, recent-unwrapped refused: exit 0, send log is key 3, send-text, Enter, wait, get" '[ $rc = 0 ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\nagent\tsend-keys\tworker-t004\t3\npane\tsend-text\t%s\tuse main\npane\tsend-keys\t%s\tenter\nagent\twait\tworker-t004\t--until\tworking\t--timeout\t5000\nagent\tget\tworker-t004" "$(pane)" "$(pane)")" ]'
+mk; states blocked; dialogpane > "$tmp/pane.txt"
+STUB_NOT_IDLE=1 run bash "$script" wait T004; h=$(shash)
+states blocked working; reset
+STUB_NOT_IDLE=1 run bash "$script" answer T004 --screen "$h" --keys 1
+check "QV4 answer --screen with the hash from wait, --keys 1: exit 0, key 1 sent" '[ -n "$h" ] && [ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t1"'
+mk; states blocked; printf '%s\n' "$rule" 'Do you want to proceed?' '❯ 1. Yes' '  2. No' > "$tmp/pane.txt"
+STUB_NOT_IDLE=1 run bash "$script" wait T004; h=$(shash); bb=$(printf '%s\n' "$rule" 'Do you want to proceed?' '❯ 1. Yes' '  2. No' | sha256sum | cut -c1-12)
+check "QV5 wait, permission dialog, recent-unwrapped refused: exit 4, one screen line with the block hash" '[ $rc = 4 ] && [ "$(grep -c "^screen" <<<"$out")" = 1 ] && hasline "screen\t%s" "$bb"'
+states blocked working; reset
+STUB_NOT_IDLE=1 run bash "$script" answer T004 --screen "$h" --keys 1
+check "QV5 answer --screen with the hash from wait, --keys 1: exit 0, key 1 sent" '[ -n "$h" ] && [ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t1"'
+mk; states blocked working; printf '%s\n' "$rule" 'Do you want to proceed?' '❯ 1. Yes' '  2. No' > "$tmp/pane.txt"
+STUB_NOT_IDLE=1 run bash "$script" answer T004 --keys 1
+check "QV5 answer --keys 1 with no --screen: exit 1, the needs-screen line, nothing sent" '[ $rc = 1 ] && [ "$out" = "A permission prompt needs --screen <hash> from the screen line of wait or watch. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk
+STUB_NOT_IDLE=1 run bash "$script" result T004
+check "QV6 result with no result.md, recent-unwrapped refused, default pane: exit 1, the no result file line, the pane text from the visible read" '[ $rc = 1 ] && grep -qxF "no result file: $(wt)/result.md" <<<"$out" && paneshown'
+rmk; states blocked; dialogpane > "$tmp/pane.txt"
+STUB_NOT_IDLE=1 rrun bash "$script" wait T004 --machine laptop
+check "QV7 wait --machine laptop, recent-unwrapped refused: exit 4, one screen line, both reads on herdr --machine laptop, no local read" '[ $rc = 4 ] && [ "$(grep -c "^screen" <<<"$out")" = 1 ] && rcall "agent\tread\tworker-t004\t--source\trecent-unwrapped\t--lines\t40" && rcall "agent\tread\tworker-t004\t--source\tvisible" && [ "$(cnt "^agent\tread\t")" = 0 ]'
+mk; states blocked; printf '%s\n' 'Do you want to' 'proceed?' '❯ 1. Yes' '  2. No' > "$tmp/pane.txt"
+STUB_NOT_IDLE=1 run bash "$script" answer T004 --keys 1
+check "QV8 answer --keys 1, permission heading wrapped over two lines, recent-unwrapped refused: exit 1, the permission line, nothing sent" '[ $rc = 1 ] && [ "$out" = "This is a permission prompt. Tell the user the workspace, the tab and the prompt; do not answer it." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; states blocked; printf '%s\n' 'Do you want to' 'proceed?' '❯ 1. Yes' '  2. No' > "$tmp/pane.txt"
+STUB_NOT_IDLE=1 run bash "$script" answer T004 --text yes
+check "QV8 answer --text yes, same wrapped permission heading: exit 1, the permission line, nothing sent" '[ $rc = 1 ] && [ "$out" = "This is a permission prompt. Tell the user the workspace, the tab and the prompt; do not answer it." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+mk; seq -f 'line %g' 50 > "$tmp/pane.txt"
+STUB_NOT_IDLE=1 STUB_NOT_IDLE_OUT=1 run bash "$script" result T004; txt=$(sed -n '/^pane text:$/,$p' <<<"$out" | tail -n +2)
+check "QV9 result, recent-unwrapped refused after a stdout marker, 50-line pane: pane text is exactly the last 40 lines and has no marker" '[ $rc = 1 ] && [ "$txt" = "$(seq -f "line %g" 11 50)" ] && ! grep -qF "STUB PARTIAL" <<<"$out"'
 
 mk; states done; apd; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"
 run bash "$script" close T004

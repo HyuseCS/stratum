@@ -176,7 +176,7 @@ look() {
 }
 panetext() {
   echo 'pane text:'
-  "${H[@]}" agent read "$N" --source recent-unwrapped --lines 40 2>/dev/null || true
+  ! paneread || [ -z "$PT" ] || printf '%s\n' "$PT"
 }
 st() {
   printf 'state\t%s\t%s\t%s\n' "$1" "$N" "$PANE"
@@ -193,7 +193,8 @@ st() {
 }
 HEAD='^([[:space:]]|│)*Do you want to (proceed|make this edit|create|allow|run)'
 PERM="$HEAD|don.t ask again|tell Claude what to do differently"
-screen() { SC=$("${H[@]}" agent read "$N" --source recent-unwrapped --lines 40 2>/dev/null | sed $'s/\e\\[[0-9;]*[A-Za-z]//g') || return; }
+paneread() { PT=$("${H[@]}" agent read "$N" --source recent-unwrapped --lines 40 2>/dev/null) && VIS= || { PT=$("${H[@]}" agent read "$N" --source visible 2>/dev/null | tail -n 40) && VIS=1; }; }
+screen() { SC=; paneread || return; SC=$(sed $'s/\e\\[[0-9;]*[A-Za-z]//g' <<<"$PT"); }
 perm() { tail -n 15 <<<"$SC" | grep -qaE "$PERM"; }
 block() {
   local n w en tr
@@ -620,6 +621,7 @@ answer)
     QT=$BT q=1
     [ -z "${keys+x}" ] || [ ${#keys[@]} = 1 ] || fail "A question with --screen takes one key. Nothing sent."
   else
+    [ -z "$VIS" ] || [ -n "$q" ] || fail "$p"
     QT=$(tail -n 15 <<<"$SC")
   fi
   if [ -n "${keys+x}" ]; then
