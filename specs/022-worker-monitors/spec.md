@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-26
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "Issue #51: change who does the monitoring. Today only the main orchestrator watches every worker, and it cannot keep up when many run. Add a monitoring layer: the orchestrator starts one monitor subagent for each pane worker, and a monitor only monitors. This is the stepping stone for a 'loop engineering' feature in the harness: faster and more efficient work with no loss of quality. Grill decisions D8 to D27 in `decisions.md`."
 

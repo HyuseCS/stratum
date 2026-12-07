@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-09
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "Issue #94: `st-worker.sh start` opens each worker as a tab in the orchestrator's herdr workspace. With several workers this is confusing, and all workers get the same Codex tab name, so only one gets the Codex tab and the others fall back to headless. Run each worker in its own herdr workspace with its own Codex tab. Grill decisions D10 to D12 and the defaults in `decisions.md`."
 

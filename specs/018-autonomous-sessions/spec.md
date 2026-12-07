@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-08
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "Issue #77: autonomous build mode can be on for only one session per repository, because all linked worktrees share one flag file with one session id. Let each worktree session turn the mode on and off by itself, at the same time as the others. Grill decisions D19–D20 in `decisions.md`."
 

@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-06
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "Issue #86: make every state.json write from the hook (risk, feature_directory, phase done, label clear), so no write or print of state.json shows in the main chat."
 

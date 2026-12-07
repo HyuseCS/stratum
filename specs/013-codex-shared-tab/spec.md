@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-05
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: Issue #75 ("Summoned Codex tab cannot be used by the user") and item 1 of issue #74 ("Orchestrator answers the permission prompts of agents it summons", Codex tab only). Grilling decisions D1 to D12 are in `decisions.md`. Items 2 to 4 of #74 (D7, Q8) are a later change.
 

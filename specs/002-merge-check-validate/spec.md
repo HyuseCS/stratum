@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-10
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "GitHub issue #10 on HyuseCS/stratum: merge st-check and st-validate into one agent, and add an improvement pass to the advisor step." Issue body is the source spec. Grilling decisions:
 - G1. A model file that names a removed agent is blocked like any unknown name. No special case.

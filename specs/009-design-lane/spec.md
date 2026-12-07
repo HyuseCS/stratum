@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-24
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "GitHub issue #49 on HyuseCS/stratum: a Design lane, a creative, non-generic design step for screen work. Today `st-build` loads `st-ui-ux` before a screen task, and the output is generic: a keyword search gives the same category default each time, and nothing checks the result. The lane makes the project's design file with the user, builds screens from it with hallmark as the new-look engine, and checks them before the user sees them." Decisions D1 to D28 are in `decisions.md` (the Q and O codes start at Q5 and O3, after the codes in #49). Wiring Fast and Full to call the lane is in #51 (D10). Browser tools for page checks and e2e tests are in #52.
 

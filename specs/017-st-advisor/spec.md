@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-08
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "Issue #79: an on-demand Codex diff review that needs no `spec.md`, fits a whole-build diff, and has a skill the user can call by name. Grill decisions D11–D18 in `decisions.md`; D19 and D20 come from the plan."
 

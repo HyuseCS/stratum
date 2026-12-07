@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-23
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "Fix GitHub issue #18: use Codex (the `codex` CLI) as the Stratum orchestrator's advisor instead of `/advisor`. A second model from another vendor reviews the work at the three advisor points, returns structured findings with a verdict, and its approval is tied to a hash of what it reviewed. Codex is review-only."
 

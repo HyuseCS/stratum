@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-08
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "Issue #80: add `st-research`, a read-only research step that runs without `st-plan`. It takes a scope and numbered questions, answers each with evidence, gives facts and no advice, writes one research file, and also works with no `specs/` folder. Grill decisions D1–D10 in `decisions.md`."
 

@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-14
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "Run Stratum steps on demand: issue #13 (every agent can run as a `/stratum:` command), background agents for read-only skills (I1), and the handoff as a background fork (I2)." Decisions D1 to D4 are in `decisions.md`.
 

@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-31
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "GitHub issues #51, #48 and #55 on HyuseCS/stratum as one feature. #51: bring the newer skills into the lanes and look again at the lane steps. #48: fewer advisor calls, and no full test suite unless a human asks. #55: worker sessions stop on permission prompts the orchestrator cannot answer, and the test wait loop matches itself." Decisions D1 to D30 are in `decisions.md`. #51 stays open after this feature for a later skill-by-skill workflow review (D22).
 

@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-11
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "GitHub issue #9 on HyuseCS/stratum: explore if a Claude Code mod can send messages to other Claude Code sessions and read the replies, and start new sessions and watch them. If yes, find out what Stratum can do with it." The issue body is the source. Its questions Q1 to Q5 keep their codes here. Grilling decisions are in `decisions.md`:
 - D6. Spike only: a report, test mods, and a yes or no. Stratum use becomes a new issue.

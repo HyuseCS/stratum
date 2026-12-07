@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-23
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "Fix GitHub issue #22: Ultracode: ship workflow scripts for big tasks, starting with st-pr." Decisions D1 to D5 are in `decisions.md`.
 

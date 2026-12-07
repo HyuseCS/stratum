@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-09
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "Issue #93: in autonomous build mode the orchestrator still cannot handle many worker prompts by itself (seen on 2026-11-08 in the #77/#79/#80 run). Git-guard commit questions stay in the worker pane, `answer` refuses when the pane redraws, and the Codex tab answer loses characters. Grill decisions D2–D8a in `decisions.md`, research in `research.md`."
 

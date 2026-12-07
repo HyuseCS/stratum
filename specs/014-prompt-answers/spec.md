@@ -4,7 +4,7 @@
 
 **Created**: 2026-11-06
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: Items 2 to 4 of issue #74 ("Orchestrator answers the permission prompts of agents it summons"). Item 1 (the Codex tab) was built in `specs/013-codex-shared-tab` (PR #82). Grilling decisions are in `decisions.md` (D1, D2). 013's D7 settles item 2.
 

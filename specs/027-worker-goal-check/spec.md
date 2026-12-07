@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-02
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "#129: a pane worker's /goal never ends when its brief hands tasks back to the orchestrator. Grill: the goal holds only facts the goal check can test, for start and followup; proof is a goal text test plus one live worker run."
 

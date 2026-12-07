@@ -4,7 +4,7 @@
 
 **Created**: 2026-10-10
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "GitHub issue #8 on HyuseCS/stratum: project setting for subagent models and effort (.stratum/models.json). Issue body is the source spec." Decisions D10 to D18 are in `decisions.md`.
 
