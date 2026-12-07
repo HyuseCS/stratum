@@ -96,6 +96,7 @@ FR-008 engine.md	skills/st-design/engine.md	Each passes with 0 `FAIL`
 FR-008 engine.md	skills/st-design/engine.md	evidence starts with `[<width>px]`
 FR-008 engine.md	skills/st-design/engine.md	Lint: every other finding.
 FR-008 engine.md	skills/st-design/engine.md	Do not run its Step
+FR-008 engine.md	skills/st-design/engine.md	1 questions,
 FR-008 engine.md	skills/st-design/engine.md	`summary.render` other than `ran` fails
 FR-016 engine.md	skills/st-design/engine.md	Test only `[ -n "${TOGETHER_API_KEY:-}"
 FR-014 engine.md	skills/st-design/engine.md	`.hallmark/before/`, which is never committed.
@@ -124,6 +125,7 @@ FR-003 SKILL.md	skills/st-design/SKILL.md	overview voice, color character, eleva
 FR-003 SKILL.md	skills/st-design/SKILL.md	3 themes with their pictures
 FR-004 SKILL.md	skills/st-design/SKILL.md	run `document` in scan mode
 FR-004 SKILL.md	skills/st-design/SKILL.md	build nothing until
+FR-004 SKILL.md	skills/st-design/SKILL.md	the user confirms the file.
 FR-004 SKILL.md	skills/st-design/SKILL.md	answer its refresh, overwrite
 FR-005 SKILL.md	skills/st-design/SKILL.md	the look from the code
 FR-005 SKILL.md	skills/st-design/SKILL.md	answer from the draft
@@ -164,6 +166,10 @@ EOF
 
 check "FR-006 SKILL.md twice" '[ "$(grep -cF -- "A different direction: back to step 1 at" "$root/skills/st-design/SKILL.md")" = 2 ] && [ "$(grep -cF -- "Gate rounds do not count as fix rounds." "$root/skills/st-design/SKILL.md")" = 2 ]'
 
+items "FR-009 agent picks" agents/st-design.md 'picks, in the new-look mode' <<'ITEMS'
+only.
+ITEMS
+
 items "FR-012 agent list" agents/st-design.md 'Do not build what' <<'ITEMS'
 API calls
 data fetch and save
@@ -175,10 +181,13 @@ C-FR-005 design-tool.md	skills/st-design/design-tool.md	first FigCraft call fail
 C-FR-006 design-tool.md	skills/st-design/design-tool.md	pass it as `document` on
 C-FR-006 design-tool.md	skills/st-design/design-tool.md	bind each color, font size,
 C-FR-006 design-tool.md	skills/st-design/design-tool.md	Before step, then draw the
+C-FR-006 design-tool.md	skills/st-design/design-tool.md	current screen
 C-FR-007 design-tool.md	skills/st-design/design-tool.md	project as its read root,
 C-FR-008 design-tool.md	skills/st-design/design-tool.md	When the request says
+C-FR-008 design-tool.md	skills/st-design/design-tool.md	"this" or "the selected", change
 C-FR-009 design-tool.md	skills/st-design/design-tool.md	`save_file` with `document`
 C-FR-009 design-tool.md	skills/st-design/design-tool.md	Write each variable's value into
+C-FR-009 design-tool.md	skills/st-design/design-tool.md	the first design read it
 C-FR-009 design-tool.md	skills/st-design/design-tool.md	exists that is not `<file>`:
 C-FR-009 design-tool.md	skills/st-design/design-tool.md	is removed (`git rm`)
 C-FR-006 design-tool.md	skills/st-design/design-tool.md	brief says `new theme`,
@@ -186,14 +195,19 @@ C-FR-006 SKILL.md	skills/st-design/SKILL.md	`new theme` in its brief.
 C-FR-010 design-tool.md	skills/st-design/design-tool.md	`<fc> cli convert <file> <dir>/.read/<screen>/design.json`,
 C-FR-010 design-tool.md	skills/st-design/design-tool.md	`<fc> cli render <file> --page
 C-FR-010 design-tool.md	skills/st-design/design-tool.md	--page
-C-FR-012 design-tool.md	skills/st-design/design-tool.md	`<dir>/.read/` is never
+C-FR-012 design-tool.md	skills/st-design/design-tool.md	`<dir>/.read/` is never committed.
 C-FR-014 design-tool.md	skills/st-design/design-tool.md	swap to another tool changes
 EOF
+
+items "C-FR-006 design-tool.md document" skills/st-design/design-tool.md 'pass it as `document` on' <<'ITEMS'
+every call.
+ITEMS
 
 phrases <<'EOF'
 C-FR-001 SKILL.md	skills/st-design/SKILL.md	or custom design. New look:
 C-FR-001 SKILL.md	skills/st-design/SKILL.md	## 6. Custom
 C-FR-002 SKILL.md	skills/st-design/SKILL.md	Custom: the task asks for
+C-FR-002 SKILL.md	skills/st-design/SKILL.md	custom design, also for
 C-FR-002 SKILL.md	skills/st-design/SKILL.md	line has `[screen: custom]`
 C-FR-002 SKILL.md	skills/st-design/SKILL.md	first draws the current screen
 C-FR-002 st	skills/st/SKILL.md	| Custom design |
@@ -208,6 +222,7 @@ C-FR-008 SKILL.md	skills/st-design/SKILL.md	says the design is good
 C-FR-008 SKILL.md	skills/st-design/SKILL.md	the reply, then stop again.
 C-FR-009 SKILL.md	skills/st-design/SKILL.md	do not show the file
 C-FR-010 SKILL.md	skills/st-design/SKILL.md	round reads the saved design,
+C-FR-010 SKILL.md	skills/st-design/SKILL.md	not the open
 C-FR-010 agent	agents/st-design.md	fix round runs Read again.
 C-FR-011 SKILL.md	skills/st-design/SKILL.md	has one design stop between
 C-FR-011 SKILL.md	skills/st-design/SKILL.md	Setup stops (a missing tool,
@@ -227,6 +242,7 @@ C-FR-017 st-status	skills/st-status/SKILL.md	word for word under `FigCraft
 C-FR-017 st-init	skills/st-init/SKILL.md	install FigCraft for the custom
 C-FR-017 st-init	skills/st-init/SKILL.md	Never run it.
 C-FR-017 st-init	skills/st-init/SKILL.md	merge each tool name on
+C-FR-017 st-init	skills/st-init/SKILL.md	the Tools line of
 C-FR-017 st-init	skills/st-init/SKILL.md	`permissions.allow` in the project's `.claude/settings.json`.
 C-FR-017 st-init	skills/st-init/SKILL.md	When `check` prints nothing, ask
 C-FR-017 st-init	skills/st-init/SKILL.md	add no server-wide `mcp__plugin_stratum_figcraft` entry
@@ -244,8 +260,10 @@ AD-FR-004 design-tool.md	skills/st-design/design-tool.md	`<file>` is `design/app
 AD-FR-006 design-tool.md	skills/st-design/design-tool.md	count the `*.figcraft` files directly
 AD-FR-006 design-tool.md	skills/st-design/design-tool.md	that file. None: `apps/<app>/design/<app>.figcraft`. More:
 AD-FR-006 design-tool.md	skills/st-design/design-tool.md	Keep each answer for the
+AD-FR-006 design-tool.md	skills/st-design/design-tool.md	rest of the run.
 AD-FR-006 SKILL.md	skills/st-design/SKILL.md	Pick the screen's saved design
 AD-FR-007 design-tool.md	skills/st-design/design-tool.md	picks it before Start and
+AD-FR-007 design-tool.md	skills/st-design/design-tool.md	passes it in each brief.
 AD-FR-007 design-tool.md	skills/st-design/design-tool.md	Open `<project>/<file>` with `open_file`
 AD-FR-007 SKILL.md	skills/st-design/SKILL.md	screen's name and its saved
 AD-FR-007 agent	agents/st-design.md	and save, the document id

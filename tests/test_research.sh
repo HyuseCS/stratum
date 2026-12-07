@@ -71,14 +71,18 @@ FR-005 path	procedures/research.md	write nothing and report
 FR-005 path	procedures/research.md	`Stopped: the path is outside the project`	write nothing and report
 FR-006 sections	procedures/research.md	- `### Scope`:
 FR-006 sections	procedures/research.md	- `### Key facts`:
+FR-006 sections	procedures/research.md	per question, with its facts
 FR-006 sections	procedures/research.md	`### Drift against <plan file>`:
+FR-006 sections	procedures/research.md	brief names a plan file.
 FR-006 sections	procedures/research.md	starts with `[user]` or `[planner]`.
 FR-006 sections	procedures/research.md	- `### Commands`: each command
 FR-007 rounds	procedures/research.md	number of `## Round` headings
 FR-007 rounds	procedures/research.md	Never change an earlier round.
 FR-007 marker	procedures/research.md	`Written by: st-research`, then
+FR-007 marker	procedures/research.md	`## Round 1`.
 FR-008 tests	agents/st-research.md	a test unless the brief
 FR-008 tests	skills/st-research/SKILL.md	builds and tests allowed: no,
+FR-008 tests	skills/st-research/SKILL.md	unless the caller said so.
 FR-008 tests	procedures/research.md	does not allow: run none
 FR-011 summary	skills/st-research/SKILL.md	each question with its answer
 FR-011 summary	skills/st-research/SKILL.md	open questions, and the output
@@ -103,24 +107,29 @@ secret	agents/st-research.md	the research file	- Copy a secret
 secret	agents/st-research.md	a web query	- Copy a secret
 secret	agents/st-research.md	a URL	- Copy a secret
 FR-007 marker add	procedures/research.md	add that line after its
+FR-007 marker add	procedures/research.md	first line.
 readme	README.md	| `st-research <words>` |
 readme	README.md	| `st-research` | Opus |
 readme	README.md	bash tests/test_research.sh
 FR-014 grill	skills/st-grill/SKILL.md	a quick look cannot find,
 FR-014 grill	skills/st-grill/SKILL.md	Show its findings to the
+FR-014 grill	skills/st-grill/SKILL.md	user, then go on
 FR-015 define	skills/st-define/SKILL.md	make the feature folder first
 FR-015 define	skills/st-define/SKILL.md	`feature <folder>`, not a path.
 FR-015 define	skills/st-define/SKILL.md	never use the feature in
+FR-015 define	skills/st-define/SKILL.md	`.stratum/state.json` for it.
 FR-016 define	skills/st-define/SKILL.md	its path in the input.
 FR-016 specify	procedures/specify.md	Define made in this run
 FR-016 specify	procedures/specify.md	Make no second folder.
 FR-012 plan skill	skills/st-plan/SKILL.md	the user asks for research
 FR-012 plan skill	skills/st-plan/SKILL.md	with the feature dir before
+FR-012 plan skill	skills/st-plan/SKILL.md	step 1 of "Steps",
 FR-012 plan skill	skills/st-plan/SKILL.md	the `st-plan` subagent as input
 FR-013 plan proc	procedures/plan.md	all its rounds and sections
 FR-013 plan proc	procedures/plan.md	unknowns it does not cover
 FR-013 plan proc	procedures/plan.md	under a `## Decisions` heading
 FR-013 plan proc	procedures/plan.md	With neither, follow steps
+FR-013 plan proc	procedures/plan.md	1 to 3.
 FR-009 web scope	procedures/research.md	about something outside the repo
 FR-009 web source	procedures/research.md	Prefer official docs and primary
 FR-009 web cite	procedures/research.md	(<url>, read YYYY-MM-DD)
@@ -136,6 +145,7 @@ FR-013 no redo	procedures/plan.md	research again what it answers.
 FR-013 no redo	procedures/plan.md	Do not research again	research again what it answers.
 FR-013 add	procedures/plan.md	(add to it if it
 FR-002 worker	skills/st-research/SKILL.md	session the mode is on:
+FR-002 worker	skills/st-research/SKILL.md	do not run the flag
 FR-002 worker exit	skills/st-research/SKILL.md	Only exit 3 means
 SC-003 four	skills/st-research/SKILL.md	run the four git commands
 SC-003 ignored	skills/st-research/SKILL.md	does not cover git-ignored files.
@@ -144,6 +154,7 @@ SC-003 ignored	skills/st-research/SKILL.md	does not cover git-ignored files.
 #111 FR-002 background	skills/st-research/SKILL.md	start it in the background
 #111 FR-003 no OK	skills/st-research/SKILL.md	at once, with no OK;
 #111 FR-008 summary	skills/st-define/SKILL.md	summary of its findings before
+#111 FR-008 summary	skills/st-define/SKILL.md	the next question.
 #111 FR-014 define only	skills/st-define/SKILL.md	rules replace the research rule
 #111 FR-006 short name	skills/st-research/SKILL.md	2 to 4 lowercase words
 #111 FR-004 cap	skills/st-define/SKILL.md	At most 3 research runs
@@ -152,8 +163,10 @@ SC-003 ignored	skills/st-research/SKILL.md	does not cover git-ignored files.
 #111 FR-007 folder	skills/st-research/SKILL.md	`<folder>` is the feature folder
 #111 FR-007 decisions	skills/st-define/SKILL.md	writes its decisions to `<folder>/decisions.md`.
 #111 FR-009 wait	skills/st-define/SKILL.md	wait for all research that
+#111 FR-009 wait	skills/st-define/SKILL.md	runs and show each
 #111 FR-010 queue	skills/st-define/SKILL.md	under `## Queued research`
 #111 FR-009 gate	skills/st-define/SKILL.md	Name research that stopped or
+#111 FR-009 gate	skills/st-define/SKILL.md	failed, and the queued scopes
 #111 FR-009 foreign lines	skills/st-define/SKILL.md	Define run did not write.
 #111 FR-011 plan queue	skills/st-plan/SKILL.md	has `## Queued research`, run
 #111 FR-012 sources	procedures/plan.md	If `FEATURE_DIR/research/` has files,

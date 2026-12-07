@@ -21,7 +21,9 @@ phrases() {
 phrases <<'EOF'
 TP1	skills/st/SKILL.md	run `/stratum:st-triage` on them first
 TP2	skills/st/SKILL.md	Make a GitHub issue only
+TP2	skills/st/SKILL.md	only when the user asks
 TP3	skills/st-plan/SKILL.md	grill the user on its
+TP3	skills/st-plan/SKILL.md	on its open decisions.
 TP4	skills/st-full/SKILL.md	user answers its open decisions)
 EOF
 

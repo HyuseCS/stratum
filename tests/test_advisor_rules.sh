@@ -35,10 +35,12 @@ A16|README.md|Each review in the tab compares HEAD and the changed and untracked
 A17|skills/st-build/advisor.md|watch` with the Monitor tool,
 A18|skills/st-build/advisor.md|read the screen lines
 A18|skills/st-build/advisor.md|Pass the hash from that
+A18|skills/st-build/advisor.md|from that `codex tab waits:`
 A18|skills/st-build/advisor.md|leave the tab open.
 A21|skills/st-build/advisor.md|tab has no time limit;
 A27|skills/st-build/advisor.md|no changed or new file
 A27|skills/st-build/advisor.md|Else the prompt goes to
+A27|skills/st-build/advisor.md|prompt goes to the user.
 A24|README.md|A review in the tab has no time limit. It ends early only when the tab ends (you close it or Codex exits): the point is then `BLOCKED`, and it does not run the review in the background. Press Esc in the tab to stop a hung review.
 A28|skills/st-build/advisor.md|answer --screen <hash> --keys <key>`.
 A26|skills/st-build/advisor.md|`-fprint`, `-fprint0`, `-fprintf`
@@ -54,6 +56,16 @@ ITEMS
 items A21 skills/st-build/advisor.md 'tab has no time limit;' <<'ITEMS'
 `BLOCKED: the Codex tab ended during the review`
 `BLOCKED: the Codex tab failed during the review: ...`
+ITEMS
+
+items A3 skills/st-build/advisor.md 'The approach changed when' <<'ITEMS'
+task was added or removed
+a file outside the plan's
+choice in `plan.md` was replaced.
+ITEMS
+
+items A10 skills/st-build/SKILL.md 'Note `git rev-parse HEAD` after' <<'ITEMS'
+review fixes are committed
 ITEMS
 
 items A17 skills/st-build/advisor.md 'watch` with the Monitor tool,' <<'ITEMS'

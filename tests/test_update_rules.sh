@@ -58,6 +58,7 @@ GI5|skills/st-update/SKILL.md|instructions, once per run:
 GI5b|skills/st-update/SKILL.md|marker in each listed folder
 GI6|skills/st-update/SKILL.md|ponytail: one-time step for checkouts
 GI7|skills/st-update/SKILL.md|`.claude/settings.json` or `.stratum/git-instructions-kept` when
+GI7|skills/st-update/SKILL.md|the git instructions paragraph wrote
 GI8d|agents/st-git.md|`plan(NNN)`: spec and plan files
 GI9|agents/st-git.md|starts with `Commit form denied:`.
 GI9b|agents/st-git.md|starts with `Commit message denied:`.

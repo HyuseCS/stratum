@@ -11,6 +11,8 @@ while IFS='|' read -r id file phrase; do
 done <<'ROWS'
 DL1|agents/st-plan.md|does not have yet `[screen]`
 DL2|agents/st-plan.md|Mark `[P]` every task that
+DL2|agents/st-plan.md|shares no file
+DL2|agents/st-plan.md|needs no other task's result.
 DL3|procedures/tasks.md|shares no file with another
 DL4|procedures/tasks.md|runs it through `scripts/st-lock.sh`.
 DL5|procedures/tasks.md|**[screen: <mode>] marker**: a task
@@ -24,11 +26,14 @@ DL19|agents/st-plan.md|states the action it gates
 DL20|templates/tasks.md|gate names its action
 PG1|skills/st-define/SKILL.md|ask no program question:
 PG2|skills/st-define/SKILL.md|feature is a phase of
+PG2|skills/st-define/SKILL.md|a phase of a program
 PG3|skills/st-define/SKILL.md|a folder, ask one question:
 PG4|skills/st-define/SKILL.md|no program words, ask nothing:
 PG5|skills/st-define/SKILL.md|A program name is lower-case
 PG6|skills/st-define/SKILL.md|no folder, make `specs/programs/<name>/decisions.md`
 PG7|skills/st-define/SKILL.md|decision goes to `specs/programs/<name>/decisions.md` only
+PG7|skills/st-define/SKILL.md|it is for the program,
+PG7|skills/st-define/SKILL.md|and the user agrees.
 PG8|skills/st-define/SKILL.md|Write a program decision as
 PG9|skills/st-define/SKILL.md|change program decision `P<m>`, add
 PG10|skills/st-define/SKILL.md|gets the line `Program: <name>`

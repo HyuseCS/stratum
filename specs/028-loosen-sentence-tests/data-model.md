@@ -69,8 +69,7 @@ Output lines follow the other tests: `ok   <name>` or `FAIL <name>`, exit 1 on a
 
 The list (19): `test_advisor_config.sh`, `test_advisor_rules.sh`, `test_design_lane.sh`, `test_inspect.sh`, `test_lane_steps.sh`, `test_lock_rules.sh`, `test_model_files.sh`, `test_on_demand.sh`, `test_plan_rules.sh`, `test_pr_skill.sh`, `test_research.sh`, `test_risk_rules.sh`, `test_screen_rules.sh`, `test_shortcuts.sh`, `test_state.sh`, `test_test_scope.sh`, `test_triage_rules.sh`, `test_update_rules.sh`, `test_worker_rules.sh`.
 
-Each run starts a file as `ST_PIN_LOG=<tmp log> bash "$root/tests/<file>" </dev/null >"$tmp/<file>.out" 2>&1`. In the file-argument mode, a non-zero exit of a named file gives `FAIL <file> exits <rc>`, prints that file's output, and makes `tests/test_pin_unique.sh` exit 1. So `bash tests/test_pin_unique.sh tests/<file>` is the one Test command of a wired file. In the no-argument mode the exit code is not used: each file reports its own result in the suite.
-
+Each run starts a file as `ST_PIN_LOG=<tmp log> bash "$root/tests/<file>" </dev/null >"$tmp/<file>.out" 2>&1`. In both modes, a non-zero exit of a file gives `FAIL <file> exits <rc>`, prints that file's output, and makes `tests/test_pin_unique.sh` exit 1. So `bash tests/test_pin_unique.sh tests/<file>` is the one Test command of a wired file.
 Controls (both modes), run on a synthetic root and log in `$tmp`:
 
 - a prose row whose text is on two lines: the checker fails

@@ -97,6 +97,7 @@ rename skills/st/SKILL.md:32	skills/st/SKILL.md	`/stratum:st-plan`, `/stratum:st
 rename skills/st-full/SKILL.md:12	skills/st-full/SKILL.md	3. `/stratum:st-inspect` (gate: user OKs
 rename skills/st-plan/SKILL.md:35	skills/st-plan/SKILL.md	Next phase: `/stratum:st-inspect`.
 rename skills/st-status/SKILL.md:13	skills/st-status/SKILL.md	Inspect → "you OK the
+rename skills/st-status/SKILL.md:13	skills/st-status/SKILL.md	build"; Build →
 rename skills/st-status/SKILL.md:37	skills/st-status/SKILL.md	stratum:st-inspect
 rename skills/st-model/SKILL.md:35	skills/st-model/SKILL.md	stratum:st-inspect
 rename skills/st-init/SKILL.md:28	skills/st-init/SKILL.md	table of the 17 agents
@@ -172,6 +173,7 @@ phrases <<'EOF'
 lessons holding st-close	agents/st-close.md	lessons to `<project>/.stratum/lessons.md`
 lessons holding st-close	agents/st-close.md	you may write `.stratum/lessons.md`
 lessons holding empty	skills/st-close/SKILL.md	Remove a dropped lesson from
+lessons holding empty	skills/st-close/SKILL.md	`.stratum/lessons.md` at once,
 lessons holding empty	skills/st-close/SKILL.md	kept lesson once its rule
 lessons holding empty	skills/st-close/SKILL.md	has `.stratum/lessons.md`
 lessons holding st-init	scripts/st-update.sh	".stratum/lessons.md"
@@ -193,14 +195,20 @@ check "H2 st-close never items" '(f=$root/agents/st-close.md; for i in "\`.strat
 check "H2 st-close agent writes no phase" '! grep -qF -- "set \`phase\` to \`done\`" "$root/agents/st-close.md"'
 
 phrases <<'EOF'
-#83 FR-005 plan read	agents/st-plan.md	`<project>/specs/programs/<name>/decisions.md`, when
+#83 FR-005 plan read	agents/st-plan.md	`<project>/specs/programs/<name>/decisions.md`, when `<feature>/spec.md` has
+#83 FR-005 plan read	agents/st-plan.md	starts with `Program: `;
 #83 FR-005 plan read	agents/st-plan.md	read no program file and
+#83 FR-005 plan read	agents/st-plan.md	say so.
 #83 FR-005 plan read	agents/st-plan.md	never from `.stratum/state.json`.
 #83 FR-005 plan read	agents/st-plan.md	With no such line, read
-#83 FR-005 inspect read	agents/st-inspect.md	`<project>/specs/programs/<name>/decisions.md`, when
+#83 FR-005 plan read	agents/st-plan.md	no program file.
+#83 FR-005 inspect read	agents/st-inspect.md	`<project>/specs/programs/<name>/decisions.md`, when `<feature>/spec.md` has
+#83 FR-005 inspect read	agents/st-inspect.md	starts with `Program: `;
 #83 FR-005 inspect read	agents/st-inspect.md	read no program file and
+#83 FR-005 inspect read	agents/st-inspect.md	say so.
 #83 FR-005 inspect read	agents/st-inspect.md	never from `.stratum/state.json`.
 #83 FR-005 inspect read	agents/st-inspect.md	With no such line, read
+#83 FR-005 inspect read	agents/st-inspect.md	no program file.
 #83 FR-010 plan cites	agents/st-plan.md	Program decisions followed: <P codes>
 #83 FR-010 plan cites	agents/st-plan.md	follow `P<n>`, not its text.
 #83 FR-011 inspect flags	agents/st-inspect.md	goes against a live `P`
@@ -209,9 +217,11 @@ phrases <<'EOF'
 #83 FR-006 close no line	agents/st-close.md	Only when the orchestrator tells
 #83 FR-006 close no line	agents/st-close.md	never from `.stratum/state.json`.
 #83 FR-006 close no line	agents/st-close.md	write no report and read
+#83 FR-006 close no line	agents/st-close.md	no file in `specs/programs/`.
 #83 FR-013 close missing	agents/st-close.md	If `<name>` is not lower-case
 #83 FR-013 close missing	agents/st-close.md	read no file in `specs/programs/`,
 #83 FR-013 close missing	agents/st-close.md	write no report file, and
+#83 FR-013 close missing	agents/st-close.md	say in your report that
 #83 FR-013 close no folder	agents/st-close.md	`<project>/specs/programs/<name>/` is missing,
 #83 FR-013 close no folder	agents/st-close.md	and write no report file.
 #83 FR-018 close own report	agents/st-close.md	as a whole new file,
@@ -230,6 +240,7 @@ phrases <<'EOF'
 #83 fast skill drift no programs	skills/st-fast/SKILL.md	never lists or changes
 #83 fast agent no programs	agents/st-fast.md	`specs/programs/` in the change plan.
 EOF
+check "#83 FR-018 close own report items" '(f=$root/agents/st-close.md; i="\`specs/programs/\`."; log "$f" "$i" item; grep -F -- "Change no other file in" "$f" | grep -qF -- "$i")'
 check "#83 FR-013 close parts items" '(f=$root/agents/st-close.md; l=$(grep -F -- "Its parts, in this order:" "$f"); for i in "\`## What was built\`" "\`## Known differences from the plan\`" "\`## Risks left\`" "\`## Forward items\`" "\`## Release status\`"; do log "$f" "$i" item; case $l in *"$i"*) l=${l#*"$i"} ;; *) exit 1 ;; esac; done)'
 check "#83 fast writes no report" '! grep -qF -- "write the program report" "$root/skills/st-fast/SKILL.md"'
 

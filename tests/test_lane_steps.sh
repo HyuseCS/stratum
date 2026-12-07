@@ -47,13 +47,16 @@ row 27	gone	templates/tasks.md	Can run in parallel (different files, no dependen
 row 28	has	README.md	`{"mode": "auto"}` (the default when the file has no `mode`): the risk level picks the advisors at each point.
 row 29	has	scripts/st-worker.sh	- Test lock: if your task is marked [lock], run its test command as `bash <plugin root>/scripts/st-lock.sh -- <test command>`, with the plugin root of the Stratum plugin. Never write a wait loop of your own.
 row 30	has	skills/st/SKILL.md	Write or Edit tool, never
+row 30	has	skills/st/SKILL.md	with a shell write
 row 31	has	skills/st/SKILL.md	`bash <plugin root>/scripts/st-shell-writes.sh <the lane's output file>`
 row 31	has	skills/st/SKILL.md	match sends the lane back
+row 31	has	skills/st/SKILL.md	only when the command writes
 row 32	has	skills/st/SKILL.md	While an advisor point runs,
 row 33	has	skills/st-build/advisor.md	HEAD changed during the review
 row 34	has	skills/st/SKILL.md	on its new lines only:
 row 35	has	skills/st-build/SKILL.md	`bash <plugin root>/scripts/st-shell-writes.sh <the agent's output file>`
 row 35	has	skills/st-build/SKILL.md	Send it back to `st-build`
+row 35	has	skills/st-build/SKILL.md	only when the command writes
 row 36	has	skills/st-build/SKILL.md	on its new lines only:
 row 37	has	scripts/st-shell-writes.sh	# ponytail: the redirect check covers only cat, echo and printf; upgrade when a lane is seen to write with another command
 EOF
