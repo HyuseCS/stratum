@@ -240,8 +240,9 @@ No match in F1, F2 or F3: `No worker <N> on <m or local>.`, exit 1. More than on
   the normal stop below.
 - Step 6 answers `agent_not_ready`, or step 7 answers `agent_blocked` (a dialog is up; herdr sends
   no input): print the `worker` line, `state blocked`, then `pane text:` and the last 40 lines of
-  `H agent read N --source recent-unwrapped --lines 40`, the command's plain text output printed as
-  is (`agent read` prints raw pane lines, not JSON), exit 4. After step 6
+  `H agent read N --source recent-unwrapped --lines 40`, or of `--source visible` when herdr refuses
+  that read, the command's plain text output printed as is with trailing empty lines dropped
+  (`agent read` prints raw pane lines, not JSON), exit 4. After step 6
   there is no step 7. `goal` is the next step once the dialog is answered.
 - Any other failure at or after step 1: print `stopped: <first stderr line>`, then the `worker`
   line with `-` for every id not made yet, exit 1. Nothing is closed, nothing else is retried, and
@@ -320,6 +321,8 @@ exit 4, else `state working`, exit 0. After a key to a `working` worker with a l
 waits no 2 s and reads no screen again: it prints `state working`, exit 0, unless the state read
 gives `blocked`. The Enter goes by `pane send-keys`. Live on herdr 0.9.5 (2026-11-13) it submits;
 older herdr is not measured.
+
+Change 006 (research R7): when herdr refuses `recent-unwrapped`, the screen of `answer` comes from `--source visible`. A visible read only shows. `wait` prints `state blocked` and the pane text but no `screen` line. `answer` sends nothing, with or without `--screen`, and prints `The pane is blocked and herdr shows only its visible screen. Answer it by hand in the worker pane. Nothing sent.`, exit 1. When the read after a paste falls back to `--source visible`, `answer` sends no Enter and prints the `question closed` line.
 
 `watch` (change 002): a `working` worker whose screen shows a live dialog is reported as
 `blocked`, the same lines and exit 4 as `wait`. Its seen key is `blocked <block hash>` for a
@@ -444,7 +447,7 @@ makes their facts succeeded (lessons L27).
 ```text
 worker	<N>	<m|local>	<tab|->	<pane|->	<branch|->	<WT|->     (start; field 4 is the tab id, D34)
 state	<working|blocked|finished|stopped>	<N>	<pane>          (start, goal, wait, answer; start, goal and answer print working for every state but blocked; answer prints no pane text)
-pane text:                                                        (then the pane lines as they are)
+pane text:                                                        (then the pane lines as they are, trailing empty lines dropped)
 result	<N>	<WT>/result.md                                       (then the file as it is)
 fetched	<N>	<sha>                                                (result, saved machine)
 closed	<N>
@@ -522,6 +525,18 @@ stub log, never from built ids.
 | WD11 | state `done`, result.md present, a question under an input box: `wait` gives `state finished`, exit 0, no `blocked`; `followup` is not refused (round 2, exit 0) |
 | WD12 | state `working`, a quoted dialog above an indented input box: `wait` gives exit 3, no `screen` line; above a framed input box (`│ ❯`): `answer` gives `not blocked: working`, nothing sent |
 | WD13 | `answer --text hi`, state `working`, no dialog on the first read, a live question from the second read on: `not blocked: working`, nothing sent |
+| QV1 | `wait`, state `blocked`, `dialogpane`, `STUB_NOT_IDLE=1` (`recent-unwrapped` refused): exit 4, no `screen` line, `pane text:` then the dialog lines |
+| QV2 | `answer --keys 1`, state `blocked` then `working`, `STUB_NOT_IDLE=1`: exit 1, the by-hand line `The pane is blocked and herdr shows only its visible screen. Answer it by hand in the worker pane. Nothing sent.`, nothing sent |
+| QV3 | `answer --text "use main"`, state `blocked` then `working`, `STUB_NOT_IDLE=1`: exit 1, the by-hand line, nothing sent |
+| QV4 | `wait` prints no `screen` line, then `answer --screen <question hash of the dialog> --keys 1`, `STUB_NOT_IDLE=1`: exit 1, the by-hand line, nothing sent |
+| QV5 | permission dialog, `STUB_NOT_IDLE=1`: `wait` exit 4, no `screen` line; `answer --screen <block hash> --keys 1` and `answer --keys 1` with no `--screen` each exit 1, the by-hand line, nothing sent |
+| QV6 | `result`, no result.md, default pane, `STUB_NOT_IDLE=1`: exit 1, the `no result file` line, `pane text:` then the stub pane text |
+| QV7 | `wait --machine laptop`, as QV1: no `screen` line; both `agent read` calls on `herdr --machine laptop`, none local |
+| QV8 | `answer --keys 1` and `answer --text yes`, permission heading wrapped over two lines, `STUB_NOT_IDLE=1`: each exit 1, the by-hand line, nothing sent |
+| QV9 | `result`, 50-line pane, `STUB_NOT_IDLE=1` and `STUB_NOT_IDLE_OUT=1` (a stdout marker before the refused read): pane text is the last 40 lines, no marker |
+| QV10 | `answer --keys 1`, a question on the `question()` read that turns into the wrapped permission prompt (QV8 shape) from the next read on, `recent-unwrapped` refused: exit 1, the by-hand line, nothing sent |
+| QV11 | `answer --keys 1`, permission heading wrapped over two lines with an `Enter to select` footer (AQ4 shape), state blocked, `recent-unwrapped` refused: exit 1, the by-hand line, nothing sent |
+| QV12 | `answer --text use main`, blocked, no question, `recent-unwrapped` works until the paste, then a permission dialog and `recent-unwrapped` refused: exit 1, the `question closed` line, one send-text, no Enter, no `agent send-keys` |
 | G1 | `result` here with result.md: prints `RESULT FILE <random>`, not `STUB PANE`, exit 0 |
 | G2 | `result` here, no result.md: `no result file: `, `pane text:`, the stub pane text, exit 1 |
 | C1 | `close`, state `done`, the worker tab in `w1P` beside the orchestrator's own tab `w1P:t1`: finds the worker through `tab list`, `pane list --workspace w1P`, `worktree list --cwd <WT>`; one `tab close` on the worker's tab id; zero `workspace close`; `w1P:t1` in no call; `closed`, `folder <WT> ready to remove`, exit 0 |

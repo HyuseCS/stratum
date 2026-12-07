@@ -176,7 +176,7 @@ look() {
 }
 panetext() {
   echo 'pane text:'
-  "${H[@]}" agent read "$N" --source recent-unwrapped --lines 40 2>/dev/null || true
+  ! paneread || [ -z "$PT" ] || printf '%s\n' "$PT"
 }
 st() {
   printf 'state\t%s\t%s\t%s\n' "$1" "$N" "$PANE"
@@ -184,7 +184,7 @@ st() {
     blocked)
       local d
       if [ -n "$m" ]; then d=$Q/.stratum/approve/dropped; sshq "[ -f $d ] && [ ! -L $d ] && head -c 4096 -- $d | head -n 1" >"$t"; else d=$WT/.stratum/approve/dropped; [ -f "$d" ] && [ ! -L "$d" ] && head -c 4096 -- "$d" | head -n 1 >"$t"; fi && { DL=$(LC_ALL=C tr -cd '[:print:]\t' <"$t"); printf 'dropped\t%s\n' "${DL:0:400}"; }
-      ! screen || if perm; then block; [ -z "$BM" ] || printf 'screen\t%s\n' "$SH"; elif qblock; then printf 'screen\t%s\n' "$SH"; fi
+      ! screen || [ -n "$VIS" ] || if perm; then block; [ -z "$BM" ] || printf 'screen\t%s\n' "$SH"; elif qblock; then printf 'screen\t%s\n' "$SH"; fi
       echo 'pane text:'
       [ -z "$SC" ] || printf '%s\n' "$SC"
       ;;
@@ -193,7 +193,8 @@ st() {
 }
 HEAD='^([[:space:]]|│)*Do you want to (proceed|make this edit|create|allow|run)'
 PERM="$HEAD|don.t ask again|tell Claude what to do differently"
-screen() { SC=$("${H[@]}" agent read "$N" --source recent-unwrapped --lines 40 2>/dev/null | sed $'s/\e\\[[0-9;]*[A-Za-z]//g') || return; }
+paneread() { PT=$("${H[@]}" agent read "$N" --source recent-unwrapped --lines 40 2>/dev/null) && VIS= || { PT=$("${H[@]}" agent read "$N" --source visible 2>/dev/null | tail -n 40) && VIS=1; }; }
+screen() { SC=; paneread || return; SC=$(sed $'s/\e\\[[0-9;]*[A-Za-z]//g' <<<"$PT"); }
 perm() { tail -n 15 <<<"$SC" | grep -qaE "$PERM"; }
 block() {
   local n w en tr
@@ -593,6 +594,7 @@ answer)
   [ -n "$q" ] || [ "$S" = blocked ] || { [ "$S" = working ] && shown && [ -n "$BM" ] && dlg=1; } || fail "not blocked: $S"
   p="This is a permission prompt. Tell the user the workspace, the tab and the prompt; do not answer it."
   [ -n "$dlg" ] || screen || fail "$p"
+  [ -z "$VIS" ] || fail "The pane is blocked and herdr shows only its visible screen. Answer it by hand in the worker pane. Nothing sent."
   if perm; then
     [ -n "${keys+x}" ] || fail "$p"
     [ -n "${scr+x}" ] || fail "A permission prompt needs --screen <hash> from the screen line of wait or watch. Nothing sent."
@@ -636,7 +638,7 @@ answer)
     fi
     h pane send-text "$PANE" "$text"
     sleep 1 # ponytail: fixed 1 s for pasted text to settle before Enter (live T013 lost the Enter with none), raise it if a live run loses it again
-    screen && ! rsign "$SC" && { [ -z "$q" ] || { ! perm && qblock; }; } || fail "Text sent, Enter not sent: the question closed."
+    screen && [ -z "$VIS" ] && ! rsign "$SC" && { [ -z "$q" ] || { ! perm && qblock; }; } || fail "Text sent, Enter not sent: the question closed."
     h pane send-keys "$PANE" enter
     a="text $text"
   fi
