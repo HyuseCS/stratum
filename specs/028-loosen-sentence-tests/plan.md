@@ -193,6 +193,8 @@ Date: 2026-12-07. Verdict: BLOCKED
 | 3. Breaking changes | FAIL | F1 |
 | 4. Security and privacy | CONCERN | F5 |
 
+Resolved: F1 by D112 (`README.md` now lists `tests/test_pin_unique.sh`).
+
 F1. `tests/test_inspect.sh:129-132` requires every `tests/test_*` file to be named in `README.md`. T001 adds `tests/test_pin_unique.sh`, and `plan.md:27` and `tasks.md:16` forbid a README change. Proved in a scratch clone: with the new file present, `tests/test_inspect.sh` prints `FAIL README tests`. Then the Test of T002 (`tasks.md:37`) fails first, and after it T006, T024, T025 (`wt-head` expects `rc=0`), T026 (green baseline) and T029 (FR-010, SC-005) -> needs a decision. O1: allow one README line `bash tests/test_pin_unique.sh` in the `## Tests` block (recommended). O2: give the checker a name outside the `tests/test_*` glob.
 
 F2. `tasks.md:92` (T028) only prints removed lines for a reader, and `echo rc=$?` makes it exit 0. Its pattern has no token form, but `tasks.md:114` says it "fails on a lost negative, outcome or token". FR-002, FR-003 and FR-004 have no test that can fail -> st-plan: make T028 compare the negative, outcome and token pins at `072ade8` and HEAD and exit 1 on a loss, or reword `tasks.md:114` and accept a review step.

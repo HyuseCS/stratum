@@ -19,6 +19,7 @@ Rules (from FR-001 to FR-007 and `plan.md` "Rules for each pin"):
 - A prose pin has 5 words or fewer (split on spaces), unless its kind is `long`.
 - No prose pin (same target, same text) is in two test files. Token pins may be.
 - A token by rule 5 only (backtick spans, 5 words or fewer) and an `item` row are on at least one line of their target.
+- A prose `item` row has 5 words or fewer, unless its whole text is one backtick span (`FAIL <f> <t> item over 5 words: <x>`).
 
 ## Pin log row
 

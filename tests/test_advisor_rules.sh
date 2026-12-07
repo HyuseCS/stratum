@@ -81,9 +81,11 @@ one that names a host
 ITEMS
 
 items A19 skills/st-build/advisor.md 'Allow list:' <<'ITEMS'
-read a file or list a folder anywhere
+read a file
+or list a folder anywhere
 except a `.env` file
-a key, credential, token or other secret file
+a key, credential, token
+or other secret file
 run one command only
 with no `;`
 `&&`
@@ -118,14 +120,15 @@ with no `>`
 `-execdir`
 `-ok`
 `-okdir`
-the project's test or lint command
+project's test or lint command
 with no `--fix`
 `--write`
 `-w`
 `-u`
 `--update-snapshots`
 no `VAR=` before the command
-no option between `git` and its subcommand
+no option between `git`
+and its subcommand
 `-c`
 `--config-env`
 `--exec-path`
@@ -133,7 +136,7 @@ no `--ext-diff`
 ITEMS
 
 items A20 skills/st-build/advisor.md 'Never approve' <<'ITEMS'
-a file write, move or delete
+file write, move or delete
 a git change
 `commit`
 `checkout`
@@ -157,7 +160,8 @@ a git change
 an install
 network use
 a `.env` file or secret
-a change to Codex settings or folder trust
+a change to Codex settings
+or folder trust
 ITEMS
 
 while IFS='|' read -r id file phrase; do

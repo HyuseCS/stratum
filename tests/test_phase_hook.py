@@ -318,11 +318,10 @@ class PhaseHookTest(unittest.TestCase):
             self.assertEqual(sum(key in line for line in f.read().splitlines()), 1)
         with open(os.path.join(ROOT, "agents", "st-close.md")) as f:
             self.assertNotIn(phrase, f.read())
-        done = "`Phase: done`"
-        with open(os.path.join(ROOT, "skills", "st-close", "SKILL.md")) as f:
-            self.assertIn(done, f.read())
-        with open(os.path.join(ROOT, "skills", "st-fast", "SKILL.md")) as f:
-            self.assertIn(done, f.read())
+        done = "`Phase: done` on its own line"
+        for name in ("st-close", "st-fast"):
+            with open(os.path.join(ROOT, "skills", name, "SKILL.md")) as f:
+                self.assertEqual(sum(done in line for line in f.read().splitlines()), 1, name)
 
     def test_write_replaces_file_atomically(self):
         self.write_state(feature_directory="specs/001-x", phase="define", lane="full")

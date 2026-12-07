@@ -57,5 +57,5 @@ row 35	has	skills/st-build/SKILL.md	Send it back to `st-build`
 row 36	has	skills/st-build/SKILL.md	on its new lines only:
 row 37	has	scripts/st-shell-writes.sh	# ponytail: the redirect check covers only cat, echo and printf; upgrade when a lane is seen to write with another command
 EOF
-check "FR-027 row 32 items" '(f=$root/skills/st/SKILL.md; for i in "run no \`st-git\`" "start no lane" "change no file in the review folder"; do log "$f" "$i" item; grep -F -- "While an advisor point runs," "$f" | grep -qF -- "$i" || exit 1; done)'
+check "FR-027 row 32 items" '(f=$root/skills/st/SKILL.md; for i in "run no \`st-git\`" "start no lane" "no file in the review"; do log "$f" "$i" item; grep -F -- "While an advisor point runs," "$f" | grep -qF -- "$i" || exit 1; done)'
 exit $fail

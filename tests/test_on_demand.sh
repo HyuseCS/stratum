@@ -356,14 +356,14 @@ phrases <<'EOF'
 #pr-flow worker own PR	skills/st-worker/SKILL.md	committed, run /stratum:st-pr main,
 #pr-flow worker no merge to main	skills/st-worker/SKILL.md	is never merged here:
 #pr-flow worker no merge to main	skills/st-worker/SKILL.md	`gh pr merge --merge`	is never merged here:
-#pr-flow worker no merge to main	skills/st-worker/SKILL.md	only after the user says they tested it	is never merged here:
+#pr-flow worker no merge to main	skills/st-worker/SKILL.md	user says they tested it	is never merged here:
 #pr-flow worker feature merge	skills/st-worker/SKILL.md	merge into the feature branch
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	main closes only after
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	`gh pr view <branch> --json state -q .state`	main closes only after
-#pr-flow worker close after merged	skills/st-worker/SKILL.md	tell the user its PR is ready to test	main closes only after
+#pr-flow worker close after merged	skills/st-worker/SKILL.md	PR is ready to test	main closes only after
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	keep the pane	main closes only after
 #pr-flow worker close refuses	skills/st-worker/SKILL.md	`close` refuses while the
-#pr-flow worker close refuses	skills/st-worker/SKILL.md	or when it cannot read the PRs	`close` refuses while the
+#pr-flow worker close refuses	skills/st-worker/SKILL.md	it cannot read the PRs	`close` refuses while the
 #pr-flow worker st-pr gate to user	skills/st-worker/SKILL.md	The st-pr gate question
 #pr-flow st push word	skills/st/SKILL.md	Push only when the user
 #pr-flow st push word	skills/st/SKILL.md	gate counts as that word.

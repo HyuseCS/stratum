@@ -9,6 +9,7 @@ re_tool='^[A-Z][A-Za-z]* tool$'
 re_span='^(run )?`([^`]*)`\.?$'
 re_cmd='^(git |gh |bash |xargs |sha256sum |python3 |node |command |HERDR_ENV=|d=|p=|<plugin root>/scripts/|st-[a-z-]+\.sh )'
 re_sep='[.:] [A-Z]'
+re_one='^`[^`]*`$'
 re_list='^`[^`]+`((, (or |and )?| or | and )`[^`]+`)*\.?$'
 
 classify() {
@@ -39,6 +40,7 @@ check() {
     if [ "$k" = item ]; then
       ci=$((ci + 1))
       grep -qF -- "$x" "$base/$t" 2>/dev/null || { echo "FAIL $f $t not on a line: $x"; e=1; }
+      if [ "$kd" = prose ] && [ "$nw" -gt 5 ] && [[ ! $x =~ $re_one ]]; then echo "FAIL $f $t item over 5 words: $x"; e=1; fi
       continue
     fi
     if [ "$kd" = token ]; then
@@ -76,7 +78,7 @@ for arg in "$@"; do
   case " $files " in *" $n "*) ;; *) echo "FAIL $n is not in the list"; fail=1; continue ;; esac
   ST_PIN_LOG=$log bash "$root/tests/$n" </dev/null >"$tmp/$n.out" 2>&1
   st=$?
-  if [ $all -eq 0 ] && [ $st -ne 0 ]; then
+  if [ $st -ne 0 ]; then
     echo "FAIL $n exits $st"
     cat "$tmp/$n.out"
     fail=1
@@ -116,5 +118,7 @@ printf 'test_a.sh\tskills/syn.md\t`Phase: done`\tpin\n' >"$tmp/c4.log"
 ctl "$tmp/c4.log" 1 "not on a line" "rule-5 token on 0 lines fails"
 printf 'test_a.sh\tskills/syn.md\tother words here\tpin\n' >"$tmp/c5.log"
 ctl "$tmp/c5.log" 0 "" "3-word prose row on one line passes"
+printf 'test_a.sh\tskills/syn.md\tone two three four five six\titem\n' >"$tmp/c6.log"
+ctl "$tmp/c6.log" 1 "item over 5 words" "6-word prose item fails"
 
 exit $fail

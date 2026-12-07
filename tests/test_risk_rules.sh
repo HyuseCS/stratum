@@ -27,6 +27,7 @@ TABLE
 
 check "R2 items" 'items skills/st/SKILL.md "Risk level: High for privacy" access "the data model" contracts secrets money "work that cannot be undone"'
 check "R5 items" 'items skills/st-build/advisor.md "\`advisors: both\`: Codex runs," "\`advisors: /advisor\`" "\`advisors: none\`"'
+check "R6 cells" 'f=$root/skills/st-build/advisor.md; has "$f" "test red after 2 tries" && IFS="|" read -r _ _ h n l z _ <<<"$(grep -F -- "test red after 2 tries" "$f")" && [ "$h" = " Codex, then both if still red " ] && [ "$n" = " Codex " ] && [ "$l" = " \`/advisor\` " ] && [ "$z" = " none " ]'
 check "R11 items" 'items skills/st-build/advisor.md "After the talk, record it:" "st-advisor.sh talk"'
 check "R13 items" 'items skills/st-build/SKILL.md "Send the story'\''s small-decision list" "st-advisor.sh decisions"'
 

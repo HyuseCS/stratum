@@ -230,7 +230,7 @@ phrases <<'EOF'
 #83 fast skill drift no programs	skills/st-fast/SKILL.md	never lists or changes
 #83 fast agent no programs	agents/st-fast.md	`specs/programs/` in the change plan.
 EOF
-check "#83 FR-013 close parts items" '(f=$root/agents/st-close.md; for i in "\`## What was built\`" "\`## Known differences from the plan\`" "\`## Risks left\`" "\`## Forward items\`" "\`## Release status\`"; do log "$f" "$i" item; grep -F -- "Its parts, in this order:" "$f" | grep -qF -- "$i" || exit 1; done)'
+check "#83 FR-013 close parts items" '(f=$root/agents/st-close.md; l=$(grep -F -- "Its parts, in this order:" "$f"); for i in "\`## What was built\`" "\`## Known differences from the plan\`" "\`## Risks left\`" "\`## Forward items\`" "\`## Release status\`"; do log "$f" "$i" item; case $l in *"$i"*) l=${l#*"$i"} ;; *) exit 1 ;; esac; done)'
 check "#83 fast writes no report" '! grep -qF -- "write the program report" "$root/skills/st-fast/SKILL.md"'
 
 exit $fail
