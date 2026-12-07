@@ -2,7 +2,7 @@
 
 Run every command from the project root. `<scratch>` is the session scratchpad, outside the repo. Base commit: `072ade8`.
 
-Gate: steps 3 and 4 run only after the build commits of T002 to T024: `git worktree add` checks out a commit, so uncommitted test changes are not in the worktree. Check first: `git status --porcelain -- tests/ agents/st-test.md` prints nothing.
+Gate: steps 3 and 4 run only after the build commits of T002 to T024: `git worktree add` checks out a commit, so uncommitted test changes are not in the worktree. Check first: `git status --porcelain -- tests/ agents/st-test.md README.md` prints nothing.
 
 ## 1. One test file (each US1 task)
 
@@ -71,11 +71,20 @@ Expected: exit 0, the census line, and one line per `long` row. Each `long` row 
 ## 6. Kept checks, FR-002 to FR-004 and FR-009 (T028)
 
 ```bash
-git diff -U0 072ade8 -- tests/ | grep -E '^-' | grep -E '! grep|	gone	|assertNotIn|grep -c|grep -n|grep -qx|diff '
-git diff --quiet 072ade8 -- procedures/tasks.md; echo rc=$?
+python3 -I <scratch>/kept.py 072ade8 && git diff --quiet 072ade8 -- procedures/tasks.md
 ```
 
-Expected: for each removed line printed, a `+` line keeps the same negative or outcome part (or the line is a planned duplicate drop). `rc=0` for `procedures/tasks.md`.
+`<scratch>/kept.py` (written with the Write tool, outside the repo) reads each of the 22 changed test files at `072ade8` (`git show 072ade8:tests/<file>`) and at HEAD (the work tree file), and does this:
+
+1. Collect the base pins of three classes:
+   - negative: the phrase field of each row of a `gone` table or a `gone` mode row, each quoted literal in a `! grep` check, and each string literal given to `assertNotIn` (also the literals of a tuple it loops over);
+   - outcome: each quoted literal in a `grep -c`, `grep -n`, `grep -x`, `grep -o`, `diff` or `sed -n` check, and each literal of an order, count or extract check;
+   - token: each positive table phrase and inline literal that the token rule of `data-model.md` calls a token.
+2. A pin is kept when its text is still a substring of the same test file at HEAD, or when it is in the planned drop list (the "Drop" column of `plan.md` "Duplicate pins").
+3. Print `LOST <file>: <class>: <text>` for each pin that is not kept, and exit 1 when there is one.
+4. Control, first: run steps 1 to 3 on the base text of `tests/test_state.sh` against a copy of it in memory with the S10 negative literal removed. It must report that pin as lost (`ok   control`), else the script exits 1.
+
+Expected: exit 0, `ok   control`, no `LOST` line.
 
 ## 7. Every changed test and every reader of agents/st-test.md, SC-005 (T029)
 

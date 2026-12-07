@@ -2,7 +2,7 @@
 
 **Branch**: `stratum-141` (feature `028-loosen-sentence-tests`) | **Date**: 2026-12-07 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `specs/028-loosen-sentence-tests/spec.md`, decisions D102 to D110 in `decisions.md`, census in `research/test-pin-census.md`.
+**Input**: Feature specification from `specs/028-loosen-sentence-tests/spec.md`, decisions D102 to D112 in `decisions.md`, census in `research/test-pin-census.md`.
 
 ## Summary
 
@@ -16,7 +16,7 @@ Shrink the positive prose pins in 21 test files so a reworded skill, agent, proc
 
 **Storage**: N/A. The pin log is a temp file per run (`$ST_PIN_LOG`).
 
-**Testing**: each test file runs alone (`bash tests/<file>.sh`, `python3 tests/<file>.py`). Suite command for reference only (no task runs it): see `brief.md` Facts.
+**Testing**: each test file runs alone (`bash tests/<file>.sh`, `python3 tests/<file>.py`). Suite command, for reference only (no task runs it): `f=0; for t in tests/*.sh; do bash $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.py; do python3 $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.mjs; do node $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; exit $f`.
 
 **Target Platform**: Linux and the user's second machine (same plugin checkout). No machine-only path in any test.
 
@@ -24,7 +24,7 @@ Shrink the positive prose pins in 21 test files so a reworded skill, agent, proc
 
 **Performance Goals**: `tests/test_pin_unique.sh` full run under 30 s. Measured base run time of the 19 files it starts: about 16 s (`tests/test_inspect.sh` 9.7 s, `tests/test_advisor_config.sh` 3.8 s).
 
-**Constraints**: only test files and `agents/st-test.md` change. No skill, agent (other than st-test), procedure, template, README, DESIGN or docs change. No version bump (D110). Negative pins and outcome pins keep their text (FR-003, FR-004).
+**Constraints**: only test files, `agents/st-test.md` and one `README.md` line change. The README line is `bash tests/test_pin_unique.sh` in the `## Tests` block (D112), because `tests/test_inspect.sh:129-132` needs every `tests/test_*` file named in `README.md`. No other README change, and no skill, agent (other than st-test), procedure, template, DESIGN or docs change. No version bump (D110). Negative pins and outcome pins keep their text (FR-003, FR-004).
 
 **Scale/Scope**: 28 test files, 1296 pins (census). 751 long and 161 short prose pins. 21 test files change, plus 1 new test.
 
@@ -42,14 +42,14 @@ These rules are what every US1 task applies. They answer CHK001, CHK004, CHK005,
 
 1. Class: use the census rules C1 to C6 (`research/test-pin-census.md` Q2). `tests/test_pin_unique.sh` codes C3 and C4 (see `data-model.md`), so one rule decides token versus prose for all files.
 2. Token (FR-002): keep it as it is. A pin of more than 5 words that holds a hook token (`Phase: done`, `Lane:`, `Build done.`, `[<agent>]`) shrinks to the token, with as few words around it as uniqueness needs.
-3. Negative (FR-004) and outcome (FR-003: count, order, parse, set, hook run, extract-and-run): keep the line as it is. When a positive pin and a negative pin share one variable (`tests/test_phase_hook.py:315` `phrase`), split them: the negative keeps the old text in its own variable.
+3. Negative (FR-004) and outcome (FR-003: count, order, parse, set, hook run, extract-and-run): keep the line as it is. When a positive pin shares one variable with a negative pin or an outcome check (`tests/test_phase_hook.py:315` `phrase`; `$S1`, `$S3`, `$S4`, `$S5` in `suite_bad` at `tests/test_test_scope.sh:18`; `v8` and `v8a` at `tests/test_screen_rules.sh:24`, `:84`, `:86`), split them: the negative or outcome check keeps the old text in its own variable.
 4. Long prose (FR-001): cut it when the whole pin only explains why. Otherwise shrink it to its key words.
    - "Explains why": a reason (after "because", "so", "so that", "since"), an example, or a restatement of a rule that another kept pin in the same test file already guards. Deleting it changes no step an agent takes.
    - "Key words": the shortest run of whole words, taken from the old pin text in order (a `grep -F` substring), that holds the words that carry the rule (its verb and object, a tool name, a token) and matches exactly one line of the target file. Aim: 5 words or fewer.
 5. Short prose (FR-005): keep it when it matches one line. When it matches more lines, add or change words as in rule 4.
 6. Unique (FR-007): the count of lines of the whole target file that hold the text as a fixed string is 1. A line that holds it twice counts once. A scoped pin (section, step or line range) must also be unique in the whole file; its scope check stays as an extra condition.
 7. No unique run of 5 words or fewer (CHK011): take the shortest unique run of more than 5 words and mark it `long` (see `data-model.md`). Name it in the builder report with its reason. It goes to the Exceptions list below. When even the whole old text matches more than one line, change the pin to a count check (`[ "$(grep -cF -- "<text>" "<file>")" = <n> ]`), which is an outcome pin.
-8. Lists of rules (security): a pin over a never list, deny list or allow list (for example W5 `Never approve a push, ...` in `tests/test_worker_rules.sh:14`) selects the list line by its lead key words (unique, logged with `log`), then checks each listed item on that line only: `grep -F -- "<lead>" "<file>" | grep -qF -- "<item>"`, as `tests/test_on_demand.sh:260` does now. A bare item is not enough: `approve` is on 6 lines of `skills/st-worker/SKILL.md`, so a file-wide item check stays green when the item leaves the list. No item of a list may be lost to the shrink.
+8. Lists of rules (security): a pin over a never list, deny list or allow list (for example W5 `Never approve a push, ...` in `tests/test_worker_rules.sh:14`) selects the list line by its lead key words (unique, logged with `log`), then checks each listed item on that line only: `grep -F -- "<lead>" "<file>" | grep -qF -- "<item>"`, as `tests/test_on_demand.sh:260` does now. Each item check also calls `log "<file>" "<item>" item`, so `tests/test_pin_unique.sh` counts it. A bare item is not enough: `approve` is on 6 lines of `skills/st-worker/SKILL.md`, so a file-wide item check stays green when the item leaves the list. No item of a list may be lost to the shrink. A line that holds many approval or never rules (W1 and W3 pin `skills/st-worker/SKILL.md:39`) gets one key-word pin per rule sentence, not one pin for the line.
 9. Out-of-scope rows (target in `README.md`, `DESIGN.md`, `THIRD_PARTY_NOTICES.md`, `specs/`, `hooks/`, `scripts/`, or `$tmp/hook.out`): keep them as they are, also inside grouped tables.
 10. Group names: a `phrases()` or `rows()` group keeps its name while its rows change. A group whose rows are all cut is gone.
 11. Wiring: in the 19 files of `tests/test_pin_unique.sh`'s list, every positive fixed-string pin of an in-scope file goes through `has` (or `log` for a scoped pin), tokens too. Whole-line `-x` frontmatter greps and outcome greps stay as they are.
@@ -85,7 +85,7 @@ Prose pins of more than 5 words that stay. The only valid reason is rule 7: no r
 
 ## Security notes
 
-- `tests/test_worker_rules.sh` pins the approval rules, the never list and the commit rule of `skills/st-worker/SKILL.md` and `agents/st-monitor.md`. A shrink that drops a list item loses a guard on what a worker may approve. Rule 8 checks each item on its list line.
+- `tests/test_worker_rules.sh` pins the approval rules, the never list and the commit rule of `skills/st-worker/SKILL.md` and `agents/st-monitor.md`. A shrink that drops a list item loses a guard on what a worker may approve. Rule 8 checks each item on its list line, logs each item check, and gives each rule sentence of `skills/st-worker/SKILL.md:39` its own pin.
 - `tests/test_git_guard.py` (the git guard) and `tests/test_model_hook.py` do not change. Their pins are outcomes and tokens.
 - No task touches access rules, sign-in, the data model, contracts, secrets, personal data or an external service.
 
@@ -136,6 +136,7 @@ No `contracts/`: the feature has no outside interface.
 
 ```text
 agents/st-test.md                 # one rule line (US3)
+README.md                         # one line in ## Tests: bash tests/test_pin_unique.sh (D112)
 tests/test_pin_unique.sh          # new (FR-001, FR-005, FR-006, FR-007, FR-008)
 tests/test_advisor_config.sh      # shrink + wiring
 tests/test_advisor_rules.sh
@@ -169,3 +170,26 @@ None. D1 (negative duplicates) was answered A and is recorded as D111 in `decisi
 ## Complexity Tracking
 
 No constitution violations.
+
+## Validate
+
+Date: 2026-12-07. Verdict: BLOCKED
+
+| Check | Verdict | Findings |
+|-------|---------|----------|
+| 1. Setup and dependencies | PASS | none. bash 5.3.20, Python 3.14.10, git 2.56.1, node v24.14.1. No new dependency. All 45 test files pass at `c41ee38` (full run 366 s). |
+| 2. Test coverage per requirement | CONCERN | F2, F3, F4, F6 |
+| 3. Breaking changes | FAIL | F1 |
+| 4. Security and privacy | CONCERN | F5 |
+
+F1. `tests/test_inspect.sh:129-132` requires every `tests/test_*` file to be named in `README.md`. T001 adds `tests/test_pin_unique.sh`, and `plan.md:27` and `tasks.md:16` forbid a README change. Proved in a scratch clone: with the new file present, `tests/test_inspect.sh` prints `FAIL README tests`. Then the Test of T002 (`tasks.md:37`) fails first, and after it T006, T024, T025 (`wt-head` expects `rc=0`), T026 (green baseline) and T029 (FR-010, SC-005) -> needs a decision. O1: allow one README line `bash tests/test_pin_unique.sh` in the `## Tests` block (recommended). O2: give the checker a name outside the `tests/test_*` glob.
+
+F2. `tasks.md:92` (T028) only prints removed lines for a reader, and `echo rc=$?` makes it exit 0. Its pattern has no token form, but `tasks.md:114` says it "fails on a lost negative, outcome or token". FR-002, FR-003 and FR-004 have no test that can fail -> st-plan: make T028 compare the negative, outcome and token pins at `072ade8` and HEAD and exit 1 on a loss, or reword `tasks.md:114` and accept a review step.
+
+F3. `data-model.md:50` (token rule 5) makes a backtick-only run of 5 words or fewer a token, and tokens skip the line count (`research.md:32`). A prose pin shrunk to its backtick span (a command named on many lines) passes T001 but no longer guards its rule line. T026 tests one row per file -> st-plan: T001 also counts lines for rule-5 tokens, or the builder report lists every pin that moved from prose to token.
+
+F4. `tests/test_test_scope.sh:18` (`suite_bad`, the repo rule at `:28`) accepts a line when it holds `$S1`, `$S3`, `$S4` or `$S5`. T018 (`tasks.md:64`) shrinks S1 to S6 and keeps line 28, so the repo rule (an outcome, FR-003) accepts more lines. Same pattern in `tests/test_screen_rules.sh:24` (`v8a` is built from `v8`, used at `:84` and `:86`) for T015. Rule 3 (`plan.md:45`) covers it in general, the tasks do not name it -> st-plan: T018 and T015 keep the old text in their own variables for these checks.
+
+F5. Rule 8 (`plan.md:52`) item checks are not logged, so no check fails when the shrink drops a list item: T021's Test checks only logged rows, T026 deletes one line, and T028's pattern does not match `W` rows. Also W1 and W3 (`tests/test_worker_rules.sh:10`, `:12`) pin one line of `skills/st-worker/SKILL.md:39` that holds many approval rules (for example `Never pick an option that says "don't ask again"`). Rule 8 covers lists only, so a 5-word shrink guards one sentence of that line -> st-plan: one key-word pin per approval or never sentence, and log rule 8 item checks so T001 counts them.
+
+F6. Positive greps left outside `has` and `log` are checked by hand only (`quickstart.md:23-27`, T024). The SC-002 census counts logged rows only -> st-plan: accept as a review step, or have T001 list the raw positive greps of the 19 files.

@@ -10,7 +10,7 @@ One text (or computed property) that a test checks against one target file (cens
 | target | path relative to the plugin root. In scope: it starts with `skills/`, `agents/`, `procedures/` or `templates/` |
 | text | the fixed string the check looks for |
 | class | token, short prose (5 words or fewer), long prose (more than 5), negative, outcome (census C1 to C4) |
-| kind | `pin` or `long` (a named exception of more than 5 words) |
+| kind | `pin`, `long` (a named exception of more than 5 words) or `item` (a rule 8 item check, read on its list line only) |
 
 Rules (from FR-001 to FR-007 and `plan.md` "Rules for each pin"):
 
@@ -18,6 +18,7 @@ Rules (from FR-001 to FR-007 and `plan.md` "Rules for each pin"):
 - A prose pin of a wired file matches exactly one line of its target: `grep -cF -- "<text>" "<target>"` prints `1`.
 - A prose pin has 5 words or fewer (split on spaces), unless its kind is `long`.
 - No prose pin (same target, same text) is in two test files. Token pins may be.
+- A token by rule 5 only (backtick spans, 5 words or fewer) and an `item` row are on at least one line of their target.
 
 ## Pin log row
 
@@ -34,10 +35,11 @@ log() { [ -z "${ST_PIN_LOG:-}" ] || printf '%s\t%s\t%s\t%s\n' "${0##*/}" "${1#"$
 has() { log "$1" "$2" "${3:-pin}"; grep -qF -- "$2" "$1"; }
 ```
 
-- `$1` is the absolute target path, `$2` the text, `$3` the kind (`long` for an exception, else left out).
+- `$1` is the absolute target path, `$2` the text, `$3` the kind (`long` for an exception, `item` for a rule 8 item check, else left out).
+- A rule 8 item check calls `log "$root/<file>" "<item>" item`, then `grep -F -- "<lead>" "$root/<file>" | grep -qF -- "<item>"`. Its lead goes through `has` or `log` as a normal pin.
 - A table loop calls `has "$root/$file" "$phrase"` in place of `grep -qF -- "$phrase" "$root/$file"`. A `phrases()` or `rows()` helper calls `has "$f" "$phrase" || ok=0`.
 - A scoped pin (section, step or line range, read through `awk`, `sed` or a variable) calls `log "$root/<file>" "<text>"` and keeps its own scoped grep.
-- A target outside the plugin root (`$tmp/hook.out`, an `ST_INSPECT_*` override) logs an absolute path, which the checker skips.
+- The checker skips every row whose logged target does not start with `skills/`, `agents/`, `procedures/` or `templates/`. That covers out-of-scope targets (`README.md`, `DESIGN.md`, `THIRD_PARTY_NOTICES.md`, `specs/`, `hooks/`, `scripts/`) and targets outside the plugin root (`$tmp/hook.out`, an `ST_INSPECT_*` override), which log an absolute path.
 
 ## Token rule
 
@@ -51,6 +53,8 @@ Coded in `tests/test_pin_unique.sh` (census C3 and C4). A logged text is a token
 
 Anything else is prose: short at 5 words or fewer, long above.
 
+Tokens skip the uniqueness and word checks. A token by rule 5 only (no other rule makes it a token) is still line-counted: on 0 lines of its target, the checker fails. Each build report lists every pin that moved from prose to token, with its old and new text.
+
 Tried on the 742 positive in-scope table rows at base (scratch run, 2026-12-07): 54 token, 122 short, 566 long. Every token of more than 5 words is a command (`bash <plugin root>/scripts/st-worker.sh ...`, `gh issue view ...`, `git -C ...`). Census override rows (F-OV) that are not a command, a `--` flag or a `<Name> tool` now count as short prose: `live-server stop`, `ignores add-rule <id> --all-values --local`, `workspace: <workspace name>`, `tab: worker-<id>`, `subagent_type: "fork"`, ``Note `git status --porcelain` ``, and the two span lists of `tests/test_update_rules.sh:55` and `:67` that end with a comma. They stay as they are when they are on one line (FR-005), so no token pin is lost (FR-002).
 
 ## tests/test_pin_unique.sh
@@ -59,8 +63,8 @@ Output lines follow the other tests: `ok   <name>` or `FAIL <name>`, exit 1 on a
 
 | Mode | Runs | Checks |
 |---|---|---|
-| `bash tests/test_pin_unique.sh <file>...` | the named files (each must be in the list) | per file: the file exits 0 (else `FAIL <file> exits <rc>` and its output); at least one in-scope row; each prose row on one line; each prose row 5 words or fewer unless `long`; duplicate prose rows across the named files; the controls |
-| `bash tests/test_pin_unique.sh` | all 19 listed files | the same, plus `agents/st-test.md` holds `shortest key words` on exactly one line (FR-008), plus a census line `ok   census: <n> pins, <t> token, <p> prose, <l> long` and one line per `long` row |
+| `bash tests/test_pin_unique.sh <file>...` | the named files (each must be in the list) | per file: the file exits 0 (else `FAIL <file> exits <rc>` and its output); at least one in-scope row; each prose row on one line; each prose row 5 words or fewer unless `long`; each rule-5-only token and each `item` row on at least one line; duplicate prose rows across the named files; the controls |
+| `bash tests/test_pin_unique.sh` | all 19 listed files | the same, plus `agents/st-test.md` holds `shortest key words` on exactly one line (FR-008), plus a census line `ok   census: <n> pins, <t> token, <p> prose, <l> long, <i> item` and one line per `long` row |
 
 The list (19): `test_advisor_config.sh`, `test_advisor_rules.sh`, `test_design_lane.sh`, `test_inspect.sh`, `test_lane_steps.sh`, `test_lock_rules.sh`, `test_model_files.sh`, `test_on_demand.sh`, `test_plan_rules.sh`, `test_pr_skill.sh`, `test_research.sh`, `test_risk_rules.sh`, `test_screen_rules.sh`, `test_shortcuts.sh`, `test_state.sh`, `test_test_scope.sh`, `test_triage_rules.sh`, `test_update_rules.sh`, `test_worker_rules.sh`.
 
@@ -71,4 +75,5 @@ Controls (both modes), run on a synthetic root and log in `$tmp`:
 - a prose row whose text is on two lines: the checker fails
 - a 6-word prose row of kind `pin`: the checker fails
 - one prose row logged by two test file names: the checker fails
+- a rule-5-only token row on 0 lines: the checker fails
 - a 3-word prose row on one line: the checker passes
