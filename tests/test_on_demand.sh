@@ -360,6 +360,7 @@ phrases <<'EOF'
 #pr-flow worker feature merge	skills/st-worker/SKILL.md	merge into the feature branch
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	main closes only after
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	`gh pr view <branch> --json state -q .state`	main closes only after
+#pr-flow worker close after merged	skills/st-worker/SKILL.md	`MERGED`	main closes only after
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	PR is ready to test	main closes only after
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	keep the pane	main closes only after
 #pr-flow worker close refuses	skills/st-worker/SKILL.md	`close` refuses while the

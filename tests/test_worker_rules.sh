@@ -243,6 +243,7 @@ M15|agents/st-monitor.md|Talk to the user|ask a question
 M19|agents/st-monitor.md|Run a command for|that is not your own|look for another monitor's folder
 B1|agents/st-monitor.md|Your brief says autonomous build|exists and is empty|`<main checkout>/.stratum/autonomous/<session id>`
 B2|agents/st-monitor.md|The answer's effect stays inside|`Owns:` line|can be undone
+B5a|agents/st-monitor.md|Right before you send the|`<main checkout>/.stratum/autonomous/<session id>`|again: it must still exist
 T1a|agents/st-monitor.md|A typed answer holds only|ASCII letters, digits, spaces|`_ . / : = @ % + , ' -`|does not start with `-`|on one line|in double quotes
 B4c|agents/st-monitor.md|Then run, with no `cd`|`HERDR_ENV=0 bash <plugin root>/scripts/st-advisor.sh round decisions <your folder> 1 <your folder>/views-<n>.md`
 B4d|agents/st-monitor.md|Codex agrees only when|exits 0|`APPROVED sha256 `
