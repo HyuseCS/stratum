@@ -190,7 +190,7 @@ check "no report-only lessons" '! grep -qF -- "Write no lessons file" "$root/age
 phrases <<'EOF'
 H1 st-close constitution	agents/st-close.md	constitution.md`, if present
 H2 st-close never	agents/st-close.md	Edit product code, tests,
-H2 st-close skill phase	skills/st-close/SKILL.md	After the commit lands,
+H2 st-close skill phase	skills/st-close/SKILL.md	After the commit
 H2 readme phase	readme	the `st-close` skill (Full Close) and the `st-fast` skill set `phase` to `done` after their last commit
 H2 design phase	DESIGN.md	The `st-close` skill (Full Close) and the `st-fast` skill set `phase` to `done` after their last commit.
 EOF

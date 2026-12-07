@@ -61,6 +61,7 @@ A21|skills/st-build/advisor.md|early only this way.
 A21|skills/st-build/advisor.md|the user presses Esc
 A10|skills/st-build/SKILL.md|each story's
 A8|skills/st-build/SKILL.md|when every story had an
+A8|skills/st-build/SKILL.md|had an `st-review`
 A8|skills/st-build/SKILL.md|no code changed after the
 A5|skills/st-inspect/SKILL.md|at Inspect only by fixes
 A5|skills/st-inspect/SKILL.md|with no approach change,
