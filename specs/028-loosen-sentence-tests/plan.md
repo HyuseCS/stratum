@@ -81,7 +81,17 @@ Positive prose pins in two test files on the same target (census D1, 13 groups).
 
 ## Exceptions (SC-002)
 
-Prose pins of more than 5 words that stay. The only valid reason is rule 7: no run of 5 words or fewer from the old text is on exactly one line of the target. T027 fills this list from the `long` rows that `tests/test_pin_unique.sh` prints, each with the target and its run. Empty at plan time.
+Prose pins of more than 5 words that stay. The only valid reason is rule 7: no run of 5 words or fewer from the old text is on exactly one line of the target.
+
+T027 result (2026-12-07, HEAD `c5a6002`): `bash tests/test_pin_unique.sh` exits 0 and prints `ok   census: 1378 pins, 118 token, 931 prose, 0 long, 329 item`. No `long` row, so there is no exception.
+
+Rule 7 count checks (the whole old text is on 2 lines of its target, so no unique run exists; each is now an outcome pin, `grep -cF` = 2):
+
+| Test | Check | Target | Text | Count |
+|---|---|---|---|---|
+| `tests/test_update_rules.sh` | `R9` | `skills/st-update/SKILL.md` | `A denied commit: quote the deny reason and` (lines 64, 92) | 2 |
+| `tests/test_design_lane.sh` | `FR-006 SKILL.md twice` | `skills/st-design/SKILL.md` | `A different direction: back to step 1 at` (lines 53, 138) and `Gate rounds do not count as fix rounds.` (lines 54, 139) | 2 each |
+| `tests/test_worker_rules.sh` | `K17` | `skills/st-worker/SKILL.md` | `` `worker-<id> has no monitor: this session watches it.` `` (lines 34, 35) | 2 |
 
 ## Security notes
 
