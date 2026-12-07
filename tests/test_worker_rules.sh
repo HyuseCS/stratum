@@ -5,7 +5,7 @@ fail=0
 log() { [ -z "${ST_PIN_LOG:-}" ] || printf '%s\t%s\t%s\t%s\n' "${0##*/}" "${1#"$root"/}" "$2" "${3:-pin}" >>"$ST_PIN_LOG"; }
 has() { log "$1" "$2" "${3:-pin}"; grep -qF -- "$2" "$1"; }
 check() { if has "$root/$2" "$3"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
-items() { local s i ok=1; s=$(grep -F -- "$3" "$root/$2"); s=${s#"${s%%"$3"*}"}; s=${s%%. [A-Z]*}; for i in "${@:4}"; do log "$root/$2" "$i" item; [[ $s == *"$i"* ]] || ok=0; done; if [ $ok = 1 ]; then echo "ok   $1 items"; else echo "FAIL $1 items"; fail=1; fi; }
+items() { local s i ok=1; log "$root/$2" "$3"; s=$(grep -F -- "$3" "$root/$2"); s=${s#"${s%%"$3"*}"}; s=${s%%. [A-Z]*}; for i in "${@:4}"; do log "$root/$2" "$i" item; [[ $s == *"$i"* ]] || ok=0; done; if [ $ok = 1 ]; then echo "ok   $1 items"; else echo "FAIL $1 items"; fail=1; fi; }
 
 while IFS='|' read -r id file phrase; do
   check "$id" "$file" "$phrase"
