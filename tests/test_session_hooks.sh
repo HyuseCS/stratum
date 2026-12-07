@@ -52,7 +52,7 @@ check "marker: session text names the commit subject standard" 'grep -qF -- "$co
 check "agent description is the task only" 'grep -qF "Set each Agent call'"'"'s description to only the task, like \"US1 review\" or \"T004 test\"." <<<"$out" && ! grep -qF "Full lane | Build ·" <<<"$out" && grep -qF "keep its [tag]" <<<"$out"'
 for a in "$root"/agents/*.md; do
   n=$(basename "$a" .md)
-  check "agents/$n.md starts its report with [$n]" 'grep -qF "Start your report with \`[$n]\` on its own line." "$a"'
+  check "agents/$n.md starts its report with [$n]" 'grep -qF "\`[$n]\`" "$a"'
 done
 check "sr-opus-5 skipped when identical" '! grep -qF -- "$marker" <<<"$out"'
 

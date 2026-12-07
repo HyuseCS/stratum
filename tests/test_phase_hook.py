@@ -313,15 +313,15 @@ class PhaseHookTest(unittest.TestCase):
             for stale in ("Write `lane`", "Set `lane`", "Set `phase`"):
                 self.assertNotIn(stale, text, name)
         phrase = "set `phase` to `done` in `<project>/.stratum/state.json`"
+        key = "set `phase` to `done`"
         with open(os.path.join(ROOT, "agents", "st-quick.md")) as f:
-            self.assertIn(phrase, f.read())
+            self.assertEqual(sum(key in line for line in f.read().splitlines()), 1)
         with open(os.path.join(ROOT, "agents", "st-close.md")) as f:
             self.assertNotIn(phrase, f.read())
-        done = "say `Phase: done` on its own line"
-        with open(os.path.join(ROOT, "skills", "st-close", "SKILL.md")) as f:
-            self.assertIn(done, f.read())
-        with open(os.path.join(ROOT, "skills", "st-fast", "SKILL.md")) as f:
-            self.assertIn(done, f.read())
+        done = "`Phase: done` on its own line"
+        for name in ("st-close", "st-fast"):
+            with open(os.path.join(ROOT, "skills", name, "SKILL.md")) as f:
+                self.assertEqual(sum(done in line for line in f.read().splitlines()), 1, name)
 
     def test_write_replaces_file_atomically(self):
         self.write_state(feature_directory="specs/001-x", phase="define", lane="full")

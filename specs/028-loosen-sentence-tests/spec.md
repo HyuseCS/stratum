@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-07
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "#141 Tests pin whole sentences in skill files. A safe change in wording fails them, though the behavior does not change. Remove checks that freeze explanation text. Keep checks for tool names, exact tokens a hook reads, step order that matters, and outcomes you can see." Grill decisions D102 to D110 are in `decisions.md`. Counts are from `research/test-pin-census.md`.
 
@@ -60,7 +60,7 @@ The st-test agent writes a test for a skill or doc file. It checks tokens, tool 
 - A positive pin and a negative pin overlap on one file (`skills/st-worker/SKILL.md`: `tests/test_on_demand.sh:240` and `:256` against G28 and G20 in `tests/test_worker_rules.sh`). Both must still pass after the change.
 - Grouped rows (`phrases()` and `rows()` helpers) print one line per group name. A group keeps its name while its rows change.
 - Some tests need a git repo (`tests/test_inspect.sh:87`, `tests/test_no_frontend_design.sh:7`). The mutation run uses a git worktree, not a plain copy.
-- A prose pin is pinned in two test files: one stays, the copy goes (29 groups).
+- A prose pin is pinned in two test files: one stays, the copy goes: 13 positive prose groups (D111). Negative and token duplicates stay.
 - A token pinned in two test files (17 agent names in `tests/test_model_files.sh:43` and `tests/test_model_hook.py:268`) stays in both.
 
 ## Requirements *(mandatory)*
@@ -72,7 +72,7 @@ The st-test agent writes a test for a skill or doc file. It checks tokens, tool 
 - **FR-003**: Step-order checks and outcome checks (counts, parses, hook runs, 40 pins) MUST stay.
 - **FR-004**: Negative checks (121 pins, text that must be absent) MUST stay as they are.
 - **FR-005**: A short prose pin (5 words or fewer, 161 pins) MUST stay unless it matches more than one line in its target file. Then it changes as in FR-001.
-- **FR-006**: When two test files pin the same prose text against the same file, one pin MUST stay and the copy MUST go. Duplicate token pins stay.
+- **FR-006**: When two test files pin the same positive prose text against the same file, one pin MUST stay and the copy MUST go. Duplicate token pins and duplicate negative pins stay (D111).
 - **FR-007**: Every kept prose pin MUST match exactly one line in its target file. A check over every row proves it.
 - **FR-008**: `agents/st-test.md` MUST hold one rule: a test of a skill or doc file checks tokens, tool names, step order and outcomes; a prose rule gets the shortest key words that are unique in that file, never a whole sentence.
 - **FR-009**: `procedures/tasks.md:93` MUST stay as it is.

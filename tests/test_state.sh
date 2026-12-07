@@ -2,18 +2,23 @@
 set -u
 root="${ST_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 fail=0
+log() { [ -z "${ST_PIN_LOG:-}" ] || printf '%s\t%s\t%s\t%s\n' "${0##*/}" "${1#"$root"/}" "$2" "${3:-pin}" >>"$ST_PIN_LOG"; }
+has() { log "$1" "$2" "${3:-pin}"; grep -qF -- "$2" "$1"; }
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
 while IFS='|' read -r id file phrase; do
-  check "$id" 'grep -qF -- "$phrase" "$root/$file"'
+  check "$id" 'has "$root/$file" "$phrase"'
 done <<'TABLE'
-S1|skills/st-close/SKILL.md|After the commit lands, say `Phase: done` on its own line: the Stratum hook sets `phase` to `done`.
-S2|skills/st-fast/SKILL.md|10. After the last commit lands (step 9, or step 6 when step 9 is skipped), say `Phase: done` on its own line: the Stratum hook sets `phase` to `done`.
-S3|skills/st/SKILL.md|Put the `Lane:` line at the start of its own line: the Stratum hook writes the risk from it. On the user's "risk <level>", say the `Lane:` line again with the new level.
-S4|procedures/specify.md|write `{}` to it. While Define runs, the Stratum hook writes `feature_directory` to it once `spec.md` exists. Later procedures find the feature through this file.
-S5|skills/st-build/SKILL.md|Then say `Build done.` on its own line: the Stratum hook clears the reply label.
-S6|skills/st-worker/SKILL.md|When the run ends (after the last close or the headless run), say `Build done.` on its own line: the Stratum hook clears the reply label. Skip this when `/stratum:st-build` sent you here: st-build says it.
-S9|skills/st-define/SKILL.md|The Stratum hook records the new folder as `feature_directory` in `.stratum/state.json`.
+S1|skills/st-close/SKILL.md|`Phase: done`
+S2|skills/st-fast/SKILL.md|`Phase: done`
+S2|skills/st-fast/SKILL.md|After the last commit
+S2|skills/st-fast/SKILL.md|or step 6 when
+S2|skills/st-fast/SKILL.md|step 9 is skipped),
+S3|skills/st/SKILL.md|`Lane:`
+S4|procedures/specify.md|hook writes `feature_directory`
+S5|skills/st-build/SKILL.md|`Build done.`
+S6|skills/st-worker/SKILL.md|`Build done.`
+S9|skills/st-define/SKILL.md|new folder as `feature_directory`
 TABLE
 
 check S7 '[ ! -e "$root/scripts/st-state.sh" ]'

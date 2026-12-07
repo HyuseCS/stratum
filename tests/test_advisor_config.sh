@@ -3,6 +3,8 @@ set -u
 root="${ST_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
+log() { [ -z "${ST_PIN_LOG:-}" ] || printf '%s\t%s\t%s\t%s\n' "${0##*/}" "${1#"$root"/}" "$2" "${3:-pin}" >>"$ST_PIN_LOG"; }
+has() { log "$1" "$2" "${3:-pin}"; grep -qF -- "$2" "$1"; }
 tmp=$(mktemp -d)
 trap 'chmod -R u+w "$tmp" 2>/dev/null; rm -rf "$tmp"' EXIT
 export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/xdg" GIT_CONFIG_GLOBAL=/dev/null
@@ -249,12 +251,14 @@ g_parity() {
 g_skill() {
   f=$root/skills/st-model/SKILL.md
   d=$(grep -m1 '^description:' "$f")
-  t="Also shows or sets the Codex advisor's mode, model and effort in .stratum/advisor.json: \"advisor model gpt-5 effort high\", \"put the advisor on low effort\"."
-  e='"make st-close use opus", "put st-test on high effort", "put st-close back on its default"'
+  t="advisor's mode, model and effort"
+  e='"put st-test on high effort",'
+  log "$f" "$t"; log "$f" ".stratum/models.json"; log "$f" "$e"
   check "K1 description adds the advisor sentence, keeps models.json and the examples" 'grep -qF -- "$t" <<<"$d" && grep -qF -- ".stratum/models.json" <<<"$d" && grep -qF -- "$e" <<<"$d"'
 
   t1='`advisor` is not an agent.'
-  t2='follow only the section Target `advisor` below, not steps 1 to 6.'
+  t2='follow only the section Target'
+  log "$f" "$t1"; log "$f" "$t2"
   l1=$(grep -nF -- "$t1" "$f" | head -1 | cut -d: -f1)
   u=$(grep -n '^1\. Unknown agent' "$f" | head -1 | cut -d: -f1)
   check "K2 route line before step 1" 'grep -F -- "$t1" "$f" | grep -qF -- "$t2" && [ -n "$l1" ] && [ -n "$u" ] && [ "$l1" -lt "$u" ]'
@@ -263,19 +267,26 @@ g_skill() {
   s6=$(grep -n '^6\. ' "$f" | head -1 | cut -d: -f1)
   check "K3 heading after step 6" '[ -n "$h" ] && [ -n "$s6" ] && [ "$h" -gt "$s6" ]'
   t3='run `bash <plugin root>/scripts/st-advisor-config.sh <words>`'
-  check "K3 run line" 'grep -qF -- "$t3" "$f"'
-  t4='Pass a value with no clear key word through as it is, with no key word: the script asks. Never guess the key from the value. Ask no question of your own.'
-  check "K3 no clear key word rule" 'grep -qF -- "$t4" "$f"'
-  t5='Pass each value as the user wrote it: never change its case or spelling. Give each word as its own single-quoted argument.'
-  check "K3 case and quoting rule" 'grep -qF -- "$t5" "$f"'
-  t6='Exit 0 or 1: show its output word for word and stop.'
-  check "K3 exit 0 or 1 rule" 'grep -qF -- "$t6" "$f"'
-  t7='ask the advisor mode question of `skills/st-init/SKILL.md` step 11, with its four mode options (`auto`, `codex`, `both`, `off`) and their words word for word, then run step 2 again with `mode <answer>` first. No answer: write nothing.'
-  check "K3 ask the mode question rule" 'grep -qF -- "$t7" "$f"'
-  t8='Never commit. This target does not change the Claude Code `/advisor` model.'
-  check "K3 never commit rule" 'grep -qF -- "$t8" "$f"'
-  t9='| `default` | remove `model` and `effort`, keep `mode` |'
-  check "K3 default table row" 'grep -qF -- "$t9" "$f"'
+  check "K3 run line" 'has "$f" "$t3"'
+  t4='Never guess the key'
+  check "K3 no clear key word rule" 'has "$f" "$t4"'
+  t5='never change its case'
+  t5q='own single-quoted argument.'
+  check "K3 case and quoting rule" 'has "$f" "$t5" && has "$f" "$t5q"'
+  t6='Exit 0 or 1: show'
+  check "K3 exit 0 or 1 rule" 'has "$f" "$t6"'
+  t7='ask the advisor mode question'
+  check "K3 ask the mode question rule" 'has "$f" "$t7"'
+  t8='Never commit.'
+  check "K3 never commit rule" 'has "$f" "$t8"'
+  t9='remove `model` and `effort`, keep'
+  check "K3 default table row" 'has "$f" "$t9"'
+  check "K2 route skips steps 1 to 6" 'has "$f" "not steps 1 to 6."'
+  check "K3 no key word pass rule" 'has "$f" "value with no clear" && has "$f" "it is, with no"'
+  check "K3 each value as written rule" 'has "$f" "each value as the user" && has "$f" "Give each word as"'
+  check "K3 no question of its own rule" 'has "$f" "Ask no question of your"'
+  check "K3 mode answer rerun rule" 'has "$f" "step 2 again with \`mode" && has "$f" "No answer: write nothing."'
+  check "K3 Claude advisor unchanged rule" 'has "$f" "does not change the Claude"'
 
   check "FR-015 st-status has no advisor word" '[ -f "$root/skills/st-status/SKILL.md" ] && ! grep -qiw advisor "$root/skills/st-status/SKILL.md"'
 }
@@ -283,8 +294,11 @@ g_skill() {
 g_init() {
   f=$root/skills/st-init/SKILL.md
   s=$(awk '/^11\. /{on=1} /^12\. /{on=0} on' "$f")
-  t='Say how to change it later: run `/stratum:st-model advisor`, for example `/stratum:st-model advisor model <name> effort <level>`.'
-  check "D1 step 11 names the command and has no edit the file" '[ -n "$s" ] && grep -qF -- "$t" <<<"$s" && ! grep -qF -- "edit the file" <<<"$s"'
+  t='later: run `/stratum:st-model advisor`,'
+  t2='`/stratum:st-model advisor model <name> effort <level>`'
+  log "$f" "$t"
+  log "$f" "$t2" item
+  check "D1 step 11 names the command and has no edit the file" '[ -n "$s" ] && grep -qF -- "$t" <<<"$s" && grep -F -- "$t" <<<"$s" | grep -qF -- "$t2" && ! grep -qF -- "edit the file" <<<"$s"'
 }
 
 g_readme() {
