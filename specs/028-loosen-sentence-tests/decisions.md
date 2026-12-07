@@ -12,3 +12,4 @@ From here the user said: "ok yes do that yourself" (technical questions are deci
 - D108: Checks on hook output and other outcomes stay as they are. The issue keeps outcomes.
 - D109: When two test files pin the same text (like S1 in `tests/test_state.sh` and H2 in `tests/test_inspect.sh`), one check stays and the copy is cut. This applies to prose pins only (29 groups in the census). Token pins pinned twice, like the 17 agent names in `tests/test_model_files.sh:43` and `tests/test_model_hook.py:268`, stay, because rewording cannot break them.
 - D110: Version: one patch bump on main after the PR merges, because `agents/st-test.md` is plugin text. Rejected: no bump (D100 had no plugin change).
+- D111 (plan D1): A. Both copies of the 14 negative pins that two test files share (census D1.5, D1.9, D1.10, D1.13, D1.14, D1.21 to D1.29) stay (FR-004, D107). D109 applies to the 13 positive prose groups only. Rejected: B, cut the `tests/test_lane_steps.sh` copy.

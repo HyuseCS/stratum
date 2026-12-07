@@ -10,32 +10,32 @@
 
 ## Requirement Completeness
 
-- [ ] CHK001 Is each pin class of the census (token, short, long, negative, outcome) given an explicit keep, shrink or cut rule? [Completeness, Spec §FR-001 to §FR-005]
-- [ ] CHK002 Is the rule for prose pinned in two test files stated, with which copy stays? [Completeness, Spec §FR-006]
-- [ ] CHK003 Is the exact wording or content of the new `agents/st-test.md` rule specified? [Completeness, Spec §FR-008]
+- [x] CHK001 Is each pin class of the census (token, short, long, negative, outcome) given an explicit keep, shrink or cut rule? [Completeness, Spec §FR-001 to §FR-005]
+- [x] CHK002 Is the rule for prose pinned in two test files stated, with which copy stays? [Completeness, Spec §FR-006]
+- [x] CHK003 Is the exact wording or content of the new `agents/st-test.md` rule specified? [Completeness, Spec §FR-008]
 
 ## Requirement Clarity
 
-- [ ] CHK004 Is "explains why" defined well enough to decide cut versus shrink for one pin? [Clarity, Spec §FR-001]
-- [ ] CHK005 Is "shortest key words" bounded, for example by a word count or by uniqueness alone? [Clarity, Spec §FR-001]
-- [ ] CHK006 Is "unique in its target file" defined as one line or one match? [Clarity, Spec §FR-007]
+- [x] CHK004 Is "explains why" defined well enough to decide cut versus shrink for one pin? [Clarity, Spec §FR-001]
+- [x] CHK005 Is "shortest key words" bounded, for example by a word count or by uniqueness alone? [Clarity, Spec §FR-001]
+- [x] CHK006 Is "unique in its target file" defined as one line or one match? [Clarity, Spec §FR-007]
 
 ## Acceptance Criteria Quality
 
-- [ ] CHK007 Can SC-002 be measured the same way the census measured the base (same class rules)? [Measurability, Spec §SC-002]
-- [ ] CHK008 Is the base commit for SC-005 named, so "passed before" is fixed? [Measurability, Spec §SC-005]
-- [ ] CHK009 Does SC-004 state how the deleted line is picked per test file? [Measurability, Spec §SC-004]
+- [x] CHK007 Can SC-002 be measured the same way the census measured the base (same class rules)? [Measurability, Spec §SC-002]
+- [x] CHK008 Is the base commit for SC-005 named, so "passed before" is fixed? [Measurability, Spec §SC-005]
+- [x] CHK009 Does SC-004 state how the deleted line is picked per test file? [Measurability, Spec §SC-004]
 
 ## Edge Case Coverage
 
-- [ ] CHK010 Are positive pins that overlap negative pins on one file covered by a requirement, not only an edge case note? [Coverage, Spec §Edge Cases]
-- [ ] CHK011 Is the behavior defined when no unique key words exist short of the whole sentence? [Gap, Spec §FR-001]
-- [ ] CHK012 Are grouped rows (one reported line per group) covered by the mutation proof? [Coverage, Spec §SC-004]
+- [x] CHK010 Are positive pins that overlap negative pins on one file covered by a requirement, not only an edge case note? [Coverage, Spec §Edge Cases]
+- [x] CHK011 Is the behavior defined when no unique key words exist short of the whole sentence? [Gap, Spec §FR-001]
+- [x] CHK012 Are grouped rows (one reported line per group) covered by the mutation proof? [Coverage, Spec §SC-004]
 
 ## Dependencies & Assumptions
 
-- [ ] CHK013 Is the need for a git worktree in the mutation run stated as a requirement? [Assumption, Spec §Edge Cases]
-- [ ] CHK014 Is the token versus short judgment line documented so the plan can apply it the same way? [Assumption, Spec §Assumptions]
+- [x] CHK013 Is the need for a git worktree in the mutation run stated as a requirement? [Assumption, Spec §Edge Cases]
+- [x] CHK014 Is the token versus short judgment line documented so the plan can apply it the same way? [Assumption, Spec §Assumptions]
 
 ## Notes
 
