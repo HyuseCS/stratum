@@ -10,7 +10,7 @@ const CHUNK = 25
 const LENSES = ['paths', 'frs', 'commands']
 const READ_ONLY = 'Read only: do not edit, stage, commit, push or install anything, and do not run gh.'
 
-const { projectRoot, pluginRoot, scratchpad, base, branch, featureDir, commits } = args
+const { projectRoot, pluginRoot, scratchpad, base, branch, featureDir, commits, ci } = args
 const q = (s) => `'${String(s).replace(/'/g, "'\\''")}'`
 const GIT = `git -C ${q(projectRoot)}`
 const RANGE = q(`origin/${base}`)
@@ -38,7 +38,7 @@ const chunks = []
 for (let i = 0; i < commits.length; i += CHUNK) chunks.push(commits.slice(i, i + CHUNK))
 const factJobs = [
   ['facts:tests', `${READ_ONLY}
-Find the test commands of the project (README test section, package scripts, Makefile, CI config). Run each once from the project root with \`PYTHONDONTWRITEBYTECODE=1\` set in its environment. Report each command, its exit code, and its pass and fail counts.`],
+Find the test commands of the project (README test section, package scripts, Makefile, CI config). Run the project's full test suite once from the project root with \`PYTHONDONTWRITEBYTECODE=1\` set in its environment. Report each command, its exit code, and its pass and fail counts.`],
   ['facts:frs', featureDir ? `${READ_ONLY}
 Read ${featureDir}/spec.md (the FRs) and ${featureDir}/tasks.md (the ticked tasks and their paths), and run ${DIFF}. An FR counts as delivered only when its tasks are ticked and their files are in the diff. Report each FR, its tasks and its files.` : `${READ_ONLY}
 There is no feature dir. Report \`N/A\`.`],
@@ -58,7 +58,8 @@ Commit lines, verbatim:
 ${lines.join('\n')}
 For each commit, read \`${GIT} show --stat <hash>\` and its diff. Flag each subject that does not describe its diff, with why. Use the commit hash as \`commit\`, never the subject. Never quote a secret or personal value in \`why\`.`, FLAGGED]),
 ]
-const facts = await parallel(factJobs.map(([label, prompt, schema]) => () => ask(label, 'Facts', prompt, schema)))
+const facts = await parallel(factJobs.map(([label, prompt, schema]) =>
+  ci && label === 'facts:tests' ? async () => 'CI is the check: the PR path runs no tests.' : () => ask(label, 'Facts', prompt, schema)))
 
 const warnings = []
 facts.forEach((r, i) => { if (r == null) warnings.push(`unverified: ${factJobs[i][0]}`) })
