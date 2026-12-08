@@ -20,6 +20,7 @@ Transitions out of `design`:
 | `st-full` | `null` | `full` | none |
 | `st-define` | `define` | `full` | `[Full lane \| Define]` |
 | `st-plan` to `st-close` (needs `feature_directory`) | that phase | `full` | `[Full lane \| <Phase>]`, plus one out-of-order warning |
+| `st-build` or `st-worker` with no lane (held skill) | `null` | `none`, and `skill`, `skill_session` set | `[st-build]` or `[st-worker]` |
 
 Quick lane: the st-quick agent no longer writes `phase`. The hook sets `phase` to `done` from the parent's `Phase: done` line, after `st-verify.sh` and the commit pass.
 

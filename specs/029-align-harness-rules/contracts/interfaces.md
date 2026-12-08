@@ -14,6 +14,7 @@ Output on a prompt, when a label applies (one JSON line):
 | `phase` `design`, `lane` `design` | any | `Start your reply with [Design lane].` |
 | `phase` `build`, `lane` `full` | any (st-design started by Build through the Skill tool) | `Start your reply with [Full lane \| Build].` |
 | `lane` `none`, `skill` `st-build`, this session | any (st-design started by Build) | `Start your reply with [st-build].` |
+| `phase` `design`, `lane` `design` | `/stratum:st-build x` | `Start your reply with [st-build].` (`phase` becomes null, `skill` `st-build`) |
 
 A Skill-tool event prints no label (unchanged).
 

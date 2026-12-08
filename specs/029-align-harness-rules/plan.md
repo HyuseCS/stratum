@@ -26,7 +26,7 @@ Five places where two harness files give different rules are made to agree: test
 
 **Constraints**: no change to the YAML frontmatter of `agents/st-close.md`, `skills/st-design/SKILL.md`, `skills/st-fast/SKILL.md`, `skills/st-init/SKILL.md`, `skills/st-model/SKILL.md` and `skills/st-status/SKILL.md` (another worker owns it). Body edits only. No version bump. The full test suite stays green.
 
-**Scale/Scope**: 12 product files, 9 harness doc files (D1), 8 test files, 25 tasks.
+**Scale/Scope**: 12 product files, 10 harness doc files (D1), 8 test files, 25 tasks.
 
 ## Constitution Check
 
@@ -71,7 +71,7 @@ hooks/st-phase.py               FR-008
 skills/st-status/SKILL.md       FR-009 (body only)
 skills/st-design/SKILL.md       FR-010 (body only)
 docs/harness/atlas/data.mjs, atlas.html, SYSTEM.md            D1 (E16)
-docs/harness/model/agents.c4, data.c4, hooks.c4, skills-core.c4,
+docs/harness/model/agents.c4, data.c4, hooks.c4, skills-core.c4, skills-tools.c4,
 docs/harness/views/3-quick.c4, docs/harness/README.md         D1 (E17)
 
 tests/test_plan_rules.sh        FR-001
@@ -118,7 +118,9 @@ Each edit is the exact text the build task writes. Line numbers are at base 83c0
 
 `No: copy` + `` `<plugin root>/templates/models.json` to `.stratum/models.json`. `` becomes:
 ``No: write no `.stratum/models.json`; every agent keeps the model and effort of its agent file.``
-Keep `No: write no `.stratum/models.json`` on one line. The "Yes" sentence then names the template file, because the deleted sentence was the only place step 4 named it: `apply them to the template` becomes ``apply them to `<plugin root>/templates/models.json` `` (the rest of the sentence kept). `tests/test_model_files.sh:27` needs `templates/models.json` in st-init.
+Keep `No: write no `.stratum/models.json`` on one line. The "Yes" sentence then names the template file, because the deleted sentence was the only place step 4 named it, and it names the file it writes, so "it" no longer points at the plugin template:
+``Yes: ask for the changes, apply them to `<plugin root>/templates/models.json` with the rules of `/stratum:st-model` (allowed values, `model default`, `effort default`, `default`), then write the result to `.stratum/models.json`.``
+Keep `write the result to` on one line (pinned in T005). `tests/test_model_files.sh:27` needs `templates/models.json` in st-init.
 
 ### E5. README and DESIGN model text (FR-003 docs)
 
@@ -163,6 +165,8 @@ After step 4, insert, and renumber the old step 5 to 6:
 ### E12. `hooks/st-phase.py` (FR-008)
 
 - Line 11: `LABEL.update(fast="[Fast lane]", quick="[Quick lane]", design="[Design lane]")`.
+- Line 146, the held-skill branch, runs also when the old phase is `design`, and then sets `phase` to null, so a later `st-build` or `st-worker` with no lane gets `[st-build]` or `[st-worker]`, not `[Design lane]`:
+  `if name in HELD and (old not in LABEL or old == "design"):` then `state.update(lane="none", skill="st-" + name, skill_session=sid)`, and `if old == "design": state["phase"] = None`.
 - Before the `elif name in PHASES` branch (line 148), a new branch: `name == "design"` and not inside Build (`old != "build"` and not `state.get("lane") == "none" and state.get("skill") and state.get("skill_session") == sid`): `state.update(phase="design", lane="design")`.
 - Line 152: `elif old in ("fast", "quick"):` becomes `elif old in ("fast", "quick", "design"):`.
 - Line 162: `state.get("lane") in (None, "", "none")` becomes `state.get("lane") in (None, "", "none", "design")`.
@@ -170,7 +174,9 @@ After step 4, insert, and renumber the old step 5 to 6:
 ### E13. README and DESIGN Design label (FR-008 docs)
 
 - `README.md:346-347`: the label list becomes `` `[Full lane | Plan]`, `[Fast lane]`, `[Quick lane]` or `[Design lane]` while a lane runs``.
-- `DESIGN.md` D20, new bullet after the st-fast and st-quick bullet: ``- A standalone `st-design` start sets `phase` and `lane` to `design`. Inside Build (`phase` is `build`, or a held `st-build` or `st-worker` runs in this session) it changes nothing. `st-full` from `design` sets `phase` to null, and `st-plan` to `st-close` set `lane` to `full`.``
+- `DESIGN.md:282-283` (D20, first bullet): `` When `st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close`, `st-fast`, `st-quick` or `st-full` starts`` becomes `` When `st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close`, `st-fast`, `st-quick`, `st-full` or `st-design` starts`` (the rest of the bullet kept).
+- `DESIGN.md:300-301` (D20, last bullet): ``With no `feature_directory`, only `st-define`, `st-fast`, `st-quick` and `st-full` write.`` becomes ``With no `feature_directory`, only `st-define`, `st-fast`, `st-quick`, `st-full` and `st-design` write.``
+- `DESIGN.md` D20, new bullet after the st-fast and st-quick bullet: ``- A standalone `st-design` start sets `phase` and `lane` to `design`. Inside Build (`phase` is `build`, or a held `st-build` or `st-worker` runs in this session) it changes nothing. `st-full` from `design` sets `phase` to null, and `st-plan` to `st-close` set `lane` to `full`. A held `st-build` or `st-worker` started from `design` sets `phase` to null.``
 - `DESIGN.md` D21: after ``or `[Quick lane]` when `lane` is `fast` or `quick`, whatever the phase.`` add ``, or `[Design lane]` when `phase` is `design`.`` in the same sentence.
 
 ### E14. `skills/st-status/SKILL.md` step 2 (FR-009, body only)
@@ -196,10 +202,11 @@ Step 3 becomes one line:
 ### E16. Atlas (D1: B)
 
 In `docs/harness/atlas/data.mjs`:
-- Line 9: `Its 13 open questions are gaps between harness files.` becomes `Its 11 open questions are gaps between harness files.`
+- Line 9: `Its 13 open questions are gaps between harness files.` becomes `Its 10 open questions are gaps between harness files.`
 - Line 41: `The 13 gaps of `gaps.md` are the open questions` becomes `The open gaps of `gaps.md` are the open questions` (the rest of the row kept).
 - Node `S` (lines 104 to 106): delete its `cond: [ ... ]` array with Q-S1, so the node ends after `how: '...'` with ` },`.
 - Node `R` (line 113): delete the Q-R1 entry. Keep Q-R2.
+- Node `G` (lines 144 to 146): delete its `cond: [ ... ]` array with Q-G1 (inspect F10: the user chose to drop it with the other two), so the node ends after `steps: [...]` with ` },`.
 - Flow `quick` (line 254): delete the hop `['C', 'S', 'phase done', { phase: 'done' }, 'yx'],` and add `['L', 'S', 'phase done', { phase: 'done' }, 'yx'],` right after the hop `['Z', 'I', 'commit', { commit: 'fix: footer typo' }, 'xy'],` (the same form as the `fast` flow, line 248).
 
 Then rebuild `docs/harness/atlas/atlas.html` and `docs/harness/atlas/SYSTEM.md` from the repo root with the README build command:
@@ -211,6 +218,8 @@ At base this command reproduces both files byte for byte (checked 2026-12-08).
 - `docs/harness/model/agents.c4:70`: the st-quick summary becomes `'Makes one small text or visual edit in one file and checks it. It stops when the change needs more.'`
 - `docs/harness/model/agents.c4:240`: delete `agents.st-quick -[writes]-> stratum.state-json 'phase done'`.
 - `docs/harness/model/data.c4:100`: the state-json summary becomes `'The current feature, phase, lane and risk level of this checkout. st-phase.py writes it and specify.md makes it empty.'`
+- `docs/harness/model/data.c4:355`: the templates-models-json summary becomes `'The preset agent model and effort file. st-init starts from it only when the user asks for a change, and /st-model copies it when .stratum/models.json is missing.'` (162 characters, 2 sentences).
+- `docs/harness/model/skills-tools.c4:211`: the label `'default agent entries'` becomes `'preset entries when the user asks for a change'`.
 - `docs/harness/model/skills-core.c4`: after line 121 (`skills.st-quick -[runs]-> scripts.st-verify-sh ...`), add `  skills.st-quick -[passes]-> hooks.st-phase-py 'Phase: done line'` (the form of line 115 for st-fast).
 - `docs/harness/model/hooks.c4:70`: the st-phase summary becomes `'Writes state.json: phase and lane when a lane or phase skill starts (a standalone st-design too), risk, phase done, the label clear and the new spec folder. On each prompt it adds the reply label.'` (196 characters, 2 sentences: the `c_summaries` limit is 200 and 2).
 - `docs/harness/views/3-quick.c4`: delete step `(6) phase done` (`agents.st-quick -> stratum.state-json`). Renumber the old steps 7 to 10 as 6 to 9. After the commit step `agents.st-git -> git '(9) commit'`, add `skills.st-quick -> hooks.st-phase-py '(10) Phase: done line after the check and the commit pass'` and `hooks.st-phase-py -> stratum.state-json '(11) phase done'`. The old steps 11 to 19 become 12 to 20. Labels other than the number stay.
@@ -226,3 +235,19 @@ Then re-export the page from the repo root: `npx -y likec4@1.60.0 export markdow
 ## Complexity Tracking
 
 None.
+
+## Validate
+
+Date: 2026-12-08. Verdict: CONDITIONAL
+
+| Check | Verdict | Findings |
+|-------|---------|----------|
+| 1. Setup and dependencies | PASS | Python 3.14.10, Node v24.14.1, Bash 5.3.20, gh 2.106.1, likec4 1.60.0 in the npx cache, system-atlas `build.mjs` and `template.html` present. The atlas build command rebuilds both files byte for byte at base. |
+| 2. Test coverage per requirement | CONCERN | F4, F5. FR-001 to FR-010 each have a test task that is red at base or a guard beside a red row. All named tests are green at base. |
+| 3. Breaking changes | CONCERN | F1, F2. No other reader switches on `phase` or `lane` values. No migration. |
+| 4. Security and privacy | PASS | No secret, sign-in or personal data. st-pr with `CI: no` runs the project's own tests on this machine, as the workflow path does today. |
+
+F1. plan.md:163-168 (E12), data-model.md:16-22. `phase` `design` never ends: st-design never says `Phase: done`, and `design` in `LABEL` turns off the `HELD` branch (`old not in LABEL`). Checked on a copy of the hook in memory: after a standalone Design with no lane, `/stratum:st-build x` and `/stratum:st-worker x` print `[Design lane]` and set no `skill`. At base they print `[st-build]` and `[st-worker]`. research.md:57 records this as an accepted effect on the label only, but plan.md and the spec do not state it, and T018 does not test it. -> User decision: (a) keep it and state it in plan.md and DESIGN.md D21, or (b) the `HELD` branch also runs when `old` is `design` and sets `phase` to null (checked in memory: this prints `[st-build]`; the `HELD` change alone still prints `[Design lane]`). A `Phase: done` line in st-design is not an option: research.md:57 shows it would end Build's phase inside Build. Add a T018 case for either choice.
+F2. plan.md:121 (E4). The new "Yes" sentence reads "apply them to `<plugin root>/templates/models.json` ..., then write it". `it` now points at the plugin template, so the agent can write the plugin's own file. -> st-plan: end the sentence with "then write the result to `.stratum/models.json`", and pin that phrase in T005.
+F4. tasks.md:129 (T025), spec.md:119 (SC-006). No task checks SC-006 in full. T025 runs `tests/test_pin_unique.sh` (19 test files) and `tests/test_harness_model.sh`. No task runs these after the last edit of a file they read: `tests/test_local_files.sh` (DESIGN.md, edited in T010 and T022), `tests/test_no_frontend_design.sh` (README.md), `tests/test_git_guard.py` (skills/st-init/SKILL.md), `tests/test_session_hooks.sh` (agents/*.md, T009). All four are green at base. -> st-plan: add them to the T025 `Test:` command.
+F5. tasks.md:56 (T006). `tests/test_git_guard.py` reads skills/st-init/SKILL.md (`the commit subject is`), but T006 does not name it. This breaks the rule at procedures/tasks.md:93. -> st-plan: add `python3 tests/test_git_guard.py` to T006.

@@ -69,8 +69,8 @@ Expected: the hook prints `Start your reply with [Design lane].`, and the state 
 
 ```bash
 grep -rniF "tests are optional" docs/harness skills agents procedures templates   # expect no output
-grep -rnE "Q-R1|Q-S1" docs/harness/atlas                                         # expect no output
-grep -nF "11 open questions" docs/harness/atlas/SYSTEM.md                         # expect one line
+grep -rnE "Q-R1|Q-S1|Q-G1" docs/harness/atlas                                   # expect no output
+grep -nF "10 open questions" docs/harness/atlas/SYSTEM.md                         # expect one line
 grep -rnF "agents.st-quick -> stratum.state-json" docs/harness/views              # expect no output
 ```
 
@@ -83,4 +83,4 @@ bash tests/test_pin_unique.sh
 bash tests/test_harness_model.sh
 ```
 
-Expected: both exit 0. Every new pin has 5 words or fewer, is on one line and has one owner. The harness model validates, `docs/harness/README.md` is what `export markdown` makes, and the atlas renders its 11 questions. `test_harness_model.sh` runs `npx -y likec4@1.60.0`, so it needs the npm cache or the network.
+Expected: both exit 0. Every new pin has 5 words or fewer, is on one line and has one owner. The harness model validates, `docs/harness/README.md` is what `export markdown` makes, and the atlas renders its 10 questions. `test_harness_model.sh` runs `npx -y likec4@1.60.0`, so it needs the npm cache or the network.
