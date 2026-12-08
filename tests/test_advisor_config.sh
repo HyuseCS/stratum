@@ -252,7 +252,7 @@ g_skill() {
   f=$root/skills/st-model/SKILL.md
   d=$(grep -m1 '^description:' "$f")
   t="advisor's mode, model and effort"
-  e='"put st-test on high effort",'
+  e='st-test on high effort'
   log "$f" "$t"; log "$f" ".stratum/models.json"; log "$f" "$e"
   check "K1 description adds the advisor sentence, keeps models.json and the examples" 'grep -qF -- "$t" <<<"$d" && grep -qF -- ".stratum/models.json" <<<"$d" && grep -qF -- "$e" <<<"$d"'
 

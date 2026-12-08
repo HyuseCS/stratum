@@ -1,6 +1,6 @@
 ---
 name: st-model
-description: Set the model or effort a Stratum agent uses in this project, saved in .stratum/models.json. Use for "make st-close use opus", "put st-test on high effort", "put st-close back on its default". Also shows or sets the Codex advisor's mode, model and effort in .stratum/advisor.json: "advisor model gpt-5 effort high", "put the advisor on low effort".
+description: "Set the model or effort a Stratum agent uses in this project, saved in .stratum/models.json. Use for \"make st-close use opus\", \"put st-test on high effort\", \"put st-close back on its default\". Also shows or sets the Codex advisor's mode, model and effort in .stratum/advisor.json: \"advisor model gpt-5 effort high\", \"put the advisor on low effort\"."
 ---
 
 # /stratum:st-model <agent> <value>...

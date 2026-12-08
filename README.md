@@ -429,6 +429,7 @@ python3 tests/test_git_guard.py
 python3 tests/test_model_hook.py
 python3 tests/test_phase_hook.py
 python3 tests/test_approve_hook.py
+python3 tests/test_upstream_text_yaml.py
 bash tests/test_advisor.sh
 bash tests/test_advisor_config.sh
 bash tests/test_design_check.sh
