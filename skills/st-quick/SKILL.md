@@ -11,4 +11,5 @@ Plugin root is two levels up from this skill's base directory.
 2. If it reports "move up a lane", tell the user in one line. A fix whose only reason is a second file goes to the `stratum:st-build` agent in brief mode; then verify its files with st-verify.sh and the `stratum:st-git` agent commits the exact files it touched, as `/stratum:st` says. If that agent reports "Needs the Fast lane", or the reason is anything else, run `/stratum:st-fast`.
 3. Otherwise verify with `bash <plugin root>/scripts/st-verify.sh '<the tests it ran, or true if none>' <the file>` (see `/stratum:st`).
 4. The `stratum:st-git` agent commits the one file.
-5. Tell the user what changed in one line. Push only on their "push".
+5. After st-verify.sh passes and the commit lands, say `Phase: done` on its own line: the Stratum hook sets `phase` to `done`. If the check or the commit fails, do not say it.
+6. Tell the user what changed in one line. Push only on their "push".

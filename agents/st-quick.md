@@ -45,11 +45,10 @@ Report: `Move up a lane: <reason>`. Never grow a quick fix.
 2. Make exactly that edit. Match the style around it. No adjacent clean-up.
 3. Run the tests that cover the file (find them by name or by import). If none exist, run the
    project's lint or typecheck on the file. Do not run the full suite.
-4. If the edit is done and the file exists, set `phase` to `done` in `<project>/.stratum/state.json`. Keep the other keys.
 
 ## Never
 
-- Touch a second file (state.json in step 4 does not count).
+- Touch a second file.
 - Refactor, rename, or "improve" nearby code.
 - Write or change a file through Bash (a heredoc, or an echo or printf redirect). Use the Write
   or Edit tool. The git guard reads Bash text and stops on git words it cannot parse.
