@@ -119,6 +119,7 @@ model {
   skills.st-quick -[starts]-> agents.st-build 'brief for a fix that needs a second file'
   skills.st-quick -[starts]-> skills.st-fast 'edit that needs the Fast lane'
   skills.st-quick -[runs]-> scripts.st-verify-sh 'tests run and the edited files'
+  skills.st-quick -[passes]-> hooks.st-phase-py 'Phase: done line'
   skills.st-quick -[starts]-> agents.st-git 'the edited files'
   skills.st-quick -[passes]-> user 'one-line change summary'
 

@@ -67,7 +67,7 @@ model {
       }
     }
     st-phase-py = hook 'st-phase.py' {
-      summary 'Writes state.json: phase and lane when a phase skill starts, risk, phase done and the label clear from reply lines, and the new spec folder. On each prompt it adds the reply label.'
+      summary 'Writes state.json: phase and lane when a lane or phase skill starts (a standalone st-design too), risk, phase done, the label clear and the new spec folder. On each prompt it adds the reply label.'
       metadata {
         path 'hooks/st-phase.py'
       }
