@@ -271,7 +271,7 @@ dependency.
     session.
 - **D19. Model overrides (`st-models`).** A PreToolUse hook on `Agent`, `hooks/st-models.py`:
   - On every `stratum:` agent start it reads the repo's `.stratum/models.json` (git-ignored,
-    written by `st-init` from `templates/models.json`). Each key is an agent name with an
+    written by `st-init` from `templates/models.json` only when the user asks for a change). Each key is an agent name with an
     optional `model` and `effort`.
   - It sets only `model` and `effort` on the call. Other agents and other fields are untouched.
     No file or no entry keeps the plugin default.
@@ -279,8 +279,8 @@ dependency.
   - `st-model` edits the file. `st-status` shows the overrides.
 - **D20. Phase (`st-phase`).** A UserPromptSubmit hook, a PreToolUse hook on `Skill` and `Agent`,
   a PostToolUse hook and a Stop hook, `hooks/st-phase.py`:
-  - When `st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close`, `st-fast`, `st-quick` or
-    `st-full` starts (the user types `/stratum:st-<name>` or the model starts the skill), it
+  - When `st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close`, `st-fast`, `st-quick`,
+    `st-full` or `st-design` starts (the user types `/stratum:st-<name>` or the model starts the skill), it
     writes `.stratum/state.json` and keeps the other keys. The skills make no tool call for it.
   - It writes `risk` to the main checkout's file from a `Lane: <lane>, risk <level>` line in the
     current turn's reply or a `risk <level>` prompt, `phase: done` from a `Phase: done` line and
@@ -295,15 +295,19 @@ dependency.
     to `full`. If `phase` is `fast` or `quick`, it sets `phase` to null. `st-define` sets `phase`
     and sets `lane` to `full`. `st-plan` to `st-close` set `phase`, and set `lane` to `full` only
     when `lane` is unset, so a Fast run that opens `st-close` keeps `lane: fast`.
+  - A standalone `st-design` start sets `phase` and `lane` to `design`. Inside Build (`phase` is
+    `build`, or a held `st-build` or `st-worker` runs in this session) it changes nothing.
+    `st-full` from `design` sets `phase` to null, and `st-plan` to `st-close` set `lane` to `full`.
+    A held `st-build` or `st-worker` started from `design` sets `phase` to null.
   - If the last phase is not the one that comes before it (or the same phase), it adds one warning line to
     the context. It never blocks. Define, Fast, Quick and Full are never out of order.
   - No `state.json`: it does nothing. With no `feature_directory`, only `st-define`, `st-fast`,
-    `st-quick` and `st-full` write. The other phases do nothing.
+    `st-quick`, `st-full` and `st-design` write. The other phases do nothing.
 - **D21. Reply label.** On each prompt, `st-phase` reads `phase` and `lane` and adds one line: start the
   reply with `[Full lane | <Phase>]`, or `[Fast lane]` or `[Quick lane]` when `lane` is `fast` or
-  `quick`, whatever the phase. The hook sets `phase` to `fast` or `quick` when st-fast or st-quick starts.
+  `quick`, whatever the phase, or `[Design lane]` when `phase` is `design`. The hook sets `phase` to `fast` or `quick` when st-fast or st-quick starts.
   The `st-close` skill (Full Close) and the `st-fast` skill set `phase` to `done` after their last commit.
-  The `st-quick` agent does it at the end of its run.
+  The `st-quick` skill does it after its check and commit pass.
   With no lane running, `st-build` and `st-worker` set `lane` to `none` and `skill` to their name, and
   the label is `[st-build]` or `[st-worker]` in that session until the skill says `Build done.` at its end and the hook sets `skill` to `""`.
   Any other Stratum skill typed as a prompt labels that one reply `[st-<name>]`.

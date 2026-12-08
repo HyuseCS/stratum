@@ -95,7 +95,7 @@ The lane follows the highest impact area the change touches.
 | Screens | layout, components, navigation | Fast (Quick for a small fix in a few files) |
 | Text and docs | labels, typos, wording | Quick |
 
-**Full lane:** five phases and three gates.
+**Full lane:** five phases and four gates.
 
 | # | Phase | What happens | Gate |
 |---|-------|--------------|------|
@@ -119,7 +119,7 @@ In a monorepo, custom design screens of an app that are still in `design/app.fig
 **Autonomous mode:** run `/stratum:st-autonomous on` to turn on autonomous build mode for this run only, and `/stratum:st-autonomous off` to turn it off. Only you turn it on: the orchestrator, a worker or a subagent never does. It also ends by itself when the Build or worker run ends, and before the handoff. The statusline shows `autonomous` while it is on.
 In normal mode the orchestrator answers a worker's permission prompt only for an action on the worker allow list, with the one-time yes. Every other prompt goes to you with the worker's workspace, tab and the exact prompt text.
 
-**Test scope:** agents run the tests of the changed files and of the files that import them. The full suite runs only when you ask.
+**Test scope:** agents run the tests of the changed files and of the files that import them. Outside `st-pr`, the full suite runs only when you ask. At `st-pr`, CI is the check: with CI on pull requests the PR path runs no tests itself, and with none it runs the full suite once.
 When a change touches shared config, test setup, a schema or migration, middleware, or a file more than 20 files import, the orchestrator asks you first: a named list of tests or the full suite.
 
 ### Skills
@@ -179,9 +179,11 @@ All skills are called as `/stratum:<name>`.
 | `st-research` | Opus | Answers numbered research questions with cites and writes one research file, read-only otherwise |
 | `st-monitor` | Opus | Watches one pane worker and settles its routine events; sends the rest up |
 
-The Model column is the plugin default. `st-init`'s template runs `st-build`, `st-debug`,
-`st-quick`, `st-plan`, and `st-fast` on Opus with effort high, and `st-close`, `st-git`, and
-`st-test` on Haiku with effort xhigh. See **Model overrides** under [Built in](#built-in).
+The Model column is the plugin default, and an agent keeps it unless `.stratum/models.json` changes
+it. `st-init` writes that file only when you ask for a change at setup; it then starts from
+`templates/models.json`, which runs `st-build`, `st-debug`, `st-quick`, `st-plan`, and `st-fast` on
+Opus with effort high, and `st-close`, `st-git`, and `st-test` on Haiku with effort xhigh. See
+**Model overrides** under [Built in](#built-in).
 
 Every agent reads the SR-OPUS-5 communication contract first and finds files graph first, then
 search, then read. Code-writing agents carry the ponytail rule and add no explanatory comments.
@@ -314,7 +316,7 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   `effort`, for example `{ "st-close": { "model": "haiku", "effort": "xhigh" } }`. Agents:
   `st-build`, `st-close`, `st-debug`, `st-design`, `st-fast`, `st-git`, `st-impeccable`, `st-inspect`, `st-monitor`,
   `st-plan`, `st-ponytail-audit`, `st-ponytail-debt`, `st-quick`, `st-research`, `st-review`, `st-test`, `st-triage`. Models:
-  `sonnet`, `opus`, `haiku`, `fable`. Efforts: `low`, `medium`, `high`, `xhigh`, `max`. `st-init` writes it from `templates/models.json`:
+  `sonnet`, `opus`, `haiku`, `fable`. Efforts: `low`, `medium`, `high`, `xhigh`, `max`. With no file, each agent keeps its default. `st-init` writes the file only when you ask for a change, starting from `templates/models.json`:
   `st-build`, `st-debug`, `st-quick`, `st-plan`, `st-fast` on opus with effort high, and
   `st-close`, `st-git`, `st-test` on haiku with effort xhigh.
   `st-inspect` and `st-review` have no entry and keep the plugin default.
@@ -343,10 +345,10 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   `st-fast`, `st-quick` or `st-full` starts, whether you type `/stratum:st-plan` or the
   orchestrator starts it. A phase out of order gets one
   warning, then runs.
-- **Who is speaking.** Each reply starts with a label: `[Full lane | Plan]`, `[Fast lane]` or
-  `[Quick lane]` while a lane runs, `[st-build]` or `[st-worker]` while one runs with no lane,
+- **Who is speaking.** Each reply starts with a label: `[Full lane | Plan]`, `[Fast lane]`,
+  `[Quick lane]` or `[Design lane]` while a lane runs, `[st-build]` or `[st-worker]` while one runs with no lane,
   `[st-<name>]` on the reply to a typed Stratum skill, else `[Orchestrator]`. The phase hook adds the label from
-  `state.json`; the `st-close` skill (Full Close) and the `st-fast` skill set `phase` to `done` after their last commit, and the `st-quick` agent (Quick lane) does it at the end of its run. After you upgrade, a project whose
+  `state.json`; the `st-close` skill (Full Close) and the `st-fast` skill set `phase` to `done` after their last commit, and the `st-quick` skill (Quick lane) does it after its check and commit pass. After you upgrade, a project whose
   last feature is finished may still show its old phase: set `phase` to `done` once. Each Agent call is named with only its
   task, like `US1 review`, and each agent's report starts with its tag, like
   `[st-build]`.

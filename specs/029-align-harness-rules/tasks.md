@@ -37,7 +37,7 @@ No foundational tasks.
 ## Phase 4: User Story 1 - Build
 
 - [X] T003 [P] [US1] FR-001 build: apply E1 to procedures/tasks.md and E2 to templates/tasks.md. Write no "full suite" words. Owns: `procedures/tasks.md`, `templates/tasks.md`. Test: `bash tests/test_plan_rules.sh && bash tests/test_lane_steps.sh && bash tests/test_test_scope.sh && bash tests/test_pin_unique.sh test_plan_rules.sh test_lane_steps.sh test_test_scope.sh`.
-- [ ] T004 [US1] FR-002 build: apply E3 to README.md line 98. Run it after T003: T003's test `tests/test_lane_steps.sh` reads README.md. Test: `bash tests/test_inspect.sh && bash tests/test_harness_model.sh readme`.
+- [X] T004 [US1] FR-002 build: apply E3 to README.md line 98. Run it after T003: T003's test `tests/test_lane_steps.sh` reads README.md. Test: `bash tests/test_inspect.sh && bash tests/test_harness_model.sh readme`.
 
 **Checkpoint**: US1 done. `grep -rniF "tests are optional" skills agents procedures templates` prints nothing.
 
@@ -54,7 +54,7 @@ No foundational tasks.
 ## Phase 6: User Story 2 - Build
 
 - [X] T006 [P] [US2] FR-003 build: apply E4 to step 4 of skills/st-init/SKILL.md, body only. The "Yes" sentence names ``<plugin root>/templates/models.json`` and ends ``then write the result to `.stratum/models.json`.``, with `write the result to` on one line. Owns: `skills/st-init/SKILL.md`. Test: `python3 tests/test_git_guard.py && bash tests/test_model_files.sh && bash tests/test_lane_steps.sh && bash tests/test_inspect.sh && bash tests/test_advisor_config.sh && bash tests/test_design_lane.sh && bash tests/test_update_rules.sh && bash tests/test_on_demand.sh && bash tests/test_st_update.sh && bash tests/test_update_items.sh && bash tests/test_pin_unique.sh test_model_files.sh test_lane_steps.sh test_inspect.sh test_advisor_config.sh test_design_lane.sh test_update_rules.sh test_on_demand.sh`.
-- [ ] T007 [US2] FR-003 docs: apply E5 to README.md (lines 182 to 184 and 317) and DESIGN.md (line 274). Keep `templates/models.json` in README, and keep the pinned line ``st-inspect` and `st-review` have no entry and keep the plugin default``. Run it after T006: T006's tests read README.md and DESIGN.md. Test: `python3 tests/test_model_hook.py && bash tests/test_inspect.sh && bash tests/test_local_files.sh`.
+- [X] T007 [US2] FR-003 docs: apply E5 to README.md (lines 182 to 184 and 317) and DESIGN.md (line 274). Keep `templates/models.json` in README, and keep the pinned line ``st-inspect` and `st-review` have no entry and keep the plugin default``. Run it after T006: T006's tests read README.md and DESIGN.md. Test: `python3 tests/test_model_hook.py && bash tests/test_inspect.sh && bash tests/test_local_files.sh`.
 
 **Checkpoint**: US2 done. Step 4 "No" writes no file.
 
@@ -71,7 +71,7 @@ No foundational tasks.
 ## Phase 8: User Story 3 - Build
 
 - [X] T009 [P] [US3] FR-005 build: apply E6 to agents/st-quick.md and E7 to skills/st-quick/SKILL.md. Owns: `agents/st-quick.md`, `skills/st-quick/SKILL.md`. Test: `python3 tests/test_phase_hook.py PhaseHookTest.test_agents_write_done && bash tests/test_worker_rules.sh && bash tests/test_on_demand.sh && bash tests/test_verify.sh && bash tests/test_pin_unique.sh test_worker_rules.sh test_on_demand.sh`.
-- [ ] T010 [US3] FR-005 docs: apply E8 to README.md line 349 and DESIGN.md line 306. Keep the pinned st-close and st-fast sentences as they are. Run it after T009: T009's tests read README.md and DESIGN.md. Test: `bash tests/test_inspect.sh`.
+- [X] T010 [US3] FR-005 docs: apply E8 to README.md line 349 and DESIGN.md line 306. Keep the pinned st-close and st-fast sentences as they are. Run it after T009: T009's tests read README.md and DESIGN.md. Test: `bash tests/test_inspect.sh`.
 
 **Checkpoint**: US3 done. A failed check or commit leaves `phase` as it was.
 
@@ -92,7 +92,7 @@ No foundational tasks.
 
 - [X] T015 [P] [US4] FR-006 and FR-007 build: apply E9 to skills/st-pr/SKILL.md. The first look uses `seq 6` (D2). Keep the line with `run the project's full test suite once` whole, so A6 matches it. Owns: `skills/st-pr/SKILL.md`. Test: `bash tests/test_pr_skill.sh && bash tests/test_test_scope.sh && bash tests/test_on_demand.sh && bash tests/test_pin_unique.sh test_pr_skill.sh test_test_scope.sh test_on_demand.sh`.
 - [X] T016 [P] [US4] FR-006 build: apply E10 to workflows/pr.js. The `facts:tests` job keeps index 0 in `factJobs`. With `ci` true its thunk returns the fixed string and calls no `ask()`. With default args the agent count stays 15. Owns: `workflows/pr.js`. Test: `node tests/test_pr_workflow.mjs`.
-- [ ] T017 [US4] FR-006 build: apply E11 to README.md line 122. Run it after T015: T015's test `tests/test_on_demand.sh` reads DESIGN.md and README.md. Test: `bash tests/test_inspect.sh`.
+- [X] T017 [US4] FR-006 build: apply E11 to README.md line 122. Run it after T015: T015's test `tests/test_on_demand.sh` reads DESIGN.md and README.md. Test: `bash tests/test_inspect.sh`.
 
 **Checkpoint**: US4 done. Both PR paths state one rule, and so does the README.
 
@@ -111,7 +111,7 @@ No foundational tasks.
 
 - [X] T020 [P] [US5] FR-008 build: apply E12 to hooks/st-phase.py. Owns: `hooks/st-phase.py`. Test: `python3 tests/test_phase_hook.py`.
 - [X] T021 [P] [US5] FR-009 and FR-010 build: apply E14 to step 2 of skills/st-status/SKILL.md and E15 to section 1 step 3 of skills/st-design/SKILL.md, body only. Wrap step 2 so `you OK the build`, `you OK the reference screen` and `none in autonomous.` are each on one line. Write step 3 as one line. Owns: `skills/st-status/SKILL.md`, `skills/st-design/SKILL.md`. Test: `bash tests/test_design_lane.sh && bash tests/test_inspect.sh && bash tests/test_model_files.sh && bash tests/test_advisor_config.sh && bash tests/test_on_demand.sh && bash tests/test_screen_rules.sh && bash tests/test_triage_rules.sh && bash tests/test_pin_unique.sh test_design_lane.sh test_inspect.sh test_model_files.sh test_advisor_config.sh test_on_demand.sh test_screen_rules.sh test_triage_rules.sh`.
-- [ ] T022 [US5] FR-008 docs: apply E13 to README.md (lines 346 to 347) and DESIGN.md (D20 lines 282 to 283 and 300 to 301, the new D20 bullet, and D21). Run it after T020 and T021: T021's tests read README.md and DESIGN.md. Test: `bash tests/test_inspect.sh && python3 tests/test_model_hook.py`.
+- [X] T022 [US5] FR-008 docs: apply E13 to README.md (lines 346 to 347) and DESIGN.md (D20 lines 282 to 283 and 300 to 301, the new D20 bullet, and D21). Run it after T020 and T021: T021's tests read README.md and DESIGN.md. Test: `bash tests/test_inspect.sh && python3 tests/test_model_hook.py`.
 
 **Checkpoint**: US5 done. The quickstart hook command prints `[Design lane]`.
 
@@ -126,7 +126,7 @@ No foundational tasks.
 
 ## Phase 14: Polish - Cross-story checks
 
-- [ ] T025 Run the cross-story checks and the commands in quickstart.md. Change no file outside the files of T001 to T024. Test: `bash tests/test_pin_unique.sh && bash tests/test_harness_model.sh && bash tests/test_local_files.sh && bash tests/test_no_frontend_design.sh && bash tests/test_session_hooks.sh && python3 tests/test_git_guard.py`.
+- [X] T025 Run the cross-story checks and the commands in quickstart.md. Change no file outside the files of T001 to T024. Test: `bash tests/test_pin_unique.sh && bash tests/test_harness_model.sh && bash tests/test_local_files.sh && bash tests/test_no_frontend_design.sh && bash tests/test_session_hooks.sh && python3 tests/test_git_guard.py`.
 
 ---
 
