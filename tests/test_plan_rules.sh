@@ -41,6 +41,8 @@ DL18|templates/tasks.md|parallel: no shared file
 DL18|templates/tasks.md|no other task's result; the
 DL19|agents/st-plan.md|states the action it gates
 DL20|templates/tasks.md|gate names its action
+DL21|procedures/tasks.md|**Tests are REQUIRED**:
+DL21|templates/tasks.md|Every FR has a test
 PG1|skills/st-define/SKILL.md|ask no program question:
 PG1|skills/st-define/SKILL.md|with no such line the
 PG1|skills/st-define/SKILL.md|line the feature has no
@@ -92,6 +94,18 @@ agents/st-plan.md|Mark tasks that touch no common file `[P]`.
 procedures/tasks.md|**[P] marker**: Include ONLY if task is parallelizable
 templates/tasks.md|- [P] tasks = different files, no dependencies
 templates/tasks.md|Can run in parallel (different files, no dependencies)
+procedures/tasks.md|Tests are OPTIONAL
+procedures/tasks.md|If tests requested
+procedures/tasks.md|(if requested)
+templates/tasks.md|Tests are OPTIONAL
+templates/tasks.md|only if tests requested
+templates/tasks.md|(if requested)
+templates/tasks.md|(if tests requested)
+templates/tasks.md|(if included)
 ROWS
+
+check "FR-001 CORRECT examples have Test:" 'grep -qF "✅ CORRECT:" "$root/procedures/tasks.md" && ! grep -F "✅ CORRECT:" "$root/procedures/tasks.md" | grep -qvF "Test:"'
+check "FR-001 template tasks have Test:" 'grep -qE "^- \[ \] T" "$root/templates/tasks.md" && ! grep -E "^- \[ \] T" "$root/templates/tasks.md" | grep -qvF "Test:"'
+check "SC-001 no optional tests" '! grep -rqiF "tests are optional" "$root/skills" "$root/agents" "$root/procedures" "$root/templates"'
 
 exit $fail

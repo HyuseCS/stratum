@@ -262,5 +262,10 @@ EOF
 check "#83 FR-018 close own report items" '(f=$root/agents/st-close.md; i="\`specs/programs/\`."; log "$f" "$i" item; grep -F -- "Change no other file in" "$f" | grep -qF -- "$i")'
 check "#83 FR-013 close parts items" '(f=$root/agents/st-close.md; l=$(grep -F -- "Its parts, in this order:" "$f"); for i in "\`## What was built\`" "\`## Known differences from the plan\`" "\`## Risks left\`" "\`## Forward items\`" "\`## Release status\`"; do log "$f" "$i" item; case $l in *"$i"*) l=${l#*"$i"} ;; *) exit 1 ;; esac; done)'
 check "#83 fast writes no report" '! grep -qF -- "write the program report" "$root/skills/st-fast/SKILL.md"'
+check "#139 FR-002 README four gates" 'has "$readme" "five phases and four gates" && ! grep -qF -- "three gates" "$readme"'
+check "#139 FR-002 README gate column" 'has "$readme" "| You agree the spec |" && has "$readme" "| You answer its open decisions |" && has "$readme" "| You OK the build |" && has "$readme" "| Push only when you say"'
+check "#139 FR-002 atlas gates" '(for p in "five phases and four gates" "gate: you agree the spec" "gate: you answer each open decision" "gate: OK to build" "gate: push"; do has "$root/docs/harness/atlas/data.mjs" "$p" || exit 1; done)'
+check "#139 FR-002 st-status gates" '(s=$(sed -n "/^2\. /,/^3\. /p" "$root/skills/st-status/SKILL.md" | tr -s " \n" "  "); for p in "you agree the spec" "you answer its open decisions" "you OK the build" "push on your word"; do case $s in *"$p"*) ;; *) exit 1 ;; esac; done)'
+check "#139 FR-006 README test scope" 'grep -F -- "**Test scope:**" "$readme" | grep -qF -- "CI is the check"'
 
 exit $fail
