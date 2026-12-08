@@ -6,7 +6,7 @@ export const META = {
   buildCmd: 't=$(mktemp -d) && cp ~/.claude/skills/system-atlas/assets/build.mjs ~/.claude/skills/system-atlas/assets/template.html docs/harness/atlas/data.mjs "$t" && node "$t/build.mjs" && cp "$t/atlas.html" "$t/SYSTEM.md" docs/harness/atlas/ && rm -rf "$t"',
   stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '111' }, { k: 'Lanes', v: '4' }],
   intro: `_**This file is generated from \`docs/harness/atlas/data.mjs\`.** The interactive atlas is built from the same data. The facts come from the LikeC4 model in \`docs/harness/model/\` and \`docs/harness/views/\`._`,
-  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 111 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 13 open questions are gaps between harness files.`,
+  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 111 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 10 open questions are gaps between harness files.`,
   costModel: [],
   deepDive: '',
   platformGives: 'Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.',
@@ -38,7 +38,7 @@ export const DECISIONS = [
   { axis: 'Big lane views', decision: 'Full and Design lanes have an overview view that clicks through to one view per phase or mode.', adr: 'decisions.md D13' },
   { axis: 'Atlas', decision: 'Add this atlas as a fifth user story, to compare with the LikeC4 views.', adr: 'decisions.md D14' },
   { axis: 'Atlas home', decision: 'In-tree at `docs/harness/atlas/` and published at one private URL. D19 added its drift check.', adr: 'decisions.md D15' },
-  { axis: 'Atlas questions', decision: 'The 13 gaps of `gaps.md` are the open questions, each on the structure it touches, not drawn on the map.', adr: 'decisions.md D16' },
+  { axis: 'Atlas questions', decision: 'The open gaps of `gaps.md` are the open questions, each on the structure it touches, not drawn on the map.', adr: 'decisions.md D16' },
   { axis: 'Atlas files', decision: 'Only `data.mjs` and the built `atlas.html` and `SYSTEM.md` are committed. `build.mjs` and `template.html` come from the installed skill.', adr: 'decisions.md D17' },
   { axis: 'Atlas URL', decision: 'The private URL stays out of the repo, in the session handoff and project memory.', adr: 'decisions.md D18' },
   { axis: 'Atlas role', decision: 'Keep both: the atlas is the picture for people and gets a drift check against the model, and the LikeC4 model stays the checked source for the LLM.', adr: 'decisions.md D19' },
@@ -100,18 +100,14 @@ export const NODES = [
   { id: 'S', code: 'S', name: 'State files', short: 'STATE FILES', group: 'mem', gx: 4, gy: 4, w: 2, d: 2, h: 28, kind: 'store',
     one: 'The .stratum folder: where the work stands, the project rules and the local settings.',
     what: 'One small file says which feature, phase, lane and risk level this checkout is on. Beside it sit the project rules, the model choice per agent, and the flags a parallel worker run needs.',
-    how: '<code>.stratum/state.json</code> holds feature, phase, lane and risk. The phase hook <code>hooks/st-phase.py</code> writes it and replaces the file in one atomic step. Also <code>constitution.md</code>, <code>APP-constitution.md</code>, <code>decisions.md</code>, <code>models.json</code>, <code>approve/</code>, <code>autonomous/</code>, <code>commit-mode</code> and <code>worker-setup.sh</code>. LikeC4 ids: <code>stratum.state-json</code>, <code>stratum.constitution-md</code>, <code>stratum.app-constitution-md</code>, <code>stratum.decisions-md</code>, <code>stratum.models-json</code>, <code>stratum.approve</code>, <code>stratum.autonomous</code>, <code>stratum.commit-mode</code>, <code>stratum.worker-setup-sh</code>.',
-    cond: [
-      { q: '<b>Q-S1</b> The st-quick agent sets phase in state.json with no script (<code>agents/st-quick.md:48</code>, its tools include Edit, <code>:4</code>). Other skills say a <code>Phase: done</code> line and the phase hook writes it (<code>skills/st-close/SKILL.md:58</code>, <code>skills/st-fast/SKILL.md:41</code>). Should it say that line too?' },
-    ] },
+    how: '<code>.stratum/state.json</code> holds feature, phase, lane and risk. The phase hook <code>hooks/st-phase.py</code> writes it and replaces the file in one atomic step. Also <code>constitution.md</code>, <code>APP-constitution.md</code>, <code>decisions.md</code>, <code>models.json</code>, <code>approve/</code>, <code>autonomous/</code>, <code>commit-mode</code> and <code>worker-setup.sh</code>. LikeC4 ids: <code>stratum.state-json</code>, <code>stratum.constitution-md</code>, <code>stratum.app-constitution-md</code>, <code>stratum.decisions-md</code>, <code>stratum.models-json</code>, <code>stratum.approve</code>, <code>stratum.autonomous</code>, <code>stratum.commit-mode</code>, <code>stratum.worker-setup-sh</code>.' },
 
   { id: 'R', code: 'R', name: 'Procedures and templates', short: 'PROCEDURES', group: 'mem', gx: 16, gy: 12, w: 2, d: 2, h: 30, kind: 'cards',
     one: 'The step files and templates that skills and agents follow to write the feature files.',
     what: 'A procedure is a recipe: how to write a spec, a plan, the tasks, a checklist or a gap report. Templates give each file its shape. A project can keep its own copy of a template, and that copy wins.',
     how: '<code>procedures/</code>: <code>specify.md</code>, <code>clarify.md</code>, <code>checklist.md</code>, <code>plan.md</code>, <code>tasks.md</code>, <code>analyze.md</code>, <code>converge.md</code>, <code>constitution.md</code>, <code>issues.md</code>, <code>research.md</code>. <code>templates/</code> with project overrides in <code>.stratum/templates</code>, found by <code>scripts/resolve-template.sh</code>. <code>scripts/check-prerequisites.sh</code> finds the feature folder. <code>scripts/common.sh</code> holds shared shell functions. LikeC4 ids: <code>procedures.specify-md</code>, <code>procedures.clarify-md</code>, <code>procedures.checklist-md</code>, <code>procedures.plan-md</code>, <code>procedures.tasks-md</code>, <code>procedures.analyze-md</code>, <code>procedures.converge-md</code>, <code>procedures.constitution-md</code>, <code>procedures.issues-md</code>, <code>procedures.research-md</code>, <code>scripts.resolve-template-sh</code>, <code>scripts.check-prerequisites-sh</code>, <code>scripts.common-sh</code>, and the data <code>plugin.templates</code>, <code>plugin.templates-spec-md</code>, <code>plugin.templates-plan-md</code>, <code>plugin.templates-tasks-md</code>, <code>plugin.templates-checklist-md</code>, <code>plugin.templates-constitution-md</code>, <code>plugin.templates-models-json</code>, <code>stratum.templates</code>.',
     cond: [
-      { q: '<b>Q-R1</b> The tasks steps say tests are optional (<code>procedures/tasks.md:67</code>), but every task ends with <code>Test:</code> (<code>procedures/tasks.md:92</code>) and the st-build agent needs a red test before each build (<code>agents/st-build.md:40</code>). Which rule wins?' },
-      { q: '<b>Q-R2</b> The specify steps use "the checklist template structure" with no path and no resolve-template.sh call (<code>procedures/specify.md:80</code>). Only the spec template is resolved (<code>procedures/specify.md:38</code>), though <code>templates/checklist.md</code> exists. Should it resolve the checklist template too?' },
+      { q: '<b>Q-R1</b> The specify steps use "the checklist template structure" with no path and no resolve-template.sh call (<code>procedures/specify.md:80</code>). Only the spec template is resolved (<code>procedures/specify.md:38</code>), though <code>templates/checklist.md</code> exists. Should it resolve the checklist template too?' },
     ] },
 
   { id: 'A', code: 'A', name: 'Plan and check agents', short: 'PLAN AGENTS', group: 'agents', gx: 12, gy: 4, w: 2, d: 2, h: 40, kind: 'box',
@@ -140,10 +136,7 @@ export const NODES = [
     one: 'The steps where a lane stops and waits for your words.',
     what: 'A gate names what you must say before the work moves on, like "you agree the spec" or "push". The Full lane has four, Fast has one, Quick has none, and the Design lane has one in its new look and custom modes.',
     how: 'Not one file: a gate is a lane-view step whose label has <code>gate:</code> after the step number (D8). View <code>full</code>: (6) you agree the spec, (8) you answer each open decision, (10) OK to build, (13) push. View <code>fast</code>: (9) OK on the change plan. View <code>design</code>: (6) commit the reference screen, (10) commit the screen and the saved design. Each gate step is between <code>user</code> and the lane skill: <code>skills/st-define</code>, <code>st-plan</code>, <code>st-inspect</code>, <code>st-close</code> and <code>st-fast</code> pass the gate to you, and in the Design lane you pass your answer to <code>skills/st-design</code>. LikeC4 views: <code>full</code>, <code>full-define</code>, <code>full-plan</code>, <code>full-inspect</code>, <code>full-close</code>, <code>fast</code>, <code>design</code>, <code>design-new-look</code>, <code>design-custom</code>.',
-    steps: [['Agree the spec', 'Full lane, end of Define.'], ['Answer each open decision', 'Full lane, Plan.'], ['OK to build', 'Full lane, end of Inspect.'], ['OK on the change plan', 'Fast lane, after the advisor verdict.'], ['Commit the screen', 'Design lane, new look and custom modes.'], ['Push', 'Full lane, end of Close.']],
-    cond: [
-      { q: '<b>Q-G1</b> /st-full names a Plan gate where you answer the open decisions (<code>skills/st-full/SKILL.md:11</code>), but the Gate section of /st-plan names no user gate, only the next phase (<code>skills/st-plan/SKILL.md:36-38</code>). Is Plan a gate or not?' },
-    ] },
+    steps: [['Agree the spec', 'Full lane, end of Define.'], ['Answer each open decision', 'Full lane, Plan.'], ['OK to build', 'Full lane, end of Inspect.'], ['OK on the change plan', 'Fast lane, after the advisor verdict.'], ['Commit the screen', 'Design lane, new look and custom modes.'], ['Push', 'Full lane, end of Close.']] },
 
   { id: 'V', code: 'V', name: 'Verify and lock', short: 'VERIFY', group: 'check', gx: 16, gy: 4, w: 2, d: 2, h: 34, kind: 'job',
     one: 'Re-runs a test after an agent says it passed, and keeps shared runs to one at a time.',
@@ -251,10 +244,10 @@ export const FLOWS = [
     ['U', 'O', 'task in plain words', { task: 'fix a typo in the footer' }, 'xy'],
     ['O', 'L', 'one file: the edit', { skill: '/st-quick' }, 'xy'],
     ['L', 'C', 'the edit', { agent: 'st-quick' }, 'xy'],
-    ['C', 'S', 'phase done', { phase: 'done' }, 'yx'],
     ['L', 'V', 'tests and the one file', { result: 'PASS' }, 'yx'],
     ['L', 'Z', 'the one file', { paths: ['src/footer.tsx'] }, 'xy'],
     ['Z', 'I', 'commit', { commit: 'fix: footer typo' }, 'xy'],
+    ['L', 'S', 'phase done', { phase: 'done' }, 'yx'],
     ['L', 'U', 'what changed in one line', { summary: 'footer typo fixed' }, 'yx'],
   ] },
   { id: 'design', name: 'Design lane', hops: [
