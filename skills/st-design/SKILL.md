@@ -20,9 +20,7 @@ conversation. Do not write them to a decisions file.
    the port from its `dev` script, else Next 3000, Vite and SvelteKit 5173, Astro 4321. Run
    `curl -s -o /dev/null http://localhost:<port>/`. No answer: say "Start your dev server with
    `npm run dev`, then run /stratum:st-design again." and stop. Never start a dev server.
-3. A design file is a root `DESIGN.md` with `.impeccable/design.json` beside it. A root
-   `DESIGN.md` or `design.md` without it is not a design file: say "`DESIGN.md` is not a design
-   file. Move or rename it, then run /stratum:st-design again." and stop.
+3. A design file is a root `DESIGN.md` with `.impeccable/design.json` beside it. A root `DESIGN.md` or `design.md` without it is not a design file: say "`DESIGN.md` has no `.impeccable/design.json` beside it, so it is not a design file. Stratum stops here so it never writes over it, and leaves the file untouched. Move or rename it, then run /stratum:st-design again." and stop.
 4. Pick the mode and say it in one line.
    Custom: the task asks for custom design, also for a page or screen the project has.
    New look: the task asks for a new look or a change to the design file, or the project has no design file and no styled screens. Autonomous: the task asks

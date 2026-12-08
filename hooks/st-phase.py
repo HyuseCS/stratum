@@ -8,7 +8,7 @@ import tempfile
 
 BEFORE = {"plan": "define", "inspect": "plan", "build": "inspect", "close": "build"}
 LABEL = {p: f"[Full lane | {p.title()}]" for p in ("define", "plan", "inspect", "build", "close")}
-LABEL.update(fast="[Fast lane]", quick="[Quick lane]")
+LABEL.update(fast="[Fast lane]", quick="[Quick lane]", design="[Design lane]")
 PHASES = ("define", "plan", "inspect", "build", "close", "fast", "quick", "full")
 HELD = ("build", "worker")
 NAME = re.compile(r"/stratum:st-([a-z][a-z-]*)(?:\s|$)")
@@ -143,13 +143,18 @@ def main():
     notes = []
     sid = data.get("session_id")
     name = m and m.group(1)
-    if name in HELD and old not in LABEL:
+    if name in HELD and (old not in LABEL or old == "design"):
         state.update(lane="none", skill="st-" + name, skill_session=sid)
+        if old == "design":
+            state["phase"] = None
+    elif name == "design" and old != "build" and not (
+            state.get("lane") == "none" and state.get("skill") and state.get("skill_session") == sid):
+        state.update(phase="design", lane="design")
     elif name in PHASES and (name in ("define", "fast", "quick", "full") or state.get("feature_directory")):
         phase = name
         if phase != "full":
             state["phase"] = phase
-        elif old in ("fast", "quick"):
+        elif old in ("fast", "quick", "design"):
             state["phase"] = None
         if phase == "define":
             desc = data["prompt"].lstrip()[m.end():] if prompt else (data.get("tool_input") or {}).get("args")
@@ -159,7 +164,7 @@ def main():
                 state.pop("define_before", None)
         if phase in ("fast", "quick"):
             state["lane"] = phase
-        elif phase in ("define", "full") or state.get("lane") in (None, "", "none"):
+        elif phase in ("define", "full") or state.get("lane") in (None, "", "none", "design"):
             state["lane"] = "full"
         if phase in BEFORE and old not in (BEFORE[phase], phase):
             notes.append(f"Stratum: phase {phase} started out of order (was {old}, expected "
