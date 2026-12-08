@@ -1,0 +1,228 @@
+# Implementation Plan: Align harness rules
+
+**Branch**: `stratum-139` (feature `029-align-harness-rules`) | **Date**: 2026-12-08 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `specs/029-align-harness-rules/spec.md`. Decisions D111 to D117 are in [decisions.md](decisions.md).
+
+## Summary
+
+Five places where two harness files give different rules are made to agree: test tasks are required (procedure, template), the Full lane has four gates (README), st-init "no" writes no `models.json`, the Quick lane sets `done` only after its check and commit pass, both st-pr paths use one CI rule, and a standalone `/stratum:st-design` gets the `[Design lane]` label, a Design gate line in st-status and a clearer preflight stop message. Details and reasons: [research.md](research.md).
+
+## Technical Context
+
+**Language/Version**: Markdown skill and agent files; Python 3.14 (`hooks/st-phase.py`); JavaScript ES modules on Node 24 (`workflows/pr.js`); Bash 5.3 tests.
+
+**Primary Dependencies**: none new. `gh` 2.106.1 (`gh pr checks --json name,bucket,link`, `gh pr ready`), unchanged calls.
+
+**Storage**: `.stratum/state.json` (new `design` value for `phase` and `lane`), `.stratum/models.json` (no longer written on "no"). See [data-model.md](data-model.md).
+
+**Testing**: `tests/*.sh`, `tests/*.py`, `tests/*.mjs`. Each task runs only the tests that read its files. `tests/test_pin_unique.sh` checks every new pin.
+
+**Target Platform**: Claude Code plugin, Linux and macOS.
+
+**Project Type**: Claude Code plugin (the harness itself).
+
+**Performance Goals**: N/A.
+
+**Constraints**: no change to the YAML frontmatter of `agents/st-close.md`, `skills/st-design/SKILL.md`, `skills/st-fast/SKILL.md`, `skills/st-init/SKILL.md`, `skills/st-model/SKILL.md` and `skills/st-status/SKILL.md` (another worker owns it). Body edits only. No version bump. The full test suite stays green.
+
+**Scale/Scope**: 12 product files, 9 harness doc files (D1), 8 test files, 25 tasks.
+
+## Constitution Check
+
+`.stratum/constitution.md` does not exist (base repo, no constitution by choice). No `apps/` folder, so no ordinance applies. The spec has no `Program:` line, so no program file is read.
+
+Lessons in `.stratum/lessons.md` that apply:
+
+- L3: the st-init step 4 rows search step 4's range only (`sed -n "/^4\. /,/^5\. /p"`), as the existing step 4 rows do.
+- L10: only `skills/st-quick/SKILL.md` starts the st-quick agent. `/st` Quick runs that skill (`skills/st/SKILL.md:45`). Both are named.
+- L17: each `grep -qF` pin holds one line of text.
+
+Gate: pass. Re-checked after design: pass.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/029-align-harness-rules/
+├── spec.md, decisions.md, checklists/   (Define)
+├── plan.md
+├── research.md
+├── data-model.md
+├── contracts/interfaces.md
+├── quickstart.md
+└── tasks.md
+```
+
+### Source Code (repository root)
+
+```text
+procedures/tasks.md             FR-001
+templates/tasks.md              FR-001
+README.md                       FR-002, FR-003 docs, FR-005 docs, FR-006, FR-008 docs
+DESIGN.md                       FR-003 docs, FR-005 docs, FR-008 docs
+skills/st-init/SKILL.md         FR-003 (body only)
+agents/st-quick.md              FR-005
+skills/st-quick/SKILL.md        FR-005
+skills/st-pr/SKILL.md           FR-006, FR-007
+workflows/pr.js                 FR-006
+hooks/st-phase.py               FR-008
+skills/st-status/SKILL.md       FR-009 (body only)
+skills/st-design/SKILL.md       FR-010 (body only)
+docs/harness/atlas/data.mjs, atlas.html, SYSTEM.md            D1 (E16)
+docs/harness/model/agents.c4, data.c4, hooks.c4, skills-core.c4,
+docs/harness/views/3-quick.c4, docs/harness/README.md         D1 (E17)
+
+tests/test_plan_rules.sh        FR-001
+tests/test_inspect.sh           FR-002, FR-006 (README rows)
+tests/test_model_files.sh       FR-003, FR-004
+tests/test_phase_hook.py        FR-005, FR-008
+tests/test_pr_skill.sh          FR-006, FR-007
+tests/test_pr_workflow.mjs      FR-006
+tests/test_test_scope.sh        FR-006
+tests/test_design_lane.sh       FR-009, FR-010
+```
+
+**Structure Decision**: edit files in place. No new product file. `atlas.html`, `SYSTEM.md` and `docs/harness/README.md` are generated: only their build commands write them. FR-004 needs no product edit: the README agent table already matches all 17 agent files, so its test is a guard.
+
+## Edits
+
+Each edit is the exact text the build task writes. Line numbers are at base 83c042f.
+
+### E1. `procedures/tasks.md` (FR-001)
+
+- Line 41: `tests (if requested), implementation tasks` becomes `tests, implementation tasks`.
+- Line 67 becomes: `**Tests are REQUIRED**: every FR gets a test task that can fail, placed before the task that builds it.`
+- Line 98 becomes: ``- ✅ CORRECT: `- [ ] T001 Create project structure per implementation plan. Test: test -d src.` ``
+- Line 101 becomes: ``- ✅ CORRECT: ``- [ ] T014 [US1] Implement UserService in src/services/user_service.py. Test: pytest tests/test_user_service.py.`` `` (double backticks, like line 99).
+- Line 115: `- If tests requested: Tests specific to that story` becomes `- Tests specific to that story`.
+- Line 120: `- If tests requested: Each interface contract` becomes `- Each interface contract` (rest of the line kept).
+- Line 138: `Tests (if requested) →` becomes `Tests →`.
+- Write no "full suite" words (repo rule in `tests/test_test_scope.sh`).
+
+### E2. `templates/tasks.md` (FR-001)
+
+- Line 12 becomes: ``**Tests**: Every FR has a test task, written first so it fails, before the task that builds it. Every task ends with `Test:` and its exact test command.``
+- Lines 86, 112, 134: `### Tests for User Story N (OPTIONAL - only if tests requested) ⚠️` becomes `### Tests for User Story N ⚠️`.
+- Line 160: `Additional unit tests (if requested) in` becomes `Additional unit tests in`.
+- Line 185: `Tests (if included) MUST` becomes `Tests MUST`.
+- Line 205: `together (if tests requested):` becomes `together:`.
+- Each line that starts with `- [ ] T` and has no `Test:` gets ` Test: [test command].` at its end (after a `.` if the line has none): lines 55, 56, 69, 72, 73, 74, 97 to 100, 120 to 122, 142, 143, 158, 159, 161, 162.
+
+### E3. `README.md:98` (FR-002)
+
+`**Full lane:** five phases and three gates.` becomes `**Full lane:** five phases and four gates.`
+
+### E4. `skills/st-init/SKILL.md` step 4 (FR-003, body only)
+
+`No: copy` + `` `<plugin root>/templates/models.json` to `.stratum/models.json`. `` becomes:
+``No: write no `.stratum/models.json`; every agent keeps the model and effort of its agent file.``
+Keep `No: write no `.stratum/models.json`` on one line. The "Yes" sentence then names the template file, because the deleted sentence was the only place step 4 named it: `apply them to the template` becomes ``apply them to `<plugin root>/templates/models.json` `` (the rest of the sentence kept). `tests/test_model_files.sh:27` needs `templates/models.json` in st-init.
+
+### E5. README and DESIGN model text (FR-003 docs)
+
+- `README.md:182-184` becomes: ``The Model column is the plugin default, and an agent keeps it unless `.stratum/models.json` changes it. `st-init` writes that file only when you ask for a change at setup; it then starts from `templates/models.json`, which runs `st-build`, `st-debug`, `st-quick`, `st-plan`, and `st-fast` on Opus with effort high, and `st-close`, `st-git`, and `st-test` on Haiku with effort xhigh. See **Model overrides** under [Built in](#built-in).``
+- `README.md:317`: ```st-init` writes it from `templates/models.json`:`` becomes ``With no file, each agent keeps its default. `st-init` writes the file only when you ask for a change, starting from `templates/models.json`:``. Keep line 320 (``st-inspect` and `st-review` have no entry and keep the plugin default``, pinned by `tests/test_inspect.sh`).
+- `DESIGN.md:274`: ``written by `st-init` from `templates/models.json`)`` becomes ``written by `st-init` from `templates/models.json` only when the user asks for a change)``.
+
+### E6. `agents/st-quick.md` (FR-005)
+
+- Delete step 4 (`4. If the edit is done and the file exists, set `phase` to `done` ...`).
+- Never list: `Touch a second file (state.json in step 4 does not count).` becomes `Touch a second file.`
+
+### E7. `skills/st-quick/SKILL.md` (FR-005)
+
+After step 4, insert, and renumber the old step 5 to 6:
+``5. After st-verify.sh passes and the commit lands, say `Phase: done` on its own line: the Stratum hook sets `phase` to `done`. If the check or the commit fails, do not say it.``
+
+### E8. README and DESIGN Quick text (FR-005 docs)
+
+- `README.md:349`: `, and the `st-quick` agent (Quick lane) does it at the end of its run.` becomes `, and the `st-quick` skill (Quick lane) does it after its check and commit pass.` Keep the sentence before it (pinned).
+- `DESIGN.md:306`: `The `st-quick` agent does it at the end of its run.` becomes `The `st-quick` skill does it after its check and commit pass.` Keep line 305 (pinned).
+
+### E9. `skills/st-pr/SKILL.md` (FR-006, FR-007)
+
+- Step 1, new item 6: ``6. CI. The project has CI on pull requests when a file in `.github/workflows/` runs on `pull_request` or `pull_request_target`. Say `CI: yes` or `CI: no` in one line.``
+- Workflow path step 2, after the `commits` arg: ``, and `ci`: `true` when step 1 said `CI: yes`.``
+- Step 2 Facts, new bullet: ``- Tests: CI is the check. With `CI: yes`, run no tests. With `CI: no`, run the project's full test suite once from the project root, and note each command, its exit code and its pass and fail counts. A failed test is a warning at the gate.``
+- Step 6.2: delete ``No CI workflow on pull requests in `.github/workflows/`: create without `--draft` and skip 3.``
+- Step 6.3: the first line becomes `Wait for checks in one background Bash call:`. Before the code block, add: ``With `CI: no`, first look for a check, because GitHub can still report checks from an app: run the loop with `seq 6` (about 2 minutes, D2) in place of `seq 45`, and break as soon as `$out` is not empty and not `[]`. No check by then: `gh pr ready <n>`, and skip the rest of this step. A check reported: run the loop below.`` The result line after the code block becomes: ``Every check `pass` or `skipping`: `gh pr ready <n>`. Any `fail`, `cancel` or `pending`, or no checks after the wait: keep the draft. Do not fix code here.``
+
+### E10. `workflows/pr.js` (FR-006)
+
+- Add `ci` to the `args` destructuring on line 13.
+- The `facts:tests` entry keeps its place (index 0) in `factJobs`: `facts[3]`, `facts.slice(5)` and the warning labels depend on it. Its prompt: the current prompt, with `Run each once` changed to `Run the project's full test suite once`, keeping `PYTHONDONTWRITEBYTECODE=1`.
+- Line 61, the `parallel` map: for `facts:tests` when `ci` is true, the thunk starts no agent and returns the fixed string `CI is the check: the PR path runs no tests.` (`async () => ...`, so it is a promise like the others). Every other job, and `facts:tests` when `ci` is false or missing, calls `ask()` as now. `refute:commands` then gets that string as its `facts:tests result:`.
+- With default args (no `ci`) the agent count stays 15.
+
+### E11. `README.md:122` (FR-006)
+
+`The full suite runs only when you ask.` becomes ``Outside `st-pr`, the full suite runs only when you ask. At `st-pr`, CI is the check: with CI on pull requests the PR path runs no tests itself, and with none it runs the full suite once.``
+
+### E12. `hooks/st-phase.py` (FR-008)
+
+- Line 11: `LABEL.update(fast="[Fast lane]", quick="[Quick lane]", design="[Design lane]")`.
+- Before the `elif name in PHASES` branch (line 148), a new branch: `name == "design"` and not inside Build (`old != "build"` and not `state.get("lane") == "none" and state.get("skill") and state.get("skill_session") == sid`): `state.update(phase="design", lane="design")`.
+- Line 152: `elif old in ("fast", "quick"):` becomes `elif old in ("fast", "quick", "design"):`.
+- Line 162: `state.get("lane") in (None, "", "none")` becomes `state.get("lane") in (None, "", "none", "design")`.
+
+### E13. README and DESIGN Design label (FR-008 docs)
+
+- `README.md:346-347`: the label list becomes `` `[Full lane | Plan]`, `[Fast lane]`, `[Quick lane]` or `[Design lane]` while a lane runs``.
+- `DESIGN.md` D20, new bullet after the st-fast and st-quick bullet: ``- A standalone `st-design` start sets `phase` and `lane` to `design`. Inside Build (`phase` is `build`, or a held `st-build` or `st-worker` runs in this session) it changes nothing. `st-full` from `design` sets `phase` to null, and `st-plan` to `st-close` set `lane` to `full`.``
+- `DESIGN.md` D21: after ``or `[Quick lane]` when `lane` is `fast` or `quick`, whatever the phase.`` add ``, or `[Design lane]` when `phase` is `design`.`` in the same sentence.
+
+### E14. `skills/st-status/SKILL.md` step 2 (FR-009, body only)
+
+Step 2 becomes (wrap so `you OK the build` is on one line):
+``2. **Next gate:** Define → "you agree the spec"; Plan → "you answer its open decisions"; Inspect → "you OK the build"; Build → "none unless blocked"; Close → "push on your word"; Fast lane → "you OK the change plan"; Design lane → "you OK the reference screen" in the new look and custom modes, none in autonomous.``
+
+### E15. `skills/st-design/SKILL.md` section 1 step 3 (FR-010, body only)
+
+Step 3 becomes one line:
+``3. A design file is a root `DESIGN.md` with `.impeccable/design.json` beside it. A root `DESIGN.md` or `design.md` without it is not a design file: say "`DESIGN.md` has no `.impeccable/design.json` beside it, so it is not a design file. Stratum stops here so it never writes over it, and leaves the file untouched. Move or rename it, then run /stratum:st-design again." and stop.``
+
+## Security notes
+
+- T015, T016 (`skills/st-pr/SKILL.md`, `workflows/pr.js`) touch an external service, GitHub. No new data leaves the machine: the PR body, push and `gh pr ready` are as today. The change adds a wait for checks and makes every new PR a draft first. With `CI: no` the PR path runs the project's own test commands on this machine. The workflow path already does that today. The `facts:tests` prompt stays read-only and treats repo text as data.
+- T020 (`hooks/st-phase.py`) changes the data model of `.stratum/state.json`: a new `design` value for `phase` and `lane`. The file is local, has no personal data, and is still written in one atomic replace (`save`).
+- T006 (`skills/st-init/SKILL.md`) writes fewer files. No secret or personal data is involved.
+- T024 runs `npx -y likec4@1.60.0` (a package from the npm registry, pinned to one version). `tests/test_harness_model.sh` already runs it. It sends no project data.
+- No task touches access rules, sign-in, secrets or minors' data.
+
+## Edits added by D1
+
+### E16. Atlas (D1: B)
+
+In `docs/harness/atlas/data.mjs`:
+- Line 9: `Its 13 open questions are gaps between harness files.` becomes `Its 11 open questions are gaps between harness files.`
+- Line 41: `The 13 gaps of `gaps.md` are the open questions` becomes `The open gaps of `gaps.md` are the open questions` (the rest of the row kept).
+- Node `S` (lines 104 to 106): delete its `cond: [ ... ]` array with Q-S1, so the node ends after `how: '...'` with ` },`.
+- Node `R` (line 113): delete the Q-R1 entry. Keep Q-R2.
+- Flow `quick` (line 254): delete the hop `['C', 'S', 'phase done', { phase: 'done' }, 'yx'],` and add `['L', 'S', 'phase done', { phase: 'done' }, 'yx'],` right after the hop `['Z', 'I', 'commit', { commit: 'fix: footer typo' }, 'xy'],` (the same form as the `fast` flow, line 248).
+
+Then rebuild `docs/harness/atlas/atlas.html` and `docs/harness/atlas/SYSTEM.md` from the repo root with the README build command:
+`t=$(mktemp -d) && cp ~/.claude/skills/system-atlas/assets/build.mjs ~/.claude/skills/system-atlas/assets/template.html docs/harness/atlas/data.mjs "$t" && node "$t/build.mjs" && cp "$t/atlas.html" "$t/SYSTEM.md" docs/harness/atlas/ && rm -rf "$t"`
+At base this command reproduces both files byte for byte (checked 2026-12-08).
+
+### E17. LikeC4 model (D1: B)
+
+- `docs/harness/model/agents.c4:70`: the st-quick summary becomes `'Makes one small text or visual edit in one file and checks it. It stops when the change needs more.'`
+- `docs/harness/model/agents.c4:240`: delete `agents.st-quick -[writes]-> stratum.state-json 'phase done'`.
+- `docs/harness/model/data.c4:100`: the state-json summary becomes `'The current feature, phase, lane and risk level of this checkout. st-phase.py writes it and specify.md makes it empty.'`
+- `docs/harness/model/skills-core.c4`: after line 121 (`skills.st-quick -[runs]-> scripts.st-verify-sh ...`), add `  skills.st-quick -[passes]-> hooks.st-phase-py 'Phase: done line'` (the form of line 115 for st-fast).
+- `docs/harness/model/hooks.c4:70`: the st-phase summary becomes `'Writes state.json: phase and lane when a lane or phase skill starts (a standalone st-design too), risk, phase done, the label clear and the new spec folder. On each prompt it adds the reply label.'` (196 characters, 2 sentences: the `c_summaries` limit is 200 and 2).
+- `docs/harness/views/3-quick.c4`: delete step `(6) phase done` (`agents.st-quick -> stratum.state-json`). Renumber the old steps 7 to 10 as 6 to 9. After the commit step `agents.st-git -> git '(9) commit'`, add `skills.st-quick -> hooks.st-phase-py '(10) Phase: done line after the check and the commit pass'` and `hooks.st-phase-py -> stratum.state-json '(11) phase done'`. The old steps 11 to 19 become 12 to 20. Labels other than the number stay.
+
+Then re-export the page from the repo root: `npx -y likec4@1.60.0 export markdown docs/harness` (writes `docs/harness/README.md`, the README command at line 243).
+
+## Decisions taken
+
+- D1: B. Polish tasks T023 (atlas, E16) and T024 (LikeC4, E17).
+- D2: A. With no CI workflow file, st-pr looks for a first check for 2 minutes (`seq 6`). No check by then: `gh pr ready`. A check that shows up gets the full CI wait (`seq 45`).
+- F1: `.stratum/state.json` stays as it is. The orchestrator passes the feature dir to every phase.
+
+## Complexity Tracking
+
+None.
