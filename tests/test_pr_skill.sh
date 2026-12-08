@@ -35,9 +35,20 @@ review F6 stale body	Delete `<scratchpad>/pr-body.md` if it exists.
 review C3 diff hash	git diff HEAD | sha256sum
 review C3 untracked hash	`sha256sum` of each `??` path
 review F8 gate	go to `## 5. Gate`
+029-FR-006 ci rule	runs on `pull_request` or
+029-FR-006 ci line	`CI: yes` or `CI: no`
+029-FR-006 ci check	CI is the check.
+029-FR-006 ci tests	run no tests.
+029-FR-006 ci arg	and `ci`: `true` when
+029-FR-007 app checks	report checks from an app
+029-FR-007 first look	in place of `seq 45`
+029-FR-007 none ready	No check by then:
+029-FR-007 pending	Any `fail`, `cancel` or `pending`
 EOF
 
 log "$skill" "stop before the gate" item
 if grep -F -- '`blocked` is true: show' "$skill" | grep -qF -- "stop before the gate"; then echo "ok   FR-006 blocked stop"; else echo "FAIL FR-006 blocked stop"; fail=1; fi
+
+if ! grep -qF -- 'create without `--draft`' "$skill"; then echo "ok   029-FR-007 draft first"; else echo "FAIL 029-FR-007 draft first"; fail=1; fi
 
 exit $fail

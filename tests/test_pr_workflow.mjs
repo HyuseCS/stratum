@@ -269,4 +269,14 @@ await check("prompt rules", async () => {
   assert.ok(!f("refute:frs").includes("There is no feature dir"));
 });
 
+await check("ci arg", async () => {
+  const on = await run({}, makeCommits(25), { ci: true });
+  assert.equal(ran(on.calls, "facts:tests"), 0, "ci true: facts:tests ran");
+  const refute = on.calls.find((c) => c.opts.label === "refute:commands").prompt;
+  assert.ok(refute.includes("facts:tests result:") && refute.includes("CI is the check"), "ci true: refute:commands lacks CI is the check");
+  const off = await run({}, makeCommits(25), { ci: false });
+  const tests = off.calls.find((c) => c.opts.label === "facts:tests").prompt;
+  assert.ok(tests.includes("PYTHONDONTWRITEBYTECODE=1") && tests.includes("full test suite once"), "ci false: facts:tests lacks full test suite once");
+});
+
 process.exit(fails);
