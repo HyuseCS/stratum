@@ -28,7 +28,7 @@ All in tests/test_upstream_text_yaml.py (unittest, exit code is the verdict). Co
 - Full command: `f=0; for t in tests/*.sh; do bash $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.py; do python3 $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.mjs; do node $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; exit $f`
 
 ## Advisor
-Codex change point, REVISE with 5 MEDIUM and 2 LOW, counts as passed. Fixed: update wait step (H1), graphify `--help` line 51 (G1), PATH kept in P1/P2, P3/P4 fixtures for the matcher, K1 line number and quote-free match, exact full command. Dropped: listing the new test and PyYAML in README.md (README is outside this task's files; the full command globs tests/*.py, so the suite runs it).
+Codex change point, REVISE with 5 MEDIUM and 2 LOW, counts as passed. Fixed: update wait step (H1), graphify `--help` line 51 (G1), PATH kept in P1/P2, P3/P4 fixtures for the matcher, K1 line number and quote-free match, exact full command. Added after this review, with user OK: README.md lists the new test, and CI pins PyYAML (see Files). The README requirements still do not list PyYAML (see Risks).
 
 ## Risks
 - A statusLine that already runs an old `ponytail-statusline.ps1` is no longer seen as ponytail. It gets no "broken" nudge. An existing `.sh` copy in the config dir is still refreshed. Before this change it got a silent copy failure, so nothing works less than before. If the regex keeps `ps1`, the "broken" text would put a `.sh` path into a `powershell -File` command, which is worse.
