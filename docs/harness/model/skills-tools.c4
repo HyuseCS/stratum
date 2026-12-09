@@ -231,9 +231,8 @@ model {
 
   skills.st-update -[runs]-> scripts.st-update-sh 'audit, plugin or fix with folder, kind and name'
   skills.st-update -[passes]-> user 'table of items not current and the update question'
-  skills.st-update -[reads]-> skills.st-init 'questions of steps 3, 4, 7 and 11'
+  skills.st-update -[reads]-> skills.st-init 'questions of steps 3, 7 and 11'
   skills.st-update -[writes]-> stratum.git-guard-json 'guard modes'
-  skills.st-update -[writes]-> stratum.models-json 'agent model and effort'
   skills.st-update -[writes]-> stratum.powerline-json 'theme, shape and weather'
   skills.st-update -[writes]-> stratum.advisor-json 'advisor mode'
   skills.st-update -[reads]-> stratum.git-instructions-kept 'exists check per folder'

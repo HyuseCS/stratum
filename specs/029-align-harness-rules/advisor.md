@@ -11,3 +11,9 @@ reason: the Codex tab failed during the review: {"error":{"code":"agent_prompt_s
 reason: the Codex tab failed during the review: {"error":{"code":"agent_prompt_stalled","message":"agent prompt produced no observed working or blocked state within 5000 ms; current status is done"},"id":"cli:agent:prompt"}
 
 ## plan | 2026-12-08T23:10:16Z | sha256 627782ce7aa2a085717052c59c6417b2ec2a6cd293e879c55d9782c2c24f53a9 | BLOCKED, user continued
+
+## diff | 2026-12-09T01:08:05Z | /advisor
+summary: diff a0c767f..c955823: no CRITICAL or HIGH; done-feature then Design then st-build now gives Full lane Build, to state in DESIGN D20
+
+## decisions | 2026-12-09T01:08:05Z | /advisor
+summary: US1-US5 small decisions read, none needs reversal

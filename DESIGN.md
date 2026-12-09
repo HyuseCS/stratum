@@ -300,6 +300,7 @@ dependency.
     `st-full` from `design` sets `phase` to null, and `st-plan` to `st-close` set `lane` to `full`.
     From `design` with a `feature_directory`, `st-build` sets `phase` to `build` and `lane` to `full`.
     A held `st-build` (no `feature_directory`) or `st-worker` started from `design` sets `phase` to null.
+    After a finished feature (`phase` is `done`), a standalone `st-design` then `st-build` with a saved `feature_directory` gives `[Full lane | Build]`, where it gave `[st-build]` before.
   - If the last phase is not the one that comes before it (or the same phase), it adds one warning line to
     the context. It never blocks. Define, Fast, Quick and Full are never out of order.
   - No `state.json`: it does nothing. With no `feature_directory`, only `st-define`, `st-fast`,

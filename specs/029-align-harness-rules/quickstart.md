@@ -1,6 +1,6 @@
 # Quickstart: Align harness rules (029)
 
-Run every command from the repo root (`/home/hyuse/Desktop/stratum-139` on the worker's machine). No operator gate: every check is a command.
+Run every command from the repo root. No operator gate: every check is a command.
 
 ## Prerequisites
 
@@ -69,7 +69,7 @@ Expected: the hook prints `Start your reply with [Design lane].`, and the state 
 
 ```bash
 grep -rniF "tests are optional" docs/harness skills agents procedures templates   # expect no output
-grep -rnE "Q-R1|Q-S1|Q-G1" docs/harness/atlas                                   # expect no output
+grep -rnE "Q-R2|Q-S1|Q-G1" docs/harness/atlas                                   # expect no output
 grep -nF "10 open questions" docs/harness/atlas/SYSTEM.md                         # expect one line
 grep -rnF "agents.st-quick -> stratum.state-json" docs/harness/views              # expect no output
 ```

@@ -26,7 +26,7 @@ Five places where two harness files give different rules are made to agree: test
 
 **Constraints**: no change to the YAML frontmatter of `agents/st-close.md`, `skills/st-design/SKILL.md`, `skills/st-fast/SKILL.md`, `skills/st-init/SKILL.md`, `skills/st-model/SKILL.md` and `skills/st-status/SKILL.md` (another worker owns it). Body edits only. No version bump. The full test suite stays green.
 
-**Scale/Scope**: 12 product files, 10 harness doc files (D1), 8 test files, 25 tasks.
+**Scale/Scope**: 14 product files, 10 harness doc files (D1), 10 test files, 25 tasks. The review fix (c955823) adds two product files and two test files, see its section.
 
 ## Constitution Check
 
@@ -70,6 +70,8 @@ workflows/pr.js                 FR-006
 hooks/st-phase.py               FR-008
 skills/st-status/SKILL.md       FR-009 (body only)
 skills/st-design/SKILL.md       FR-010 (body only)
+scripts/st-update.sh            review fix (c955823)
+skills/st-update/SKILL.md       review fix (c955823)
 docs/harness/atlas/data.mjs, atlas.html, SYSTEM.md            D1 (E16)
 docs/harness/model/agents.c4, data.c4, hooks.c4, skills-core.c4, skills-tools.c4,
 docs/harness/views/3-quick.c4, docs/harness/README.md         D1 (E17)
@@ -82,6 +84,8 @@ tests/test_pr_skill.sh          FR-006, FR-007
 tests/test_pr_workflow.mjs      FR-006
 tests/test_test_scope.sh        FR-006
 tests/test_design_lane.sh       FR-009, FR-010
+tests/test_st_update.sh         review fix (c955823)
+tests/test_update_rules.sh      review fix (c955823)
 ```
 
 **Structure Decision**: edit files in place. No new product file. `atlas.html`, `SYSTEM.md` and `docs/harness/README.md` are generated: only their build commands write them. FR-004 needs no product edit: the README agent table already matches all 17 agent files, so its test is a guard.
@@ -149,7 +153,7 @@ After step 4, insert, and renumber the old step 5 to 6:
 - Workflow path step 2, after the `commits` arg: ``, and `ci`: `true` when step 1 said `CI: yes`.``
 - Step 2 Facts, new bullet: ``- Tests: CI is the check. With `CI: yes`, run no tests. With `CI: no`, run the project's full test suite once from the project root, and note each command, its exit code and its pass and fail counts. A failed test is a warning at the gate.``
 - Step 6.2: delete ``No CI workflow on pull requests in `.github/workflows/`: create without `--draft` and skip 3.``
-- Step 6.3: the first line becomes `Wait for checks in one background Bash call:`. Before the code block, add: ``With `CI: no`, first look for a check, because GitHub can still report checks from an app: run the loop with `seq 6` (about 2 minutes, D2) in place of `seq 45`, and break as soon as `$out` is not empty and not `[]`. No check by then: `gh pr ready <n>`, and skip the rest of this step. A check reported: run the loop below.`` The result line after the code block becomes: ``Every check `pass` or `skipping`: `gh pr ready <n>`. Any `fail`, `cancel` or `pending`, or no checks after the wait: keep the draft. Do not fix code here.``
+- Step 6.3: the first line becomes `Update and reopen: report the checks only. Wait for checks in one background Bash call:` (review fix, see its section below). Before the code block, add: ``With `CI: no`, first look for a check, because GitHub can still report checks from an app: run the loop with `seq 6` (about 2 minutes, D2) in place of `seq 45`, and break as soon as `$out` is not empty and not `[]`. No check by then: `gh pr ready <n>`, and skip the rest of this step. A check reported: run the loop below.`` The result line after the code block becomes: ``Every check `pass` or `skipping`: `gh pr ready <n>`. Any `fail`, `cancel` or `pending`, or no checks after the wait: keep the draft. Do not fix code here.``
 
 ### E10. `workflows/pr.js` (FR-006)
 
@@ -165,8 +169,8 @@ After step 4, insert, and renumber the old step 5 to 6:
 ### E12. `hooks/st-phase.py` (FR-008)
 
 - Line 11: `LABEL.update(fast="[Fast lane]", quick="[Quick lane]", design="[Design lane]")`.
-- Line 146, the held-skill branch, runs also when the old phase is `design`, and then sets `phase` to null, so a later `st-build` or `st-worker` with no lane gets `[st-build]` or `[st-worker]`, not `[Design lane]`:
-  `if name in HELD and (old not in LABEL or old == "design"):` then `state.update(lane="none", skill="st-" + name, skill_session=sid)`, and `if old == "design": state["phase"] = None`.
+- Line 146, the held-skill branch, runs also when the old phase is `design`, and then sets `phase` to null, so a later `st-build` or `st-worker` with no lane gets `[st-build]` or `[st-worker]`, not `[Design lane]`. Except `st-build` with a saved `feature_directory`: that start skips the branch and goes to the PHASES branch, so it gives `[Full lane | Build]`, `lane` `full`, and one out-of-order note (`BEFORE["build"]` is `inspect`). `st-worker` is not a phase, so it always takes the branch:
+  `if name in HELD and (old not in LABEL or old == "design" and not (name in PHASES and state.get("feature_directory"))):` then `state.update(lane="none", skill="st-" + name, skill_session=sid)`, and `if old == "design": state["phase"] = None`. Built as written (`hooks/st-phase.py:146-150`, review fix c955823).
 - Before the `elif name in PHASES` branch (line 148), a new branch: `name == "design"` and not inside Build (`old != "build"` and not `state.get("lane") == "none" and state.get("skill") and state.get("skill_session") == sid`): `state.update(phase="design", lane="design")`.
 - Line 152: `elif old in ("fast", "quick"):` becomes `elif old in ("fast", "quick", "design"):`.
 - Line 162: `state.get("lane") in (None, "", "none")` becomes `state.get("lane") in (None, "", "none", "design")`.
@@ -176,7 +180,7 @@ After step 4, insert, and renumber the old step 5 to 6:
 - `README.md:346-347`: the label list becomes `` `[Full lane | Plan]`, `[Fast lane]`, `[Quick lane]` or `[Design lane]` while a lane runs``.
 - `DESIGN.md:282-283` (D20, first bullet): `` When `st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close`, `st-fast`, `st-quick` or `st-full` starts`` becomes `` When `st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close`, `st-fast`, `st-quick`, `st-full` or `st-design` starts`` (the rest of the bullet kept).
 - `DESIGN.md:300-301` (D20, last bullet): ``With no `feature_directory`, only `st-define`, `st-fast`, `st-quick` and `st-full` write.`` becomes ``With no `feature_directory`, only `st-define`, `st-fast`, `st-quick`, `st-full` and `st-design` write.``
-- `DESIGN.md` D20, new bullet after the st-fast and st-quick bullet: ``- A standalone `st-design` start sets `phase` and `lane` to `design`. Inside Build (`phase` is `build`, or a held `st-build` or `st-worker` runs in this session) it changes nothing. `st-full` from `design` sets `phase` to null, and `st-plan` to `st-close` set `lane` to `full`. A held `st-build` or `st-worker` started from `design` sets `phase` to null.``
+- `DESIGN.md` D20, new bullet after the st-fast and st-quick bullet: ``- A standalone `st-design` start sets `phase` and `lane` to `design`. Inside Build (`phase` is `build`, or a held `st-build` or `st-worker` runs in this session) it changes nothing. `st-full` from `design` sets `phase` to null, and `st-plan` to `st-close` set `lane` to `full`. From `design` with a `feature_directory`, `st-build` sets `phase` to `build` and `lane` to `full`. A held `st-build` (no `feature_directory`) or `st-worker` started from `design` sets `phase` to null. After a finished feature (`phase` is `done`), a standalone `st-design` then `st-build` with a saved `feature_directory` gives `[Full lane | Build]`, where it gave `[st-build]` before.``
 - `DESIGN.md` D21: after ``or `[Quick lane]` when `lane` is `fast` or `quick`, whatever the phase.`` add ``, or `[Design lane]` when `phase` is `design`.`` in the same sentence.
 
 ### E14. `skills/st-status/SKILL.md` step 2 (FR-009, body only)
@@ -205,7 +209,7 @@ In `docs/harness/atlas/data.mjs`:
 - Line 9: `Its 13 open questions are gaps between harness files.` becomes `Its 10 open questions are gaps between harness files.`
 - Line 41: `The 13 gaps of `gaps.md` are the open questions` becomes `The open gaps of `gaps.md` are the open questions` (the rest of the row kept).
 - Node `S` (lines 104 to 106): delete its `cond: [ ... ]` array with Q-S1, so the node ends after `how: '...'` with ` },`.
-- Node `R` (line 113): delete the Q-R1 entry. Keep Q-R2.
+- Node `R` (line 113): delete the Q-R1 entry. Relabel the Q-R2 entry as Q-R1 in the source, because the atlas builder numbers questions by place (built: `data.mjs:110`). `quickstart.md` checks for no `Q-R2`.
 - Node `G` (lines 144 to 146): delete its `cond: [ ... ]` array with Q-G1 (inspect F10: the user chose to drop it with the other two), so the node ends after `steps: [...]` with ` },`.
 - Flow `quick` (line 254): delete the hop `['C', 'S', 'phase done', { phase: 'done' }, 'yx'],` and add `['L', 'S', 'phase done', { phase: 'done' }, 'yx'],` right after the hop `['Z', 'I', 'commit', { commit: 'fix: footer typo' }, 'xy'],` (the same form as the `fast` flow, line 248).
 
@@ -224,13 +228,29 @@ At base this command reproduces both files byte for byte (checked 2026-12-08).
 - `docs/harness/model/hooks.c4:70`: the st-phase summary becomes `'Writes state.json: phase and lane when a lane or phase skill starts (a standalone st-design too), risk, phase done, the label clear and the new spec folder. On each prompt it adds the reply label.'` (196 characters, 2 sentences: the `c_summaries` limit is 200 and 2).
 - `docs/harness/views/3-quick.c4`: delete step `(6) phase done` (`agents.st-quick -> stratum.state-json`). Renumber the old steps 7 to 10 as 6 to 9. After the commit step `agents.st-git -> git '(9) commit'`, add `skills.st-quick -> hooks.st-phase-py '(10) Phase: done line after the check and the commit pass'` and `hooks.st-phase-py -> stratum.state-json '(11) phase done'`. The old steps 11 to 19 become 12 to 20. Labels other than the number stay.
 
+- Close drift fix (st-update no longer asks the models question): in `docs/harness/model/skills-tools.c4`, delete the edge `skills.st-update -[writes]-> stratum.models-json` (line 236), and the label of `skills.st-update -[reads]-> skills.st-init` (line 234) becomes `'questions of steps 3, 7 and 11'`.
+
 Then re-export the page from the repo root: `npx -y likec4@1.60.0 export markdown docs/harness` (writes `docs/harness/README.md`, the README command at line 243).
+
+## Review fix (c955823)
+
+Commit c955823 fixed three review findings. Four of its files are not in the file list above: `scripts/st-update.sh`, `skills/st-update/SKILL.md`, `tests/test_st_update.sh` and `tests/test_update_rules.sh`. The other files it changed are in the list, and their edits are in E9, E12, E13 and T018. The changes are listed here.
+
+- `hooks/st-phase.py:146-147` and `DESIGN.md` D20 (lines 300 to 302): the held branch and the `st-build` rule from `design`, see E12 and E13.
+- `scripts/st-update.sh:356`: a missing `.stratum/models.json` counts as `current` (detail `missing`), not `new`.
+- `skills/st-update/SKILL.md`, the `file` row rule: no question for `models.json`. The questions are st-init steps 3, 7 and 11.
+- `tests/test_st_update.sh`, after line 621: check "missing models.json is current".
+- `tests/test_update_rules.sh`, pin R7d: `3, 7 or 11, one`.
+- `skills/st-pr/SKILL.md` step 6.3: the first line, see E9.
+- `README.md`, phase-tracking bullet (line 344): `st-design` joins the phase skills.
+- `tests/test_phase_hook.py`: the `st-build` case of T018.
 
 ## Decisions taken
 
 - D1: B. Polish tasks T023 (atlas, E16) and T024 (LikeC4, E17).
 - D2: A. With no CI workflow file, st-pr looks for a first check for 2 minutes (`seq 6`). No check by then: `gh pr ready`. A check that shows up gets the full CI wait (`seq 45`).
 - F1: `.stratum/state.json` stays as it is. The orchestrator passes the feature dir to every phase.
+- Validate F1, user chose (b). A review fix (c955823) then narrowed it: `st-build` with a `feature_directory` goes to the PHASES branch (E12).
 
 ## Complexity Tracking
 

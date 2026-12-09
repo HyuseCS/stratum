@@ -949,7 +949,6 @@ questions, blockers and next step`" .-> StratumHandoff_md
   SkillsSt_update -. "`advisor mode`" .-> StratumAdvisor_json
   SkillsSt_update -. "`guard modes`" .-> StratumGit_guard_json
   SkillsSt_update -. "`[...]`" .-> StratumGit_instructions_kept
-  SkillsSt_update -. "`agent model and effort`" .-> StratumModels_json
   SkillsSt_update -. "`theme, shape and weather`" .-> StratumPowerline_json
   SkillsSt_template -. "`project copy of the template`" .-> StratumTemplates
   SkillsSt_model -. "`model and effort of the agent`" .-> StratumModels_json
