@@ -35,17 +35,21 @@ review F6 stale body	Delete `<scratchpad>/pr-body.md` if it exists.
 review C3 diff hash	git diff HEAD | sha256sum
 review C3 untracked hash	`sha256sum` of each `??` path
 review F8 gate	go to `## 5. Gate`
-029-FR-006 ci rule	runs on `pull_request` or
+029-FR-006 ci rule	for both `opened` and `synchronize`.
+review H3 target	`pull_request_target` does not count,
+review H3 no types	no `types:` filter covers both.
+review M redact	in a noted command as
+review M workflow dirty	`git status` output from 1
 029-FR-006 ci line	`CI: yes` or `CI: no`
 029-FR-006 ci check	CI is the check.
 029-FR-006 ci tests	run no tests.
 029-FR-006 ci arg	and `ci`: `true` when
 029-FR-007 app checks	report checks from an app
-029-FR-007 first look	then look once more,
-review H1 no checks	prints `no checks reported`, or
+029-FR-007 first look	6 polls and one last
+review H1 exit 0	Exit 0 is a check.
+review H1 no check	one line that starts
 review H1 error	keep the draft, report the
-review H2 types	has `opened` and `synchronize`)
-review M3 dirty	`tests ran on uncommitted changes`
+review M3 dirty	pushes HEAD, not the working
 029-FR-007 none ready	No check by then:
 029-FR-007 pending	Any `fail`, `cancel` or `pending`
 EOF

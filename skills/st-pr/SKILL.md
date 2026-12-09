@@ -26,7 +26,7 @@ Nothing is posted to GitHub before the gate in step 5. `gh pr create` cannot be 
    Say the path in one line, with both counts and the Ultracode state, for example
    `Path: workflow. Ultracode on, 45 commits (more than 30), 12 files (not more than 40).` or
    `Path: current. Ultracode off, 100 commits, 3 files.`
-6. CI. `CI: yes` only when a workflow in `.github/workflows/` runs on `pull_request` or `pull_request_target` for a new or updated PR (no `types:` filter, or one that has `opened` and `synchronize`) and runs the project's tests. Else `CI: no`. Say `CI: yes` or `CI: no` in one line.
+6. CI. `CI: yes` when the files in `.github/workflows/`, taken together, run the project's tests on `pull_request` for both `opened` and `synchronize`. A workflow with no `types:` filter covers both. `pull_request_target` does not count, because it runs the base branch's code. Else `CI: no`. Say `CI: yes` or `CI: no` in one line.
 
 ## Workflow path
 
@@ -44,6 +44,7 @@ Only when step 1 chose it. It replaces steps 2 to 4. Steps 5 and 6 run as writte
 5. `blocked` is true: show the warnings and stop before the gate. Nothing is pushed.
 6. If the call cannot start, the run fails, or it returns no `bodyPath`, or the file at `bodyPath` is missing: say so in one line, then run steps 2 to 4 on the current path.
 7. Else read the body at `bodyPath` and go to `## 5. Gate` with the returned `title` and `warnings`.
+   With `CI: no`, when the `git status` output from 1 is not empty, add the warning `tests ran on uncommitted changes`.
    Revise at the gate edits the body in this session and never runs the workflow again.
 
 ## 2. Facts
@@ -57,7 +58,7 @@ Derive every fact with a command or a file. Never from memory.
   (FRs), `tasks.md` (ticked tasks) and `quickstart.md` (test steps). An FR counts as delivered
   only when its tasks are ticked and their files are in the diff.
 - Commit subjects that do not describe their diff: note them for the body.
-- Tests: CI is the check. With `CI: yes`, run no tests. With `CI: no`, run the project's full test suite once from the project root, and note each command, its exit code and its pass and fail counts. A failed test is a warning at the gate. Step 6 pushes HEAD, not the working folder: when `git status --porcelain` is not empty, the warning `tests ran on uncommitted changes` goes to the gate.
+- Tests: CI is the check. With `CI: yes`, run no tests. With `CI: no`, run the project's full test suite once from the project root, and note each command, its exit code and its pass and fail counts. Write a secret or personal value in a noted command as `<redacted>`. A failed test is a warning at the gate. Step 6 pushes HEAD, not the working folder: when `git status --porcelain` is not empty, the warning `tests ran on uncommitted changes` goes to the gate.
 
 ## 3. Draft
 
@@ -90,20 +91,20 @@ say where it is, and stop.
    - reopen: `gh pr reopen <n>`, then the update command.
    Update and reopen keep the PR's current draft state; report the checks without changing it.
 3. Update and reopen: report the checks only. Wait for checks in one background Bash call:
-   With `CI: no`, first look for a check, because GitHub can still report checks from an app. Poll 6 times (about 2 minutes, D2), then look once more, so a check that starts in the last wait counts. Keep gh's error text:
+   With `CI: no`, first look for a check, because GitHub can still report checks from an app. Look up to 7 times, 20 s apart: 6 polls and one last look (about 2 minutes, D2). Exit 0 is a check. A non-zero exit whose whole output is one line that starts `no checks reported on the ` is no check yet. Anything else is a lookup error.
    ```bash
-   look() { out=$(gh pr checks <n> --json name,bucket,link 2>&1); rc=$?; }
-   for i in $(seq 6); do
-     look
-     case "$rc:$out" in 0:|0:'[]'|*'no checks reported'*) sleep 20 ;; *) break ;; esac
+   c=none
+   for i in $(seq 7); do
+     [ "$i" = 1 ] || sleep 20
+     out=$(gh pr checks <n> --json name,bucket,link 2>&1); rc=$?
+     [ "$rc" = 0 ] && { c=check; break; }
+     case "$out" in *$'\n'*) c=error; break ;; "no checks reported on the "*) ;; *) c=error; break ;; esac
    done
-   look
-   echo "exit $rc"; echo "$out"
+   echo "$c exit $rc"; echo "$out"
    ```
-   Decide on the last lookup only:
-   - No check by then: it prints `no checks reported`, or exits 0 with `[]`. New PR only: `gh pr ready <n>`. Then skip the rest of this step.
-   - A check reported: it exits 0 with a check in its JSON. Run the loop below.
-   - Any other result, like a gh error or empty output: keep the draft, report the exit code and the error text, and skip the rest of this step.
+   - `check`: stop looking and run the loop below.
+   - No check by then: `none`. New PR only: `gh pr ready <n>`. Then skip the rest of this step.
+   - `error`: keep the draft, report the exit code and the output, and skip the rest of this step.
    ```bash
    for i in $(seq 45); do
      out=$(gh pr checks <n> --json name,bucket,link 2>/dev/null)

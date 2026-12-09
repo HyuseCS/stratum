@@ -111,6 +111,7 @@ No foundational tasks.
 
 - [X] T020 [P] [US5] FR-008 build: apply E12 to hooks/st-phase.py. Owns: `hooks/st-phase.py`. Test: `python3 tests/test_phase_hook.py`.
 - [X] T021 [P] [US5] FR-009 and FR-010 build: apply E14 to step 2 of skills/st-status/SKILL.md and E15 to section 1 step 3 of skills/st-design/SKILL.md, body only. Wrap step 2 so `you OK the build`, `you OK the reference screen` and `none in autonomous.` are each on one line. Write step 3 as one line. Owns: `skills/st-status/SKILL.md`, `skills/st-design/SKILL.md`. Test: `bash tests/test_design_lane.sh && bash tests/test_inspect.sh && bash tests/test_model_files.sh && bash tests/test_advisor_config.sh && bash tests/test_on_demand.sh && bash tests/test_screen_rules.sh && bash tests/test_triage_rules.sh && bash tests/test_pin_unique.sh test_design_lane.sh test_inspect.sh test_model_files.sh test_advisor_config.sh test_on_demand.sh test_screen_rules.sh test_triage_rules.sh`.
+  Amended by Q32: the FR-009 phrases in T019 and T021 changed. See D116 in `decisions.md` and FR-009.
 - [X] T022 [US5] FR-008 docs: apply E13 to README.md (lines 346 to 347) and DESIGN.md (D20 lines 282 to 283 and 300 to 301, the new D20 bullet, and D21). Run it after T020 and T021: T021's tests read README.md and DESIGN.md. Test: `bash tests/test_inspect.sh && python3 tests/test_model_hook.py`.
 
 **Checkpoint**: US5 done. The quickstart hook command prints `[Design lane]`.
