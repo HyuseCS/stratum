@@ -361,7 +361,7 @@ screen`" .-> SkillsSt_design
   SkillsSt_design -. "`(7) autonomous, no design file: grill 
 from the look in the code, once per 
 project`" .-> User
-  User -. "`(8) OK to commit`" .-> SkillsSt_design
+  User -. "`(8) gate: OK to commit`" .-> SkillsSt_design
   SkillsSt_design -. "`(9) custom: grill questions, theme deal 
 only for a new look`" .-> User
   User -. "`(10) gate: yes, commit the screen and 
@@ -449,7 +449,7 @@ render results`" .-> SkillsSt_design
   SkillsSt_design -. "`(7) audit and critique, at most 2 fix 
 rounds`" .-> SkillsSt_impeccable
   SkillsSt_design -. "`(8) report with no picks`" .-> User
-  User -. "`(9) OK to commit`" .-> SkillsSt_design
+  User -. "`(9) gate: OK to commit`" .-> SkillsSt_design
   SkillsSt_design -. "`(10) agent paths and changed design 
 files`" .-> AgentsSt_git
   AgentsSt_git -. "`(11) commit`" .-> Git

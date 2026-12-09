@@ -129,7 +129,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **What it does.** A gate names what you must say before the work moves on, like "you agree the spec" or "push". The Full lane has four, Fast has one, Quick has none, and the Design lane has one in each of its three modes.
 
-**How it's built.** Not one file: a gate is a lane-view step whose label has `gate:` after the step number (D8). View `full`: (6) you agree the spec, (8) you answer each open decision, (10) OK to build, (13) push. View `fast`: (9) OK on the change plan. View `design`: (6) commit the reference screen, (10) commit the screen and the saved design. Each gate step is between `user` and the lane skill: `skills/st-define`, `st-plan`, `st-inspect`, `st-close` and `st-fast` pass the gate to you, and in the Design lane you pass your answer to `skills/st-design`. LikeC4 views: `full`, `full-define`, `full-plan`, `full-inspect`, `full-close`, `fast`, `design`, `design-new-look`, `design-custom`.
+**How it's built.** Not one file: a gate is a lane-view step whose label has `gate:` after the step number (D8). View `full`: (6) you agree the spec, (8) you answer each open decision, (10) OK to build, (13) push. View `fast`: (9) OK on the change plan. View `design`: (6) commit the reference screen, (8) OK to commit, (10) commit the screen and the saved design. Each gate step is between `user` and the lane skill: `skills/st-define`, `st-plan`, `st-inspect`, `st-close` and `st-fast` pass the gate to you, and in the Design lane you pass your answer to `skills/st-design`. LikeC4 views: `full`, `full-define`, `full-plan`, `full-inspect`, `full-close`, `fast`, `design`, `design-new-look`, `design-autonomous`, `design-custom`.
 
 **Steps in execution.**
 

@@ -8,7 +8,7 @@ views {
     skills.st-design -> user '(5) new look: grill questions, each with a recommended answer' { navigateTo design-new-look }
     user -> skills.st-design '(6) gate: yes, commit the reference screen'
     skills.st-design -> user '(7) autonomous, no design file: grill from the look in the code, once per project' { navigateTo design-autonomous }
-    user -> skills.st-design '(8) OK to commit'
+    user -> skills.st-design '(8) gate: OK to commit'
     skills.st-design -> user '(9) custom: grill questions, theme deal only for a new look' { navigateTo design-custom }
     user -> skills.st-design '(10) gate: yes, commit the screen and the saved design'
   }
@@ -47,7 +47,7 @@ views {
     agents.st-design -> skills.st-design '(6) report: files, screenshots, lint and render results'
     skills.st-design -> skills.st-impeccable '(7) audit and critique, at most 2 fix rounds'
     skills.st-design -> user '(8) report with no picks'
-    user -> skills.st-design '(9) OK to commit'
+    user -> skills.st-design '(9) gate: OK to commit'
     skills.st-design -> agents.st-git '(10) agent paths and changed design files'
     agents.st-git -> git '(11) commit'
   }

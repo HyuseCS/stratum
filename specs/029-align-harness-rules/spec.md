@@ -104,7 +104,7 @@ A user runs `/stratum:st-design` with saved Full/Plan state. Replies start with 
 - **FR-006**: Both PR paths MUST follow one rule: no own test run when the project has CI on pull requests; the full suite once when it has none. The README test-scope line MUST state the same rule.
 - **FR-007**: With no CI workflow file, st-pr MUST wait for any check GitHub reports before it marks the PR ready.
 - **FR-008**: `hooks/st-phase.py` MUST give a standalone `/stratum:st-design` the label `[Design lane]` and keep the parent label for a screen task inside Build.
-- **FR-009**: `skills/st-status/SKILL.md` MUST name the Design gate: "you OK the reference screen" for the new look and custom modes, none for autonomous.
+- **FR-009**: `skills/st-status/SKILL.md` MUST name the Design gate: "you OK the reference screen" for the new look mode, "you OK the screen" for the custom mode, "you OK the commit" for the autonomous mode.
 - **FR-010**: The Design preflight MUST still stop on a root `DESIGN.md` with no `.impeccable/design.json`, and its message MUST say why and that the file stays untouched.
 
 ## Success Criteria *(mandatory)*

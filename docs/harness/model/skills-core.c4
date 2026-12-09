@@ -55,7 +55,7 @@ model {
       }
     }
     st-design = skill '/st-design' {
-      summary 'Design lane in three modes: new look, autonomous and custom. Builds and checks a screen with the st-design agent and asks at one gate in the new-look and custom modes.'
+      summary 'Design lane in three modes: new look, autonomous and custom. Builds and checks a screen with the st-design agent and asks at one gate in each mode.'
       metadata {
         path 'skills/st-design'
       }
