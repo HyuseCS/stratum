@@ -1,6 +1,6 @@
 ---
 name: st-status
-description: Show where Stratum work stands: feature, phase, lane, tasks done, git guard options, next gate, missing tools, duplicate installs, days since the last upstream sync, and model overrides.
+description: "Show where Stratum work stands: feature, phase, lane, tasks done, git guard options, next gate, missing tools, duplicate installs, days since the last upstream sync, and model overrides."
 ---
 
 # /stratum:st-status

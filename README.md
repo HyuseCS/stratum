@@ -61,6 +61,7 @@ Then restart the session and run:
 |------|----------|
 | `git`, `python3` | git guard, model overrides hook, phase hook, statusline, handoff facts, scripts |
 | `node` | ponytail hooks |
+| PyYAML (`pip install pyyaml`) | the frontmatter test `tests/test_upstream_text_yaml.py` |
 | `puppeteer-core` (`npm i -g puppeteer-core`), Chrome or Chromium | the Design lane's render check |
 | FigCraft 0.16.0 or later with `figcraft-cli` (`/stratum:st-init` gives the install command) | optional, the Design lane's custom mode |
 | `bunx` (Bun) | statusline bar (falls back to markers only) |
@@ -429,6 +430,7 @@ python3 tests/test_git_guard.py
 python3 tests/test_model_hook.py
 python3 tests/test_phase_hook.py
 python3 tests/test_approve_hook.py
+python3 tests/test_upstream_text_yaml.py
 bash tests/test_advisor.sh
 bash tests/test_advisor_config.sh
 bash tests/test_design_check.sh

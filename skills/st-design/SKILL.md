@@ -1,6 +1,6 @@
 ---
 name: st-design
-description: Design lane. Use for a new look, a new page or screen the project does not have yet, or custom design. New look: grills the user for the design file, builds one reference screen, checks it, and asks at one gate. Autonomous: builds a new page in the existing look with no gate in the middle, checks it, and reports. Custom: the user changes the design by hand in a design tool, then the lane builds the screen from the saved design, checks it, and asks at one gate.
+description: "Design lane. Use for a new look, a new page or screen the project does not have yet, or custom design. New look: grills the user for the design file, builds one reference screen, checks it, and asks at one gate. Autonomous: builds a new page in the existing look with no gate in the middle, checks it, and reports. Custom: the user changes the design by hand in a design tool, then the lane builds the screen from the saved design, checks it, and asks at one gate."
 ---
 
 # /stratum:st-design <task>

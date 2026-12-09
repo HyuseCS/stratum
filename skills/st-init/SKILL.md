@@ -1,6 +1,6 @@
 ---
 name: st-init
-description: Set up Stratum in a project: .stratum data files, specs folder, AGENTS.md and CLAUDE.md pointers, the constitution (grilled), statusline, graphify hook, and a tool check.
+description: "Set up Stratum in a project: .stratum data files, specs folder, AGENTS.md and CLAUDE.md pointers, the constitution (grilled), statusline, graphify hook, and a tool check."
 ---
 
 # /stratum:st-init

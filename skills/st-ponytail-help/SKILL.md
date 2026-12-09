@@ -61,9 +61,7 @@ Resolution: env var > config file > `full`.
 
 ## Update
 
-Enable auto-update once: open `/plugin`, go to Marketplaces, pick ponytail, Enable auto-update. Claude Code then pulls new versions at startup (run `/reload-plugins` when it prompts). Manual refresh: `/plugin marketplace update ponytail` then `/reload-plugins`.
-
-If `/plugin` is not recognized, your Claude Code is out of date. Update it (`npm install -g @anthropic-ai/claude-code@latest`, or `brew upgrade claude-code`) and restart. Other hosts use their own update flow.
+Ponytail ships inside Stratum, so update Stratum with `/stratum:st-update`. Before any update, let running locked tests and Codex reviews finish. If the install has no `st-update` yet, run `claude plugin update stratum@stratum -s local` (or `-s project` for a project install), restart the session, then run `/stratum:st-update`.
 
 ## More
 
