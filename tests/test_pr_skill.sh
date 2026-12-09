@@ -51,8 +51,8 @@ review H1 no check	one line that starts
 review H1 error	keep the draft, report the
 review M3 dirty	pushes HEAD, not the working
 review L dirty ci	working folder: with `CI: no`,
-review H skipping	and at least one `pass`:
-review H only skipping	say no check ran the
+review H all pass	Every check `pass`: New PR
+review H any skipping	Any `skipping`: keep the draft
 029-FR-007 none ready	No check by then:
 029-FR-007 pending	Any `fail`, `cancel` or `pending`
 EOF

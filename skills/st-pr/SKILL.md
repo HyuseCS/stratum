@@ -112,7 +112,7 @@ say where it is, and stop.
    done
    echo "$out"
    ```
-   Every check `pass` or `skipping`, and at least one `pass`: New PR only: `gh pr ready <n>`. Only `skipping`: keep the draft and say no check ran the tests. Any `fail`, `cancel` or `pending`, or no checks after the wait: keep the draft. Do not fix code here.
+   Every check `pass`: New PR only: `gh pr ready <n>`. Any `skipping`: keep the draft and say which check was skipped, so the user marks the PR ready. Any `fail`, `cancel` or `pending`, or no checks after the wait: keep the draft. Do not fix code here.
 
 ## 7. Report
 

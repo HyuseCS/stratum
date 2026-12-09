@@ -38,9 +38,9 @@ With `CI: no`, st-pr first looks for a check for about 2 minutes (`seq 6`, D2).
 | CI | First look (`CI: no` only) | Checks after the full wait (`seq 45`) | Action |
 |----|----------------------------|---------------------------------------|--------|
 | no | no check | (no full wait) | `gh pr ready <n>` |
-| no | a check | all `pass` or `skipping` | `gh pr ready <n>` |
-| yes | (no first look) | all `pass` or `skipping` | `gh pr ready <n>` |
+| no | a check | all `pass` | `gh pr ready <n>` |
+| yes | (no first look) | all `pass` | `gh pr ready <n>` |
 | yes | (no first look) | none | keep the draft |
-| any | | any `fail`, `cancel` or `pending` | keep the draft |
+| any | | any `skipping`, `fail`, `cancel` or `pending` | keep the draft |
 
 Update and reopen keep the PR's draft state, as today.
