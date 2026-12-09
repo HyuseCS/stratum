@@ -50,6 +50,9 @@ review H1 exit 0	Exit 0 is a check.
 review H1 no check	one line that starts
 review H1 error	keep the draft, report the
 review M3 dirty	pushes HEAD, not the working
+review L dirty ci	working folder: with `CI: no`,
+review H skipping	and at least one `pass`:
+review H only skipping	say no check ran the
 029-FR-007 none ready	No check by then:
 029-FR-007 pending	Any `fail`, `cancel` or `pending`
 EOF

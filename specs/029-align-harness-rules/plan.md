@@ -155,6 +155,8 @@ After step 4, insert, and renumber the old step 5 to 6:
 - Step 6.2: delete ``No CI workflow on pull requests in `.github/workflows/`: create without `--draft` and skip 3.``
 - Step 6.3: the first line becomes `Update and reopen: report the checks only. Wait for checks in one background Bash call:` (review fix, see its section below). Before the code block, add: ``With `CI: no`, first look for a check, because GitHub can still report checks from an app: run the loop with `seq 6` (about 2 minutes, D2) in place of `seq 45`, and break as soon as `$out` is not empty and not `[]`. No check by then: `gh pr ready <n>`, and skip the rest of this step. A check reported: run the loop below.`` The result line after the code block becomes: ``Every check `pass` or `skipping`: `gh pr ready <n>`. Any `fail`, `cancel` or `pending`, or no checks after the wait: keep the draft. Do not fix code here.``
 
+The review rounds changed the CI rule: see step 1.6 of `skills/st-pr/SKILL.md` (`pull_request` only, `opened` and `synchronize`, runs the tests).
+
 ### E10. `workflows/pr.js` (FR-006)
 
 - Add `ci` to the `args` destructuring on line 13.
