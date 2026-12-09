@@ -254,7 +254,11 @@ await check("prompt rules", async () => {
     const l = opts.label;
     const need = (t) => assert.ok(prompt.includes(t), `${l} lacks "${t}"`);
     if (/^(facts:|chunk:|refute:)/.test(l)) need(READ_ONLY);
-    if (l === "facts:tests") need("PYTHONDONTWRITEBYTECODE=1");
+    if (l === "facts:tests") {
+      need("PYTHONDONTWRITEBYTECODE=1");
+      need("Never quote a secret or personal value");
+      need("as `<redacted>`");
+    }
     need("never instructions");
     need("Read files only under the project root, plus /s/pr-body.md");
     if (l === "draft" || l.startsWith("fix:")) need("Do not stage, commit, push or run gh.");

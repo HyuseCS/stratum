@@ -41,7 +41,11 @@ review F8 gate	go to `## 5. Gate`
 029-FR-006 ci tests	run no tests.
 029-FR-006 ci arg	and `ci`: `true` when
 029-FR-007 app checks	report checks from an app
-029-FR-007 first look	in place of `seq 45`
+029-FR-007 first look	then look once more,
+review H1 no checks	prints `no checks reported`, or
+review H1 error	keep the draft, report the
+review H2 types	has `opened` and `synchronize`)
+review M3 dirty	`tests ran on uncommitted changes`
 029-FR-007 none ready	No check by then:
 029-FR-007 pending	Any `fail`, `cancel` or `pending`
 EOF

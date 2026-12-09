@@ -26,7 +26,7 @@ suite_lines() {
 }
 suite_bad() {
   suite_lines | while IFS= read -r l; do
-    case "$l" in *"$A1"*|*"$A3"*|*"$A4"*|*"$A5"*|*"$A6"*|*'Do not run the full suite'*) ;; *) echo "$l" ;; esac
+    case "$l" in *"$A1"*|*"$A3"*|*"$A4"*|*"$A5"*|"$root/skills/st-pr/SKILL.md:"*"$A6"*|*'Do not run the full suite'*) ;; *) echo "$l" ;; esac
   done
 }
 check "S1 agents/st-build.md" 'has "$root/agents/st-build.md" "$S1"'

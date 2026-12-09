@@ -39,7 +39,8 @@ const chunks = []
 for (let i = 0; i < commits.length; i += CHUNK) chunks.push(commits.slice(i, i + CHUNK))
 const factJobs = [
   ['facts:tests', `${READ_ONLY}
-Find the test commands of the project (README test section, package scripts, Makefile, CI config). Run the project's full test suite once from the project root with \`PYTHONDONTWRITEBYTECODE=1\` set in its environment. Report each command, its exit code, and its pass and fail counts.`, TESTS],
+Find the test commands of the project (README test section, package scripts, Makefile, CI config). Run the project's full test suite once from the project root with \`PYTHONDONTWRITEBYTECODE=1\` set in its environment. Report each command, its exit code, and its pass and fail counts.
+Never quote a secret or personal value. Write such a value in a command as \`<redacted>\`.`, TESTS],
   ['facts:frs', featureDir ? `${READ_ONLY}
 Read ${featureDir}/spec.md (the FRs) and ${featureDir}/tasks.md (the ticked tasks and their paths), and run ${DIFF}. An FR counts as delivered only when its tasks are ticked and their files are in the diff. Report each FR, its tasks and its files.` : `${READ_ONLY}
 There is no feature dir. Report \`N/A\`.`],

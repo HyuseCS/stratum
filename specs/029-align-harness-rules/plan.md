@@ -188,6 +188,8 @@ After step 4, insert, and renumber the old step 5 to 6:
 Step 2 becomes (wrap so `you OK the build` is on one line):
 ``2. **Next gate:** Define → "you agree the spec"; Plan → "you answer its open decisions"; Inspect → "you OK the build"; Build → "none unless blocked"; Close → "push on your word"; Fast lane → "you OK the change plan"; Design lane → "you OK the reference screen" in the new look and custom modes, none in autonomous.``
 
+Amended by Q32: autonomous is "you OK the commit" and custom is "you OK the screen". See D116 in `decisions.md` and FR-009.
+
 ### E15. `skills/st-design/SKILL.md` section 1 step 3 (FR-010, body only)
 
 Step 3 becomes one line:

@@ -26,7 +26,7 @@ Nothing is posted to GitHub before the gate in step 5. `gh pr create` cannot be 
    Say the path in one line, with both counts and the Ultracode state, for example
    `Path: workflow. Ultracode on, 45 commits (more than 30), 12 files (not more than 40).` or
    `Path: current. Ultracode off, 100 commits, 3 files.`
-6. CI. The project has CI on pull requests when a file in `.github/workflows/` runs on `pull_request` or `pull_request_target`. Say `CI: yes` or `CI: no` in one line.
+6. CI. `CI: yes` only when a workflow in `.github/workflows/` runs on `pull_request` or `pull_request_target` for a new or updated PR (no `types:` filter, or one that has `opened` and `synchronize`) and runs the project's tests. Else `CI: no`. Say `CI: yes` or `CI: no` in one line.
 
 ## Workflow path
 
@@ -57,7 +57,7 @@ Derive every fact with a command or a file. Never from memory.
   (FRs), `tasks.md` (ticked tasks) and `quickstart.md` (test steps). An FR counts as delivered
   only when its tasks are ticked and their files are in the diff.
 - Commit subjects that do not describe their diff: note them for the body.
-- Tests: CI is the check. With `CI: yes`, run no tests. With `CI: no`, run the project's full test suite once from the project root, and note each command, its exit code and its pass and fail counts. A failed test is a warning at the gate.
+- Tests: CI is the check. With `CI: yes`, run no tests. With `CI: no`, run the project's full test suite once from the project root, and note each command, its exit code and its pass and fail counts. A failed test is a warning at the gate. Step 6 pushes HEAD, not the working folder: when `git status --porcelain` is not empty, the warning `tests ran on uncommitted changes` goes to the gate.
 
 ## 3. Draft
 
@@ -90,7 +90,20 @@ say where it is, and stop.
    - reopen: `gh pr reopen <n>`, then the update command.
    Update and reopen keep the PR's current draft state; report the checks without changing it.
 3. Update and reopen: report the checks only. Wait for checks in one background Bash call:
-   With `CI: no`, first look for a check, because GitHub can still report checks from an app: run the loop with `seq 6` (about 2 minutes, D2) in place of `seq 45`, and break as soon as `$out` is not empty and not `[]`. No check by then: New PR only: `gh pr ready <n>`. Then skip the rest of this step. A check reported: run the loop below.
+   With `CI: no`, first look for a check, because GitHub can still report checks from an app. Poll 6 times (about 2 minutes, D2), then look once more, so a check that starts in the last wait counts. Keep gh's error text:
+   ```bash
+   look() { out=$(gh pr checks <n> --json name,bucket,link 2>&1); rc=$?; }
+   for i in $(seq 6); do
+     look
+     case "$rc:$out" in 0:|0:'[]'|*'no checks reported'*) sleep 20 ;; *) break ;; esac
+   done
+   look
+   echo "exit $rc"; echo "$out"
+   ```
+   Decide on the last lookup only:
+   - No check by then: it prints `no checks reported`, or exits 0 with `[]`. New PR only: `gh pr ready <n>`. Then skip the rest of this step.
+   - A check reported: it exits 0 with a check in its JSON. Run the loop below.
+   - Any other result, like a gh error or empty output: keep the draft, report the exit code and the error text, and skip the rest of this step.
    ```bash
    for i in $(seq 45); do
      out=$(gh pr checks <n> --json name,bucket,link 2>/dev/null)
