@@ -89,7 +89,7 @@ say where it is, and stop.
    - update: `gh pr edit <n> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - reopen: `gh pr reopen <n>`, then the update command.
    Update and reopen keep the PR's current draft state; report the checks without changing it.
-3. Wait for checks in one background Bash call:
+3. Update and reopen: report the checks only. Wait for checks in one background Bash call:
    With `CI: no`, first look for a check, because GitHub can still report checks from an app: run the loop with `seq 6` (about 2 minutes, D2) in place of `seq 45`, and break as soon as `$out` is not empty and not `[]`. No check by then: `gh pr ready <n>`, and skip the rest of this step. A check reported: run the loop below.
    ```bash
    for i in $(seq 45); do

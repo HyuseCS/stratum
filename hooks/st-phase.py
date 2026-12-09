@@ -143,7 +143,8 @@ def main():
     notes = []
     sid = data.get("session_id")
     name = m and m.group(1)
-    if name in HELD and (old not in LABEL or old == "design"):
+    if name in HELD and (old not in LABEL or old == "design" and not (
+            name in PHASES and state.get("feature_directory"))):
         state.update(lane="none", skill="st-" + name, skill_session=sid)
         if old == "design":
             state["phase"] = None

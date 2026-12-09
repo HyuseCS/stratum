@@ -47,8 +47,8 @@ script and to git (folder, kind, name, paths, message).
    Exit 3 prints `skip: <reason>` on stderr. Keep the reason for the report.
    `fix statusline` exits 3 when the folder's install is not at the marketplace version.
    Never run `fix` on a `skip` row. Report each `skip` row with its detail.
-   A `file` row of `git-guard.json`, `models.json`, `powerline.json` or `advisor.json`:
-   ask the question of st-init step 3, 4, 7 or 11, one at a time, each with a `skip` answer.
+   A `file` row of `git-guard.json`, `powerline.json` or `advisor.json`:
+   ask the question of st-init step 3, 7 or 11, one at a time, each with a `skip` answer.
    Skip: leave the file missing. Else write it as that st-init step does.
    A `constitution.md` row: tell the user to run `/stratum:st-constitution`.
    A Bash call a hook or the classifier blocks: keep the exact command for the user.

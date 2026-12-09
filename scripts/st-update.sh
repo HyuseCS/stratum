@@ -353,7 +353,7 @@ for c, branch in cos:
     if c == main:
         for n in FILES:
             there = os.path.exists(f"{c}/{n}")
-            row(c, "file", n, "current" if there else "new",
+            row(c, "file", n, "current" if there or n == ".stratum/models.json" else "new",
                 "present" if there else "missing, run /stratum:st-constitution" if n.endswith("constitution.md") else "missing")
 
     root = f"{c}/design/app.figcraft"

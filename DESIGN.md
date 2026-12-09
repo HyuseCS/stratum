@@ -298,7 +298,8 @@ dependency.
   - A standalone `st-design` start sets `phase` and `lane` to `design`. Inside Build (`phase` is
     `build`, or a held `st-build` or `st-worker` runs in this session) it changes nothing.
     `st-full` from `design` sets `phase` to null, and `st-plan` to `st-close` set `lane` to `full`.
-    A held `st-build` or `st-worker` started from `design` sets `phase` to null.
+    From `design` with a `feature_directory`, `st-build` sets `phase` to `build` and `lane` to `full`.
+    A held `st-build` (no `feature_directory`) or `st-worker` started from `design` sets `phase` to null.
   - If the last phase is not the one that comes before it (or the same phase), it adds one warning line to
     the context. It never blocks. Define, Fast, Quick and Full are never out of order.
   - No `state.json`: it does nothing. With no `feature_directory`, only `st-define`, `st-fast`,

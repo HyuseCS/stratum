@@ -618,6 +618,7 @@ rm "$tmp/u30/.stratum/advisor.json"
 audit "$tmp/u30"
 check "detached checkout with an ignored missing state.json keeps new" [ "$(rowsof "$tmp/u30" file .stratum/state.json | cut -f4,5)" = "$(printf 'new\tmissing')" ]
 check "detached checkout with a tracked missing advisor.json is skip" [ "$(rowsof "$tmp/u30" file .stratum/advisor.json | cut -f4,5)" = "$(printf 'skip\tdetached HEAD, no branch to commit on')" ]
+check "missing models.json is current" [ "$(state "$tmp/u30" file .stratum/models.json)" = current ]
 
 sp="$tmp/sp ace/0.7.0"
 mkdir -p "$sp/statusline" "$tmp/u28/.stratum"

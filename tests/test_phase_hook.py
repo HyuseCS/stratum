@@ -849,9 +849,17 @@ class PhaseHookTest(unittest.TestCase):
             self.assertEqual(self.read_state()["lane"], "full")
             self.assertEqual(self.context(self.prompt("next"), "UserPromptSubmit"),
                              "Start your reply with [Full lane | Plan].")
-        for name in ("st-build", "st-worker"):
+        with self.subTest("st-build with a feature"):
+            self.write_state(feature_directory="specs/001-x", phase="design", lane="design")
+            out = self.context(self.prompt("/stratum:st-build x"), "UserPromptSubmit")
+            self.assertTrue(out.startswith("Start your reply with [Full lane | Build]."), out)
+            self.assertIn("phase build started out of order (was design", out)
+            state = self.read_state()
+            self.assertEqual(state["phase"], "build")
+            self.assertEqual(state["lane"], "full")
+        for name, feature in (("st-build", None), ("st-worker", "specs/001-x")):
             with self.subTest(name):
-                self.write_state(feature_directory="specs/001-x", phase="design", lane="design")
+                self.write_state(feature_directory=feature, phase="design", lane="design")
                 self.assertEqual(self.context(self.prompt("/stratum:" + name + " x"), "UserPromptSubmit"),
                                  f"Start your reply with [{name}].")
                 state = self.read_state()

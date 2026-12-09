@@ -342,7 +342,7 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   st-impeccable audit, or st-review). The agent of the same name runs it read-only while you keep talking,
   and its report comes back. Any other skill runs only in the main session.
 - **Phase tracking.** A hook sets `phase` and `lane` in `.stratum/state.json` when a phase skill,
-  `st-fast`, `st-quick` or `st-full` starts, whether you type `/stratum:st-plan` or the
+  `st-fast`, `st-quick`, `st-full` or `st-design` starts, whether you type `/stratum:st-plan` or the
   orchestrator starts it. A phase out of order gets one
   warning, then runs.
 - **Who is speaking.** Each reply starts with a label: `[Full lane | Plan]`, `[Fast lane]`,
