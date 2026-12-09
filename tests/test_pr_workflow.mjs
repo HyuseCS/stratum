@@ -15,7 +15,7 @@ try {
 }
 
 const READ_ONLY = "Read only: do not edit, stage, commit, push or install anything, and do not run gh.";
-const textLabels = ["facts:tests", "facts:frs", "facts:areas", "facts:plan"];
+const textLabels = ["facts:frs", "facts:areas", "facts:plan"];
 const problem = { problems: [{ line: 1, wrong: "a", right: "b" }] };
 const oneDrop = { dropped: [{ line: 1, why: "w" }] };
 
@@ -23,6 +23,7 @@ let readCount = 25;
 
 function defaults(label) {
   if (textLabels.includes(label)) return "ok";
+  if (label === "facts:tests") return { commands: [] };
   if (label === "facts:scan") return { finds: [], read: readCount };
   if (label.startsWith("chunk:")) return { flagged: [] };
   if (label === "draft") return { title: "T", unverified: [] };
@@ -167,6 +168,16 @@ await check("dead facts agent", async () => {
   const { result, calls } = await run({ "facts:tests": null });
   assert.ok(result.warnings.includes("unverified: facts:tests"));
   assert.equal(ran(calls, "draft"), 1);
+});
+
+await check("failed test command", async () => {
+  const commands = [{ command: "npm test", exit: 1, counts: "3 failed" }, { command: "pytest", exit: 0, counts: "9 passed" }];
+  const { result, calls } = await run({ "facts:tests": { commands } });
+  assert.ok(calls.find((c) => c.opts.label === "facts:tests").opts.schema, "facts:tests has no schema");
+  assert.ok(result.warnings.includes("tests: npm test exit 1"), result.warnings.join("|"));
+  assert.ok(!result.warnings.some((w) => w.startsWith("tests: pytest")), result.warnings.join("|"));
+  const ci = await run({}, makeCommits(25), { ci: true });
+  assert.ok(!ci.result.warnings.some((w) => w.startsWith("tests: ") || w === "unverified: facts:tests"), ci.result.warnings.join("|"));
 });
 
 await check("dead draft", async () => {

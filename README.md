@@ -348,7 +348,7 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
 - **Who is speaking.** Each reply starts with a label: `[Full lane | Plan]`, `[Fast lane]`,
   `[Quick lane]` or `[Design lane]` while a lane runs, `[st-build]` or `[st-worker]` while one runs with no lane,
   `[st-<name>]` on the reply to a typed Stratum skill, else `[Orchestrator]`. The phase hook adds the label from
-  `state.json`; the `st-close` skill (Full Close) and the `st-fast` skill set `phase` to `done` after their last commit, and the `st-quick` skill (Quick lane) does it after its check and commit pass. After you upgrade, a project whose
+  `state.json`; the `st-close` skill (Full Close) and the `st-fast` skill set `phase` to `done` after their last commit, and the `st-quick` skill (Quick lane) does it after its check and commit pass. The `[Design lane]` label stays until another lane starts, or until `st-build` or `st-worker` runs. After you upgrade, a project whose
   last feature is finished may still show its old phase: set `phase` to `done` once. Each Agent call is named with only its
   task, like `US1 review`, and each agent's report starts with its tag, like
   `[st-build]`.

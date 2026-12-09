@@ -134,9 +134,9 @@ export const NODES = [
 
   { id: 'G', code: 'G', name: 'Gates', short: 'GATES', group: 'loop', gx: 4, gy: 12, w: 2, d: 2, h: 44, kind: 'gate',
     one: 'The steps where a lane stops and waits for your words.',
-    what: 'A gate names what you must say before the work moves on, like "you agree the spec" or "push". The Full lane has four, Fast has one, Quick has none, and the Design lane has one in its new look and custom modes.',
+    what: 'A gate names what you must say before the work moves on, like "you agree the spec" or "push". The Full lane has four, Fast has one, Quick has none, and the Design lane has one in each of its three modes.',
     how: 'Not one file: a gate is a lane-view step whose label has <code>gate:</code> after the step number (D8). View <code>full</code>: (6) you agree the spec, (8) you answer each open decision, (10) OK to build, (13) push. View <code>fast</code>: (9) OK on the change plan. View <code>design</code>: (6) commit the reference screen, (10) commit the screen and the saved design. Each gate step is between <code>user</code> and the lane skill: <code>skills/st-define</code>, <code>st-plan</code>, <code>st-inspect</code>, <code>st-close</code> and <code>st-fast</code> pass the gate to you, and in the Design lane you pass your answer to <code>skills/st-design</code>. LikeC4 views: <code>full</code>, <code>full-define</code>, <code>full-plan</code>, <code>full-inspect</code>, <code>full-close</code>, <code>fast</code>, <code>design</code>, <code>design-new-look</code>, <code>design-custom</code>.',
-    steps: [['Agree the spec', 'Full lane, end of Define.'], ['Answer each open decision', 'Full lane, Plan.'], ['OK to build', 'Full lane, end of Inspect.'], ['OK on the change plan', 'Fast lane, after the advisor verdict.'], ['Commit the screen', 'Design lane, new look and custom modes.'], ['Push', 'Full lane, end of Close.']] },
+    steps: [['Agree the spec', 'Full lane, end of Define.'], ['Answer each open decision', 'Full lane, Plan.'], ['OK to build', 'Full lane, end of Inspect.'], ['OK on the change plan', 'Fast lane, after the advisor verdict.'], ['Commit the screen', 'Design lane, in each of its three modes.'], ['Push', 'Full lane, end of Close.']] },
 
   { id: 'V', code: 'V', name: 'Verify and lock', short: 'VERIFY', group: 'check', gx: 16, gy: 4, w: 2, d: 2, h: 34, kind: 'job',
     one: 'Re-runs a test after an agent says it passed, and keeps shared runs to one at a time.',
@@ -310,7 +310,7 @@ export const CH = [
     flow: [['P', 'Z', 'task paths and tasks.md', { paths: ['src/settings.tsx', 'tasks.md'] }], ['Z', 'I', 'staged paths and commit message', { commit: 'feat: dark mode switch' }], ['Z', 'P', 'commit hash and files', { hash: 'a1b2c3d' }], ['O', 'GH', 'branch to open a PR for', { skill: '/st-pr' }], ['GH', 'I', 'push of the branch', { branch: '014-dark-mode' }], ['GH', 'U', 'PR URL, draft or ready', { state: 'draft' }]] },
   { id: 'all', title: 'The whole system', reveal: [],
     lede: `Everything at once, with a flow picker.`,
-    story: `<p>Pick a flow at the bottom left: the Full, Fast, Quick or Design lane, or a commit. Hover to read, click to pin, and → goes inside. The <mark>Open questions</mark> tab lists the 13 gaps by ID.</p>`,
+    story: `<p>Pick a flow at the bottom left: the Full, Fast, Quick or Design lane, or a commit. Hover to read, click to pin, and → goes inside. The <mark>Open questions</mark> tab lists the 10 gaps by ID.</p>`,
     flow: null },
 ];
 

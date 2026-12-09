@@ -127,7 +127,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **In one line.** The steps where a lane stops and waits for your words.
 
-**What it does.** A gate names what you must say before the work moves on, like "you agree the spec" or "push". The Full lane has four, Fast has one, Quick has none, and the Design lane has one in its new look and custom modes.
+**What it does.** A gate names what you must say before the work moves on, like "you agree the spec" or "push". The Full lane has four, Fast has one, Quick has none, and the Design lane has one in each of its three modes.
 
 **How it's built.** Not one file: a gate is a lane-view step whose label has `gate:` after the step number (D8). View `full`: (6) you agree the spec, (8) you answer each open decision, (10) OK to build, (13) push. View `fast`: (9) OK on the change plan. View `design`: (6) commit the reference screen, (10) commit the screen and the saved design. Each gate step is between `user` and the lane skill: `skills/st-define`, `st-plan`, `st-inspect`, `st-close` and `st-fast` pass the gate to you, and in the Design lane you pass your answer to `skills/st-design`. LikeC4 views: `full`, `full-define`, `full-plan`, `full-inspect`, `full-close`, `fast`, `design`, `design-new-look`, `design-custom`.
 
@@ -137,7 +137,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 2. **Answer each open decision** — Full lane, Plan.
 3. **OK to build** — Full lane, end of Inspect.
 4. **OK on the change plan** — Fast lane, after the advisor verdict.
-5. **Commit the screen** — Design lane, new look and custom modes.
+5. **Commit the screen** — Design lane, in each of its three modes.
 6. **Push** — Full lane, end of Close.
 
 ### Files on disk

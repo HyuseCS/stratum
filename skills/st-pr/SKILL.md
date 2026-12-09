@@ -90,7 +90,7 @@ say where it is, and stop.
    - reopen: `gh pr reopen <n>`, then the update command.
    Update and reopen keep the PR's current draft state; report the checks without changing it.
 3. Update and reopen: report the checks only. Wait for checks in one background Bash call:
-   With `CI: no`, first look for a check, because GitHub can still report checks from an app: run the loop with `seq 6` (about 2 minutes, D2) in place of `seq 45`, and break as soon as `$out` is not empty and not `[]`. No check by then: `gh pr ready <n>`, and skip the rest of this step. A check reported: run the loop below.
+   With `CI: no`, first look for a check, because GitHub can still report checks from an app: run the loop with `seq 6` (about 2 minutes, D2) in place of `seq 45`, and break as soon as `$out` is not empty and not `[]`. No check by then: New PR only: `gh pr ready <n>`. Then skip the rest of this step. A check reported: run the loop below.
    ```bash
    for i in $(seq 45); do
      out=$(gh pr checks <n> --json name,bucket,link 2>/dev/null)
@@ -98,7 +98,7 @@ say where it is, and stop.
    done
    echo "$out"
    ```
-   Every check `pass` or `skipping`: `gh pr ready <n>`. Any `fail`, `cancel` or `pending`, or no checks after the wait: keep the draft. Do not fix code here.
+   Every check `pass` or `skipping`: New PR only: `gh pr ready <n>`. Any `fail`, `cancel` or `pending`, or no checks after the wait: keep the draft. Do not fix code here.
 
 ## 7. Report
 

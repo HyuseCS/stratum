@@ -29,6 +29,7 @@ const FLAGGED = obj({ flagged: list({ commit: S, why: S }) })
 const DRAFT = obj({ title: S, unverified: { type: 'array', items: S } })
 const PROBLEMS = obj({ problems: list({ line: I, wrong: S, right: S }) })
 const DROPPED = obj({ dropped: list({ line: I, why: S }) })
+const TESTS = obj({ commands: list({ command: S, exit: I, counts: S }) })
 
 const ask = (label, phase, prompt, schema) =>
   agent(`${prompt}\n\n${RULES}`, { label, phase, schema })
@@ -38,7 +39,7 @@ const chunks = []
 for (let i = 0; i < commits.length; i += CHUNK) chunks.push(commits.slice(i, i + CHUNK))
 const factJobs = [
   ['facts:tests', `${READ_ONLY}
-Find the test commands of the project (README test section, package scripts, Makefile, CI config). Run the project's full test suite once from the project root with \`PYTHONDONTWRITEBYTECODE=1\` set in its environment. Report each command, its exit code, and its pass and fail counts.`],
+Find the test commands of the project (README test section, package scripts, Makefile, CI config). Run the project's full test suite once from the project root with \`PYTHONDONTWRITEBYTECODE=1\` set in its environment. Report each command, its exit code, and its pass and fail counts.`, TESTS],
   ['facts:frs', featureDir ? `${READ_ONLY}
 Read ${featureDir}/spec.md (the FRs) and ${featureDir}/tasks.md (the ticked tasks and their paths), and run ${DIFF}. An FR counts as delivered only when its tasks are ticked and their files are in the diff. Report each FR, its tasks and its files.` : `${READ_ONLY}
 There is no feature dir. Report \`N/A\`.`],
@@ -63,6 +64,7 @@ const facts = await parallel(factJobs.map(([label, prompt, schema]) =>
 
 const warnings = []
 facts.forEach((r, i) => { if (r == null) warnings.push(`unverified: ${factJobs[i][0]}`) })
+for (const c of facts[0]?.commands ?? []) if (c.exit !== 0) warnings.push(`tests: ${c.command} exit ${c.exit}`)
 if ((facts[3]?.read ?? commits.length) < commits.length) warnings.push('unverified: facts:scan')
 for (const r of facts.slice(5)) for (const f of r?.flagged ?? []) warnings.push(`subject: ${/^[0-9a-f]{7,40}$/.test(f.commit) ? f.commit : '?'}: ${f.why}`)
 const finds = facts[3]?.finds ?? []

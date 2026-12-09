@@ -37,6 +37,8 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
 
 ## Gate
 
+The gate: you answer its open decisions.
+
 Next phase: `/stratum:st-inspect`.
 
 ## Always

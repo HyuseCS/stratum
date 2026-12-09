@@ -13,7 +13,7 @@ block. Change nothing.
 2. **Next gate:** Define → "you agree the spec"; Plan → "you answer its open decisions";
    Inspect → "you OK the build"; Build → "none unless blocked"; Close → "push on your word";
    Fast lane → "you OK the change plan"; Design lane → "you OK the reference screen" in the new
-   look and custom modes, none in autonomous.
+   look mode, "you OK the screen" in the custom mode, "you OK the commit" in the autonomous mode.
 3. **Git guard:** for each of `commit`, `worktree_remove`, `worktree_prune`, `branch_delete`,
    `reset_hard`, `clean`, `discard`, `force_push`: the value in `<project>/.stratum/git-guard.json`,
    else the option under the `stratum@...` key of `pluginConfigs` in `~/.claude/settings.json`,

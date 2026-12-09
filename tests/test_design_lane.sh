@@ -308,8 +308,9 @@ AD-FR-005 more apps	skills/st-design/design-tool.md	app: ask the same question.
 EOF
 
 phrases <<'EOF'
-029-FR-009 st-status	skills/st-status/SKILL.md	you OK the reference screen
-029-FR-009 st-status	skills/st-status/SKILL.md	none in autonomous.
+029-FR-009 st-status	skills/st-status/SKILL.md	"you OK the reference screen"
+029-FR-009 st-status	skills/st-status/SKILL.md	"you OK the screen" in
+029-FR-009 st-status	skills/st-status/SKILL.md	"you OK the commit"
 EOF
 
 items "029-FR-010 message" skills/st-design/SKILL.md 'not a design file: say' <<'ITEMS'
