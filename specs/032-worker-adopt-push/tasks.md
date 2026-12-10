@@ -112,7 +112,7 @@ No foundational task. US1 and US2 need no shared base. The one shared refactor (
 ## Phase 9: Polish & Cross-Cutting Concerns
 
 - [ ] T022 Operator checks W4 (live push) and live adopt, gate: the first release that ships this change. They need a live herdr, a live remote and the user, after the merge to main. T022 is given to the orchestrator: do not run it, and name it on the Open line of result.md. Steps and expected results: quickstart.md section 6. Owns: none. Test: the steps of quickstart.md section 6, run by the user.
-- [ ] T023 Run the full suite once, after every other task. Owns: none. Test: f=0; for t in tests/*.sh; do bash $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.py; do python3 $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.mjs; do node $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; exit $f.
+- [X] T023 Run the full suite once, after every other task. Owns: none. Test: f=0; for t in tests/*.sh; do bash $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.py; do python3 $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.mjs; do node $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; exit $f.
 
 ---
 
