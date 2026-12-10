@@ -1,0 +1,164 @@
+# Implementation Plan: Audit decisions of issue 143
+
+**Branch**: `stratum-143` | **Date**: 2026-12-11 | **Spec**: [spec.md](spec.md)
+
+**Input**: Feature specification from `/specs/033-audit-decisions/spec.md`
+
+## Summary
+
+Four user decisions, one behavior change. D164: the phase hook saves `risk` in its own checkout's `.stratum/state.json`, and `st-advisor.sh` reads it from there (G1 to G3). D166: st-pr step 4 counts only PRs of the asked base, names the others, and opens a new PR after a merged one with no question (G7, G8). D162: st-ui-ux keeps only the Flutter stack and loses the dead code of the other 21 (G4 to G6). D161: `docs/lessons.md`, the 10 spike files and DESIGN.md section 7 go. Facts and line numbers are in [research.md](research.md).
+
+## Technical Context
+
+**Language/Version**: Python 3 (hook, st-ui-ux scripts, unittest), Bash (advisor script, shell tests), Markdown (skills, DESIGN.md)
+
+**Primary Dependencies**: none new. `git` for the worktree tests, `gh` named in st-pr text only.
+
+**Storage**: `.stratum/state.json` per checkout (key `risk`, values `high`, `normal`, `low`, `none`). No shape change.
+
+**Testing**: `python3 tests/test_phase_hook.py`, `bash tests/<name>.sh`, `tests/test_pin_unique.sh` for prose pins
+
+**Target Platform**: Linux and macOS shells that run the Claude Code plugin
+
+**Project Type**: Claude Code plugin (skills, hooks, scripts)
+
+**Performance Goals**: N/A
+
+**Constraints**: change only the files of the brief's Owns list and `specs/033-audit-decisions/`. No new file under `scripts/`, `hooks/`, `skills/`, `agents/`, `procedures/` or `statusline/`. No change to `.claude-plugin/plugin.json`. No push. No Bash command holds the two git words of a push.
+
+**Scale/Scope**: 43 files, the Owns list of the brief: 4 code files, 4 test files, 3 skill and doc files, 32 deleted files (21 stack files, 10 spike files, `docs/lessons.md`)
+
+## Constitution Check
+
+*GATE: Must pass before Phase 0 research. Re-check after Phase 1 design.*
+
+- No `.stratum/constitution.md` exists in this repo, so no constitution gate applies. The brief's rules R1 to R6 act as the gates.
+- `spec.md` has no `Program:` line, so no program file was read.
+- R1 (Owns list only): every task below touches only Owns files. Two stale labels outside the list go to the Open line of `result.md` (finding F1 of the plan report).
+- R2 (no version change), R3 (no push), R6 (no new file under the code folders): no task adds a file or touches `plugin.json`.
+- Test first: FR-001 to FR-004, FR-006, FR-007 and FR-008 each have a test task that is red at base before the task that builds it. FR-005 and FR-009 change only doc text and delete files. No test file in the Owns list covers DESIGN.md or deleted files, so the check is the `Test:` line of their task. It is red at base too. FR-010 is the final task.
+- Post-design re-check: pass.
+
+## Design
+
+### US1. Risk per checkout (FR-001 to FR-005)
+
+- `hooks/st-phase.py`: keep lines 119-121 (`found`, `said`, `risk = [...]`: later code reads all three). Replace lines 122-141, from `if risk:` to `save(top, other)`, with:
+  ```python
+      if risk and state is not None:
+          state["risk"] = risk[-1].lower()
+  ```
+  Delete `import subprocess` (line 5). Line 98 `cwd = d = data.get("cwd") or os.getcwd()` becomes `d = data.get("cwd") or os.getcwd()`.
+- `scripts/st-advisor.sh:140`: `sf=$main/.stratum/state.json` becomes `sf=.stratum/state.json`.
+- `DESIGN.md` (E3). Swap words only, with no reflow, because other tests pin DESIGN.md lines:
+  - line 210: `` `st-advisor.sh` reads `risk` from the main checkout's file. `` becomes `` `st-advisor.sh` reads `risk` from the same checkout's file. `` The row keeps the `| ... | own | ... |` form that `tests/test_local_files.sh:5` reads.
+  - line 285: `` It writes `risk` to the main checkout's file from a `` becomes `` It writes `risk` to its own checkout's file from a ``.
+
+### US2. st-pr existing PRs (FR-006)
+
+E1. `skills/st-pr/SKILL.md` lines 18-21 (step 4 of "1. Scope") become:
+
+```text
+4. `gh pr list --head <branch> --state all --json number,state,url,baseRefName` lists the newest first.
+   Only a PR whose `baseRefName` is the base counts.
+   Name each other PR in one line with its number, base and state, and leave it alone.
+   Of the PRs that count:
+   - an open PR: ask the user: update it in place (recommended) or close it and open a new one;
+   - no open PR, and the newest one is closed: ask the user: reopen it and rewrite its body (keeps review threads) or open a new one;
+   - no open PR, and the newest one is merged: open a new PR and ask nothing about the merged one.
+   No PR counts: open a new PR.
+```
+
+E2. The `new` line of step 6 (line 89 at base) `` - new: `gh pr create ...` `` becomes `` - new, also after a merged PR: `gh pr create ...` ``. The command does not change.
+
+New pins in `tests/test_pr_skill.sh` (name, TAB, phrase). Each phrase is at most 5 words and is on exactly one line of the skill after E1 and E2:
+
+```text
+033-FR-006 newest first	lists the newest first.
+033-FR-006 base only	whose `baseRefName` is the base
+033-FR-006 other bases	Name each other PR
+033-FR-006 other line	its number, base and state
+033-FR-006 left alone	and leave it alone.
+033-FR-006 closed	the newest one is closed:
+033-FR-006 merged	the newest one is merged:
+033-FR-006 merged no ask	ask nothing about the merged
+033-FR-006 none	No PR counts: open
+033-FR-006 step 6 new	also after a merged PR:
+```
+
+The new text holds no `full suite` and no `full test suite` (`tests/test_test_scope.sh`), and no `` `st-x` (`stratum: `` form (`tests/test_on_demand.sh:61`). `workflows/pr.js` does not change.
+
+### US3. Flutter stack only (FR-007, FR-008)
+
+- Delete the 21 files `skills/st-ui-ux/data/stacks/{angular,astro,avalonia,html-tailwind,javafx,jetpack-compose,laravel,nextjs,nuxtjs,nuxt-ui,react,react-native,shadcn,svelte,swiftui,threejs,uno,uwp,vue,winui,wpf}.csv`. Keep `flutter.csv`.
+- `core.py`: as research R4. The four stack tables keep only `"flutter"`. Remove `WEB_STACK_CURRENT_MAJORS`, `WEB_STACKS`, `LEGACY_ONLY_STACKS`, the two `LEGACY_ONLY_STACKS` lines in `_stack_query_requests_legacy`, the `if stack == "threejs":` branch, the `shadcn` part of `_stack_row_filter` (it ends with `return status_filter, variant`) and `_legacy_successor_guidance`. Its call becomes `exact = _exact_stack_identifier(rows, query, row_filter)`. Do not touch the `react` domain.
+- `search.py`: docstring lines 11-12 become one line, `Stacks: flutter`. Line 111 does not change.
+- `SKILL.md` (E5):
+  - :3 and :8 `and 22 stacks.` / `and 22 technology stacks.` become `and the Flutter stack.` Keep `Deprecated: kept only for Flutter` (pin U1).
+  - :55 `3. **Known implementation stack** → use `--stack`;` becomes `3. **Flutter project** → use `--stack flutter`;`. The rest of the line stays.
+  - :61 the example `"chip badge overflow nowrap" --stack html-tailwind` becomes `"text overflow ellipsis" --stack flutter` (count 3 today).
+  - :73 the bullet becomes `- **Stack**: only Flutter has stack data. Use `--stack flutter` when the project has `pubspec.yaml`. For any other project, skip the stack search.`
+  - :163 `--stack <stack>` becomes `--stack flutter`.
+  - :166 becomes `**Available stacks:** `flutter`. Use it only for a Flutter project (Step 1).`
+  - :179 `(stack detected as Next.js from `package.json`)` becomes `(Flutter project, from `pubspec.yaml`)`.
+  - :189 `"suspense streaming bundle" --stack nextjs` becomes `"const widget rebuild" --stack flutter`.
+  - :203 becomes `- Pass `--stack flutter` in a Flutter project for implementation-specific guidance`.
+  - :173 and :201 say "domain/stack" with no stack name: no change.
+  - :154 names the `react` domain, which stays: no change.
+  - :217 says `references/pro-rules.md` is scoped to "iOS/Android/React Native/Flutter". It describes that reference file, which does not change, not the stack search: no change.
+- `tests/test_screen_rules.sh`, before `exit $fail`, two checks (G6). Use `python3 -B`, never `-I`:
+  - "D162 flutter stack search finds rows": `python3 -B "$root/skills/st-ui-ux/scripts/search.py" "const widget rebuild" --stack flutter --json` gives JSON with `count` above 0. A JSON error or count 0 is FAIL. Guard: green at base.
+  - "D162 removed stack refused": the same query with `--stack react` exits non-zero, its stderr and stdout hold `invalid choice` and no `Traceback`. Red at base (exit 0 today).
+
+### US4. Removals (FR-009)
+
+- `rm docs/lessons.md` and `rm -r specs/003-session-mods/spikes` (the folder holds the 10 tracked files and nothing else). No `git rm`: the commit stages the deletions by exact path.
+- `DESIGN.md`: delete lines 334-338 (the blank line, `## 7. Project Pool move`, the blank line and the two text lines). The file ends with the D25 line and one newline. Line 7 stays.
+
+## Security note
+
+- US1 changes where the value that picks the reviewers is read. Before, a worktree's risk line overwrote the main checkout's risk, so a worker could lower the reviewers of the main session. After, each checkout writes and reads only its own file. A worktree can still set its own risk, as before. The JSON parse, its error path and the allowed values (`high`, `normal`, `low`, `none`) do not change. The advisor mode file and review records keep their main-checkout paths.
+- US2 is text about `gh`, an external service. It adds no new `gh` call and no write: `gh pr list` already ran. It narrows what st-pr acts on to PRs of the asked base, and asks nothing before it opens a new PR after a merged one. The step 5 gate still runs before any post.
+- No secrets, personal data or access rules change.
+
+## Project Structure
+
+### Documentation (this feature)
+
+```text
+specs/033-audit-decisions/
+├── spec.md
+├── decisions.md
+├── plan.md
+├── research.md
+├── quickstart.md
+├── tasks.md
+└── checklists/
+```
+
+No `data-model.md`: the only data is the `risk` key of `.stratum/state.json`, and its shape does not change. No `contracts/`: the interfaces that change are two output lines and one CLI option list, fixed above (advisor first line, `--stack` choices) and checked in [quickstart.md](quickstart.md).
+
+### Source Code (repository root)
+
+```text
+hooks/st-phase.py
+scripts/st-advisor.sh
+skills/st-pr/SKILL.md
+skills/st-ui-ux/SKILL.md
+skills/st-ui-ux/scripts/core.py
+skills/st-ui-ux/scripts/search.py
+skills/st-ui-ux/data/stacks/flutter.csv   (kept; 21 others deleted)
+DESIGN.md
+docs/lessons.md                           (deleted)
+specs/003-session-mods/spikes/            (deleted, 10 files)
+tests/test_phase_hook.py
+tests/test_advisor_matrix.sh
+tests/test_pr_skill.sh
+tests/test_screen_rules.sh
+```
+
+**Structure Decision**: plugin repo at the root, no new folder.
+
+## Complexity Tracking
+
+None.
