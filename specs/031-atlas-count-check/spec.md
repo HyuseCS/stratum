@@ -4,7 +4,7 @@
 
 **Created**: 2026-12-11
 
-**Status**: Draft
+**Status**: Built
 
 **Input**: User description: "#140 C1 and Q-N1. C1: the atlas counts are typed by hand, and no test checks them. Add a check to `tests/test_harness_model.sh` that fails when a typed count in the atlas differs from the real count. Q-N1: `docs/harness/atlas/data.mjs:189` asks about a copy of `ponytail-statusline.ps1`, but `hooks/ponytail/ponytail-activate.js` copies only `ponytail-statusline.sh` (`:104`, `:123`). Close the question and fix the question count. Edit `data.mjs`, `SYSTEM.md` and `atlas.html` by hand so the three agree; do not run the rebuild." Grill decisions D158 to D164 are in `decisions.md`.
 
@@ -57,7 +57,7 @@ A reader of the atlas sees Q-N1 as resolved, with the reason and the date, and t
 - **FR-003**: The atlas check MUST fail when a typed count it expects in a file is not found there.
 - **FR-004**: Each failure line MUST name the file, the count and both numbers.
 - **FR-005**: Q-N1 MUST be closed as resolved in `data.mjs`, `SYSTEM.md` (structure list, question index, status line) and `atlas.html` (`NODES`), in the form the system-atlas builder writes for a resolved question. `data.mjs` and the `SYSTEM.md` structure list keep the question text; the `SYSTEM.md` index line shows only the ID and the answer, as the builder writes it.
-- **FR-006**: The question counts in `data.mjs` and `SYSTEM.md` MUST say 9 open questions, and the status line 9 open, 1 resolved.
+- **FR-006**: The question counts in `data.mjs` and `SYSTEM.md` MUST say 9 open questions, and the status line 9 open, 1 resolved. The chapter story of the `all` chapter (`data.mjs:313` and the `CH` line of `atlas.html:163`) MUST name the Open questions tab with no typed count: `lists the gaps by ID.`
 - **FR-007**: The three atlas files MUST be edited by hand; the rebuild of `META.buildCmd` MUST NOT run.
 - **FR-008**: Every test file that passes before the change MUST pass after it.
 

@@ -12,7 +12,7 @@ File: `specs/031-atlas-count-check/mutate.py`. Written with the Write tool in th
 
 Each case: restore the three atlas files in the copy from the project, change one number, run, and check. A number is found by `re.escape(before) + r"(\d+)" + re.escape(after)`, first match only, and must exist (else the script fails with `NOMATCH <file> <before>N<after>`). The new number is the old number + 1.
 
-Caught means: exit code 1, and the output has a line that starts with `FAIL atlas: docs/harness/atlas/<file>: ` and contains `found <old+1>,` and `real <key> count is <old>`, with `<key>` from the table.
+Caught means: exit code 1, and the output has a line that starts with `FAIL atlas: docs/harness/atlas/<file>: ` and contains `found <old+1>,` and `real <key> count is <old>` with no digit after `<old>`, with `<key>` from the table.
 
 | File | before | after | key |
 |------|--------|-------|-----|
@@ -47,4 +47,6 @@ The table finds numbers by their words, so it works before and after Q-N1 closes
 
 ## Output
 
-One line per case: `caught <file> <before>N<after>` or `MISSED <file> <before>N<after>`, then `<c> of 35 caught`. Exit 0 only when the control passes and all 35 are caught.
+One line per case: `caught <file> <before>N<after>` or `MISSED <file> <before>N<after>`. The removed-phrase case prints `caught data.mjs removed N skill folders` or `MISSED data.mjs removed N skill folders`. Then `<c> of 35 caught`. Exit 0 only when the control passes and all 35 are caught.
+
+A `NOMATCH` line (`NOMATCH <file> <before>N<after>`, or `NOMATCH data.mjs N skill folders` for the removed phrase) stops the run with exit 1. A red control prints the atlas output of the unchanged copy, then `FAIL control: the unchanged copy does not pass the atlas check`, and the run stops with exit 1 before any case.

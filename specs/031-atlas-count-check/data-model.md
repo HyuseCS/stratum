@@ -13,10 +13,10 @@ Computed each run, never typed (D160).
 | `hooks/` | hook listing paths with one `/` (top of `hooks/`), minus `hooks/commands.json` and `hooks/hooks.json` | 7 |
 | `ponytail` | hook listing paths that start with `hooks/ponytail/` | 8 |
 | `structures` | `len(nodes)` | 24 |
-| `open` | from the node JSON: `cond` items with no `r` and no `to` | 10 now, 9 after Q-N1 |
-| `resolved` | from the node JSON: `cond` items with `r` or `to` | 0 now, 1 after Q-N1 |
+| `open` | from the node JSON: `cond` items with no `r` and no `to` | 9 |
+| `resolved` | from the node JSON: `cond` items with `r` or `to` | 1 |
 
-`files` must be built from the same per-folder listings, so `listing()` runs once per folder: today's line `files = [p for d, keep, r in HARNESS for p in listing(d, keep, r)]` becomes a dict of listings per folder and `files` is their join.
+`files` is built from the same per-folder listings, so `listing()` runs once per folder: `lists` is a dict of listings per folder, and `files` is their join.
 
 The node script in `atlas()` adds two fields to its JSON: `open` and `resolved`, counted over `NODES.flatMap((n) => n.cond || [])` with the builder rule (`c.r || c.to` is resolved).
 

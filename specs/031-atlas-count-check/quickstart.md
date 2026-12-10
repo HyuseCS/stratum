@@ -47,9 +47,10 @@ After T004:
 ```bash
 grep -cFxf specs/031-atlas-count-check/contracts/system-md-lines.txt docs/harness/atlas/SYSTEM.md
 grep -l "10 open" docs/harness/atlas/data.mjs docs/harness/atlas/SYSTEM.md docs/harness/atlas/atlas.html
+grep -l "lists the [0-9]" docs/harness/atlas/data.mjs docs/harness/atlas/atlas.html
 ```
 
-Expect `3`, then no file names (grep exits 1). Q1 prints `same`. Q2 passes.
+Expect `3`, then no file names from the two `grep -l` lines (each exits 1). Q1 prints `same`. Q2 passes.
 
 ## Q5. Full test command (SC-001, FR-008)
 

@@ -24,7 +24,7 @@ Q-N1: add `r` to Q-N1 in `docs/harness/atlas/data.mjs`, see the new check go red
 
 **Project Type**: Claude Code plugin (docs and test change only).
 
-**Performance Goals**: N/A. The check adds 18 regex scans of three small files.
+**Performance Goals**: N/A. The check runs 34 regex scans (18 rows, each over its listed files) of three small files.
 
 **Constraints**: R1 file list (only the three atlas files, `tests/test_harness_model.sh` and the feature dir). No rebuild run. No version bump. No shell file writes: edits with the Edit or Write tool.
 
@@ -52,9 +52,9 @@ No task touches access rules, sign-in, the data model of a product, contracts wi
 ## Design
 
 1. Node script in `atlas()` (`tests/test_harness_model.sh:55`): add `open` and `resolved` to the JSON it writes. Builder rule: a `cond` item with `r` or `to` is resolved.
-2. `c_atlas()` (`:490`): replace the `files = ...` line (`:511`) with a per-folder dict of listings and `files` as their join. Build `real` ([data-model.md](data-model.md)). Add the `COUNTS` table and one loop with two `fail(...)` forms ([contracts/count-check.md](contracts/count-check.md)). Add `, {K} typed counts match the repo` to the `done(...)` line.
+2. `c_atlas()` (`:492`): replace the `files = ...` line (`:513` to `:514`) with a per-folder dict of listings and `files` as their join. Build `real` ([data-model.md](data-model.md)). Add the `COUNTS` table and one loop with two `fail(...)` forms ([contracts/count-check.md](contracts/count-check.md)). Add `, {K} typed counts match the repo` to the `done(...)` line.
 3. `specs/031-atlas-count-check/mutate.py` ([contracts/mutation.md](contracts/mutation.md)): 34 number changes, 1 removed phrase, 1 control, each on a temp copy.
-4. Q-N1 ([contracts/q-n1.md](contracts/q-n1.md)): `r` in data.mjs:189, then data.mjs:9 and SYSTEM.md:9 to `Its 9 open questions`, SYSTEM.md:5, :318, :440 to the lines in [contracts/system-md-lines.txt](contracts/system-md-lines.txt), and the `"r"` field in atlas.html:161.
+4. Q-N1 ([contracts/q-n1.md](contracts/q-n1.md)): `r` in data.mjs:189, then data.mjs:9 and SYSTEM.md:9 to `Its 9 open questions`, SYSTEM.md:5, :318, :440 to the lines in [contracts/system-md-lines.txt](contracts/system-md-lines.txt), and the `"r"` field in atlas.html:161. Review fix (commit 2f5d216): drop the typed `10 ` from `lists the 10 gaps by ID.` in the chapter story at data.mjs:313 and atlas.html:163.
 
 ## Project Structure
 
@@ -64,6 +64,7 @@ No task touches access rules, sign-in, the data model of a product, contracts wi
 specs/031-atlas-count-check/
 ├── spec.md
 ├── decisions.md
+├── advisor.md
 ├── plan.md
 ├── research.md
 ├── data-model.md
@@ -83,9 +84,9 @@ specs/031-atlas-count-check/
 
 ```text
 tests/test_harness_model.sh     # atlas() node script, c_atlas()
-docs/harness/atlas/data.mjs     # :9 count, :189 Q-N1
+docs/harness/atlas/data.mjs     # :9 count, :189 Q-N1, :313 chapter story
 docs/harness/atlas/SYSTEM.md    # :5, :9, :318, :440
-docs/harness/atlas/atlas.html   # :161 NODES (Q-N1 item only)
+docs/harness/atlas/atlas.html   # :161 NODES (Q-N1 item), :163 CH (chapter story)
 ```
 
 **Structure Decision**: no new folders. The check lives in the existing test file. The mutation script lives in the feature dir.

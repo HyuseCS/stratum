@@ -4,7 +4,7 @@ All facts below were checked in the worktree on 2026-12-11. No st-research files
 
 ## Sources
 
-- `tests/test_harness_model.sh` (`atlas()` :55, `HARNESS` :129, `listing()` :199, `c_atlas()` :490, `done()` :152)
+- `tests/test_harness_model.sh` (`atlas()` :55, `HARNESS` :131, `listing()` :201, `c_atlas()` :492, `done()` :154)
 - `docs/harness/atlas/data.mjs`, `SYSTEM.md`, `atlas.html`
 - `hooks/ponytail/ponytail-activate.js` :104, :123
 - `~/.claude/skills/system-atlas/assets/build.mjs` (read only): `md` :12, counts :28, status line :35, structure list line :65, index line :79, `NODES` :93, `STATS` :99
