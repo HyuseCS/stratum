@@ -176,6 +176,7 @@ The review rounds changed the CI rule: see step 1.6 of `skills/st-pr/SKILL.md` (
 - Before the `elif name in PHASES` branch (line 148), a new branch: `name == "design"` and not inside Build (`old != "build"` and not `state.get("lane") == "none" and state.get("skill") and state.get("skill_session") == sid`): `state.update(phase="design", lane="design")`.
 - Line 152: `elif old in ("fast", "quick"):` becomes `elif old in ("fast", "quick", "design"):`.
 - Line 162: `state.get("lane") in (None, "", "none")` becomes `state.get("lane") in (None, "", "none", "design")`.
+- Amended: the review rounds changed this, see `hooks/st-phase.py` and the "Inside Build" paragraph in `data-model.md` (a typed prompt or a `Lane: design` line in the turn makes st-design standalone; the few-file Quick route ends Design state).
 
 ### E13. README and DESIGN Design label (FR-008 docs)
 

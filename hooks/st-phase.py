@@ -14,7 +14,7 @@ HELD = ("build", "worker")
 NAME = re.compile(r"/stratum:st-([a-z][a-z-]*)(?:\s|$)")
 SKILLS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills")
 PRE = r"^(?:\[[^\]\n]*\][ \t]*)?(?:- )?(?:\*\*|`)?"
-RISK = re.compile(PRE + r"Lane: [A-Za-z]+, risk ((?i:high|normal|low|none))\b", re.M)
+RISK = re.compile(PRE + r"Lane: ([A-Za-z]+), risk ((?i:high|normal|low|none))\b", re.M)
 ASK = re.compile(r"\s*risk (high|normal|low|none)\s*", re.I)
 DONE = re.compile(PRE + r"Phase: done\.?(?:\*\*|`)?[ \t]*$", re.M)
 CLEAR = re.compile(PRE + r"Build done\.?(?:\*\*|`)?[ \t]*$", re.M)
@@ -112,10 +112,13 @@ def main():
     if not data.get("agent_id") and (event == "Stop" or tool == "Agent" or (tool == "Skill" and event == "PreToolUse")):
         text = turn_text(data.get("transcript_path"), data.get("prompt_id"))
         last = data.get("last_assistant_message")
-        if event == "Stop" and isinstance(last, str) and not text.replace(START, "").rstrip().endswith(last.rstrip()):
+        if event == "Stop" and isinstance(last, str) and not ("\n" + text.replace(START, "").rstrip()).endswith(
+                "\n" + last.rstrip()):
             text += "\n" + last
     ask = prompt and ASK.fullmatch(data["prompt"])
-    risk = [ask.group(1)] if ask else RISK.findall(text)
+    found = RISK.findall(text)
+    said = found[-1][0].lower() if found else None
+    risk = [ask.group(1)] if ask else [r for _, r in found]
     if risk:
         risk, top = risk[-1].lower(), path
         try:
@@ -158,8 +161,8 @@ def main():
         state.update(lane="none", skill="st-" + name, skill_session=sid)
         if old == "design":
             state["phase"] = None
-    elif name == "design" and (prompt or old != "build") and not (
-            state.get("lane") == "none" and state.get("skill") and state.get("skill_session") == sid):
+    elif name == "design" and (prompt or said == "design" or not (old == "build" or (
+            state.get("lane") == "none" and state.get("skill") and state.get("skill_session") == sid))):
         state.update(phase="design", lane="design")
     elif name in PHASES and (name in ("define", "fast", "quick", "full") or state.get("feature_directory")):
         phase = name
@@ -180,6 +183,8 @@ def main():
         if phase in BEFORE and old not in (BEFORE[phase], phase):
             notes.append(f"Stratum: phase {phase} started out of order (was {old}, expected "
                          f"{BEFORE[phase]} or {phase}). Warn the user once in one line, then run.")
+    elif tool == "Agent" and old == "design" and said == "quick":
+        state.update(phase=None, lane="quick")
     if state != loaded:
         save(path, state)
     lane, phase = state.get("lane"), state.get("phase")

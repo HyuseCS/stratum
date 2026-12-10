@@ -297,8 +297,10 @@ dependency.
     when `lane` is unset, so a Fast run that opens `st-close` keeps `lane: fast`.
   - A standalone `st-design` start sets `phase` and `lane` to `design`. Inside Build (the Skill
     tool starts it while `phase` is `build`, or a held `st-build` or `st-worker` runs in this
-    session) it changes nothing. A typed `/stratum:st-design` prompt while `phase` is `build` is
-    standalone.
+    session) it changes nothing, unless the last `Lane:` line of the turn names `design`. A typed
+    `/stratum:st-design` prompt is always standalone.
+    The router's few-file Quick route (a `Lane: quick` line, then an Agent call) from `design`
+    sets `phase` to null and `lane` to `quick`.
     `st-full` from `design` sets `phase` to null, and `st-plan` to `st-close` set `lane` to `full`.
     From `design` with a `feature_directory`, `st-build` sets `phase` to `build` and `lane` to `full`.
     A held `st-build` (no `feature_directory`) or `st-worker` started from `design` sets `phase` to null.

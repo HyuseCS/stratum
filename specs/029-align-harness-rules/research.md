@@ -60,6 +60,7 @@ No `research/` folder and no st-research file exist for this feature.
 - Review change (c955823, `hooks/st-phase.py:146-147`): the held branch skips `st-build` when a `feature_directory` is saved. That start takes the PHASES branch and labels `[Full lane | Build]` with `lane` `full`, as a Build after the other phases does. `st-worker`, and `st-build` with no `feature_directory`, keep the held branch. T018 tests the three cases.
 - Accepted effect: a standalone Design on saved Full/Plan state replaces `phase`. The next `/stratum:st-inspect` gives the hook's one out-of-order warning line (line 164). D116 picks this ("its own phase").
 - Docs: the README "Who is speaking" list and DESIGN.md D20 and D21 name the Design label and the Design phase.
+- Amended: the review rounds changed this, see `hooks/st-phase.py` and the "Inside Build" paragraph in `data-model.md` (a typed prompt or a `Lane: design` line in the turn makes st-design standalone; the few-file Quick route ends Design state).
 
 ## R8. Design gate in st-status (FR-009)
 
