@@ -483,28 +483,21 @@ class PhaseHookTest(unittest.TestCase):
             self.stop_event(t, last="ok")
             self.assertEqual(self.raw(), before)
 
-    def test_risk_goes_to_main_checkout(self):
+    def test_risk_stays_in_own_checkout(self):
         main, linked = self.make_worktree()
         main_state, linked_state = state_path(main), state_path(linked)
-        t = self.transcript(prompt_line("go"), reply_line("Lane: full, risk high (x)"))
-        with self.subTest("main file gets risk, worktree file untouched"):
-            linked_before = self.read_text(linked_state)
-            self.stop_event(t, cwd=linked)
-            self.assertEqual(json.loads(self.read_text(main_state)).get("risk"), "high")
-            self.assertEqual(self.read_text(linked_state), linked_before)
-        with self.subTest("main file missing: nothing created"):
-            os.remove(main_state)
-            linked_before = self.read_text(linked_state)
-            self.stop_event(t, cwd=linked)
-            self.assertFalse(os.path.exists(main_state))
-            self.assertEqual(self.read_text(linked_state), linked_before)
-        with self.subTest("main file bad: nothing changed"):
-            with open(main_state, "w") as f:
+        with self.subTest("worktree file gets risk, main file unchanged"):
+            main_before = self.read_text(main_state)
+            self.stop_event(self.transcript(prompt_line("go"), reply_line("Lane: full, risk high (x)")), cwd=linked)
+            self.assertEqual(json.loads(self.read_text(linked_state)).get("risk"), "high")
+            self.assertEqual(self.read_text(main_state), main_before)
+        with self.subTest("worktree file not JSON: no file changes"):
+            with open(linked_state, "w") as f:
                 f.write("{bad")
-            linked_before = self.read_text(linked_state)
-            self.stop_event(t, cwd=linked)
-            self.assertEqual(self.read_text(main_state), "{bad")
-            self.assertEqual(self.read_text(linked_state), linked_before)
+            main_before = self.read_text(main_state)
+            self.stop_event(self.transcript(prompt_line("go"), reply_line("Lane: full, risk low (x)")), cwd=linked)
+            self.assertEqual(self.read_text(linked_state), "{bad")
+            self.assertEqual(self.read_text(main_state), main_before)
 
     def test_risk_reads_past_meta_line(self):
         t = self.transcript(prompt_line("go"), reply_line("Lane: full, risk high (x)"), meta_line("skill text"),
@@ -528,11 +521,12 @@ class PhaseHookTest(unittest.TestCase):
         self.post_tool("Bash", t)
         self.assertEqual(self.read_state().get("risk"), "high")
 
-    def test_risk_to_main_when_worktree_has_no_state(self):
+    def test_no_risk_when_worktree_has_no_state(self):
         main, linked = self.make_worktree()
+        main_before = self.read_text(state_path(main))
         os.remove(state_path(linked))
         self.stop_event(self.transcript(prompt_line("go"), reply_line("Lane: full, risk high (x)")), cwd=linked)
-        self.assertEqual(json.loads(self.read_text(state_path(main))).get("risk"), "high")
+        self.assertEqual(self.read_text(state_path(main)), main_before)
         self.assertEqual(os.listdir(os.path.join(linked, ".stratum")), [])
 
     def test_plain_repo_without_state_reads_nothing(self):
@@ -601,12 +595,12 @@ class PhaseHookTest(unittest.TestCase):
                 before = self.reset("high")
                 self.prompt(text)
                 self.assertEqual(self.raw(), before)
-        with self.subTest("linked worktree writes the main checkout only"):
+        with self.subTest("linked worktree writes its own file only"):
             main, linked = self.make_worktree()
-            linked_before = self.read_text(state_path(linked))
+            main_before = self.read_text(state_path(main))
             self.prompt("risk low", cwd=linked)
-            self.assertEqual(json.loads(self.read_text(state_path(main))).get("risk"), "low")
-            self.assertEqual(self.read_text(state_path(linked)), linked_before)
+            self.assertEqual(json.loads(self.read_text(state_path(linked))).get("risk"), "low")
+            self.assertEqual(self.read_text(state_path(main)), main_before)
         with self.subTest("label unchanged"):
             self.reset("high")
             self.assertEqual(self.context(self.prompt("risk low"), "UserPromptSubmit"),
