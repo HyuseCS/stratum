@@ -11,3 +11,6 @@ summary: /advisor on US1 small decisions: all 8 small, none to the user. Decisio
 
 ## decisions | 2026-12-10T18:27:39Z | /advisor
 summary: /advisor on US2 small decisions: all 5 small, none to the user, nothing blocks.
+
+## diff | 2026-12-10T18:34:25Z | /advisor
+summary: /advisor on e247d74..2f5d216: no finding; two text lines, NODES, CH and STATS still equal data.mjs, atlas check green.

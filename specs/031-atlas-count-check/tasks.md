@@ -48,7 +48,7 @@ description: "Tasks for the atlas count check and the Q-N1 close"
 
 ## Phase 3: Polish & Cross-Cutting Concerns
 
-- [ ] T005 Final verify (FR-008, SC-001, SC-002): re-run the mutation proof on the closed-Q-N1 data, then the full test command from the brief. Changes no file. Then run `git status --short` and confirm only the R1 files, the feature-dir files and the never-staged worker files (`.stratum/state.json`, `brief.md`, `result.md`) show. Test: `python3 specs/031-atlas-count-check/mutate.py && { f=0; for t in tests/*.sh; do bash $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.py; do python3 $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.mjs; do node $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; exit $f; }`.
+- [X] T005 Final verify (FR-008, SC-001, SC-002): re-run the mutation proof on the closed-Q-N1 data, then the full test command from the brief. Changes no file. Then run `git status --short` and confirm only the R1 files, the feature-dir files and the never-staged worker files (`.stratum/state.json`, `brief.md`, `result.md`) show. Test: `python3 specs/031-atlas-count-check/mutate.py && { f=0; for t in tests/*.sh; do bash $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.py; do python3 $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.mjs; do node $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; exit $f; }`.
 
 ---
 
