@@ -165,6 +165,8 @@ LOCK2_WORKER_CALLS = [
     "st-worker.sh resend worker-b",
     "st-worker.sh followup worker-b --task t --test x",
     "st-worker.sh watch --roster r",
+    "st-worker.sh adopt t9 --pane wA:p1 --roster r",
+    "bash scripts/st-worker.sh adopt t9 --pane wA:p1 --roster r --autonomous --task t",
 ]
 
 D30_SILENT = [
@@ -1116,8 +1118,9 @@ class ApproveHookTest(unittest.TestCase):
     def test_monitor_denies_fr013_control_commands(self):
         self.monitors()
         self.deny_rows([self.bash_row(self.sh(sub, "T004")) for sub in
-                        ("start", "goal", "autonomous-on", "autonomous-off", "watch", "list", "headless")]
+                        ("start", "goal", "autonomous-on", "autonomous-off", "watch", "list", "headless", "adopt")]
                        + [self.bash_row(self.sh("close", "T004", "--record", self.A + "/record.tsv")),
+                          self.bash_row(self.sh("adopt", "T004", "--record", self.A + "/record.tsv")),
                           self.bash_row(self.sh("start", "T004", "--beat", self.A + "/beat"))])
 
     def test_monitor_denies_fr014_paths_and_tools(self):
