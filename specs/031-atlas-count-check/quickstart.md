@@ -7,7 +7,7 @@ Do not run the atlas rebuild (`META.buildCmd`, `docs/harness/atlas/data.mjs:6`).
 ## Q1. atlas.html matches data.mjs (one-time, not a test)
 
 ```bash
-node --input-type=module -e 'import { readFileSync } from "node:fs"; const { NODES, META } = await import("./docs/harness/atlas/data.mjs"); const l = readFileSync("docs/harness/atlas/atlas.html", "utf8").split("\n"); const ok = l.includes("const NODES = " + JSON.stringify(NODES) + ";") && l.includes("const STATS = " + JSON.stringify(META.stats) + ";"); console.log(ok ? "same" : "DIFF"); process.exit(ok ? 0 : 1)'
+node --input-type=module -e 'import { readFileSync } from "node:fs"; const { NODES, META, CH } = await import("./docs/harness/atlas/data.mjs"); const l = readFileSync("docs/harness/atlas/atlas.html", "utf8").split("\n"); const ok = l.includes("const NODES = " + JSON.stringify(NODES) + ";") && l.includes("const STATS = " + JSON.stringify(META.stats) + ";") && l.includes("const CH = " + JSON.stringify(CH) + ";"); console.log(ok ? "same" : "DIFF"); process.exit(ok ? 0 : 1)'
 ```
 
 Expect `same` at base (research.md R5) and after T004. Expect `DIFF` after T003 (data.mjs has `r`, atlas.html not yet).
@@ -28,6 +28,7 @@ python3 specs/031-atlas-count-check/mutate.py
 
 - Before the count check exists (T001): exit 1, every case `MISSED`, `0 of 35 caught`. The control is green.
 - After T002 and after T004: exit 0, `35 of 35 caught`.
+- After T007 (38 cases): exit 0, `38 of 38 caught`.
 
 Cases: [contracts/mutation.md](contracts/mutation.md).
 

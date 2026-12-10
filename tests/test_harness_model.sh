@@ -564,11 +564,19 @@ def c_atlas():
         (r"scripts, (\d+) procedures and", "procedures", B),
         (r"(\d+) step files", "procedures", B),
     ]
+    text = {}
+    for f in ("data.mjs", "atlas.html", "SYSTEM.md"):
+        if os.path.isfile(at(DOCS, "atlas", f)):
+            text[f] = open(at(DOCS, "atlas", f), encoding="utf-8").read()
+        else:
+            fail(f"{DOCS}/atlas/{f} does not exist")
     typed = 0
     for rx, key, fs in COUNTS:
         for f in fs:
+            if f not in text:
+                continue
             path = f"{DOCS}/atlas/{f}"
-            found = re.findall(rx, open(at(path), encoding="utf-8").read())
+            found = re.findall(rx.replace(r"(\d+)", r"(?<![\d.,])(\d+)(?![\d.,])"), text[f])
             if not found:
                 fail(f"{path}: no '{rx}' ({key} count)")
             typed += len(found)
