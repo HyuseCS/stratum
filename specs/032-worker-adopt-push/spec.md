@@ -43,7 +43,7 @@ The user runs `/stratum:st-autonomous on`. The reply says the mode covers only t
 
 ### User Story 3 - A worker in autonomous build mode pushes its own branch with no guard question (Priority: P3)
 
-`start --autonomous` writes a push mode in the worker's guard file. The git guard then gives no question for `git push origin <own branch>` or `git push -u origin <own branch>`, but only while the session's autonomous entry is live, the branch is the worker's own HEAD branch and not a default branch, and the worker cannot write its guard file.
+`start --autonomous` writes a push mode in the worker's guard file. The git guard then gives no question for `git push origin <own branch>` or `git push -u origin <own branch>`, but only while the session's autonomous entry is live, the branch is the worker's own HEAD branch and not a default branch, the worker cannot write its guard file, and the push comes from the worker's own worktree with no push target change in git config.
 
 **Why this priority**: The user wants worker PRs to open with no key while autonomous build mode is on (D151).
 
@@ -70,13 +70,13 @@ The user runs `/stratum:st-autonomous on`. The reply says the mode covers only t
 ### Functional Requirements
 
 - **FR-001**: `st-worker.sh adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>]` MUST register a running pane session as worker `worker-<id>` by writing only what the other commands look up (D181, D182). It MUST NOT start an agent, split a pane, write `brief.md` or send a prompt or key.
-- **FR-002**: `adopt` MUST refuse every case of D184, D198, D199 and D200 before it changes anything, and MUST undo its renames and files when the lookups after it do not give the adopted pane and worktree (D185).
+- **FR-002**: `adopt` MUST refuse every case of D184, D198, D199, D200 and D209 before it changes anything, and MUST undo its renames and files when the lookups after it do not give the adopted pane and worktree (D185).
 - **FR-003**: `adopt` MUST work on a saved machine (D186).
 - **FR-004**: `adopt` MUST be in the hook's `RISKY` set and in the never lists of the st-worker skill and the README, and MUST NOT be a monitor command (D187).
 - **FR-005**: The st-worker skill MUST say when and how to run `adopt` and that the monitor step follows.
 - **FR-006**: The `/stratum:st-autonomous on` reply MUST say the mode covers only the roster workers of this session and does not change the Claude Code classifier (D192).
 - **FR-007**: `start --autonomous` MUST write `"push": "auto"` in the worker's guard file; `start` without it MUST NOT leave a `push` key (D188).
-- **FR-008**: With that key, the guard MUST give no question for a push only in the two forms of D189, only when the push is the whole command (D197), and only when conditions (a), (b) and (c) of D156 hold. Each condition MUST have a test that shows the push asks when it fails.
+- **FR-008**: With that key, the guard MUST give no question for a push only in the two forms of D189, only when the push is the whole command (D197), only when conditions (a), (b) and (c) of D156 hold, and only when the git toplevel is `CLAUDE_PROJECT_DIR`, the git dir is outside the toplevel and git config has no push target change (D203 to D205, D210). Each condition MUST have a test that shows the push asks when it fails.
 - **FR-009**: These cases MUST keep the rule of today, each with a test: a session that is not such a worker, another branch or refspec, another remote, a force push, a delete, a mirror push and a prune push.
 - **FR-010**: While the push mode is set, a `git remote` write MUST ask (D190).
 - **FR-011**: In a worker session, a write to `.stratum/git-guard.json` MUST be denied, and a read MUST pass (D191).
@@ -94,7 +94,7 @@ The user runs `/stratum:st-autonomous on`. The reply says the mode covers only t
 ### Measurable Outcomes
 
 - **SC-001**: After `adopt`, `answer`, `wait`, `approve` and `close` find the adopted pane in 100% of the fake-herdr test cases, with zero agent starts, prompts or keys sent by `adopt`.
-- **SC-002**: Each `adopt` refusal case of D184, D198, D199 and D200 has a test that shows nothing changed.
+- **SC-002**: Each `adopt` refusal case of D184, D198, D199, D200 and D209 has a test that shows nothing changed.
 - **SC-003**: The two allowed push forms pass with no question, and each of the three conditions and each kept case of FR-009 has a test that shows the question (or the deny) back.
 - **SC-004**: The full test command exits 0.
 
@@ -102,4 +102,6 @@ The user runs `/stratum:st-autonomous on`. The reply says the mode covers only t
 
 - The fakes stand for herdr, git remotes and the classifier: no real herdr, remote or push is used (brief item 4). A live push check (W4) and a live `adopt` check wait for the user.
 - The changes are not live in this worker's own pane (brief item 5).
-- The guard's write lock is a text match like the rest of lock 2: a run-time path or a glob gets past it. A script that names the file, written with the Write tool and then run, also gets past it (D201). The lock matches the file name in lower case.
+- The guard's write lock is a text match like the rest of lock 2: a run-time path, a glob or ANSI-C quoting (`$'...'`, D207) gets past it. A script that names the file, written with the Write tool and then run, also gets past it (D201). The lock matches the file name in lower case. The same text lock covers the autonomous entry and the session file. Through the same hole a worker could write them too. The entry is outside the worktree, where Claude Code's own permission check also judges a write. So the rule that a push asks while autonomous build mode is off holds only while the text lock and that check both hold.
+- Known limits of the push rule, not fixed: `remote.origin.pushurl` and `url.<base>.pushInsteadOf` can send the push to another host (D208). The rule needs `CLAUDE_PROJECT_DIR` in the hook env, which only the live check W4 confirms. A fake git dir that the worker writes outside its worktree passes the local checks (D210).
+- An ssh drop (exit 255) during `adopt`'s write or undo on a saved machine ends the run with the `stopped:` line, with no undo of the rest, and can leave the worker files.

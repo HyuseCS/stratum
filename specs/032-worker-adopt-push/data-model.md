@@ -33,7 +33,7 @@ Path: `<worktree>/.stratum/approve/`.
 | `session` | the orchestrator session id, one line | `start --autonomous`, `adopt --autonomous` |
 | `<rid>.req`, `.ok`, `.user`, `dropped` | approve channel | hook and orchestrator (no change) |
 
-`adopt` removes the folder first. With `--autonomous` it makes it again with `owns` and `session`, so the files match the mode (D182).
+`adopt` removes the folder first. With `--autonomous` it makes it again with `owns` and `session`, so the files match the mode (D182). The `adopt` undo removes the folder too (D196).
 
 ## Autonomous entry
 
@@ -46,7 +46,7 @@ Path: `<main checkout>/.stratum/autonomous/<session id>`, an empty file in a rea
 | agent name `worker-<id>` | `start` (`agent start -n`), `adopt` (`agent rename`) | `look` (`agent get`), `answer`, `wait`, `watch`, `close` |
 | tab label `worker-<id>` | `start` and `adopt` (`tab rename`) | `find_worker`, `list`, `close` |
 
-The `adopt` undo puts back the old agent name (or clears it) and the old tab label.
+The `adopt` undo puts back the old agent name (or clears it) and the old tab label. If the undo fails, the `Adopt not undone` line names the agent name, the tab label or the worker files that are left (contracts 1.3).
 
 ## State of an adopted pane
 

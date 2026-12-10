@@ -121,7 +121,7 @@ No foundational task. US1 and US2 need no shared base. The one shared refactor (
 | FR | Test task (fails first) | Build task |
 |----|-------------------------|------------|
 | FR-001 | T001 (success, answer, wait, result, close, quoting) | T005 |
-| FR-002 | T001 (refusals A1 to A21, D185 undo, rename failure) | T005 |
+| FR-002 | T001 (refusals A1 to A21, D185 undo, rename failure); review rows ADP70 to ADP76 (A22 to A26, D209) | T005 |
 | FR-003 | T001 (saved machine rows) | T005 |
 | FR-004 | T002 (`RISKY`, monitor), T003 (W5, W15) | T006, T007, T008 |
 | FR-005 | T004, T003 (AD1) | T007 |
