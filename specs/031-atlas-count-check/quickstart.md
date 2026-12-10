@@ -29,6 +29,7 @@ python3 specs/031-atlas-count-check/mutate.py
 - Before the count check exists (T001): exit 1, every case `MISSED`, `0 of 35 caught`. The control is green.
 - After T002 and after T004: exit 0, `35 of 35 caught`.
 - After T007 (38 cases): exit 0, `38 of 38 caught`.
+- After T011 (42 cases): exit 0, `42 of 42 caught`.
 
 Cases: [contracts/mutation.md](contracts/mutation.md).
 

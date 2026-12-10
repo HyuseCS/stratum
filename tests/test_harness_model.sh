@@ -545,7 +545,7 @@ def c_atlas():
     })
     B = ["data.mjs", "SYSTEM.md"]
     COUNTS = [
-        (r"Plugin files mapped\W+v\W+(\d+)", "files", ["data.mjs", "atlas.html"]),
+        (r"Plugin files mapped\W+v[\s'\":]+(\d+)", "files", ["data.mjs", "atlas.html"]),
         (r"the (\d+) skill, agent", "files", B),
         (r"into (\d+) structures", "structures", B),
         (r"Its (\d+) open questions", "open", B),
@@ -562,7 +562,7 @@ def c_atlas():
         (r"statusline files, (\d+) scripts,", "scripts", B),
         (r"(\d+) shell scripts", "scripts", B),
         (r"scripts, (\d+) procedures and", "procedures", B),
-        (r"(\d+) step files", "procedures", B),
+        (r"procedures/\s+(\d+) step files", "procedures", B),
     ]
     text = {}
     for f in ("data.mjs", "atlas.html", "SYSTEM.md"):
@@ -576,12 +576,12 @@ def c_atlas():
             if f not in text:
                 continue
             path = f"{DOCS}/atlas/{f}"
-            found = re.findall(rx.replace(r"(\d+)", r"(?<![\d.,])(\d+)(?![\d.,])"), text[f])
+            found = re.findall(rx.replace(r"(\d+)", r"([\w.,+-]+)"), text[f])
             if not found:
                 fail(f"{path}: no '{rx}' ({key} count)")
             typed += len(found)
             for n in found:
-                if int(n) != real[key]:
+                if n != str(real[key]):
                     fail(f"{path}: '{rx}' found {n}, real {key} count is {real[key]}")
     done(f"{len(nodes)} structures name only model elements and views, {len(files)} harness files are each in one structure, {len(decs)} decisions each have a DECISIONS row, {qs} questions render in atlas.html, {typed} typed counts match the repo")
 

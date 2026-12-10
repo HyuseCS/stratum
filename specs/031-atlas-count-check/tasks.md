@@ -55,7 +55,7 @@ description: "Tasks for the atlas count check and the Q-N1 close"
 ## Phase 4: Review fix round 1 (Codex review of 5516a03..7aa7ac3)
 
 - [X] T006 Add three cases to specs/031-atlas-count-check/mutate.py and contracts/mutation.md: `1,048 skill folders` (digits and a comma before the count) and `'111,000'` for Plugin files mapped (a comma and digits after it) in data.mjs, each caught by a `FAIL atlas` line for data.mjs that names the count key; and SYSTEM.md removed, caught by a `FAIL atlas` line that names `docs/harness/atlas/SYSTEM.md` with no traceback. Red first: the three new cases are `MISSED`. Test: `python3 specs/031-atlas-count-check/mutate.py | tail -n 1 | grep -Fx '35 of 38 caught'`.
-- [X] T007 In tests/test_harness_model.sh, each `COUNTS` rule matches only a whole number (no digit, comma or dot right before or after the captured digits), and a missing atlas file gives one `fail` line that names it, as `c_nomcp` does, not a traceback. Update the case counts in quickstart.md. Test: `bash tests/test_harness_model.sh atlas && python3 specs/031-atlas-count-check/mutate.py`.
+- [X] T007 In tests/test_harness_model.sh, each `COUNTS` rule matches only a whole number (T011 replaced the round 2 lookarounds: the rule now captures the whole token next to the count and compares it as text), and a missing atlas file gives one `fail` line that names it, as `c_nomcp` does, not a traceback. Update the case counts in quickstart.md. Test: `bash tests/test_harness_model.sh atlas && python3 specs/031-atlas-count-check/mutate.py`.
 - [X] T008 Add `CH` to the quickstart.md Q1 compare of atlas.html with data.mjs, and run it once. Test: the Q1 command prints `same`.
 - [X] T009 Final verify of round 2. Test: the full test command from the brief exits 0.
 
@@ -64,7 +64,7 @@ description: "Tasks for the atlas count check and the Q-N1 close"
 ## Phase 5: Review fix round 2 (Codex review of 5516a03..225c392)
 
 - [X] T010 In specs/031-atlas-count-check/mutate.py, each typed-token case must give the `found <token>, real <key> count is` line: `1,048` and `N,000` in data.mjs, `-N` and `Ne3` on `N skill folders` in SYSTEM.md, `-N` and `Ne3` on Plugin files mapped in atlas.html. Red first: the six token cases are `MISSED`. Test: `python3 specs/031-atlas-count-check/mutate.py | tail -n 1 | grep -Fx '36 of 42 caught'`.
-- [ ] T011 In tests/test_harness_model.sh, each `COUNTS` rule captures the whole token next to the count (`[\w.,+-]+`) and compares it as text with the real count, with no lookaround and no `int()`. The Plugin files mapped rule takes only quotes, a colon or a space before the value, so a sign stays in the token. Update the case counts in quickstart.md. Test: `bash tests/test_harness_model.sh atlas && python3 specs/031-atlas-count-check/mutate.py`.
+- [X] T011 In tests/test_harness_model.sh, each `COUNTS` rule captures the whole token next to the count (`[\w.,+-]+`) and compares it as text with the real count, with no lookaround and no `int()`. The Plugin files mapped rule takes only quotes, a colon or a space before the value, so a sign stays in the token. The step files rule is anchored to `procedures/`, because the token rule also reads the word in "The step files and templates". Update the case counts in quickstart.md. Test: `bash tests/test_harness_model.sh atlas && python3 specs/031-atlas-count-check/mutate.py`.
 - [ ] T012 Final verify of round 3. Test: the full test command from the brief exits 0.
 
 ---
