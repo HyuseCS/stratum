@@ -176,6 +176,7 @@ quote() {
 guardjson() {
   G=$(jq -c --arg b "$1" '.commit="auto" | .branch=$b | del(.push)' <(cat "$top/.stratum/git-guard.json" 2>/dev/null || echo '{}') 2>/dev/null) || stop "cannot read $top/.stratum/git-guard.json"
   [ -n "$G" ] || G=$(jq -nc --arg b "$1" '{commit:"auto",branch:$b}')
+  [ -z "${2:-}" ] || G=$(jq -c '.push="auto"' <<<"$G")
 }
 autoentry() {
   quote "$repo"
@@ -394,7 +395,7 @@ brief() {
     '1. Commit each finished unit with the st-git agent, exact paths only. Never commit brief.md, result.md, .stratum/git-guard.json, .stratum/worker or .stratum/approve/, and never write in .stratum/approve/.' \
     "2. Before you build on a teammate's work, merge its branch: \`git log <branch>\`, \`git merge <branch>\`. A teammate on another machine shares no commits with you: send it messages only, and do not build on its work." \
     '3. Ask a teammate by name: on your machine, SendMessage to its name; on another machine, `herdr --machine <label> agent prompt <name> "<text>"`, with `<label>` from `herdr machine list` on your machine.' \
-    "4. Never merge into the base branch and never push. Merging a teammate's branch into your own (rule 2) is fine. When your task says to run /stratum:st-pr, run it: it pushes your branch and opens the PR, and that is the only push allowed. The orchestrator reviews every branch and is the only one who merges into the base." \
+    "4. Never merge into the base branch and never push. Merging a teammate's branch into your own (rule 2) is fine. When your task says to run /stratum:st-pr, run it: it pushes your branch and opens the PR, and that is the only push allowed. The orchestrator reviews every branch and is the only one who merges into the base. Run that push as a Bash command of its own, with nothing before or after it." \
     '5. Commit from the worktree root with `git add <path> <path> && git commit -m '"'"'<subject>'"'"' -m '"'"'<body>'"'"'`. Use no `cd`, no `git -C`, no pipe, no shell variable, no `$(...)`, no heredoc and no `-F` file: the orchestrator approves only this form. The message follows `agents/st-git.md` step 6 in the Stratum plugin, with no `Co-Authored-By`. Give this rule word for word to the st-git agent.'
   printf '\n%s\n\n%s\n%s\n' '## Questions' 'Ask a question only with the AskUserQuestion tool, then wait for the answer. Do not ask in plain text and do not guess.' 'Do not edit tasks.md or .stratum/state.json. The orchestrator ticks the task after the merge.'
   printf '\n%s\n\n%s\n' '## When done' 'Write the result file with four lines:'
@@ -413,7 +414,7 @@ start)
   if [ -n "${issue+x}" ]; then F=${issue,,}${itask:+_${id,,}}; elif [ -n "$W" ]; then F=$(LC_ALL=C sed -E 's/[^a-z0-9]+/_/g' <<<"${W,,}"); else F=${id,,}; fi
   B=$pj${envn:+-${envn,,}}-$F
   [ "$obr" = "$B" ] || fail "Roster row for $N must name branch $B."
-  guardjson "$B"
+  guardjson "$B" "$auto"
   [ -z "$auto" ] || chkowns
   goalp "$B"
   h tab list

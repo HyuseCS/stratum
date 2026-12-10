@@ -268,7 +268,7 @@ printf '%s\n' \
   '1. Commit each finished unit with the st-git agent, exact paths only. Never commit brief.md, result.md, .stratum/git-guard.json, .stratum/worker or .stratum/approve/, and never write in .stratum/approve/.' \
   "2. Before you build on a teammate's work, merge its branch: \`git log <branch>\`, \`git merge <branch>\`. A teammate on another machine shares no commits with you: send it messages only, and do not build on its work." \
   '3. Ask a teammate by name: on your machine, SendMessage to its name; on another machine, `herdr --machine <label> agent prompt <name> "<text>"`, with `<label>` from `herdr machine list` on your machine.' \
-  '4. Never merge into the base branch and never push. Merging a teammate'"'"'s branch into your own (rule 2) is fine. When your task says to run /stratum:st-pr, run it: it pushes your branch and opens the PR, and that is the only push allowed. The orchestrator reviews every branch and is the only one who merges into the base.' \
+  '4. Never merge into the base branch and never push. Merging a teammate'"'"'s branch into your own (rule 2) is fine. When your task says to run /stratum:st-pr, run it: it pushes your branch and opens the PR, and that is the only push allowed. The orchestrator reviews every branch and is the only one who merges into the base. Run that push as a Bash command of its own, with nothing before or after it.' \
   '5. Commit from the worktree root with `git add <path> <path> && git commit -m '"'"'<subject>'"'"' -m '"'"'<body>'"'"'`. Use no `cd`, no `git -C`, no pipe, no shell variable, no `$(...)`, no heredoc and no `-F` file: the orchestrator approves only this form. The message follows `agents/st-git.md` step 6 in the Stratum plugin, with no `Co-Authored-By`. Give this rule word for word to the st-git agent.' > "$rules"
 P="/goal Condition, judged only on what this conversation shows after this /goal was set: \`$testcmd\` exits 0, the change is committed on branch repo-t004, result.md is written, and each task of the newest round of brief.md is done or is named on the Open line of result.md as given to the orchestrator by brief.md. The newest round runs from the first line of brief.md to the next line that starts with \`## Round \` or \`# Brief:\`, or to the end of the file; tasks of earlier rounds do not count. Start step, not part of the condition: read brief.md in this folder first and follow it."
 sargs=(T004 --task "$task" --test "$testcmd" --lane "$lane" --roster "$roster")
@@ -1509,6 +1509,23 @@ check "B8 without --autonomous the Owns list is not checked: exit 0" '[ $rc = 0 
 printf '{"push":"auto","force_push":"deny"}\n' > "$repo/.stratum/git-guard.json"
 fresh; run bash "$script" start "${sargs[@]}"
 check "GJ1 start drops a copied push key: exit 0, the worker guard file is exactly force_push deny, commit auto and the branch" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n "{force_push:\"deny\",commit:\"auto\",branch:\"repo-t004\"}")" ]'
+rm -f "$repo/.stratum/git-guard.json"
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+check "PK1 autonomous start with no main guard file: exit 0, the worker guard file is exactly commit auto, the branch and push auto" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n "{commit:\"auto\",branch:\"repo-t004\",push:\"auto\"}")" ]'
+printf '{"push":"auto","force_push":"deny"}\n' > "$repo/.stratum/git-guard.json"
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+check "PK2 autonomous start with a main guard file: exit 0, the worker guard file is exactly force_push deny, commit auto, the branch and push auto" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n "{force_push:\"deny\",commit:\"auto\",branch:\"repo-t004\",push:\"auto\"}")" ]'
+rm -f "$repo/.stratum/git-guard.json"
+: > "$repo/.stratum/git-guard.json"
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+check "PK3 autonomous start with an empty main guard file: exit 0, the worker guard file is exactly commit auto, the branch and push auto" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n "{commit:\"auto\",branch:\"repo-t004\",push:\"auto\"}")" ]'
+rm -f "$repo/.stratum/git-guard.json"
+ax; autoset "$sid"
+axrun
+check "PK4 autonomous saved-machine start: exit 0, the worker guard file on the machine is exactly commit auto, the branch and push auto" '[ $rc = 0 ] && [ "$(jq -S -c . "$rw/.stratum/git-guard.json")" = "$(jq -S -c -n "{commit:\"auto\",branch:\"rrepo-t004\",push:\"auto\"}")" ]'
 rm -f "$repo/.stratum/git-guard.json"
 printf 'TASK BODY\nOwns: `a.sh`,\n  `b.sh`. Test: x\n' > "$tmp/task-wrap.md"
 fresh; autoset "$sid"
