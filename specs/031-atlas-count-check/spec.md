@@ -56,7 +56,7 @@ A reader of the atlas sees Q-N1 as resolved, with the reason and the date, and t
 - **FR-002**: The atlas check MUST find each typed count in `data.mjs`, `SYSTEM.md` and `atlas.html` by the words next to it, and fail when a number found differs from the real count.
 - **FR-003**: The atlas check MUST fail when a typed count it expects in a file is not found there.
 - **FR-004**: Each failure line MUST name the file, the count and both numbers.
-- **FR-005**: Q-N1 MUST be closed as resolved in `data.mjs`, `SYSTEM.md` (structure list, question index, status line) and `atlas.html` (`NODES`), with the question text kept.
+- **FR-005**: Q-N1 MUST be closed as resolved in `data.mjs`, `SYSTEM.md` (structure list, question index, status line) and `atlas.html` (`NODES`), in the form the system-atlas builder writes for a resolved question. `data.mjs` and the `SYSTEM.md` structure list keep the question text; the `SYSTEM.md` index line shows only the ID and the answer, as the builder writes it.
 - **FR-006**: The question counts in `data.mjs` and `SYSTEM.md` MUST say 9 open questions, and the status line 9 open, 1 resolved.
 - **FR-007**: The three atlas files MUST be edited by hand; the rebuild of `META.buildCmd` MUST NOT run.
 - **FR-008**: Every test file that passes before the change MUST pass after it.
