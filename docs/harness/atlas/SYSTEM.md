@@ -2,11 +2,11 @@
 
 _**This file is generated from `docs/harness/atlas/data.mjs`.** The interactive atlas is built from the same data. The facts come from the LikeC4 model in `docs/harness/model/` and `docs/harness/views/`._
 
-_Question status: **10 open · 0 resolved**._
+_Question status: **9 open · 1 resolved**._
 
 ## One paragraph
 
-Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 111 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 10 open questions are gaps between harness files.
+Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 111 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.
 
 ## Decisions locked
 
@@ -315,7 +315,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **Questions.**
 
-- **Q-N1** **Q-N1** ponytail-activate.js copies `ponytail-statusline.ps1` on Windows (`hooks/ponytail/ponytail-activate.js:106`), but `hooks/ponytail/` has no such file, and the catch at `:165` swallows the copy error. Add the file or drop the copy?
+- ~~**Q-N1** **Q-N1** ponytail-activate.js copies `ponytail-statusline.ps1` on Windows (`hooks/ponytail/ponytail-activate.js:106`), but `hooks/ponytail/` has no such file, and the catch at `:165` swallows the copy error. Add the file or drop the copy?~~ ✓ 2026-12-11: the `.ps1` copy is gone. ponytail-activate.js copies only `ponytail-statusline.sh` (`hooks/ponytail/ponytail-activate.js:104`, `:123`).
 - **Q-N2** **Q-N2** `ponytail-statusline.sh` is only copied (`hooks/ponytail/ponytail-activate.js:125`). Nothing in the repo runs it, and `statusline/st-statusline.sh:43` reads `.ponytail-active` itself. Keep it or remove it?
 
 ### Shipping
@@ -437,7 +437,7 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 - **Q-R1** (R) **Q-R1** The specify steps use "the checklist template structure" with no path and no resolve-template.sh call (`procedures/specify.md:80`). Only the spec template is resolved (`procedures/specify.md:38`), though `templates/checklist.md` exists. Should it resolve the checklist template too?
 - **Q-B1** (B) **Q-B1** The st-build agent gives the Fast-lane path as `changes/NNN-name.md` with no feature folder (`agents/st-build.md:20`), but /st-fast and the st-fast agent put it under `specs/<feature>/changes/` (`skills/st-fast/SKILL.md:14`, `agents/st-fast.md:40`). Which path is right?
 - **Q-C1** (C) **Q-C1** /st-close says it records defer and drop in spec.md (`skills/st-close/SKILL.md:32`), but the st-close agent only returns the list and has no record step (`agents/st-close.md:47-48`). Who writes the record?
-- **Q-N1** (N) **Q-N1** ponytail-activate.js copies `ponytail-statusline.ps1` on Windows (`hooks/ponytail/ponytail-activate.js:106`), but `hooks/ponytail/` has no such file, and the catch at `:165` swallows the copy error. Add the file or drop the copy?
+- ~~**Q-N1**~~ (N) ✓ 2026-12-11: the `.ps1` copy is gone. ponytail-activate.js copies only `ponytail-statusline.sh` (`hooks/ponytail/ponytail-activate.js:104`, `:123`).
 - **Q-N2** (N) **Q-N2** `ponytail-statusline.sh` is only copied (`hooks/ponytail/ponytail-activate.js:125`). Nothing in the repo runs it, and `statusline/st-statusline.sh:43` reads `.ponytail-active` itself. Keep it or remove it?
 
 ## What the platform gives vs what we own
