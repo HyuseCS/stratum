@@ -19,6 +19,14 @@ ASK = re.compile(r"\s*risk (high|normal|low|none)\s*", re.I)
 DONE = re.compile(PRE + r"Phase: done\.?(?:\*\*|`)?[ \t]*$", re.M)
 CLEAR = re.compile(PRE + r"Build done\.?(?:\*\*|`)?[ \t]*$", re.M)
 SPEC = re.compile(r"[A-Za-z0-9._-]+")
+START = "\x00lane"
+
+
+def lane_start(b):
+    i = b.get("input")
+    m = b.get("type") == "tool_use" and b.get("name") == "Skill" and isinstance(i, dict) \
+        and isinstance(i.get("skill"), str) and NAME.match("/" + i["skill"])
+    return bool(m) and (m.group(1) in PHASES or m.group(1) == "design")
 
 
 def turn_text(path, pid):
@@ -52,8 +60,9 @@ def turn_text(path, pid):
                                                               for b in content))):
                         return "\n".join(reversed(texts))
                     if kind == "assistant" and isinstance(content, list):
-                        texts += [b["text"] for b in reversed(content) if isinstance(b, dict)
-                                  and b.get("type") == "text" and isinstance(b.get("text"), str)]
+                        texts += [START if lane_start(b) else b["text"] for b in reversed(content)
+                                  if isinstance(b, dict) and (lane_start(b) or b.get("type") == "text"
+                                                              and isinstance(b.get("text"), str))]
     except Exception:
         return ""
     return "\n".join(reversed(texts))
@@ -128,7 +137,7 @@ def main():
                 save(top, other)
     if state is None:
         return
-    if DONE.search(text):
+    if DONE.search(text.rpartition(START)[2]):
         state["phase"] = "done"
     if CLEAR.search(text):
         state["skill"] = ""
@@ -148,7 +157,7 @@ def main():
         state.update(lane="none", skill="st-" + name, skill_session=sid)
         if old == "design":
             state["phase"] = None
-    elif name == "design" and old != "build" and not (
+    elif name == "design" and (prompt or old != "build") and not (
             state.get("lane") == "none" and state.get("skill") and state.get("skill_session") == sid):
         state.update(phase="design", lane="design")
     elif name in PHASES and (name in ("define", "fast", "quick", "full") or state.get("feature_directory")):

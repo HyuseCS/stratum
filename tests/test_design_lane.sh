@@ -311,6 +311,7 @@ phrases <<'EOF'
 029-FR-009 st-status	skills/st-status/SKILL.md	"you OK the reference screen"
 029-FR-009 st-status	skills/st-status/SKILL.md	"you OK the screen" in
 029-FR-009 st-status	skills/st-status/SKILL.md	"you OK the commit"
+029-FR-009 st-status	skills/st-status/SKILL.md	show all three gates, each
 EOF
 
 items "029-FR-010 message" skills/st-design/SKILL.md 'not a design file: say' <<'ITEMS'

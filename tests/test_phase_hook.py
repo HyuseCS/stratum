@@ -31,6 +31,11 @@ def reply_line(text):
     return {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": text}]}}
 
 
+def skill_line(skill):
+    return {"type": "assistant", "message": {"role": "assistant", "content": [
+        {"type": "tool_use", "id": "toolu_1", "name": "Skill", "input": {"skill": skill, "args": "x"}}]}}
+
+
 def sidechain_line(text):
     return {**reply_line(text), "isSidechain": True}
 
@@ -749,6 +754,28 @@ class PhaseHookTest(unittest.TestCase):
                 self.stop_event(self.transcript(*lines))
                 self.assertEqual(self.raw(), before)
 
+    def test_done_marker_before_lane_start(self):
+        before = [prompt_line("go"), reply_line("Phase: done"), skill_line("stratum:st-quick"), reply_line("working")]
+        for name, run in (("agent", self.pre_agent), ("stop", self.stop_event)):
+            with self.subTest("marker before st-quick, " + name):
+                self.write_state(phase="quick", lane="quick")
+                run(self.transcript(*before))
+                self.assertEqual(self.read_state()["phase"], "quick")
+        with self.subTest("marker after st-quick"):
+            self.write_state(phase="quick", lane="quick")
+            self.stop_event(self.transcript(prompt_line("go"), skill_line("stratum:st-quick"), reply_line("Phase: done")))
+            self.assertEqual(self.read_state()["phase"], "done")
+        with self.subTest("marker before st-handoff"):
+            self.write_state(phase="quick", lane="quick")
+            self.stop_event(self.transcript(prompt_line("go"), reply_line("Phase: done"),
+                                            skill_line("stratum:st-handoff")))
+            self.assertEqual(self.read_state()["phase"], "done")
+        with self.subTest("risk line before st-quick"):
+            self.write_state(phase="quick", lane="quick", risk="normal")
+            self.pre_agent(self.transcript(prompt_line("go"), reply_line("Lane: quick, risk none (x)"),
+                                           skill_line("stratum:st-quick"), reply_line("working")))
+            self.assertEqual(self.read_state()["risk"], "none")
+
     def test_build_done_clears_label(self):
         for name in ("st-build", "st-worker"):
             with self.subTest(name):
@@ -818,6 +845,14 @@ class PhaseHookTest(unittest.TestCase):
             self.write_state(feature_directory="specs/001-x", phase="fast", lane="fast")
             self.assertEqual(self.context(self.prompt("/stratum:st-design a page"), "UserPromptSubmit"),
                              "Start your reply with [Design lane].")
+
+    def test_design_prompt_after_build_done(self):
+        self.write_state(feature_directory="specs/001-x", phase="build", lane="full", skill="")
+        self.assertEqual(self.context(self.prompt("/stratum:st-design a page"), "UserPromptSubmit"),
+                         "Start your reply with [Design lane].")
+        state = self.read_state()
+        self.assertEqual(state["phase"], "design")
+        self.assertEqual(state["lane"], "design")
 
     def test_design_inside_build_keeps_parent(self):
         self.write_state(phase="build", lane="full")
