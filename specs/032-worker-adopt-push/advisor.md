@@ -7,3 +7,9 @@ summary: The adopt MVP can start sooner. The plan can also share guard-file cons
 
 ## plan | 2026-12-10T21:04:15Z | sha256 7b226f998ff86b376ed7d720492179b1f3ba239b5456b191389d37852ae0b130 | WAIVED
 reason: Inspect changes are fixes of findings only (D197-D202, pin lengths, test rows, wording); the approach of the plan is unchanged.
+
+## decisions | 2026-12-10T22:31:35Z | /advisor
+summary: D203-D210 hold; checked live: start makes branches from a sha so branch.B.merge is unset until push -u sets refs/heads/B, push.followTags unset; st-status reads the guard file with Read, cat or jq, all allowed.
+
+## diff | 2026-12-10T22:35:03Z | /advisor
+summary: Diff df5b560..HEAD (D209 adopt hardening, D210 git dir check) holds: git() and stratum_dir() always return strings so own_push cannot raise, exit 3 fails before any write, A22 reads the agent list before tab list. CLAUDE_PROJECT_DIR is unset in Bash, so the hook env stays a W4 live check.
