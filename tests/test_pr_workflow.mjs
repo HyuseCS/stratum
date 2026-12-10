@@ -159,7 +159,7 @@ await check("no problem, no fixer", async () => {
 
 await check("result shape", async () => {
   const { result } = await run();
-  assert.deepEqual(Object.keys(result).sort(), ["blocked", "bodyPath", "title", "warnings"]);
+  assert.deepEqual(Object.keys(result).sort(), ["blocked", "bodyPath", "tests", "title", "warnings"]);
   assert.equal(result.bodyPath, "/s/pr-body.md");
   assert.equal(result.blocked, false);
 });
@@ -186,6 +186,17 @@ await check("dead draft", async () => {
   assert.equal(result.bodyPath, null);
   assert.equal(result.blocked, false);
   assert.equal(ran(calls, "refute:"), 0);
+});
+
+await check("dead draft keeps tests", async () => {
+  const fake = { commands: [{ command: "t", exit: 1, counts: "0 pass, 1 fail" }] };
+  const { result } = await run({ "facts:tests": fake, draft: null });
+  assert.equal(result.bodyPath, null);
+  assert.equal(result.blocked, false);
+  assert.deepEqual(result.tests, fake);
+  assert.ok(result.warnings.includes("tests: t exit 1"), result.warnings.join("|"));
+  const ok = await run();
+  assert.deepEqual(ok.result.tests, { commands: [] });
 });
 
 await check("flagged subject", async () => {

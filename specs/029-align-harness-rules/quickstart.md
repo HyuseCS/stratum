@@ -45,7 +45,7 @@ bash tests/test_test_scope.sh
 bash tests/test_inspect.sh
 ```
 
-Expected: all exit 0. `skills/st-pr/SKILL.md` step 1 says `CI: yes` or `CI: no`. Step 2 runs no tests with CI and the full suite once without. With `CI: no`, step 6.3 first looks for an app check for about 2 minutes (`seq 6`): none means `gh pr ready`, and a check gets the full CI wait. The README test-scope line says "CI is the check".
+Expected: all exit 0. `skills/st-pr/SKILL.md` step 1 says `CI: yes` or `CI: no`. Step 2 runs no tests with CI and the full suite once without. With `CI: no`, step 6.3 first looks for an app check for about 2 minutes (`seq 7`): none means `gh pr ready`, and a check gets the full CI wait. The README test-scope line says "CI is the check".
 
 ## US5. Standalone Design has its own label
 

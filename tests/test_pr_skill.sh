@@ -29,15 +29,16 @@ L11 background	wait for its task notification.
 L11 in progress	Never start a second run
 L11 no result	it returns no `bodyPath`
 L11 fallback	run steps 2 to 4
+review M fallback tests	as its Tests fact
 review F5 stop	show the difference and stop
 review F5 before	difference and stop before
 review F6 stale body	Delete `<scratchpad>/pr-body.md` if it exists.
 review C3 diff hash	git diff HEAD | sha256sum
 review C3 untracked hash	`sha256sum` of each `??` path
 review F8 gate	go to `## 5. Gate`
-029-FR-006 ci rule	for both `opened` and `synchronize`.
+029-FR-006 ci rule	the event this run causes:
 review H3 target	`pull_request_target` does not count,
-review H3 no types	no `types:` filter covers both.
+review H3 no types	filter covers all three.
 review M redact	in a noted command as
 review M workflow dirty	`git status` output from 1
 029-FR-006 ci line	`CI: yes` or `CI: no`

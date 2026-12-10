@@ -84,7 +84,7 @@ The facts, as JSON (null is a missing fact):
 ${factsJson}`, DRAFT)
 if (!draft) {
   warnings.push('unverified: draft')
-  return { title: null, bodyPath: null, warnings, blocked: false }
+  return { title: null, bodyPath: null, warnings, blocked: false, tests: facts[0] }
 }
 for (const u of draft.unverified) warnings.push(`unverified: ${u}`)
 
@@ -114,4 +114,4 @@ Check each problem against the source first. Apply only the true ones to ${body}
   for (const d of fix.dropped) warnings.push(`dropped: ${lens} line ${d.line}: ${d.why}`)
 }
 
-return { title: draft.title, bodyPath: body, warnings, blocked: false }
+return { title: draft.title, bodyPath: body, warnings, blocked: false, tests: facts[0] }

@@ -45,6 +45,7 @@ No `research/` folder and no st-research file exist for this feature.
 - Decision: a new PR is always a draft. With `CI: no`, step 6.3 first looks for a check for about 2 minutes (`seq 6`, D2), because GitHub can report checks from an app with no workflow file. No check by then: `gh pr ready <n>`. A check reported: the full CI wait (`seq 45`, about 15 minutes) runs, as with `CI: yes`. After the wait: every check `pass` or `skipping` gives `gh pr ready <n>`. Any `fail`, `cancel` or `pending`, or no checks, keeps the draft.
 - Rationale: two timers, so a check that is reported but still `pending` when the short look ends is not cut off. Today step 6.2 makes a non-draft PR and skips the wait when there is no workflow file, so a check from an app is never waited for. Today's result line does not say what a check still `pending` after the wait does. It now keeps the draft. `gh` 2.106.1 is installed, and `gh pr checks --json` has the `bucket` field with `pass`, `fail`, `pending`, `skipping` and `cancel`.
 - The first look lasts about 2 minutes (D2: A, R12).
+- Amended: the review rounds changed this, see step 6.3 of `skills/st-pr/SKILL.md` (7 looks; ready only when every check is `pass`; any `skipping` keeps the draft).
 
 ## R7. Design label in the phase hook (FR-008)
 
