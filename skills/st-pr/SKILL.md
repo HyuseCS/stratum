@@ -26,7 +26,7 @@ Nothing is posted to GitHub before the gate in step 5. `gh pr create` cannot be 
    Say the path in one line, with both counts and the Ultracode state, for example
    `Path: workflow. Ultracode on, 45 commits (more than 30), 12 files (not more than 40).` or
    `Path: current. Ultracode off, 100 commits, 3 files.`
-6. CI. `CI: yes` when the files in `.github/workflows/`, taken together, run the project's tests on `pull_request` for the event this run causes: `opened` for a new PR, `synchronize` for an update, `reopened` for a reopen. A workflow with no `types:` filter covers all three. `pull_request_target` does not count, because it runs the base branch's code. Else `CI: no`. Say `CI: yes` or `CI: no` in one line.
+6. CI. Judge only the workflow files that HEAD holds in `.github/workflows/` (list them with `git ls-tree -r --name-only HEAD .github/workflows/` and read each with `git show HEAD:<path>`): step 6 pushes HEAD, so a workflow file that is not committed does not count. `CI: yes` when these files, taken together, run the project's tests on `pull_request` for the event this run causes: `opened` for a new PR, `synchronize` for an update, `reopened` for a reopen. A workflow with no `types:` filter covers all three. `pull_request_target` does not count, because it runs the base branch's code. Else `CI: no`. Say `CI: yes` or `CI: no` in one line.
 
 ## Workflow path
 

@@ -37,6 +37,7 @@ review C3 diff hash	git diff HEAD | sha256sum
 review C3 untracked hash	`sha256sum` of each `??` path
 review F8 gate	go to `## 5. Gate`
 029-FR-006 ci rule	the event this run causes:
+review H head workflows	workflow files that HEAD holds
 review H3 target	`pull_request_target` does not count,
 review H3 no types	filter covers all three.
 review M redact	in a noted command as

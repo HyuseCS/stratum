@@ -761,6 +761,16 @@ class PhaseHookTest(unittest.TestCase):
                 self.write_state(phase="quick", lane="quick")
                 run(self.transcript(*before))
                 self.assertEqual(self.read_state()["phase"], "quick")
+        with self.subTest("last message already before st-quick"):
+            self.write_state(phase="quick", lane="quick")
+            self.stop_event(self.transcript(prompt_line("go"), reply_line("Phase: done"),
+                                            skill_line("stratum:st-quick")), last="Phase: done")
+            self.assertEqual(self.read_state()["phase"], "quick")
+        with self.subTest("last message after st-quick, transcript lags"):
+            self.write_state(phase="quick", lane="quick")
+            self.stop_event(self.transcript(prompt_line("go"), reply_line("Phase: done"),
+                                            skill_line("stratum:st-quick"), reply_line("working")), last="Phase: done")
+            self.assertEqual(self.read_state()["phase"], "done")
         with self.subTest("marker after st-quick"):
             self.write_state(phase="quick", lane="quick")
             self.stop_event(self.transcript(prompt_line("go"), skill_line("stratum:st-quick"), reply_line("Phase: done")))

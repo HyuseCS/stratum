@@ -295,8 +295,10 @@ dependency.
     to `full`. If `phase` is `fast` or `quick`, it sets `phase` to null. `st-define` sets `phase`
     and sets `lane` to `full`. `st-plan` to `st-close` set `phase`, and set `lane` to `full` only
     when `lane` is unset, so a Fast run that opens `st-close` keeps `lane: fast`.
-  - A standalone `st-design` start sets `phase` and `lane` to `design`. Inside Build (`phase` is
-    `build`, or a held `st-build` or `st-worker` runs in this session) it changes nothing.
+  - A standalone `st-design` start sets `phase` and `lane` to `design`. Inside Build (the Skill
+    tool starts it while `phase` is `build`, or a held `st-build` or `st-worker` runs in this
+    session) it changes nothing. A typed `/stratum:st-design` prompt while `phase` is `build` is
+    standalone.
     `st-full` from `design` sets `phase` to null, and `st-plan` to `st-close` set `lane` to `full`.
     From `design` with a `feature_directory`, `st-build` sets `phase` to `build` and `lane` to `full`.
     A held `st-build` (no `feature_directory`) or `st-worker` started from `design` sets `phase` to null.

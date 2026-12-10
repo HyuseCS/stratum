@@ -39,6 +39,7 @@ No `research/` folder and no st-research file exist for this feature.
   - `README.md:122` (test scope) says the same rule.
 - Rationale: `tests/test_pr_workflow.mjs` reads `facts[0]`, `facts[3]` and `facts.slice(5)`, checks an agent count of 15, and needs `PYTHONDONTWRITEBYTECODE=1` in the `facts:tests` prompt. Keeping the slot keeps those checks green. A missing `ci` falls back to running the suite, which is the safe side of the rule. The step 6.2 text that has the old CI test is replaced by item 6.
 - `tests/test_test_scope.sh` has a repo rule: every "full suite" line in `skills/`, `agents/`, `procedures/` and `templates/` must hold an allowed sentence. The new st-pr line is added to that allow list (A6).
+- Amended: the review rounds changed the CI rule, see step 1 item 6 of `skills/st-pr/SKILL.md` (only workflow files at HEAD; only `pull_request`; the workflow runs the tests for the event this run causes).
 
 ## R6. Checks with no CI workflow file (FR-007)
 
@@ -64,6 +65,7 @@ No `research/` folder and no st-research file exist for this feature.
 
 - Decision: `skills/st-status/SKILL.md` step 2 ends with: `Design lane → "you OK the reference screen" in the new look and custom modes, none in autonomous`. The step's lines are wrapped so that `you OK the build` is on one line.
 - Note: `skills/st-design/SKILL.md` section 3 step 3 ("On the user's OK, commit") and `README.md:115` give autonomous a final OK. D116 says "none for autonomous", and this plan follows D116 (finding F4 in the report).
+- Amended: the review changed the Design gates, see FR-009 in `spec.md` and step 2 of `skills/st-status/SKILL.md` ("you OK the reference screen" in the new look mode, "you OK the screen" in the custom mode, "you OK the commit" in the autonomous mode).
 
 ## R9. Design preflight message (FR-010)
 

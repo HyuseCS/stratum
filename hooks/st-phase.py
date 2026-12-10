@@ -111,8 +111,9 @@ def main():
     text = ""
     if not data.get("agent_id") and (event == "Stop" or tool == "Agent" or (tool == "Skill" and event == "PreToolUse")):
         text = turn_text(data.get("transcript_path"), data.get("prompt_id"))
-        if event == "Stop" and isinstance(data.get("last_assistant_message"), str):
-            text += "\n" + data["last_assistant_message"]
+        last = data.get("last_assistant_message")
+        if event == "Stop" and isinstance(last, str) and not text.replace(START, "").rstrip().endswith(last.rstrip()):
+            text += "\n" + last
     ask = prompt and ASK.fullmatch(data["prompt"])
     risk = [ask.group(1)] if ask else RISK.findall(text)
     if risk:
