@@ -62,7 +62,9 @@ atlas() {
     const lines = readFileSync(process.argv[2], "utf8").split("\n");
     const pick = (p) => lines.find((l) => l.startsWith(p)) ?? "";
     const render = vm.runInNewContext(`${pick("const NODES = ")}\n${pick("const qOpen=")}\nNODES.map((n) => ({ code: n.code, n: (n.cond || []).length, html: qHtml(n.cond || []) }))`);
-    process.stdout.write(JSON.stringify({ nodes: NODES.map((n) => ({ code: n.code, how: n.how })), adrs: DECISIONS.map((d) => d.adr), render }));
+    const conds = NODES.flatMap((n) => n.cond || []);
+    const resolved = conds.filter((c) => c.r || c.to).length;
+    process.stdout.write(JSON.stringify({ nodes: NODES.map((n) => ({ code: n.code, how: n.how })), adrs: DECISIONS.map((d) => d.adr), render, open: conds.length - resolved, resolved }));
   ' "$root/docs/harness/atlas/data.mjs" "$root/docs/harness/atlas/atlas.html" > "$tmp/atlas.json" 2> "$tmp/atlas.err"; then
     echo "FAIL atlas: node could not read docs/harness/atlas/data.mjs and atlas.html"
     head -n 5 "$tmp/atlas.err"
@@ -508,7 +510,8 @@ def c_atlas():
                         fail(f"{s['code']} names view {x}, not a view of the model")
                 elif x not in ids:
                     fail(f"{s['code']} names {x}, not an element of the model")
-    files = [p for d, keep, r in HARNESS for p in listing(d, keep, r)]
+    lists = {d: listing(d, keep, r) for d, keep, r in HARNESS}
+    files = [p for ps in lists.values() for p in ps]
     for p in files:
         h = harness_id(p)
         n = sum(f"<code>{h}</code>" in s["how"] for s in nodes)
@@ -531,7 +534,48 @@ def c_atlas():
         u, li = r["html"].count("undefined"), r["html"].count("<li")
         if u or li < r["n"]:
             fail(f"{r['code']} renders its {r['n']} questions in atlas.html as {li} items, {u} undefined")
-    done(f"{len(nodes)} structures name only model elements and views, {len(files)} harness files are each in one structure, {len(decs)} decisions each have a DECISIONS row, {qs} questions render in atlas.html")
+    real = {d: len(ps) for d, ps in lists.items()}
+    real.update({
+        "files": len(files),
+        "hooks/": sum(p.count("/") == 1 and p not in ("hooks/commands.json", "hooks/hooks.json") for p in lists["hooks"]),
+        "ponytail": sum(p.startswith("hooks/ponytail/") for p in lists["hooks"]),
+        "structures": len(nodes),
+        "open": data["open"],
+        "resolved": data["resolved"],
+    })
+    B = ["data.mjs", "SYSTEM.md"]
+    COUNTS = [
+        (r"Plugin files mapped\W+v\W+(\d+)", "files", ["data.mjs", "atlas.html"]),
+        (r"the (\d+) skill, agent", "files", B),
+        (r"into (\d+) structures", "structures", B),
+        (r"Its (\d+) open questions", "open", B),
+        (r"(\d+) open · ", "open", ["SYSTEM.md"]),
+        (r" · (\d+) resolved", "resolved", ["SYSTEM.md"]),
+        (r"The (\d+) skills,", "skills", B),
+        (r"(\d+) skill folders", "skills", B),
+        (r"skills, (\d+) agents,", "agents", B),
+        (r"(\d+) agent files", "agents", B),
+        (r"(\d+) hook files,", "hooks", B),
+        (r"hooks.json and (\d+) hook files", "hooks/", B),
+        (r"(\d+) ponytail hook files", "ponytail", B),
+        (r"(\d+) statusline files", "statusline", B),
+        (r"statusline files, (\d+) scripts,", "scripts", B),
+        (r"(\d+) shell scripts", "scripts", B),
+        (r"scripts, (\d+) procedures and", "procedures", B),
+        (r"(\d+) step files", "procedures", B),
+    ]
+    typed = 0
+    for rx, key, fs in COUNTS:
+        for f in fs:
+            path = f"{DOCS}/atlas/{f}"
+            found = re.findall(rx, open(at(path), encoding="utf-8").read())
+            if not found:
+                fail(f"{path}: no '{rx}' ({key} count)")
+            typed += len(found)
+            for n in found:
+                if int(n) != real[key]:
+                    fail(f"{path}: '{rx}' found {n}, real {key} count is {real[key]}")
+    done(f"{len(nodes)} structures name only model elements and views, {len(files)} harness files are each in one structure, {len(decs)} decisions each have a DECISIONS row, {qs} questions render in atlas.html, {typed} typed counts match the repo")
 
 
 CHECKS = {
