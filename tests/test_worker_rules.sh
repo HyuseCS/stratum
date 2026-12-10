@@ -96,6 +96,9 @@ W33|agents/st-research.md|a file through Bash
 AU1|skills/st-autonomous/SKILL.md|`on`: run
 AU2|skills/st-autonomous/SKILL.md|`off`: run
 AU3|README.md|**Autonomous mode:** run `/stratum:st-autonomous on` to turn on autonomous build mode for this run only, and `/stratum:st-autonomous off` to turn it off. Only you turn it on: the orchestrator, a worker or a subagent never does.
+AU12|skills/st-autonomous/SKILL.md|covers only the roster workers
+AU12a|skills/st-autonomous/SKILL.md|change the Claude Code classifier
+AU13|README.md|The statusline shows `autonomous` while it is on. It covers only the roster workers of this session, and it does not change the Claude Code classifier.
 AU11|skills/st-worker/SKILL.md|Pass `--autonomous` to `start` only
 AU11a|skills/st-worker/SKILL.md|Never run `st-worker.sh autonomous-on` yourself
 AD1|skills/st-worker/SKILL.md|an adopted session still asks
