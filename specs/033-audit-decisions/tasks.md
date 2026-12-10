@@ -56,11 +56,11 @@ No foundational tasks.
 
 **Independent Test**: `bash tests/test_pr_skill.sh`.
 
-- [ ] T006 [P] [US2] FR-006 test in tests/test_pr_skill.sh: add the 10 `033-FR-006` rows of plan.md "US2" at the end of the heredoc, before `EOF`, each as name, one TAB, phrase. After the `create without --draft` check, add one gone check in the same form: when ``! grep -qF -- 'If a PR exists,' "$skill"`` holds, print `ok   033-FR-006 old step 4 gone`, else print `FAIL 033-FR-006 old step 4 gone` and set `fail=1`. Red at base: the 10 rows and the gone check, 11 checks. Owns: `tests/test_pr_skill.sh`. Test: `bash tests/test_pr_skill.sh` (red now: FAIL on the 11 new checks only).
+- [X] T006 [P] [US2] FR-006 test in tests/test_pr_skill.sh: add the 10 `033-FR-006` rows of plan.md "US2" at the end of the heredoc, before `EOF`, each as name, one TAB, phrase. After the `create without --draft` check, add one gone check in the same form: when ``! grep -qF -- 'If a PR exists,' "$skill"`` holds, print `ok   033-FR-006 old step 4 gone`, else print `FAIL 033-FR-006 old step 4 gone` and set `fail=1`. Red at base: the 10 rows and the gone check, 11 checks. Owns: `tests/test_pr_skill.sh`. Test: `bash tests/test_pr_skill.sh` (red now: FAIL on the 11 new checks only).
 
 ## Phase 6: User Story 2 - Build
 
-- [ ] T007 [P] [US2] FR-006 build: apply E1 (step 4 of "1. Scope", lines 18-21) and E2 (the `new` line of step 6) of plan.md to skills/st-pr/SKILL.md, word for word. Keep each pin phrase of plan.md on one line. Write no `full suite` words. Change no other line. Owns: `skills/st-pr/SKILL.md`. Test: `bash tests/test_pr_skill.sh && bash tests/test_test_scope.sh && bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_triage_rules.sh && bash tests/test_pin_unique.sh test_pr_skill.sh test_test_scope.sh test_on_demand.sh test_lane_steps.sh test_triage_rules.sh`.
+- [X] T007 [P] [US2] FR-006 build: apply E1 (step 4 of "1. Scope", lines 18-21) and E2 (the `new` line of step 6) of plan.md to skills/st-pr/SKILL.md, word for word. Keep each pin phrase of plan.md on one line. Write no `full suite` words. Change no other line. Owns: `skills/st-pr/SKILL.md`. Test: `bash tests/test_pr_skill.sh && bash tests/test_test_scope.sh && bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_triage_rules.sh && bash tests/test_pin_unique.sh test_pr_skill.sh test_test_scope.sh test_on_demand.sh test_lane_steps.sh test_triage_rules.sh`.
 
 **Checkpoint**: US2 done. Each new pin is on exactly one line of the skill (SC-004).
 

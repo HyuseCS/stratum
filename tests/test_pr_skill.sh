@@ -60,11 +60,23 @@ review H all pass	Every check `pass`: New PR
 review H any skipping	Any `skipping`: keep the draft
 029-FR-007 none ready	No check by then:
 029-FR-007 pending	Any `fail`, `cancel` or `pending`
+033-FR-006 newest first	lists the newest first.
+033-FR-006 base only	whose `baseRefName` is the base
+033-FR-006 other bases	Name each other PR
+033-FR-006 other line	its number, base and state
+033-FR-006 left alone	and leave it alone.
+033-FR-006 closed	the newest one is closed:
+033-FR-006 merged	the newest one is merged:
+033-FR-006 merged no ask	ask nothing about the merged
+033-FR-006 none	No PR counts: open
+033-FR-006 step 6 new	also after a merged PR:
 EOF
 
 log "$skill" "stop before the gate" item
 if grep -F -- '`blocked` is true: show' "$skill" | grep -qF -- "stop before the gate"; then echo "ok   FR-006 blocked stop"; else echo "FAIL FR-006 blocked stop"; fail=1; fi
 
 if ! grep -qF -- 'create without `--draft`' "$skill"; then echo "ok   029-FR-007 draft first"; else echo "FAIL 029-FR-007 draft first"; fail=1; fi
+
+if ! grep -qF -- 'If a PR exists,' "$skill"; then echo "ok   033-FR-006 old step 4 gone"; else echo "FAIL 033-FR-006 old step 4 gone"; fail=1; fi
 
 exit $fail

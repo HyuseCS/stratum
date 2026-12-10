@@ -15,10 +15,14 @@ Nothing is posted to GitHub before the gate in step 5. `gh pr create` cannot be 
    which base they meant, offering the closest names from `git branch -r`.
 3. Stop and tell the user when the current branch is the base, or
    `git log origin/<base>..HEAD` is empty.
-4. `gh pr list --head <branch> --state all --json number,state,url,baseRefName`. If a PR exists,
-   ask the user:
-   - open PR: update it in place (recommended) or close it and open a new one;
-   - closed PR: reopen it and rewrite its body (keeps review threads) or open a new one.
+4. `gh pr list --head <branch> --state all --json number,state,url,baseRefName` lists the newest first.
+   Only a PR whose `baseRefName` is the base counts.
+   Name each other PR in one line with its number, base and state, and leave it alone.
+   Of the PRs that count:
+   - an open PR: ask the user: update it in place (recommended) or close it and open a new one;
+   - no open PR, and the newest one is closed: ask the user: reopen it and rewrite its body (keeps review threads) or open a new one;
+   - no open PR, and the newest one is merged: open a new PR and ask nothing about the merged one.
+   No PR counts: open a new PR.
 5. Path. Count commits with `git rev-list --count origin/<base>..HEAD` and files with
    `git diff --name-only origin/<base>...HEAD | wc -l`. Ultracode is on when the latest system-reminder about Ultracode says so.
    Take the workflow path only when Ultracode is on and the branch has more than 30 commits or more than 40 changed files.
@@ -86,7 +90,7 @@ say where it is, and stop.
 1. Push: `git push -u origin <branch>`. Then `git fetch origin <branch>` and
    `git rev-parse HEAD origin/<branch>`. If the two hashes differ, stop and report. Never force.
 2. Create, by the step 1 answer:
-   - new: `gh pr create --draft --base <base> --title "<title>" --body-file <scratchpad>/pr-body.md`
+   - new, also after a merged PR: `gh pr create --draft --base <base> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - update: `gh pr edit <n> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - reopen: `gh pr reopen <n>`, then the update command.
    Update and reopen keep the PR's current draft state; report the checks without changing it.
