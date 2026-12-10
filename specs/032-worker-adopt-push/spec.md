@@ -70,15 +70,15 @@ The user runs `/stratum:st-autonomous on`. The reply says the mode covers only t
 ### Functional Requirements
 
 - **FR-001**: `st-worker.sh adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>]` MUST register a running pane session as worker `worker-<id>` by writing only what the other commands look up (D181, D182). It MUST NOT start an agent, split a pane, write `brief.md` or send a prompt or key.
-- **FR-002**: `adopt` MUST refuse every case of D184, D198, D199, D200 and D209 before it changes anything, and MUST undo its renames and files when the lookups after it do not give the adopted pane and worktree (D185).
+- **FR-002**: `adopt` MUST refuse every case of D184, D198, D199, D200, D209, D215 and D221 before it changes anything, and MUST undo its renames and files when the lookups after it do not give the adopted pane and worktree (D185).
 - **FR-003**: `adopt` MUST work on a saved machine (D186).
 - **FR-004**: `adopt` MUST be in the hook's `RISKY` set and in the never lists of the st-worker skill and the README, and MUST NOT be a monitor command (D187).
 - **FR-005**: The st-worker skill MUST say when and how to run `adopt` and that the monitor step follows.
 - **FR-006**: The `/stratum:st-autonomous on` reply MUST say the mode covers only the roster workers of this session and does not change the Claude Code classifier (D192).
-- **FR-007**: `start --autonomous` MUST write `"push": "auto"` in the worker's guard file; `start` without it MUST NOT leave a `push` key (D188).
-- **FR-008**: With that key, the guard MUST give no question for a push only in the two forms of D189, only when the push is the whole command (D197), only when conditions (a), (b) and (c) of D156 hold, and only when the git toplevel is `CLAUDE_PROJECT_DIR`, the git dir is outside the toplevel and git config has no push target change (D203 to D205, D210). Each condition MUST have a test that shows the push asks when it fails.
-- **FR-009**: These cases MUST keep the rule of today, each with a test: a session that is not such a worker, another branch or refspec, another remote, a force push, a delete, a mirror push and a prune push.
-- **FR-010**: While the push mode is set, a `git remote` write MUST ask (D190).
+- **FR-007**: `start --autonomous` MUST write `"push": "auto"` and the worker's pane id as `"pane"` in the worker's guard file; `start` without it MUST NOT leave a `push` or `pane` key (D188, D213).
+- **FR-008**: With that key, the guard MUST give no question for a push only in the two forms of D189, only when the push is the whole command text (D197, D219), only when conditions (a), (b) and (c) of D156 hold, only when the guard file's `pane` equals `HERDR_PANE_ID` (D213), and only when the git toplevel is `CLAUDE_PROJECT_DIR`, the git dir is outside the toplevel and git config has no push target change and no submodule push (D203 to D205, D210, D212). Each condition MUST have a test that shows the push asks when it fails.
+- **FR-009**: These cases MUST keep the rule of today, each with a test: a session that is not such a worker (also another session in the worker's worktree, D213), another branch or refspec, another remote, a force push, a delete, a mirror push and a prune push.
+- **FR-010**: While the push mode is set in the guard file of the hook's folder or of `CLAUDE_PROJECT_DIR`, a `git remote` write MUST ask (D190, D211).
 - **FR-011**: In a worker session, a write to `.stratum/git-guard.json` MUST be denied, and a read MUST pass (D191).
 - **FR-012**: The approve channel and the push entries of the never lists MUST NOT change: no agent approves a push.
 - **FR-013**: The README and the harness model MUST no longer say that every push asks (D194).

@@ -11,11 +11,12 @@ Path: `<worktree>/.stratum/git-guard.json`. One JSON object on one line.
 | `commit` | `"auto"` in a worker | `start`, `adopt` | git guard `mode("commit")` |
 | `branch` | the worker branch | `start`, `adopt` | git guard (`off_branch`, own-branch push), `ownbr`, approve hook `commit_check` |
 | `push` | `"auto"` only | `start --autonomous` only (D188) | git guard own-branch push, read from the file only, never from a plugin option |
+| `pane` | the worker's herdr pane id, such as `wA:p1` | `start --autonomous` only, after the pane is made (D213) | git guard own-branch push: must equal `HERDR_PANE_ID` |
 | `force_push`, `reset_hard`, `clean`, `discard`, `branch_delete`, `worktree_remove`, `worktree_prune` | `auto`, `ask`, `deny` | copied from the main checkout's file | git guard `mode()` |
 
 Rules:
 
-- `start` without `--autonomous` and `adopt` (with or without `--autonomous`) write no `push` key, also when the main checkout's file has one (D183, D188).
+- `start` without `--autonomous` and `adopt` (with or without `--autonomous`) write no `push` key and no `pane` key, also when the main checkout's file has one (D183, D188, D213).
 - In a worker session no Edit tool and no Bash write may change this file (D191). A read passes.
 - `close` removes it. The `adopt` undo removes it.
 
