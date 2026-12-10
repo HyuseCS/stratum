@@ -15,13 +15,13 @@ Nothing is posted to GitHub before the gate in step 5. `gh pr create` cannot be 
    which base they meant, offering the closest names from `git branch -r`.
 3. Stop and tell the user when the current branch is the base, or
    `git log origin/<base>..HEAD` is empty.
-4. `gh pr list --head <branch> --state all --json number,state,url,baseRefName` lists the newest first.
+4. `gh pr list --head <branch> --state all --json number,state,url,baseRefName,headRefOid` lists the newest first.
    Only a PR whose `baseRefName` is the base counts.
    Name each other PR in one line with its number, base and state, and leave it alone.
    Of the PRs that count:
    - an open PR: ask the user: update it in place (recommended) or close it and open a new one;
    - no open PR, and the newest one is closed: ask the user: reopen it and rewrite its body (keeps review threads) or open a new one;
-   - no open PR, and the newest one is merged: open a new PR and ask nothing about the merged one.
+   - no open PR, and the newest one is merged: when HEAD is its `headRefOid`, stop and tell the user the branch has no commit after the merge; else open a new PR and ask nothing about the merged one.
    No PR counts: open a new PR.
 5. Path. Count commits with `git rev-list --count origin/<base>..HEAD` and files with
    `git diff --name-only origin/<base>...HEAD | wc -l`. Ultracode is on when the latest system-reminder about Ultracode says so.
@@ -93,6 +93,7 @@ say where it is, and stop.
    - new, also after a merged PR: `gh pr create --draft --base <base> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - update: `gh pr edit <n> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - reopen: `gh pr reopen <n>`, then the update command.
+   - close and new: `gh pr close <n>`, then the new command.
    Update and reopen keep the PR's current draft state; report the checks without changing it.
 3. Update and reopen: report the checks only. Wait for checks in one background Bash call:
    With `CI: no`, first look for a check, because GitHub can still report checks from an app. Look up to 7 times, 20 s apart: 6 polls and one last look (about 2 minutes, D2). Exit 0 is a check. A non-zero exit whose whole output is one line that starts `no checks reported on the ` is no check yet. Anything else is a lookup error.

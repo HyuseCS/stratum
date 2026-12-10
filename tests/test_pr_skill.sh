@@ -70,6 +70,10 @@ review H any skipping	Any `skipping`: keep the draft
 033-FR-006 merged no ask	ask nothing about the merged
 033-FR-006 none	No PR counts: open
 033-FR-006 step 6 new	also after a merged PR:
+033-FR-006 count list	Of the PRs that count:
+033-FR-006 squash head	HEAD is its `headRefOid`,
+033-FR-006 squash stop	no commit after the merge;
+033-FR-006 close cmd	- close and new:
 EOF
 
 log "$skill" "stop before the gate" item
@@ -78,5 +82,7 @@ if grep -F -- '`blocked` is true: show' "$skill" | grep -qF -- "stop before the 
 if ! grep -qF -- 'create without `--draft`' "$skill"; then echo "ok   029-FR-007 draft first"; else echo "FAIL 029-FR-007 draft first"; fail=1; fi
 
 if ! grep -qF -- 'If a PR exists,' "$skill"; then echo "ok   033-FR-006 old step 4 gone"; else echo "FAIL 033-FR-006 old step 4 gone"; fail=1; fi
+
+if ! grep -qF -- '- closed PR: reopen' "$skill"; then echo "ok   033-FR-006 old closed line gone"; else echo "FAIL 033-FR-006 old closed line gone"; fail=1; fi
 
 exit $fail
