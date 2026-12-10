@@ -48,9 +48,9 @@ try:
         "st_approve", os.path.join(os.path.dirname(os.path.realpath(__file__)), "st-approve.py"))
     _approve = importlib.util.module_from_spec(_spec)
     _spec.loader.exec_module(_approve)
-    unjudgeable, LOAD_ERROR = _approve.unjudgeable, ""
+    unjudgeable, autonomous_live, LOAD_ERROR = _approve.unjudgeable, _approve.autonomous_live, ""
 except Exception as e:
-    unjudgeable, LOAD_ERROR = None, f"{type(e).__name__}: {e}"
+    unjudgeable, autonomous_live, LOAD_ERROR = None, None, f"{type(e).__name__}: {e}"
 
 
 def segments(command):
@@ -258,7 +258,26 @@ def destructive(key, reason):
     return m, f"DESTRUCTIVE ({key}: {m}): {reason}"
 
 
-def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None):
+def own_push(args, gitdir):
+    b = GUARD.get("branch")
+    if GUARD.get("push") != "auto" or not isinstance(b, str) or not b or autonomous_live is None \
+            or args not in (["origin", b], ["-u", "origin", b]):
+        return False
+    try:
+        refspec = subprocess.run(["git", "config", "--get-all", "remote.origin.push"], cwd=gitdir,
+                                 capture_output=True, text=True, timeout=5)
+    except Exception:
+        return False
+    if refspec.returncode != 1 or refspec.stdout.strip():
+        return False
+    common = git(["rev-parse", "--path-format=absolute", "--git-common-dir"], gitdir)
+    main = git(["symbolic-ref", "--short", "HEAD"], os.path.dirname(common)) if common else ""
+    top = git(["rev-parse", "--show-toplevel"], gitdir)
+    return bool(main and top) and b not in ("main", "master", main) \
+        and git(["symbolic-ref", "--short", "HEAD"], gitdir) == b and autonomous_live(top)
+
+
+def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False):
     words = list(opts(args, *VALUES.get(sub, ("", ()))))
     flags = [o for _, o, flag in words if flag]
     if "--no-verify" in args or "core.hookspath" in conf or any(abbrev(o, "--no-verify") for o in flags) \
@@ -294,6 +313,8 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None):
                 or any(abbrev(o, f) for o in flags
                                                for f in ("--force", "--force-with-lease", "--force-if-includes")):
             return destructive("force_push", "force push can overwrite remote history.")
+        if bare and not elsewhere and own_push(args, gitdir):
+            return None, ""
         return "ask", "git push sends commits to the remote."
     if sub == "reset" and "--hard" in args:
         return destructive("reset_hard", "git reset --hard discards uncommitted changes.")
@@ -315,6 +336,11 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None):
         return "ask", f"git {sub} may target another folder or branch."
     if sub == "rebase":
         return "ask", "git rebase rewrites history."
+    if sub == "remote" and GUARD.get("push") == "auto":
+        while args[:1] in (["-v"], ["--verbose"]):
+            args = args[1:]
+        if args and args[0] not in ("show", "get-url"):
+            return "ask", "A git remote change asks while this worker's push mode is auto."
     if any(c.startswith("alias.") for c in conf):
         return "ask", "git -c alias.* defines a command the guard cannot read."
     return None, ""
@@ -397,7 +423,7 @@ def main():
 
     here, left, commit = cwd, False, False
 
-    def check(seg, unknown=False):
+    def check(seg, unknown=False, only=False):
         nonlocal here, left, commit
         i, moved = 0, False
         while i < len(seg):
@@ -428,7 +454,8 @@ def main():
             commit = commit or sub == "commit"
             gitdir = resolve(here, cdir) if cdir else here
             note(*judge(sub, args, gitdir or cwd, unknown or env or elsewhere or left
-                        or away(gitdir) or off_branch(gitdir), conf, None if env or elsewhere else gitdir))
+                        or away(gitdir) or off_branch(gitdir), conf, None if env or elsewhere else gitdir,
+                        only and i == 0 and seg[0] == "git" and seg[1:2] == [sub]))
             left = left or sub in ("switch", "checkout")
         return bool(parsed and re.fullmatch(r"[a-z][a-z0-9-]*", parsed[0]))
 
@@ -436,8 +463,9 @@ def main():
     try:
         for text in dict.fromkeys((command, joined)):
             here, left = cwd, False
-            for seg in segments(text):
-                check(seg)
+            segs = list(segments(text))
+            for seg in segs:
+                check(seg, only=len(segs) == 1)
     except ValueError:
         decision, reasons, here, left = None, [], cwd, False
         lines, bodies, clean, runs, quiet = command.split("\n"), [], True, False, set()
