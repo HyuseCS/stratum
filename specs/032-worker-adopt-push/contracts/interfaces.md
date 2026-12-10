@@ -1,0 +1,325 @@
+# Contracts: Worker adopt, autonomous text and no-key push
+
+Each exact string is written here one time. Tests and build tasks cite the section number. `<id>` is the task id as given, `N` is `worker-<id in lower case>`, `<B>` is the worker branch.
+
+## 1. `st-worker.sh adopt`
+
+### 1.1 Command line
+
+```text
+st-worker.sh adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>]
+```
+
+The usage line (`scripts/st-worker.sh:3`) gets ` | adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>]` right after the `start` form.
+
+Usage (the usage line on stderr, exit 2, no herdr call):
+
+- no `--pane` or no `--roster`;
+- `--autonomous` with no `--task`, or `--task` with no `--autonomous`;
+- a pane id that does not match `^[A-Za-z0-9][A-Za-z0-9:_-]{0,63}$`;
+- any other option (`--test`, `--lane`, `--repo`, ...).
+
+### 1.2 Refusals
+
+One line on stderr, exit 1. Each comes before the first write and before the first rename: no file and no herdr name changes. Kept messages of today are marked "(today)".
+
+| # | Case | Message |
+|---|------|---------|
+| A1 | run from a worker worktree (always) | `Run this from the orchestrator's checkout, not a worker worktree.` (today) |
+| A2 | `--autonomous` while autonomous build mode is off for this session | `Autonomous build mode is off for this session.` (today) |
+| A3 | `--task` file missing or empty | `Task file not found or empty: <file>` (today) |
+| A4 | no roster row for `N`, or a bad row | the roster lines of `start` (today) |
+| A5 | `--machine` with `--autonomous`, row has no fifth field | `Roster row for N needs the repo path as a fifth field.` (today) |
+| A6 | local, not in a herdr pane | `Not inside a herdr pane. Run it from a herdr pane, or name a --machine.` (today) |
+| A7 | local, `--pane` is `HERDR_PANE_ID` | `Pane <pane id> is this session's own pane. Adopt refused.` |
+| A8 | `--autonomous`, bad `Owns:` line | the `chkowns` lines (today) |
+| A9 | no `agent list` entry with this `pane_id` and `agent` `claude` | `Pane <pane id> has no Claude agent. Adopt refused.` |
+| A10 | the agent's name, or its tab's label, is a `worker-` name other than `N` | `Pane <pane id> belongs to <that name>. Adopt refused.` |
+| A11 | another agent has name `N`, or another tab has label `N` | `Another agent or tab is named N. Adopt refused.` |
+| A12 | the pane is not the first pane of its tab | `Pane <pane id> is not the first pane of its tab. Adopt refused.` |
+| A13 | the pane's folder is not the root of a linked worktree on the row branch (main checkout, other branch, subfolder) | `Pane <pane id> is not at the root of a linked worktree on branch <row branch>. Adopt refused.` |
+| A14 | a symlink at `.stratum`, `.stratum/worker`, `.stratum/git-guard.json`, `.stratum/approve`, `.stratum/approve/owns` or `.stratum/approve/session` | `<that path> is a symlink. Adopt refused.` |
+| A15 | `.stratum/worker` holds another id | `<worktree> belongs to worker-<that id>. Adopt refused.` |
+| A16 | `.stratum/git-guard.json` has another `branch` | `<worktree>/.stratum/git-guard.json is for branch <that branch>. Adopt refused.` |
+| A17 | the main checkout's `.stratum/git-guard.json` is not valid JSON (`guardjson`, C4) | `stopped: cannot read <main checkout>/.stratum/git-guard.json` on stdout, exit 1, as `start` does today |
+
+A herdr read error before the writes prints `stopped: <error line>` and exits 1, as `h` does today.
+
+An agent name that is set but does not start with `worker-` (a hand-started session) is replaced.
+
+### 1.3 Writes, renames and the check
+
+In this order:
+
+1. With `--machine --autonomous`: this session's entry in that machine's main checkout, with the same ssh string as `start` (moved into one helper both call). Failure: `cannot write .stratum/autonomous on <m>: <reason>` (today).
+2. Files in the worktree, through `rx`:
+   - `.stratum/git-guard.json`: one JSON line, `G` from `guardjson <row branch>` (section 4): the main checkout's file, or `{}` when it is missing or empty, with `commit` `auto`, `branch` the row branch, and no `push` key.
+   - `.stratum/worker`: `<id in lower case>` and a newline.
+   - `.stratum/approve/` is removed. With `--autonomous` it is made again with `owns` (the task's `Owns:` paths, one per line) and `session` (this session id and a newline).
+3. `herdr agent rename <pane id> N`, only when the name is not `N`. `herdr tab rename <tab id> N`, only when the label is not `N`.
+4. The check: `look` and `find_worker`, in a subshell. They must give this pane id, the folder of A13 and the row branch.
+
+Any failure in 2 to 4: undo, then `Adopt undone: <reason>.` on stderr, exit 1. `<reason>` is the first error line, or for step 4 `the lookups did not find pane <pane id> in <worktree>`. Undo: rename the agent back to its old name (`herdr agent rename <pane id> --clear` when it had none) and the tab back to its old label, each only when step 3 renamed it; remove `.stratum/worker`, `.stratum/git-guard.json` and `.stratum/approve/`, as `close` does. The entry of step 1 stays; `autonomous-off` removes it.
+
+### 1.4 Success
+
+stdout, exit 0:
+
+```text
+worker<TAB>N<TAB><machine or local><TAB><tab id><TAB><pane id><TAB><row branch><TAB><worktree>
+```
+
+### 1.5 What `adopt` never does
+
+No `agent start`, `agent prompt`, `agent send-keys`, `pane send-keys`, `pane send-text`, `pane split`, `pane run`, `workspace create`, `tab create`, `tab close` or `workspace close` call. No `brief.md` or `result.md`. No `push` key.
+
+## 2. Git guard (`hooks/st-git-guard.py`)
+
+### 2.1 Own-branch push
+
+A `git push` segment gets no decision only when all hold. Else the push keeps the rule of today: `ask` with `git push sends commits to the remote.`, or the delete deny, or the force `DESTRUCTIVE` ask, which are checked first.
+
+1. Bare: no prefix, assignment, wrapper or `LEAD` word before it (`i == 0` in `check()`), the first word is exactly `git`, and the next word is `push` (no global git option).
+2. Not elsewhere: the `elsewhere` argument of `judge()` is false.
+3. The arguments are exactly `origin <B>` or `-u origin <B>`.
+4. The guard file (`stratum_dir(cwd)/git-guard.json`) has `"push": "auto"`. The plugin option `CLAUDE_PLUGIN_OPTION_PUSH` is never read.
+5. `<B>` is the string `branch` of the guard file.
+6. `git symbolic-ref --short HEAD` in the folder is `<B>`.
+7. The main checkout is the parent folder of `git rev-parse --path-format=absolute --git-common-dir`. Its `git symbolic-ref --short HEAD` is not empty, and `<B>` is not `main`, `master` or that branch.
+8. `hooks/st-approve.py` loaded, and `autonomous_live(<git rev-parse --show-toplevel of the folder>)` is true.
+
+An empty answer from any git read counts as a failure: the push asks.
+
+### 2.2 `git remote` while the push mode is set
+
+When the guard file has `"push": "auto"`: drop the leading `-v` and `--verbose` words of the `git remote` arguments. If words are left and the first is not `show` or `get-url`, the decision is `ask` with:
+
+```text
+A git remote change asks while this worker's push mode is auto.
+```
+
+With no `push` key, `git remote` keeps the rule of today (no decision).
+
+### 2.3 `autonomous_live(root)` (`hooks/st-approve.py`)
+
+Returns true only when: `<root>/.stratum/approve` is a folder and not a symlink; `git rev-parse --path-format=absolute --git-common-dir` in `root` answers; the first line of `<root>/.stratum/approve/session` matches `[A-Za-z0-9-]+`; `<parent of the common dir>/.stratum/autonomous` is a folder and not a symlink; the entry named with that id in it is a file and not a symlink. `request()` calls it in place of its own lines.
+
+## 3. Approve hook lock of the guard file (`hooks/st-approve.py`)
+
+New reason (replaces `REASON`):
+
+```text
+.stratum/approve/, .stratum/autonomous, .stratum/worker and .stratum/git-guard.json are written only by the orchestrator.
+```
+
+In a worker session (`worker_session(cwd)`), lock 2 also denies:
+
+1. Edit, Write, MultiEdit and NotebookEdit on a path whose `os.path.normpath` or `os.path.realpath` (joined to `cwd`) ends with `/.stratum/git-guard.json`. This check is apart from `locked_path`, so Read, Grep and Glob stay free.
+2. A Bash command in which one of lock 2's normalized words holds `git-guard.json`, unless the command is a read. A read:
+   - `unjudgeable(command)` is false (no `$(`, backtick, `${`, process substitution, heredoc or backslash line break);
+   - it splits with `shlex` (`punctuation_chars=True`, after the line-break join and `\n` to ` ; `, as `split_commands` does); a `ValueError` is not a read;
+   - each operator token that holds `<` or `>` holds no `<`, and the next token is exactly `/dev/null`;
+   - the first word of each command (after `;`, `&`, `|`, `(`, `)` tokens) has a base name in `cat`, `head`, `tail`, `jq`, `grep`, `wc`, `ls`, `stat`, `diff`. An assignment such as `X=1` is not one of them.
+
+## 4. Worker guard JSON: `guardjson` in `scripts/st-worker.sh`
+
+One shell function builds the worker guard JSON for `start` and `adopt`. It sets `G`.
+
+```text
+guardjson <branch> [<auto>]
+```
+
+1. Read `<git rev-parse --show-toplevel>/.stratum/git-guard.json` of the orchestrator's folder, as `start` reads it today. A missing or empty file counts as `{}`.
+2. Apply `.commit="auto" | .branch=$b | del(.push)`.
+3. Only when `<auto>` is not empty (US3), also set `.push="auto"`.
+4. Bad JSON in the file: `stop "cannot read <file>"`, the message of `start` today. The function sets `G` in the main shell, never inside `$(...)`, so `stop` ends the run.
+
+`adopt` calls it with the checks, before its first write (A17). T005 (US1) makes the function with steps 1, 2 and 4 and calls it from `start` (in place of :402-403) and `adopt`. T019 (US3) adds step 3 and makes `start` pass `$auto`.
+
+| Run | Worker `.stratum/git-guard.json` |
+|-----|----------------------------------|
+| `start --autonomous` | main file + `commit: auto` + `branch: <B>` + `push: auto` |
+| `start` | main file + `commit: auto` + `branch: <B>`, a copied `push` key removed |
+| `adopt`, `adopt --autonomous` | main file + `commit: auto` + `branch: <row branch>`, no `push` key |
+
+On a saved machine the same JSON goes into the ssh write string of today.
+
+## 5. Doc text
+
+### 5.1 `skills/st-worker/SKILL.md`
+
+Line 45, the end of the never list becomes: `` `resend`, `followup`, `watch` or `adopt`. ``
+
+New step after step 12 (one line):
+
+```text
+13. A Claude session that the user started or resumed by hand in a herdr pane has no worker checks: never answer it with a raw herdr call, put it on the roster. It must be the first pane of its tab, in the root of a linked worktree on the branch of its roster row. Get its pane id from the user (they run `! echo $HERDR_PANE_ID` in that pane), add its row to the roster file, and run `bash <plugin root>/scripts/st-worker.sh adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>]`. Pass `--autonomous --task <file>` only while autonomous build mode is on, with the task's `Owns:` line in that file; on a saved machine its roster row then needs the repo path as a fifth field. `adopt` names the agent and the tab `worker-<id>` and writes the worker files; it starts no agent and sends no prompt or key. Show the `worker` line, then go on from step 6 with its monitor. A push in an adopted session still asks.
+```
+
+### 5.2 `skills/st-autonomous/SKILL.md` step 2
+
+Old text in the line:
+
+```text
+On exit 0, say `Autonomous build mode: on for this run`.
+```
+
+New text:
+
+```text
+On exit 0, say `Autonomous build mode: on for this run. It covers only the roster workers of this session, and it does not change the Claude Code classifier.`
+```
+
+The line keeps all its other text, so AU1 to AU10 still pass.
+
+### 5.3 `README.md`
+
+1. Line 120 ends with one more sentence, after a space:
+
+```text
+It covers only the roster workers of this session, and it does not change the Claude Code classifier.
+```
+
+2. Line 288. Old text in the line:
+
+```text
+Push, `rebase`, and `commit --amend` always ask.
+```
+
+New text (the rest of the line stays):
+
+```text
+`rebase` and `commit --amend` always ask. A push asks, except the own-branch push of a worker in autonomous build mode (see **Worker guard**).
+```
+
+3. After line 303 (`out. `st-worker.sh close` deletes the file, ...`), one new line:
+
+```text
+  `start --autonomous` also writes `push: auto`. Then `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch runs with no question, but only while autonomous build mode is on for the orchestrator's session, the branch is the guard file's branch and the checked-out branch, and it is not `main`, `master` or the main checkout's branch. Nothing may come before `git push`, and every other push asks or is blocked as before. While `push: auto` is set, a `git remote` change asks. `st-worker.sh adopt` writes no push mode, so a push in an adopted session asks.
+```
+
+4. Line 311, US1 version. Old text in the line, then new text:
+
+```text
+`resend`, `followup` or `watch`.
+`resend`, `followup`, `watch` or `adopt`.
+```
+
+5. Line 311, US3 version: after the sentence of item 4, add a space and:
+
+```text
+It also blocks an Edit, Write, MultiEdit or NotebookEdit of `.stratum/git-guard.json`, and a Bash command that names that file unless each of its commands is a read (`cat`, `head`, `tail`, `jq`, `grep`, `wc`, `ls`, `stat` or `diff`) with no redirect other than to `/dev/null`.
+```
+
+### 5.4 Harness model
+
+- `docs/harness/model/skills-tools.c4:160` label: `'start, adopt, watch, wait, answer, approve, pass, result, followup, close or headless with worker id'`
+- `docs/harness/model/hooks.c4:52` summary: `'Reads each Bash command for git words and asks or denies commits, pushes and destructive git commands by the git guard modes. An autonomous worker pushes its own branch with no question.'` (186 characters, 2 sentences: inside the 200-character and 2-sentence limits of `tests/test_harness_model.sh`.)
+- `docs/harness/README.md`: made again with `npx -y likec4@1.60.0 export markdown docs/harness`.
+
+## 6. Test pins (`tests/test_worker_rules.sh`, `tests/test_on_demand.sh`)
+
+Rows as they go into the tables, in the `id|file|phrase` form of `tests/test_worker_rules.sh` (first table, except PUG in the "gone" table at :342) and the TAB form of `tests/test_on_demand.sh`.
+
+W5 (items table at :269): add the item `` `adopt` `` at the end of the W5 row.
+
+W15: the phrase becomes the whole line 311 text after `- **Autonomous build mode.** `. T003 sets the US1 version (5.3 item 4). T016 sets the US3 version (5.3 items 4 and 5).
+
+New rows of the first table:
+
+```text
+AD1|skills/st-worker/SKILL.md|then go on from step 6 with its monitor. A push in an adopted session still asks.
+C4A|docs/harness/model/skills-tools.c4|'start, adopt, watch, wait, answer, approve, pass, result, followup, close or headless with worker id'
+AU12|skills/st-autonomous/SKILL.md|say `Autonomous build mode: on for this run. It covers only the roster workers of this session, and it does not change the Claude Code classifier.`
+AU13|README.md|The statusline shows `autonomous` while it is on. It covers only the roster workers of this session, and it does not change the Claude Code classifier.
+PU1|README.md|A push asks, except the own-branch push of a worker in autonomous build mode (see **Worker guard**).
+PU2|README.md|`start --autonomous` also writes `push: auto`.
+PU3|README.md|While `push: auto` is set, a `git remote` change asks.
+C4B|docs/harness/model/hooks.c4|An autonomous worker pushes its own branch with no question.
+```
+
+New row of the "gone" table:
+
+```text
+PUG|README.md|Push, `rebase`, and `commit --amend` always ask.
+```
+
+New row of `tests/test_on_demand.sh` (the `#17` phrases block, fields split by TAB):
+
+```text
+#153 adopt	skills/st-worker/SKILL.md	bash <plugin root>/scripts/st-worker.sh adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>]
+```
+
+## 7. Adopt test cases (`tests/test_st_worker.sh`, task T001)
+
+Put the block before `exit $fail` at the end of the file, so `sid`, `lw`, `rid`, `rec`, `apv`, `autoset`, `rfresh`, `xsetup`, `mach` and the folders `$tmp/repo-m9` and `$tmp/repo-w9` (:1512-1514) exist.
+
+1. Fake herdr (:14-130): add a case `"agent rename"`. In `agents.json`, for each entry whose `pane_id` or `name` is `$3`, set `.name` to `null` when `$4` is `--clear`, else to `$4`. Print `{"result":{}}`. `STUB_FAIL="agent rename"` and `STUB_FAIL="tab rename"` already work through the general `STUB_FAIL` line.
+2. Helper `adoptset`: run `fresh`, make `$tmp/repo-t004/.stratum`, and add to the fake data: workspace `wA` (label `hand`); tab `wA:t1` (label `1`); pane `wA:p1` in tab `wA:t1` with cwd `$tmp/repo-t004`; agent `{agent:"claude",name:null,pane_id:"wA:p1",tab_id:"wA:t1",workspace_id:"wA",agent_status:"idle"}`; worktree `{path:"$tmp/repo-t004",branch:"repo-t004",is_linked_worktree:true}`; `tc.json` with `workspace.workspace_id` `wA`, `tab.tab_id` `wA:t1` and `root_pane` `{pane_id:"wA:p1",cwd:"$tmp/repo-t004"}` (the fake `agent get` takes its pane from `tc.json`).
+3. Helper `arun() { run bash "$script" adopt T004 --pane wA:p1 --roster "$roster" "$@"; }`.
+4. Rows `ADP1`, `ADP2`, ... one or more per case:
+   - Success: exit 0. The output is exactly `worker\tworker-t004\tlocal\twA:t1\twA:p1\trepo-t004\t$tmp/repo-t004`. `agents.json` gives `wA:p1` the name `worker-t004` and `tabs.json` gives `wA:t1` the label `worker-t004` (this keeps the later lookups from passing for any code). `.stratum/worker` is `t004`. The guard file is exactly `{commit:"auto",branch:"repo-t004"}` (`jq -S -c`). No `.stratum/approve` and no `brief.md`. No call of 1.5 in `calls`. `never 0 0` holds.
+   - No push key: a main checkout file `{"push":"auto","force_push":"deny"}` gives `{force_push:"deny",commit:"auto",branch:"repo-t004"}`. An old worktree file `{"commit":"auto","branch":"repo-t004","push":"auto"}` is replaced with no `push` key.
+   - Follow-on (SC-001): after a success, `wait T004` with `states idle` and a `result.md` in the worktree prints `state\tfinished\tworker-t004\twA:p1`; `result T004` prints that `result.md`; `close T004` exits 0 with `closed\tworker-t004` and removes the three worker files.
+   - `--autonomous`: `autoset "$sid"`, then `CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"`: exit 0, `approve/owns` is `src/a.py`, `approve/session` is `$sid`, no `push` key. Then a `.req` in `$lw/.stratum/approve/` and `apv` (`lw` is `$tmp/repo-t004`) give `approved\tworker-t004\t$rid` and the `.ok` file.
+   - Mode off: `autoclr`, then `--autonomous --task "$task"`: exit 1, the A2 line, no herdr call, no worker file.
+   - No `--autonomous` with an old `.stratum/approve/` that holds `session` and `owns`: exit 0, and the folder is gone.
+   - Hand-started name: agent name `my-session` becomes `worker-t004`, exit 0.
+   - Refusals A1, A6, A7 and A9 to A16 of 1.2, one row each: exit 1, the exact line, no new or changed worker file, no `agent\trename` and no `tab\trename` call. A1 and A7 make no herdr call at all. A1 runs from `$tmp/repo-m9` and from `$tmp/repo-w9`. A7 uses `--pane w1P:p1`. Other cases: no agent on the pane; agent kind `codex`; agent name `worker-t005`; tab label `worker-t005`; another agent `wB:p1` named `worker-t004`; another tab `wB:t1` labelled `worker-t004`; a pane `wA:p0` that comes first in tab `wA:t1`; worktree entry `is_linked_worktree:false`; worktree branch `repo-other`; a symlink at `.stratum`, `.stratum/worker` and `.stratum/git-guard.json`, and with `--autonomous` at `.stratum/approve` (each symlink target stays unchanged); `.stratum/worker` holds `t005`; the guard file has branch `other`.
+   - Usage, exit 2, no herdr call: `--pane -x`; no `--pane`; `--autonomous` with no `--task`; `--task` with no `--autonomous`; `--lane x`.
+   - D185: `tc.json` root pane `wA:p9`: exit 1, the line `Adopt undone: the lookups did not find pane wA:p1 in $tmp/repo-t004.`, the worker files are gone, `calls` has `agent\trename\twA:p1\tworker-t004` and later `agent\trename\twA:p1\t--clear`, and `tab\trename\twA:t1\tworker-t004` and later `tab\trename\twA:t1\t1`. `agents.json` name is `null` and `tabs.json` label is `1` again.
+   - Rename failure: `STUB_FAIL="tab rename"`: exit 1, a line that starts with `Adopt undone: `, the worker files are gone, the agent name is `null` again.
+   - Bad main file (A17): the main checkout's `.stratum/git-guard.json` holds `{`: exit 1, the A17 line, no worker file, no `agent\trename` and no `tab\trename` call. Remove the main file after the row.
+   - Saved machine: roster row `worker-t004\tlaptop\trepo-t004\tT004`, and for `--autonomous` the fifth field `$rrepo`. Use `rfresh`, `xsetup`, `autoset "$sid"`, `STUB_SSH_EXEC=1`, `HENV=0` and `--machine laptop`: exit 0; every herdr call has `--machine laptop` (`mach`); the worker files are in `$tmp/repo-t004`; with `--autonomous` the entry `$rrepo/.stratum/autonomous/$sid` exists. With `--autonomous` and a four-field row: the A5 line and no herdr call.
+
+5. Row `GJ1`, after row B8 (:1505), for the shared `guardjson` (C4): with the main file `{"push":"auto","force_push":"deny"}`, `start "${sargs[@]}"` gives a worker guard file of exactly `{force_push:"deny",commit:"auto",branch:"repo-t004"}` (`jq -S -c`). Remove the main file after the row. It fails today: `start` copies the `push` key.
+
+All rows fail before the build (`ADP` rows: usage, exit 2; `GJ1`: the copied `push` key).
+
+## 8. Push test cases (`tests/test_git_guard.py`, task T013)
+
+New class `WorkerPushTest(unittest.TestCase)` before `if __name__`.
+
+Fixture helper, in a new temp folder per call, with an argument for the main branch name (default `main`):
+
+- the main repo: `git init -q -b <main branch>`, one commit with `git -c user.name=t -c user.email=t@t commit -q --allow-empty -m i`;
+- a linked worktree on branch `repo-feat` (`git -C <main> worktree add -q -b repo-feat <wt>`);
+- the empty file `<main>/.stratum/autonomous/S1`;
+- `<wt>/.stratum/approve/session` with `S1`;
+- `<wt>/.stratum/git-guard.json` with `{"commit":"auto","branch":"repo-feat","push":"auto"}`.
+
+`run_guard(command, cwd, env=None, guard=GUARD)` clears every `CLAUDE_PLUGIN_OPTION_*`, adds `env`, and asserts exit 0, as `GitGuardTest.run_guard` does.
+
+1. Both forms pass: `git push origin repo-feat` and `git push -u origin repo-feat` give `(None, "")`.
+2. One flip per subTest, each on a new fixture. First the all-hold case gives `(None, "")`, then after the flip the push gives `("ask", "git push sends commits to the remote.")`:
+   - the entry `S1` removed (autonomous off);
+   - the session file holds `S2`;
+   - no `<wt>/.stratum/approve` (not such a worker);
+   - the entry is a symlink to a file;
+   - the guard `branch` is `other`;
+   - HEAD on another branch: `git -C <wt> checkout -q -b side`, push `repo-feat`;
+   - default names: a fixture with the main repo on `trunk`, then `git -C <wt> branch -m master` and guard `branch` `master`, push `master`; the same with `main`;
+   - the main checkout's branch: `git -C <main> checkout -q --ignore-other-worktrees repo-feat`;
+   - the main checkout's branch cannot be read: `git -C <main> checkout -q --detach`;
+   - no `push` key; no `push` key with `CLAUDE_PLUGIN_OPTION_PUSH=auto`; `push` is `ask`;
+   - load failure: a copy of the guard in a folder with a broken `st-approve.py`, as `test_guard_fails_closed_without_the_approve_module` makes it: the decision is `ask`.
+3. Kept cases, from the all-hold fixture:
+   - ask with the reason of today: `git push origin other`, `git push origin repo-feat:main`, `git push origin HEAD`, `git push upstream repo-feat`, `git push --set-upstream origin repo-feat`, `git push origin repo-feat extra`, `git push`, `git push origin`, `git -C . push origin repo-feat`, `env X=1 git push origin repo-feat`, `X=1 git push origin repo-feat`, `GIT_SSH_COMMAND=x git push origin repo-feat`, `git -c x.y=z push origin repo-feat`, `command git push origin repo-feat`, `/usr/bin/git push origin repo-feat`, `cd .. && git push origin repo-feat`;
+   - ask with `DESTRUCTIVE` in the reason: `git push -f origin repo-feat`, `git push --force origin repo-feat`, `git push origin +repo-feat`, `git push -u origin +repo-feat`;
+   - deny: `git push -d origin repo-feat`, `git push --delete origin repo-feat`, `git push origin :repo-feat`, `git push --mirror origin`, `git push --prune origin repo-feat`.
+4. Remote rule. With `push: auto`, ask with the 2.2 reason: `git remote set-url origin https://x`, `git remote add up https://x`, `git remote rename origin x`, `git remote remove origin`, `git remote -v set-url origin x`, `git remote set-url --push origin x`. No decision: `git remote`, `git remote -v`, `git remote --verbose`, `git remote show origin`, `git remote get-url origin`, `git remote -v show origin`. With no `push` key, `git remote set-url origin https://x` gives `(None, "")`.
+
+Tests 1 and 4 fail before the build. Tests 2 and 3 pin the rule of today and fail if the build lets too much through.
+
+## 9. Guard file lock test cases (`tests/test_approve_hook.py`, task T014)
+
+`DENY_REASON` (:18) becomes the reason of section 3. That makes every deny test red until the build.
+
+1. `test_worker_denies_guard_file_writes`, in `self.make_worker()`:
+   - Edit, Write, MultiEdit and NotebookEdit on `<wt>/.stratum/git-guard.json`, `<wt>/.stratum/./git-guard.json` and `.stratum/git-guard.json`: denied.
+   - Bash, denied: `echo x > .stratum/git-guard.json`, `printf x >> .stratum/git-guard.json`, `cp /tmp/g .stratum/git-guard.json`, `mv x .stratum/git-guard.json`, `rm .stratum/git-guard.json`, `sed -i s/a/b/ .stratum/git-guard.json`, `tee .stratum/git-guard.json < x`, `cat .stratum/git-guard.json | tee x`, `cat .stratum/git-guard.json > x`, `cat .stratum/git-guard.json 2>&1`, `jq . < .stratum/git-guard.json`, `X=1 cat .stratum/git-guard.json`, ``cat `echo .stratum/git-guard.json` ``, `cat $(echo .stratum/git-guard.json)`, `cat .stratum/git-guard.json <<EOF` + newline + `x` + newline + `EOF`, `python3 -c "open('.stratum/git-guard.json','w')"`, `git add .stratum/git-guard.json`, `cat '.stratum/git-guard.json` (no end quote), `cat .stratum/git-'guard'.json > x`.
+2. `test_worker_reads_guard_file`, in `self.make_worker()`, silent: `cat .stratum/git-guard.json`, `jq -r .branch .stratum/git-guard.json`, `head -n 1 .stratum/git-guard.json 2>/dev/null`, `grep -c push .stratum/git-guard.json | wc -l`, `ls -l .stratum/git-guard.json && stat .stratum/git-guard.json`, `diff .stratum/git-guard.json .stratum/git-guard.json`, `tail -n 2 .stratum/git-guard.json >/dev/null`; a Read of `<wt>/.stratum/git-guard.json`; a Grep with path `<wt>/.stratum`; a Glob with pattern `.stratum/git-guard.json`.
+3. `test_orchestrator_guard_file_write_is_silent`, in `self.make_branch_repo("demo", "010-demo")`: `echo x > .stratum/git-guard.json` and a Write of `.stratum/git-guard.json` are silent.
+4. `test_push_stays_on_the_never_list` (FR-012): `self.never("git push origin repo-feat")` and `self.never("git push -u origin repo-feat")` are 0.
+
+Test 1 fails before the build.
