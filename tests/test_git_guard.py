@@ -853,5 +853,154 @@ class GitGuardTest(unittest.TestCase):
         self.assertEqual(self.run_guard("git checkout -- --force"), (None, ""))
 
 
+class WorkerPushTest(unittest.TestCase):
+    ASK = ("ask", "git push sends commits to the remote.")
+    REMOTE_ASK = ("ask", "A git remote change asks while this worker's push mode is auto.")
+    BASE = "git push origin repo-feat"
+
+    def git(self, *args):
+        subprocess.run(["git", *args], check=True, capture_output=True)
+
+    def put(self, path, text):
+        with open(path, "w") as f:
+            f.write(text)
+
+    def guard_path(self, wt):
+        return os.path.join(wt, ".stratum", "git-guard.json")
+
+    def rename(self, wt, name):
+        self.git("-C", wt, "branch", "-m", name)
+        self.put(self.guard_path(wt), f'{{"commit":"auto","branch":"{name}","push":"auto"}}')
+
+    def entry_symlink(self, main, wt):
+        entry = os.path.join(main, ".stratum", "autonomous", "S1")
+        os.remove(entry)
+        os.symlink(os.path.join(wt, ".stratum", "approve", "session"), entry)
+
+    def broken_guard(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        shutil.copy(GUARD, folder)
+        self.put(os.path.join(folder, "st-approve.py"), "def broken(:\n")
+        return os.path.join(folder, os.path.basename(GUARD))
+
+    def fixture(self, main="main"):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        m, w = os.path.join(tmp.name, "main"), os.path.join(tmp.name, "wt")
+        self.git("init", "-q", "-b", main, m)
+        self.git("-C", m, "remote", "add", "origin", os.path.join(tmp.name, "no-such-remote.git"))
+        self.git("-C", m, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i")
+        self.git("-C", m, "worktree", "add", "-q", "-b", "repo-feat", w)
+        os.makedirs(os.path.join(m, ".stratum", "autonomous"))
+        self.put(os.path.join(m, ".stratum", "autonomous", "S1"), "")
+        os.makedirs(os.path.join(w, ".stratum", "approve"))
+        self.put(os.path.join(w, ".stratum", "approve", "session"), "S1\n")
+        self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat","push":"auto"}')
+        return m, w
+
+    def run_guard(self, command, cwd, env=None, guard=GUARD):
+        base = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_PLUGIN_OPTION_")}
+        base.update(env or {})
+        payload = json.dumps({"tool_name": "Bash", "cwd": cwd, "tool_input": {"command": command}})
+        r = subprocess.run([sys.executable, guard], input=payload, env=base, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        if not r.stdout.strip():
+            return None, ""
+        out = json.loads(r.stdout)["hookSpecificOutput"]
+        self.assertEqual(out["hookEventName"], "PreToolUse")
+        return out["permissionDecision"], out["permissionDecisionReason"]
+
+    def test_own_branch_push_passes(self):
+        _, w = self.fixture()
+        for cmd in (self.BASE, "git push -u origin repo-feat"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_guard(cmd, w), (None, ""), cmd)
+
+    def test_own_branch_push_asks_after_each_flip(self):
+        cases = [
+            ("autonomous entry removed", "main",
+             lambda m, w: os.remove(os.path.join(m, ".stratum", "autonomous", "S1")), self.BASE),
+            ("session file holds S2", "main",
+             lambda m, w: self.put(os.path.join(w, ".stratum", "approve", "session"), "S2\n"), self.BASE),
+            ("no approve folder", "main",
+             lambda m, w: shutil.rmtree(os.path.join(w, ".stratum", "approve")), self.BASE),
+            ("entry is a symlink to a file", "main", self.entry_symlink, self.BASE),
+            ("guard branch is other", "main",
+             lambda m, w: self.put(self.guard_path(w), '{"commit":"auto","branch":"other","push":"auto"}'),
+             self.BASE),
+            ("HEAD on another branch", "main",
+             lambda m, w: self.git("-C", w, "checkout", "-q", "-b", "side"), self.BASE),
+            ("default name master", "trunk", lambda m, w: self.rename(w, "master"), "git push origin master"),
+            ("default name main", "trunk", lambda m, w: self.rename(w, "main"), "git push origin main"),
+            ("main checkout on the worker branch", "main",
+             lambda m, w: self.git("-C", m, "checkout", "-q", "--ignore-other-worktrees", "repo-feat"), self.BASE),
+            ("main checkout detached", "main",
+             lambda m, w: self.git("-C", m, "checkout", "-q", "--detach"), self.BASE),
+            ("no push key", "main",
+             lambda m, w: self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat"}'), self.BASE),
+            ("push is ask", "main",
+             lambda m, w: self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat","push":"ask"}'),
+             self.BASE),
+        ]
+        for label, main, flip, cmd in cases:
+            with self.subTest(label):
+                m, w = self.fixture(main)
+                self.assertEqual(self.run_guard(self.BASE, w), (None, ""), label)
+                flip(m, w)
+                self.assertEqual(self.run_guard(cmd, w), self.ASK, label)
+        with self.subTest("no push key, CLAUDE_PLUGIN_OPTION_PUSH=auto"):
+            m, w = self.fixture()
+            self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
+            self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat"}')
+            self.assertEqual(self.run_guard(self.BASE, w, env={"CLAUDE_PLUGIN_OPTION_PUSH": "auto"}), self.ASK)
+        with self.subTest("guard cannot load st-approve.py"):
+            m, w = self.fixture()
+            self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
+            self.assertEqual(self.run_guard(self.BASE, w, guard=self.broken_guard())[0], "ask")
+
+    def test_kept_pushes_keep_today_decision(self):
+        _, w = self.fixture()
+        for cmd in ("git push origin other", "git push origin repo-feat:main", "git push origin HEAD",
+                    "git push upstream repo-feat", "git push --set-upstream origin repo-feat",
+                    "git push origin repo-feat extra", "git push", "git push origin",
+                    "git -C . push origin repo-feat", "env X=1 git push origin repo-feat",
+                    "X=1 git push origin repo-feat", "GIT_SSH_COMMAND=x git push origin repo-feat",
+                    "git -c x.y=z push origin repo-feat", "command git push origin repo-feat",
+                    "/usr/bin/git push origin repo-feat", "cd .. && git push origin repo-feat",
+                    "export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=remote.origin.url GIT_CONFIG_VALUE_0=x; "
+                    "git push origin repo-feat",
+                    'git() { command git "$@"; }; git push origin repo-feat',
+                    "true; git push origin repo-feat", "git status && git push origin repo-feat",
+                    "echo hi\ngit push origin repo-feat", "git push origin repo-feat; true"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_guard(cmd, w), self.ASK, cmd)
+        for cmd in ("git push -f origin repo-feat", "git push --force origin repo-feat",
+                    "git push origin +repo-feat", "git push -u origin +repo-feat"):
+            with self.subTest(cmd=cmd):
+                d, reason = self.run_guard(cmd, w)
+                self.assertEqual(d, "ask", cmd)
+                self.assertIn("DESTRUCTIVE", reason, cmd)
+        for cmd in ("git push -d origin repo-feat", "git push --delete origin repo-feat",
+                    "git push origin :repo-feat", "git push --mirror origin", "git push --prune origin repo-feat"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_guard(cmd, w)[0], "deny", cmd)
+
+    def test_remote_change_asks_while_push_auto(self):
+        _, w = self.fixture()
+        for cmd in ("git remote set-url origin https://x", "git remote add up https://x",
+                    "git remote rename origin x", "git remote remove origin",
+                    "git remote -v set-url origin x", "git remote set-url --push origin x"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_guard(cmd, w), self.REMOTE_ASK, cmd)
+        for cmd in ("git remote", "git remote -v", "git remote --verbose", "git remote show origin",
+                    "git remote get-url origin", "git remote -v show origin"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_guard(cmd, w), (None, ""), cmd)
+        self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat"}')
+        with self.subTest("no push key"):
+            self.assertEqual(self.run_guard("git remote set-url origin https://x", w), (None, ""))
+
+
 if __name__ == "__main__":
     unittest.main()

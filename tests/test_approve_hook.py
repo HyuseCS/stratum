@@ -894,6 +894,37 @@ class ApproveHookTest(unittest.TestCase):
         self.assertSent(self.bash("git add src/a.py && git commit -m x"))
         self.assertFalse(os.path.exists(os.path.join(self.approve, "dropped")))
 
+    def test_autonomous_live_is_one_function(self):
+        spec = importlib.util.spec_from_file_location("st_approve", HOOK)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        live = module.autonomous_live
+        self.assertTrue(live(self.root))
+        self.assertTrue(live(self.make_linked("lk", "S1")))
+        with self.subTest("session holds a.b"):
+            wt = self.make_linked("ab", "S1")
+            write(os.path.join(wt, ".stratum", "approve", "session"), "a.b\n")
+            self.assertFalse(live(wt))
+        with self.subTest("approve is a symlink to a real folder"):
+            wt = self.make_linked("ln", "S1")
+            shutil.rmtree(os.path.join(wt, ".stratum", "approve"))
+            target = os.path.join(self.tmp, "elsewhere")
+            write(os.path.join(target, "session"), "S1\n")
+            os.symlink(target, os.path.join(wt, ".stratum", "approve"))
+            self.assertFalse(live(wt))
+        with self.subTest("entry removed"):
+            remove(os.path.join(self.auto, "S1"))
+            self.assertFalse(live(self.root))
+        with self.subTest("main checkout's autonomous is a symlink"):
+            wt = self.make_linked("au", "S1")
+            shutil.rmtree(self.auto)
+            target = os.path.join(self.tmp, "elsewhere-auto")
+            write(os.path.join(target, "S1"))
+            os.symlink(target, self.auto)
+            self.assertFalse(live(wt))
+        with self.subTest("new git repo with no .stratum"):
+            self.assertFalse(live(self.make_branch_repo("demo", "010-demo")))
+
     def mon_dir(self, wid, tag, beat=True, owner=None, parent=None, machine="local"):
         folder = os.path.join(parent or self.tmp, f"monitor-{machine}-{wid}-{(tag + 'k' * 16)[:16]}")
         os.makedirs(folder)

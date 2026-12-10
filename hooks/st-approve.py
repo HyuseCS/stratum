@@ -289,20 +289,25 @@ def commit_check(root, cwd, command, commands):
     return {"branch": branch, "staged": sorted(staged)}
 
 
+def autonomous_live(root):
+    approve = os.path.join(root, ".stratum", "approve")
+    if not os.path.isdir(approve) or os.path.islink(approve):
+        return False
+    common = git(["rev-parse", "--path-format=absolute", "--git-common-dir"], root)
+    if not common:
+        return False
+    sid = first_line(os.path.join(approve, "session"))
+    if not re.fullmatch(r"[A-Za-z0-9-]+", sid):
+        return False
+    folder = os.path.join(os.path.dirname(common), ".stratum", "autonomous")
+    entry = os.path.join(folder, sid)
+    return os.path.isdir(folder) and not os.path.islink(folder) and os.path.isfile(entry) and not os.path.islink(entry)
+
+
 def request(data, cwd):
     root = find_root(cwd)
     approve = os.path.join(root, ".stratum", "approve")
-    if not os.path.isdir(approve) or os.path.islink(approve):
-        return
-    common = git(["rev-parse", "--path-format=absolute", "--git-common-dir"], root)
-    if not common:
-        return
-    sid = first_line(os.path.join(approve, "session"))
-    if not re.fullmatch(r"[A-Za-z0-9-]+", sid):
-        return
-    folder = os.path.join(os.path.dirname(common), ".stratum", "autonomous")
-    entry = os.path.join(folder, sid)
-    if not os.path.isdir(folder) or os.path.islink(folder) or not os.path.isfile(entry) or os.path.islink(entry):
+    if not autonomous_live(root):
         return
     tool = data.get("tool_name")
     ti = data.get("tool_input")
