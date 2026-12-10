@@ -44,12 +44,22 @@ The table finds numbers by their words, so it works before and after Q-N1 closes
 
 - Control: the copy with no change. Pass means exit 0 and a line that starts with `ok   atlas`. If the control fails, the script stops and exits 1 (a red control makes every case look caught).
 - Removed phrase: in data.mjs, replace the match of `\d+ skill folders` with `skill folders`. Caught means exit 1 and a line that starts with `FAIL atlas: docs/harness/atlas/data.mjs: ` and contains `no '` and `(skills count)`.
-- Thousands prefix: in data.mjs, the first match of `(\d+) skill folders` becomes `1,` plus the number as three digits (`1,048`). Caught means exit 1 and a line that starts with `FAIL atlas: docs/harness/atlas/data.mjs: ` and contains `(skills count)` or `real skills count is`.
-- Thousands suffix: in data.mjs, the match of `Plugin files mapped', v: '<N>'` becomes `'<N>,000'`. Caught means exit 1 and a line that starts with `FAIL atlas: docs/harness/atlas/data.mjs: ` and contains `(files count)` or `real files count is`.
+- Typed tokens: six cases, in the table below. In the file, the first match of `re.escape(before) + r"(\d+)" + re.escape(after)` gets the token in place of the number N. Caught means exit 1 and a line that starts with `FAIL atlas: docs/harness/atlas/<file>: ` and contains `found <token>, real <key> count is `. A `no '<rule>'` line does not count.
 - Missing SYSTEM.md: delete `docs/harness/atlas/SYSTEM.md` in the copy. Caught means exit 1, a line that starts with `FAIL atlas: ` and contains `docs/harness/atlas/SYSTEM.md`, and no line that contains `Traceback`. Each case starts with a restore, so SYSTEM.md is back before the next case.
+
+Typed-token cases:
+
+| File | before | after | key | token | label |
+|------|--------|-------|-----|-------|-------|
+| data.mjs | (empty) | ` skill folders` | skills | `1,` and N as three digits (`1,048`) | `thousands 1,N skill folders` |
+| data.mjs | `Plugin files mapped', v: '` | `'` | files | N and `,000` | `thousands Plugin files mapped N,000` |
+| SYSTEM.md | (empty) | ` skill folders` | skills | `-N` | `sign -N skill folders` |
+| SYSTEM.md | (empty) | ` skill folders` | skills | `Ne3` | `exponent Ne3 skill folders` |
+| atlas.html | `"Plugin files mapped","v":"` | `"` | files | `-N` | `sign Plugin files mapped -N` |
+| atlas.html | `"Plugin files mapped","v":"` | `"` | files | `Ne3` | `exponent Plugin files mapped Ne3` |
 
 ## Output
 
-One line per case: `caught <file> <before>N<after>` or `MISSED <file> <before>N<after>`. The removed-phrase case prints `caught data.mjs removed N skill folders` or `MISSED data.mjs removed N skill folders`. The three extra cases print `caught` or `MISSED` with the labels `data.mjs thousands 1,N skill folders`, `data.mjs thousands Plugin files mapped N,000` and `SYSTEM.md removed`. Then `<c> of 38 caught`: the 34 table cases, the removed-phrase case and the three extra cases. Exit 0 only when the control passes and all 38 are caught.
+One line per case: `caught <file> <before>N<after>` or `MISSED <file> <before>N<after>`. The removed-phrase case prints `caught data.mjs removed N skill folders` or `MISSED data.mjs removed N skill folders`. Each typed-token case prints `caught` or `MISSED`, its file and its label from the table (for example `caught SYSTEM.md sign -N skill folders`). The missing-file case prints `caught SYSTEM.md removed` or `MISSED SYSTEM.md removed`. Then `<c> of 42 caught`: the 34 table cases, the removed-phrase case, the six typed-token cases and the missing-file case. Exit 0 only when the control passes and all 42 are caught.
 
-A `NOMATCH` line (`NOMATCH <file> <before>N<after>`, or `NOMATCH data.mjs N skill folders` for the removed phrase and the thousands prefix, or `NOMATCH data.mjs Plugin files mapped', v: 'N'` for the thousands suffix) stops the run with exit 1. A red control prints the atlas output of the unchanged copy, then `FAIL control: the unchanged copy does not pass the atlas check`, and the run stops with exit 1 before any case.
+A `NOMATCH` line (`NOMATCH <file> <before>N<after>` for a table case or a typed-token case, or `NOMATCH data.mjs N skill folders` for the removed phrase) stops the run with exit 1. A red control prints the atlas output of the unchanged copy, then `FAIL control: the unchanged copy does not pass the atlas check`, and the run stops with exit 1 before any case.

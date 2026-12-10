@@ -26,7 +26,7 @@ The node script in `atlas()` adds two fields to its JSON: `open` and `resolved`,
 
 | Regex | Key | Files |
 |-------|-----|-------|
-| `Plugin files mapped\W+v\W+(\d+)` | files | data.mjs, atlas.html |
+| `Plugin files mapped\W+v[\s'\":]+(\d+)` | files | data.mjs, atlas.html |
 | `the (\d+) skill, agent` | files | B |
 | `into (\d+) structures` | structures | B |
 | `Its (\d+) open questions` | open | B |
@@ -43,7 +43,7 @@ The node script in `atlas()` adds two fields to its JSON: `open` and `resolved`,
 | `statusline files, (\d+) scripts,` | scripts | B |
 | `(\d+) shell scripts` | scripts | B |
 | `scripts, (\d+) procedures and` | procedures | B |
-| `(\d+) step files` | procedures | B |
+| `procedures/\s+(\d+) step files` | procedures | B |
 
 18 rows, 34 typed numbers today. Each regex was run over the three files at plan time: each matches exactly once in each file it lists and nowhere else among the three (see research.md R2).
 
