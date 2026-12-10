@@ -10,9 +10,12 @@ block. Change nothing.
 
 1. **Work:** from `<project>/.stratum/state.json`: feature dir, phase, lane. Tasks done and total
    from `<feature dir>/tasks.md` (lines `- [x]`/`- [X]` against all `- [ ]`/`- [x]` task lines).
-2. **Next gate:** Define → "you agree the spec"; Plan → "you answer its open decisions"; Inspect → "you OK the
-   build"; Build → "none unless blocked"; Close → "push on your word"; Fast lane → "you OK the
-   change plan".
+2. **Next gate:** Define → "you agree the spec"; Plan → "you answer its open decisions";
+   Inspect → "you OK the build"; Build → "none unless blocked"; Close → "push on your word";
+   Fast lane → "you OK the change plan"; Design lane → "you OK the reference screen" in the new
+   look mode, "you OK the screen" in the custom mode, "you OK the commit" in the autonomous mode.
+   The saved state does not hold the mode, so when this session did not run the Design lane,
+   show all three gates, each with its mode.
 3. **Git guard:** for each of `commit`, `worktree_remove`, `worktree_prune`, `branch_delete`,
    `reset_hard`, `clean`, `discard`, `force_push`: the value in `<project>/.stratum/git-guard.json`,
    else the option under the `stratum@...` key of `pluginConfigs` in `~/.claude/settings.json`,

@@ -26,6 +26,7 @@ Nothing is posted to GitHub before the gate in step 5. `gh pr create` cannot be 
    Say the path in one line, with both counts and the Ultracode state, for example
    `Path: workflow. Ultracode on, 45 commits (more than 30), 12 files (not more than 40).` or
    `Path: current. Ultracode off, 100 commits, 3 files.`
+6. CI. Judge only the workflow files that HEAD holds in `.github/workflows/` (list them with `git ls-tree -r --name-only --full-tree HEAD .github/workflows/` and read each with `git show HEAD:<path>`): step 6 pushes HEAD, so a workflow file that is not committed does not count. `CI: yes` when these files, taken together, run the project's tests on `pull_request` for the event this run causes: `opened` for a new PR, `synchronize` for an update, `reopened` for a reopen. A workflow with no `types:` filter covers all three. An update whose HEAD is already the PR's head commit (`gh pr view <n> --json headRefOid`) pushes no commit and causes no event: then it is `CI: yes` only when `gh pr checks <n>` already reports a check. `pull_request_target` does not count, because it runs the base branch's code. Else `CI: no`. Say `CI: yes` or `CI: no` in one line.
 
 ## Workflow path
 
@@ -37,12 +38,13 @@ Only when step 1 chose it. It replaces steps 2 to 4. Steps 5 and 6 run as writte
 2. Call `Workflow({name: "stratum:pr", args})`. Pass `args` as a JSON object, not a string:
    `projectRoot`, `pluginRoot` and `scratchpad` (absolute paths), `base`, `branch`, `featureDir`
    (the project root joined with the `feature_directory` from `.stratum/state.json`, or `""`), and `commits` (the lines
-   of `git log origin/<base>..HEAD --format='%h %s'`, as an array of strings).
+   of `git log origin/<base>..HEAD --format='%h %s'`, as an array of strings), and `ci`: `true` when step 1 said `CI: yes`.
 3. The workflow runs in the background: wait for its task notification. If the tool result already holds the result object, use it. Never start a second run while one runs.
 4. Run the commands from 1 again, except the delete. If an output differs, show the difference and stop before the gate.
 5. `blocked` is true: show the warnings and stop before the gate. Nothing is pushed.
-6. If the call cannot start, the run fails, or it returns no `bodyPath`, or the file at `bodyPath` is missing: say so in one line, then run steps 2 to 4 on the current path.
+6. If the call cannot start, the run fails, or it returns no `bodyPath`, or the file at `bodyPath` is missing: say so in one line, then run steps 2 to 4 on the current path. With `CI: no`, when the result's `tests` lists at least one command, the workflow already ran the suite: step 2 runs no tests, uses `tests` as its Tests fact, and each returned warning that starts with `tests:` goes to the gate. Else step 2 runs as written.
 7. Else read the body at `bodyPath` and go to `## 5. Gate` with the returned `title` and `warnings`.
+   With `CI: no`, when the `git status` output from 1 is not empty, add the warning `tests ran on uncommitted changes`.
    Revise at the gate edits the body in this session and never runs the workflow again.
 
 ## 2. Facts
@@ -56,6 +58,7 @@ Derive every fact with a command or a file. Never from memory.
   (FRs), `tasks.md` (ticked tasks) and `quickstart.md` (test steps). An FR counts as delivered
   only when its tasks are ticked and their files are in the diff.
 - Commit subjects that do not describe their diff: note them for the body.
+- Tests: CI is the check. With `CI: yes`, run no tests. With `CI: no`, run the project's full test suite once from the project root, and note each command, its exit code and its pass and fail counts. Write a secret or personal value in a noted command as `<redacted>`. A failed test is a warning at the gate. Step 6 pushes HEAD, not the working folder: with `CI: no`, when `git status --porcelain` is not empty, the warning `tests ran on uncommitted changes` goes to the gate.
 
 ## 3. Draft
 
@@ -86,9 +89,22 @@ say where it is, and stop.
    - new: `gh pr create --draft --base <base> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - update: `gh pr edit <n> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - reopen: `gh pr reopen <n>`, then the update command.
-   No CI workflow on pull requests in `.github/workflows/`: create without `--draft` and skip 3.
    Update and reopen keep the PR's current draft state; report the checks without changing it.
-3. Wait for CI in one background Bash call:
+3. Update and reopen: report the checks only. Wait for checks in one background Bash call:
+   With `CI: no`, first look for a check, because GitHub can still report checks from an app. Look up to 7 times, 20 s apart: 6 polls and one last look (about 2 minutes, D2). Exit 0 is a check. A non-zero exit whose whole output is one line that starts `no checks reported on the ` is no check yet. Anything else is a lookup error.
+   ```bash
+   c=none
+   for i in $(seq 7); do
+     [ "$i" = 1 ] || sleep 20
+     out=$(gh pr checks <n> --json name,bucket,link 2>&1); rc=$?
+     [ "$rc" = 0 ] && { c=check; break; }
+     case "$out" in *$'\n'*) c=error; break ;; "no checks reported on the "*) ;; *) c=error; break ;; esac
+   done
+   echo "$c exit $rc"; echo "$out"
+   ```
+   - `check`: stop looking and run the loop below.
+   - No check by then: `none`. New PR only: `gh pr ready <n>`. Then skip the rest of this step.
+   - `error`: keep the draft, report the exit code and the output, and skip the rest of this step.
    ```bash
    for i in $(seq 45); do
      out=$(gh pr checks <n> --json name,bucket,link 2>/dev/null)
@@ -96,8 +112,7 @@ say where it is, and stop.
    done
    echo "$out"
    ```
-   Every check `pass` or `skipping`: `gh pr ready <n>`. Any `fail` or `cancel`, or no checks after
-   the wait: keep the draft. Do not fix code here.
+   Every check `pass`: New PR only: `gh pr ready <n>`. Any `skipping`: keep the draft and say which check was skipped, so the user marks the PR ready. Any `fail`, `cancel` or `pending`, or no checks after the wait: keep the draft. Do not fix code here.
 
 ## 7. Report
 

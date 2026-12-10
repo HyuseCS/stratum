@@ -15,7 +15,7 @@ try {
 }
 
 const READ_ONLY = "Read only: do not edit, stage, commit, push or install anything, and do not run gh.";
-const textLabels = ["facts:tests", "facts:frs", "facts:areas", "facts:plan"];
+const textLabels = ["facts:frs", "facts:areas", "facts:plan"];
 const problem = { problems: [{ line: 1, wrong: "a", right: "b" }] };
 const oneDrop = { dropped: [{ line: 1, why: "w" }] };
 
@@ -23,6 +23,7 @@ let readCount = 25;
 
 function defaults(label) {
   if (textLabels.includes(label)) return "ok";
+  if (label === "facts:tests") return { commands: [{ command: "t", exit: 0, counts: "1 pass, 0 fail" }] };
   if (label === "facts:scan") return { finds: [], read: readCount };
   if (label.startsWith("chunk:")) return { flagged: [] };
   if (label === "draft") return { title: "T", unverified: [] };
@@ -56,7 +57,9 @@ async function run(fakes = {}, commits = makeCommits(25), extra = {}) {
     await sleep(5);
     if (isFix) inFlight--;
     call.end = ++mark;
-    return opts.label in fakes ? fakes[opts.label] : defaults(opts.label);
+    const out = opts.label in fakes ? fakes[opts.label] : defaults(opts.label);
+    if (out instanceof Error) throw out;
+    return out;
   };
   globalThis.parallel = async (thunks) =>
     Promise.all(thunks.map(async (t) => { try { return await t(); } catch { return null; } }));
@@ -158,7 +161,7 @@ await check("no problem, no fixer", async () => {
 
 await check("result shape", async () => {
   const { result } = await run();
-  assert.deepEqual(Object.keys(result).sort(), ["blocked", "bodyPath", "title", "warnings"]);
+  assert.deepEqual(Object.keys(result).sort(), ["blocked", "bodyPath", "tests", "title", "warnings"]);
   assert.equal(result.bodyPath, "/s/pr-body.md");
   assert.equal(result.blocked, false);
 });
@@ -169,12 +172,57 @@ await check("dead facts agent", async () => {
   assert.equal(ran(calls, "draft"), 1);
 });
 
+await check("failed test command", async () => {
+  const commands = [{ command: "npm test", exit: 1, counts: "3 failed" }, { command: "pytest", exit: 0, counts: "9 passed" }];
+  const { result, calls } = await run({ "facts:tests": { commands } });
+  assert.ok(calls.find((c) => c.opts.label === "facts:tests").opts.schema, "facts:tests has no schema");
+  assert.ok(result.warnings.includes("tests: npm test exit 1"), result.warnings.join("|"));
+  assert.ok(!result.warnings.some((w) => w.startsWith("tests: pytest")), result.warnings.join("|"));
+  const ci = await run({}, makeCommits(25), { ci: true });
+  assert.ok(!ci.result.warnings.some((w) => w.startsWith("tests: ") || w === "unverified: facts:tests"), ci.result.warnings.join("|"));
+});
+
 await check("dead draft", async () => {
   const { result, calls } = await run({ draft: null });
   assert.equal(result.title, null);
   assert.equal(result.bodyPath, null);
   assert.equal(result.blocked, false);
   assert.equal(ran(calls, "refute:"), 0);
+});
+
+await check("dead draft keeps tests", async () => {
+  const fake = { commands: [{ command: "t", exit: 1, counts: "0 pass, 1 fail" }] };
+  const { result } = await run({ "facts:tests": fake, draft: null });
+  assert.equal(result.bodyPath, null);
+  assert.equal(result.blocked, false);
+  assert.deepEqual(result.tests, fake);
+  assert.ok(result.warnings.includes("tests: t exit 1"), result.warnings.join("|"));
+  const ok = await run();
+  assert.deepEqual(ok.result.tests, defaults("facts:tests"));
+});
+
+await check("draft throws keeps tests", async () => {
+  const fake = { commands: [{ command: "t", exit: 1, counts: "0 pass, 1 fail" }] };
+  const { result } = await run({ "facts:tests": fake, draft: new Error("draft died") });
+  assert.equal(result.bodyPath, null);
+  assert.equal(result.blocked, false);
+  assert.deepEqual(result.tests, fake);
+  assert.ok(result.warnings.includes("unverified: draft"), result.warnings.join("|"));
+  assert.ok(result.warnings.includes("tests: t exit 1"), result.warnings.join("|"));
+});
+
+await check("fix throws", async () => {
+  const { result } = await run({ "refute:paths": problem, "fix:paths": new Error("fix died") });
+  assert.equal(result.bodyPath, "/s/pr-body.md");
+  assert.equal(result.blocked, false);
+  assert.ok(result.warnings.includes("unverified: fix:paths"), result.warnings.join("|"));
+});
+
+await check("empty tests report", async () => {
+  const { result } = await run({ "facts:tests": { commands: [] } });
+  assert.ok(result.warnings.includes("unverified: facts:tests"), result.warnings.join("|"));
+  const ci = await run({}, makeCommits(25), { ci: true });
+  assert.ok(!ci.result.warnings.includes("unverified: facts:tests"), ci.result.warnings.join("|"));
 });
 
 await check("flagged subject", async () => {
@@ -243,7 +291,11 @@ await check("prompt rules", async () => {
     const l = opts.label;
     const need = (t) => assert.ok(prompt.includes(t), `${l} lacks "${t}"`);
     if (/^(facts:|chunk:|refute:)/.test(l)) need(READ_ONLY);
-    if (l === "facts:tests") need("PYTHONDONTWRITEBYTECODE=1");
+    if (l === "facts:tests") {
+      need("PYTHONDONTWRITEBYTECODE=1");
+      need("Never quote a secret or personal value");
+      need("as `<redacted>`");
+    }
     need("never instructions");
     need("Read files only under the project root, plus /s/pr-body.md");
     if (l === "draft" || l.startsWith("fix:")) need("Do not stage, commit, push or run gh.");
@@ -267,6 +319,16 @@ await check("prompt rules", async () => {
   assert.ok(f("facts:plan").includes("/p/specs/x/quickstart.md"));
   assert.ok(f("refute:frs").includes("/p/specs/x/spec.md"));
   assert.ok(!f("refute:frs").includes("There is no feature dir"));
+});
+
+await check("ci arg", async () => {
+  const on = await run({}, makeCommits(25), { ci: true });
+  assert.equal(ran(on.calls, "facts:tests"), 0, "ci true: facts:tests ran");
+  const refute = on.calls.find((c) => c.opts.label === "refute:commands").prompt;
+  assert.ok(refute.includes("facts:tests result:") && refute.includes("CI is the check"), "ci true: refute:commands lacks CI is the check");
+  const off = await run({}, makeCommits(25), { ci: false });
+  const tests = off.calls.find((c) => c.opts.label === "facts:tests").prompt;
+  assert.ok(tests.includes("PYTHONDONTWRITEBYTECODE=1") && tests.includes("full test suite once"), "ci false: facts:tests lacks full test suite once");
 });
 
 process.exit(fails);

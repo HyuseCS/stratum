@@ -8,17 +8,25 @@ import tempfile
 
 BEFORE = {"plan": "define", "inspect": "plan", "build": "inspect", "close": "build"}
 LABEL = {p: f"[Full lane | {p.title()}]" for p in ("define", "plan", "inspect", "build", "close")}
-LABEL.update(fast="[Fast lane]", quick="[Quick lane]")
+LABEL.update(fast="[Fast lane]", quick="[Quick lane]", design="[Design lane]")
 PHASES = ("define", "plan", "inspect", "build", "close", "fast", "quick", "full")
 HELD = ("build", "worker")
 NAME = re.compile(r"/stratum:st-([a-z][a-z-]*)(?:\s|$)")
 SKILLS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills")
 PRE = r"^(?:\[[^\]\n]*\][ \t]*)?(?:- )?(?:\*\*|`)?"
-RISK = re.compile(PRE + r"Lane: [A-Za-z]+, risk ((?i:high|normal|low|none))\b", re.M)
+RISK = re.compile(PRE + r"Lane: ([A-Za-z]+), risk ((?i:high|normal|low|none))\b", re.M)
 ASK = re.compile(r"\s*risk (high|normal|low|none)\s*", re.I)
 DONE = re.compile(PRE + r"Phase: done\.?(?:\*\*|`)?[ \t]*$", re.M)
 CLEAR = re.compile(PRE + r"Build done\.?(?:\*\*|`)?[ \t]*$", re.M)
 SPEC = re.compile(r"[A-Za-z0-9._-]+")
+START = "\x00lane"
+
+
+def lane_start(b):
+    i = b.get("input")
+    m = b.get("type") == "tool_use" and b.get("name") == "Skill" and isinstance(i, dict) \
+        and isinstance(i.get("skill"), str) and NAME.match("/" + i["skill"])
+    return bool(m) and (m.group(1) in PHASES or m.group(1) == "design")
 
 
 def turn_text(path, pid):
@@ -52,8 +60,9 @@ def turn_text(path, pid):
                                                               for b in content))):
                         return "\n".join(reversed(texts))
                     if kind == "assistant" and isinstance(content, list):
-                        texts += [b["text"] for b in reversed(content) if isinstance(b, dict)
-                                  and b.get("type") == "text" and isinstance(b.get("text"), str)]
+                        texts += [START if lane_start(b) else b["text"] for b in reversed(content)
+                                  if isinstance(b, dict) and (lane_start(b) or b.get("type") == "text"
+                                                              and isinstance(b.get("text"), str))]
     except Exception:
         return ""
     return "\n".join(reversed(texts))
@@ -102,10 +111,14 @@ def main():
     text = ""
     if not data.get("agent_id") and (event == "Stop" or tool == "Agent" or (tool == "Skill" and event == "PreToolUse")):
         text = turn_text(data.get("transcript_path"), data.get("prompt_id"))
-        if event == "Stop" and isinstance(data.get("last_assistant_message"), str):
-            text += "\n" + data["last_assistant_message"]
+        last = data.get("last_assistant_message")
+        if event == "Stop" and isinstance(last, str) and not ("\n" + text.replace(START, "").rstrip()).endswith(
+                "\n" + last.rstrip()):
+            text += "\n" + last
     ask = prompt and ASK.fullmatch(data["prompt"])
-    risk = [ask.group(1)] if ask else RISK.findall(text)
+    found = RISK.findall(text)
+    said = found[-1][0].lower() if found else None
+    risk = [ask.group(1)] if ask else [r for _, r in found]
     if risk:
         risk, top = risk[-1].lower(), path
         try:
@@ -128,7 +141,7 @@ def main():
                 save(top, other)
     if state is None:
         return
-    if DONE.search(text):
+    if DONE.search(text.rpartition(START)[2]):
         state["phase"] = "done"
     if CLEAR.search(text):
         state["skill"] = ""
@@ -143,13 +156,19 @@ def main():
     notes = []
     sid = data.get("session_id")
     name = m and m.group(1)
-    if name in HELD and old not in LABEL:
+    if name in HELD and (old not in LABEL or old == "design" and not (
+            name in PHASES and state.get("feature_directory"))):
         state.update(lane="none", skill="st-" + name, skill_session=sid)
+        if old == "design":
+            state["phase"] = None
+    elif name == "design" and (prompt or said == "design" or not (old == "build" or (
+            state.get("lane") == "none" and state.get("skill") and state.get("skill_session") == sid))):
+        state.update(phase="design", lane="design")
     elif name in PHASES and (name in ("define", "fast", "quick", "full") or state.get("feature_directory")):
         phase = name
         if phase != "full":
             state["phase"] = phase
-        elif old in ("fast", "quick"):
+        elif old in ("fast", "quick", "design"):
             state["phase"] = None
         if phase == "define":
             desc = data["prompt"].lstrip()[m.end():] if prompt else (data.get("tool_input") or {}).get("args")
@@ -159,11 +178,13 @@ def main():
                 state.pop("define_before", None)
         if phase in ("fast", "quick"):
             state["lane"] = phase
-        elif phase in ("define", "full") or state.get("lane") in (None, "", "none"):
+        elif phase in ("define", "full") or state.get("lane") in (None, "", "none", "design"):
             state["lane"] = "full"
         if phase in BEFORE and old not in (BEFORE[phase], phase):
             notes.append(f"Stratum: phase {phase} started out of order (was {old}, expected "
                          f"{BEFORE[phase]} or {phase}). Warn the user once in one line, then run.")
+    elif tool == "Agent" and old == "design" and said == "quick":
+        state.update(phase=None, lane="quick")
     if state != loaded:
         save(path, state)
     lane, phase = state.get("lane"), state.get("phase")

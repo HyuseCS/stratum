@@ -10,7 +10,7 @@ const CHUNK = 25
 const LENSES = ['paths', 'frs', 'commands']
 const READ_ONLY = 'Read only: do not edit, stage, commit, push or install anything, and do not run gh.'
 
-const { projectRoot, pluginRoot, scratchpad, base, branch, featureDir, commits } = args
+const { projectRoot, pluginRoot, scratchpad, base, branch, featureDir, commits, ci } = args
 const q = (s) => `'${String(s).replace(/'/g, "'\\''")}'`
 const GIT = `git -C ${q(projectRoot)}`
 const RANGE = q(`origin/${base}`)
@@ -29,16 +29,19 @@ const FLAGGED = obj({ flagged: list({ commit: S, why: S }) })
 const DRAFT = obj({ title: S, unverified: { type: 'array', items: S } })
 const PROBLEMS = obj({ problems: list({ line: I, wrong: S, right: S }) })
 const DROPPED = obj({ dropped: list({ line: I, why: S }) })
+const TESTS = obj({ commands: list({ command: S, exit: I, counts: S }) })
 
-const ask = (label, phase, prompt, schema) =>
-  agent(`${prompt}\n\n${RULES}`, { label, phase, schema })
+const ask = async (label, phase, prompt, schema) => {
+  try { return await agent(`${prompt}\n\n${RULES}`, { label, phase, schema }) } catch { return null }
+}
 
 phase('Facts')
 const chunks = []
 for (let i = 0; i < commits.length; i += CHUNK) chunks.push(commits.slice(i, i + CHUNK))
 const factJobs = [
   ['facts:tests', `${READ_ONLY}
-Find the test commands of the project (README test section, package scripts, Makefile, CI config). Run each once from the project root with \`PYTHONDONTWRITEBYTECODE=1\` set in its environment. Report each command, its exit code, and its pass and fail counts.`],
+Find the test commands of the project (README test section, package scripts, Makefile, CI config). Run the project's full test suite once from the project root with \`PYTHONDONTWRITEBYTECODE=1\` set in its environment. Report each command, its exit code, and its pass and fail counts.
+Never quote a secret or personal value. Write such a value in a command as \`<redacted>\`.`, TESTS],
   ['facts:frs', featureDir ? `${READ_ONLY}
 Read ${featureDir}/spec.md (the FRs) and ${featureDir}/tasks.md (the ticked tasks and their paths), and run ${DIFF}. An FR counts as delivered only when its tasks are ticked and their files are in the diff. Report each FR, its tasks and its files.` : `${READ_ONLY}
 There is no feature dir. Report \`N/A\`.`],
@@ -58,10 +61,13 @@ Commit lines, verbatim:
 ${lines.join('\n')}
 For each commit, read \`${GIT} show --stat <hash>\` and its diff. Flag each subject that does not describe its diff, with why. Use the commit hash as \`commit\`, never the subject. Never quote a secret or personal value in \`why\`.`, FLAGGED]),
 ]
-const facts = await parallel(factJobs.map(([label, prompt, schema]) => () => ask(label, 'Facts', prompt, schema)))
+const facts = await parallel(factJobs.map(([label, prompt, schema]) =>
+  ci && label === 'facts:tests' ? async () => 'CI is the check: the PR path runs no tests.' : () => ask(label, 'Facts', prompt, schema)))
 
 const warnings = []
 facts.forEach((r, i) => { if (r == null) warnings.push(`unverified: ${factJobs[i][0]}`) })
+if (facts[0]?.commands?.length === 0) warnings.push('unverified: facts:tests')
+for (const c of facts[0]?.commands ?? []) if (c.exit !== 0) warnings.push(`tests: ${c.command} exit ${c.exit}`)
 if ((facts[3]?.read ?? commits.length) < commits.length) warnings.push('unverified: facts:scan')
 for (const r of facts.slice(5)) for (const f of r?.flagged ?? []) warnings.push(`subject: ${/^[0-9a-f]{7,40}$/.test(f.commit) ? f.commit : '?'}: ${f.why}`)
 const finds = facts[3]?.finds ?? []
@@ -80,7 +86,7 @@ The facts, as JSON (null is a missing fact):
 ${factsJson}`, DRAFT)
 if (!draft) {
   warnings.push('unverified: draft')
-  return { title: null, bodyPath: null, warnings, blocked: false }
+  return { title: null, bodyPath: null, warnings, blocked: false, tests: facts[0] }
 }
 for (const u of draft.unverified) warnings.push(`unverified: ${u}`)
 
@@ -110,4 +116,4 @@ Check each problem against the source first. Apply only the true ones to ${body}
   for (const d of fix.dropped) warnings.push(`dropped: ${lens} line ${d.line}: ${d.why}`)
 }
 
-return { title: draft.title, bodyPath: body, warnings, blocked: false }
+return { title: draft.title, bodyPath: body, warnings, blocked: false, tests: facts[0] }

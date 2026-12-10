@@ -67,7 +67,7 @@ model {
       }
     }
     st-quick = agent 'st-quick agent' {
-      summary 'Makes one small text or visual edit in one file, checks it and sets the phase to done. It stops when the change needs more.'
+      summary 'Makes one small text or visual edit in one file and checks it. It stops when the change needs more.'
       metadata {
         path 'agents/st-quick.md'
       }
@@ -237,7 +237,6 @@ model {
   agents.st-quick -[reads]-> plugin.sr-opus-5-md 'report style rules'
   agents.st-quick -[reads]-> project.graphify-out-graph-report-md 'file map'
   agents.st-quick -[reads]-> stratum.constitution-md 'project rules'
-  agents.st-quick -[writes]-> stratum.state-json 'phase done'
   agents.st-quick -[passes]-> skills.st-quick 'edit line and check result or move up a lane'
 
   agents.st-review -[reads]-> plugin.sr-opus-5-md 'report style rules'

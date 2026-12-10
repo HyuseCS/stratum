@@ -97,7 +97,7 @@ model {
       }
     }
     state-json = datafile '.stratum/state.json' {
-      summary 'The current feature, phase, lane and risk level of this checkout. st-phase.py writes it, specify.md makes it empty and the st-quick agent sets phase done.'
+      summary 'The current feature, phase, lane and risk level of this checkout. st-phase.py writes it and specify.md makes it empty.'
       metadata {
         data '.stratum/state.json'
       }
@@ -352,7 +352,7 @@ model {
       }
     }
     templates-models-json = pluginfile 'templates/models.json' {
-      summary 'The default agent model and effort file. st-init and /st-model copy it to .stratum/models.json.'
+      summary 'The preset agent model and effort file. st-init starts from it only when the user asks for a change, and /st-model copies it when .stratum/models.json is missing.'
       metadata {
         path 'templates/models.json'
       }

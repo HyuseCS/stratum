@@ -307,4 +307,18 @@ AD-FR-010 same checkout	skills/st-design/design-tool.md	folders exist before
 AD-FR-005 more apps	skills/st-design/design-tool.md	app: ask the same question.
 EOF
 
+phrases <<'EOF'
+029-FR-009 st-status	skills/st-status/SKILL.md	"you OK the reference screen"
+029-FR-009 st-status	skills/st-status/SKILL.md	"you OK the screen" in
+029-FR-009 st-status	skills/st-status/SKILL.md	"you OK the commit"
+029-FR-009 st-status	skills/st-status/SKILL.md	show all three gates, each
+EOF
+
+items "029-FR-010 message" skills/st-design/SKILL.md 'not a design file: say' <<'ITEMS'
+has no `.impeccable/design.json`
+never writes over it
+leaves the file untouched
+and stop.
+ITEMS
+
 exit $fail

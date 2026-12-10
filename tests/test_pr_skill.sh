@@ -29,15 +29,42 @@ L11 background	wait for its task notification.
 L11 in progress	Never start a second run
 L11 no result	it returns no `bodyPath`
 L11 fallback	run steps 2 to 4
+review M fallback tests	as its Tests fact
+review G3 tests evidence	lists at least one command
 review F5 stop	show the difference and stop
 review F5 before	difference and stop before
 review F6 stale body	Delete `<scratchpad>/pr-body.md` if it exists.
 review C3 diff hash	git diff HEAD | sha256sum
 review C3 untracked hash	`sha256sum` of each `??` path
 review F8 gate	go to `## 5. Gate`
+029-FR-006 ci rule	the event this run causes:
+review H head workflows	workflow files that HEAD holds
+review H3 target	`pull_request_target` does not count,
+review H3 no types	filter covers all three.
+review G1 full tree	--name-only --full-tree HEAD
+review F3 no push	pushes no commit and causes
+review M redact	in a noted command as
+review M workflow dirty	`git status` output from 1
+029-FR-006 ci line	`CI: yes` or `CI: no`
+029-FR-006 ci check	CI is the check.
+029-FR-006 ci tests	run no tests.
+029-FR-006 ci arg	and `ci`: `true` when
+029-FR-007 app checks	report checks from an app
+029-FR-007 first look	6 polls and one last
+review H1 exit 0	Exit 0 is a check.
+review H1 no check	one line that starts
+review H1 error	keep the draft, report the
+review M3 dirty	pushes HEAD, not the working
+review L dirty ci	working folder: with `CI: no`,
+review H all pass	Every check `pass`: New PR
+review H any skipping	Any `skipping`: keep the draft
+029-FR-007 none ready	No check by then:
+029-FR-007 pending	Any `fail`, `cancel` or `pending`
 EOF
 
 log "$skill" "stop before the gate" item
 if grep -F -- '`blocked` is true: show' "$skill" | grep -qF -- "stop before the gate"; then echo "ok   FR-006 blocked stop"; else echo "FAIL FR-006 blocked stop"; fail=1; fi
+
+if ! grep -qF -- 'create without `--draft`' "$skill"; then echo "ok   029-FR-007 draft first"; else echo "FAIL 029-FR-007 draft first"; fail=1; fi
 
 exit $fail

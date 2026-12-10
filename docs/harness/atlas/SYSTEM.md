@@ -2,11 +2,11 @@
 
 _**This file is generated from `docs/harness/atlas/data.mjs`.** The interactive atlas is built from the same data. The facts come from the LikeC4 model in `docs/harness/model/` and `docs/harness/views/`._
 
-_Question status: **13 open · 0 resolved**._
+_Question status: **10 open · 0 resolved**._
 
 ## One paragraph
 
-Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 111 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 13 open questions are gaps between harness files.
+Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 111 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 10 open questions are gaps between harness files.
 
 ## Decisions locked
 
@@ -27,7 +27,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 | Big lane views | Full and Design lanes have an overview view that clicks through to one view per phase or mode. | decisions.md D13 |
 | Atlas | Add this atlas as a fifth user story, to compare with the LikeC4 views. | decisions.md D14 |
 | Atlas home | In-tree at `docs/harness/atlas/` and published at one private URL. D19 added its drift check. | decisions.md D15 |
-| Atlas questions | The 13 gaps of `gaps.md` are the open questions, each on the structure it touches, not drawn on the map. | decisions.md D16 |
+| Atlas questions | The open gaps of `gaps.md` are the open questions, each on the structure it touches, not drawn on the map. | decisions.md D16 |
 | Atlas files | Only `data.mjs` and the built `atlas.html` and `SYSTEM.md` are committed. `build.mjs` and `template.html` come from the installed skill. | decisions.md D17 |
 | Atlas URL | The private URL stays out of the repo, in the session handoff and project memory. | decisions.md D18 |
 | Atlas role | Keep both: the atlas is the picture for people and gets a drift check against the model, and the LikeC4 model stays the checked source for the LLM. | decisions.md D19 |
@@ -127,9 +127,9 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **In one line.** The steps where a lane stops and waits for your words.
 
-**What it does.** A gate names what you must say before the work moves on, like "you agree the spec" or "push". The Full lane has four, Fast has one, Quick has none, and the Design lane has one in its new look and custom modes.
+**What it does.** A gate names what you must say before the work moves on, like "you agree the spec" or "push". The Full lane has four, Fast has one, Quick has none, and the Design lane has one in each of its three modes.
 
-**How it's built.** Not one file: a gate is a lane-view step whose label has `gate:` after the step number (D8). View `full`: (6) you agree the spec, (8) you answer each open decision, (10) OK to build, (13) push. View `fast`: (9) OK on the change plan. View `design`: (6) commit the reference screen, (10) commit the screen and the saved design. Each gate step is between `user` and the lane skill: `skills/st-define`, `st-plan`, `st-inspect`, `st-close` and `st-fast` pass the gate to you, and in the Design lane you pass your answer to `skills/st-design`. LikeC4 views: `full`, `full-define`, `full-plan`, `full-inspect`, `full-close`, `fast`, `design`, `design-new-look`, `design-custom`.
+**How it's built.** Not one file: a gate is a lane-view step whose label has `gate:` after the step number (D8). View `full`: (6) you agree the spec, (8) you answer each open decision, (10) OK to build, (13) push. View `fast`: (9) OK on the change plan. View `design`: (6) commit the reference screen, (8) OK to commit, (10) commit the screen and the saved design. Each gate step is between `user` and the lane skill: `skills/st-define`, `st-plan`, `st-inspect`, `st-close` and `st-fast` pass the gate to you, and in the Design lane you pass your answer to `skills/st-design`. LikeC4 views: `full`, `full-define`, `full-plan`, `full-inspect`, `full-close`, `fast`, `design`, `design-new-look`, `design-autonomous`, `design-custom`.
 
 **Steps in execution.**
 
@@ -137,12 +137,8 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 2. **Answer each open decision** — Full lane, Plan.
 3. **OK to build** — Full lane, end of Inspect.
 4. **OK on the change plan** — Fast lane, after the advisor verdict.
-5. **Commit the screen** — Design lane, new look and custom modes.
+5. **Commit the screen** — Design lane, in each of its three modes.
 6. **Push** — Full lane, end of Close.
-
-**Questions.**
-
-- **Q-G1** **Q-G1** /st-full names a Plan gate where you answer the open decisions (`skills/st-full/SKILL.md:11`), but the Gate section of /st-plan names no user gate, only the next phase (`skills/st-plan/SKILL.md:36-38`). Is Plan a gate or not?
 
 ### Files on disk
 
@@ -166,10 +162,6 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **How it's built.** `.stratum/state.json` holds feature, phase, lane and risk. The phase hook `hooks/st-phase.py` writes it and replaces the file in one atomic step. Also `constitution.md`, `APP-constitution.md`, `decisions.md`, `models.json`, `approve/`, `autonomous/`, `commit-mode` and `worker-setup.sh`. LikeC4 ids: `stratum.state-json`, `stratum.constitution-md`, `stratum.app-constitution-md`, `stratum.decisions-md`, `stratum.models-json`, `stratum.approve`, `stratum.autonomous`, `stratum.commit-mode`, `stratum.worker-setup-sh`.
 
-**Questions.**
-
-- **Q-S1** **Q-S1** The st-quick agent sets phase in state.json with no script (`agents/st-quick.md:48`, its tools include Edit, `:4`). Other skills say a `Phase: done` line and the phase hook writes it (`skills/st-close/SKILL.md:58`, `skills/st-fast/SKILL.md:41`). Should it say that line too?
-
 #### R · Procedures and templates
 
 **In one line.** The step files and templates that skills and agents follow to write the feature files.
@@ -180,8 +172,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **Questions.**
 
-- **Q-R1** **Q-R1** The tasks steps say tests are optional (`procedures/tasks.md:67`), but every task ends with `Test:` (`procedures/tasks.md:92`) and the st-build agent needs a red test before each build (`agents/st-build.md:40`). Which rule wins?
-- **Q-R2** **Q-R2** The specify steps use "the checklist template structure" with no path and no resolve-template.sh call (`procedures/specify.md:80`). Only the spec template is resolved (`procedures/specify.md:38`), though `templates/checklist.md` exists. Should it resolve the checklist template too?
+- **Q-R1** **Q-R1** The specify steps use "the checklist template structure" with no path and no resolve-template.sh call (`procedures/specify.md:80`). Only the spec template is resolved (`procedures/specify.md:38`), though `templates/checklist.md` exists. Should it resolve the checklist template too?
 
 #### M · Handoff
 
@@ -403,10 +394,10 @@ Payload shapes are what the design implies, not measured traffic.
 | 1 | U → O | task in plain words | `{"task":"fix a typo in the footer"}` |
 | 2 | O → L | one file: the edit | `{"skill":"/st-quick"}` |
 | 3 | L → C | the edit | `{"agent":"st-quick"}` |
-| 4 | C → S | phase done | `{"phase":"done"}` |
-| 5 | L → V | tests and the one file | `{"result":"PASS"}` |
-| 6 | L → Z | the one file | `{"paths":["src/footer.tsx"]}` |
-| 7 | Z → I | commit | `{"commit":"fix: footer typo"}` |
+| 4 | L → V | tests and the one file | `{"result":"PASS"}` |
+| 5 | L → Z | the one file | `{"paths":["src/footer.tsx"]}` |
+| 6 | Z → I | commit | `{"commit":"fix: footer typo"}` |
+| 7 | L → S | phase done | `{"phase":"done"}` |
 | 8 | L → U | what changed in one line | `{"summary":"footer typo fixed"}` |
 
 ### Design lane
@@ -442,11 +433,8 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 - **Q-T2** (T) **Q-T2** /st-hallmark calls its command /hallmark (`skills/st-hallmark/SKILL.md:3,57`), but the skill name is st-hallmark (`:2`). Should the text say /st-hallmark?
 - **Q-T3** (T) **Q-T3** /st-impeccable names `.claude/skills/st-impeccable/scripts` (`skills/st-impeccable/SKILL.md:19,82`), which is not this plugin's layout, and calls /impeccable, not /st-impeccable (`:84,86`). Should the paths and the command name change?
 - **Q-T4** (T) **Q-T4** /st-ponytail-help tells you to update and read the upstream ponytail plugin, not Stratum (`skills/st-ponytail-help/SKILL.md:64,70`). Should it point at Stratum?
-- **Q-G1** (G) **Q-G1** /st-full names a Plan gate where you answer the open decisions (`skills/st-full/SKILL.md:11`), but the Gate section of /st-plan names no user gate, only the next phase (`skills/st-plan/SKILL.md:36-38`). Is Plan a gate or not?
 - **Q-F1** (F) **Q-F1** The model declares `specs/NNN-feature/gaps.md` (`docs/harness/model/data.c4:168`), but no skill, agent, procedure, script, hook or template names it. The gap report comes back as findings instead (`procedures/converge.md:29`, `agents/st-close.md:47`). Should a harness file write gaps.md?
-- **Q-S1** (S) **Q-S1** The st-quick agent sets phase in state.json with no script (`agents/st-quick.md:48`, its tools include Edit, `:4`). Other skills say a `Phase: done` line and the phase hook writes it (`skills/st-close/SKILL.md:58`, `skills/st-fast/SKILL.md:41`). Should it say that line too?
-- **Q-R1** (R) **Q-R1** The tasks steps say tests are optional (`procedures/tasks.md:67`), but every task ends with `Test:` (`procedures/tasks.md:92`) and the st-build agent needs a red test before each build (`agents/st-build.md:40`). Which rule wins?
-- **Q-R2** (R) **Q-R2** The specify steps use "the checklist template structure" with no path and no resolve-template.sh call (`procedures/specify.md:80`). Only the spec template is resolved (`procedures/specify.md:38`), though `templates/checklist.md` exists. Should it resolve the checklist template too?
+- **Q-R1** (R) **Q-R1** The specify steps use "the checklist template structure" with no path and no resolve-template.sh call (`procedures/specify.md:80`). Only the spec template is resolved (`procedures/specify.md:38`), though `templates/checklist.md` exists. Should it resolve the checklist template too?
 - **Q-B1** (B) **Q-B1** The st-build agent gives the Fast-lane path as `changes/NNN-name.md` with no feature folder (`agents/st-build.md:20`), but /st-fast and the st-fast agent put it under `specs/<feature>/changes/` (`skills/st-fast/SKILL.md:14`, `agents/st-fast.md:40`). Which path is right?
 - **Q-C1** (C) **Q-C1** /st-close says it records defer and drop in spec.md (`skills/st-close/SKILL.md:32`), but the st-close agent only returns the list and has no record step (`agents/st-close.md:47-48`). Who writes the record?
 - **Q-N1** (N) **Q-N1** ponytail-activate.js copies `ponytail-statusline.ps1` on Windows (`hooks/ponytail/ponytail-activate.js:106`), but `hooks/ponytail/` has no such file, and the catch at `:165` swallows the copy error. Add the file or drop the copy?

@@ -32,7 +32,7 @@ R5e|skills/st-update/SKILL.md|Steps 5 to 7 take
 R6|skills/st-update/SKILL.md|new `statusLine` command and ask.
 R6b|skills/st-update/SKILL.md|For each `ask` row:
 R7|skills/st-update/SKILL.md|question of st-init step 3,
-R7d|skills/st-update/SKILL.md|4, 7 or 11, one
+R7d|skills/st-update/SKILL.md|3, 7 or 11, one
 R7b|skills/st-update/SKILL.md|Skip: leave the file missing.
 R7c|skills/st-update/SKILL.md|user to run `/stratum:st-constitution`
 R8|skills/st-update/SKILL.md|git -C <checkout> add -- <paths> && git -C <checkout> commit -m 'chore(stratum): update harness files to <version>' -m '<one line per item>' -- <paths>

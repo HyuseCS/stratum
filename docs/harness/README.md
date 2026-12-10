@@ -301,10 +301,10 @@ graph LR
   HooksSt_phase_py@{ shape: rectangle, label: "st-phase.py" }
   SkillsSt_quick@{ shape: rectangle, label: "/st-quick" }
   AgentsSt_quick@{ shape: rectangle, label: "st-quick agent" }
-  StratumState_json@{ shape: rectangle, label: ".stratum/state.json" }
   ScriptsSt_verify_sh@{ shape: rectangle, label: "st-verify.sh" }
   AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   Git@{ shape: rectangle, label: "git repository" }
+  StratumState_json@{ shape: rectangle, label: ".stratum/state.json" }
   AgentsSt_build@{ shape: rectangle, label: "st-build agent" }
   SkillsSt_fast@{ shape: rectangle, label: "/st-fast" }
   User -. "`(1) task in plain words`" .-> SkillsSt
@@ -312,26 +312,28 @@ graph LR
   SkillsSt -. "`(3) Lane line with risk none`" .-> HooksSt_phase_py
   SkillsSt -. "`(4) one file: the edit`" .-> SkillsSt_quick
   SkillsSt_quick -. "`(5) plugin root, project root, the edit`" .-> AgentsSt_quick
-  AgentsSt_quick -. "`(6) phase done`" .-> StratumState_json
-  AgentsSt_quick -. "`(7) done with file and line, or move up 
+  AgentsSt_quick -. "`(6) done with file and line, or move up 
 a lane`" .-> SkillsSt_quick
-  SkillsSt_quick -. "`(8) tests it ran and the one file`" .-> ScriptsSt_verify_sh
-  SkillsSt_quick -. "`(9) the one file`" .-> AgentsSt_git
-  AgentsSt_git -. "`(10) commit`" .-> Git
-  SkillsSt_quick -. "`(11) what changed in one line`" .-> User
-  SkillsSt_quick -. "`(12) second file only: brief, plugin 
+  SkillsSt_quick -. "`(7) tests it ran and the one file`" .-> ScriptsSt_verify_sh
+  SkillsSt_quick -. "`(8) the one file`" .-> AgentsSt_git
+  AgentsSt_git -. "`(9) commit`" .-> Git
+  SkillsSt_quick -. "`(10) Phase: done line after the check 
+and the commit pass`" .-> HooksSt_phase_py
+  HooksSt_phase_py -. "`(11) phase done`" .-> StratumState_json
+  SkillsSt_quick -. "`(12) what changed in one line`" .-> User
+  SkillsSt_quick -. "`(13) second file only: brief, plugin 
 root, project root`" .-> AgentsSt_build
-  SkillsSt_quick -. "`(13) move up for any other reason: the 
+  SkillsSt_quick -. "`(14) move up for any other reason: the 
 edit`" .-> SkillsSt_fast
-  SkillsSt -. "`(14) few files, no plan: brief, plugin 
+  SkillsSt -. "`(15) few files, no plan: brief, plugin 
 root, project root`" .-> AgentsSt_build
-  AgentsSt_build -. "`(15) files changed and tests run, or 
+  AgentsSt_build -. "`(16) files changed and tests run, or 
 Needs the Fast lane`" .-> SkillsSt
-  SkillsSt -. "`(16) test command and the files it 
+  SkillsSt -. "`(17) test command and the files it 
 touched`" .-> ScriptsSt_verify_sh
-  SkillsSt -. "`(17) the exact files`" .-> AgentsSt_git
-  AgentsSt_git -. "`(18) commit`" .-> Git
-  SkillsSt -. "`(19) Needs the Fast lane: the task`" .-> SkillsSt_fast
+  SkillsSt -. "`(18) the exact files`" .-> AgentsSt_git
+  AgentsSt_git -. "`(19) commit`" .-> Git
+  SkillsSt -. "`(20) Needs the Fast lane: the task`" .-> SkillsSt_fast
 ```
 
 ### Design lane
@@ -359,7 +361,7 @@ screen`" .-> SkillsSt_design
   SkillsSt_design -. "`(7) autonomous, no design file: grill 
 from the look in the code, once per 
 project`" .-> User
-  User -. "`(8) OK to commit`" .-> SkillsSt_design
+  User -. "`(8) gate: OK to commit`" .-> SkillsSt_design
   SkillsSt_design -. "`(9) custom: grill questions, theme deal 
 only for a new look`" .-> User
   User -. "`(10) gate: yes, commit the screen and 
@@ -447,7 +449,7 @@ render results`" .-> SkillsSt_design
   SkillsSt_design -. "`(7) audit and critique, at most 2 fix 
 rounds`" .-> SkillsSt_impeccable
   SkillsSt_design -. "`(8) report with no picks`" .-> User
-  User -. "`(9) OK to commit`" .-> SkillsSt_design
+  User -. "`(9) gate: OK to commit`" .-> SkillsSt_design
   SkillsSt_design -. "`(10) agent paths and changed design 
 files`" .-> AgentsSt_git
   AgentsSt_git -. "`(11) commit`" .-> Git
@@ -947,7 +949,6 @@ questions, blockers and next step`" .-> StratumHandoff_md
   SkillsSt_update -. "`advisor mode`" .-> StratumAdvisor_json
   SkillsSt_update -. "`guard modes`" .-> StratumGit_guard_json
   SkillsSt_update -. "`[...]`" .-> StratumGit_instructions_kept
-  SkillsSt_update -. "`agent model and effort`" .-> StratumModels_json
   SkillsSt_update -. "`theme, shape and weather`" .-> StratumPowerline_json
   SkillsSt_template -. "`project copy of the template`" .-> StratumTemplates
   SkillsSt_model -. "`model and effort of the agent`" .-> StratumModels_json
@@ -1010,7 +1011,6 @@ questions`" .-> ProjectGraphify_out_graph_report_md
   AgentsSt_plan -. "`project rules`" .-> StratumConstitution_md
   AgentsSt_plan -. "`project template overrides`" .-> StratumTemplates
   AgentsSt_quick -. "`project rules`" .-> StratumConstitution_md
-  AgentsSt_quick -. "`phase done`" .-> StratumState_json
   AgentsSt_review -. "`project rules`" .-> StratumConstitution_md
   AgentsSt_test -. "`project rules`" .-> StratumConstitution_md
   AgentsSt_research -. "`rounds of facts with no feature`" .-> StratumResearch

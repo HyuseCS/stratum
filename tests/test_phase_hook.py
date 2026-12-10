@@ -31,6 +31,11 @@ def reply_line(text):
     return {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": text}]}}
 
 
+def skill_line(skill):
+    return {"type": "assistant", "message": {"role": "assistant", "content": [
+        {"type": "tool_use", "id": "toolu_1", "name": "Skill", "input": {"skill": skill, "args": "x"}}]}}
+
+
 def sidechain_line(text):
     return {**reply_line(text), "isSidechain": True}
 
@@ -314,14 +319,26 @@ class PhaseHookTest(unittest.TestCase):
                 self.assertNotIn(stale, text, name)
         phrase = "set `phase` to `done` in `<project>/.stratum/state.json`"
         key = "set `phase` to `done`"
-        with open(os.path.join(ROOT, "agents", "st-quick.md")) as f:
-            self.assertEqual(sum(key in line for line in f.read().splitlines()), 1)
+        done = "`Phase: done` on its own line"
+        with self.subTest("agent st-quick does not set done"):
+            with open(os.path.join(ROOT, "agents", "st-quick.md")) as f:
+                self.assertNotIn(key, f.read())
         with open(os.path.join(ROOT, "agents", "st-close.md")) as f:
             self.assertNotIn(phrase, f.read())
-        done = "`Phase: done` on its own line"
-        for name in ("st-close", "st-fast"):
-            with open(os.path.join(ROOT, "skills", name, "SKILL.md")) as f:
-                self.assertEqual(sum(done in line for line in f.read().splitlines()), 1, name)
+        with self.subTest("skills say done once"):
+            for name in ("st-close", "st-fast", "st-quick"):
+                with open(os.path.join(ROOT, "skills", name, "SKILL.md")) as f:
+                    self.assertEqual(sum(done in line for line in f.read().splitlines()), 1, name)
+        with self.subTest("st-quick says done after verify and commit"):
+            with open(os.path.join(ROOT, "skills", "st-quick", "SKILL.md")) as f:
+                lines = f.read().splitlines()
+            marks = [i for i, line in enumerate(lines) if done in line]
+            self.assertEqual(len(marks), 1)
+            at = marks[0]
+            for step in ("st-verify.sh", "commits the one file"):
+                self.assertGreater(at, max(i for i, line in enumerate(lines) if step in line and i != at), step)
+            self.assertIn("After st-verify.sh passes and the commit lands", lines[at])
+            self.assertIn("fails, do not say it", lines[at])
 
     def test_write_replaces_file_atomically(self):
         self.write_state(feature_directory="specs/001-x", phase="define", lane="full")
@@ -737,6 +754,43 @@ class PhaseHookTest(unittest.TestCase):
                 self.stop_event(self.transcript(*lines))
                 self.assertEqual(self.raw(), before)
 
+    def test_done_marker_before_lane_start(self):
+        before = [prompt_line("go"), reply_line("Phase: done"), skill_line("stratum:st-quick"), reply_line("working")]
+        for name, run in (("agent", self.pre_agent), ("stop", self.stop_event)):
+            with self.subTest("marker before st-quick, " + name):
+                self.write_state(phase="quick", lane="quick")
+                run(self.transcript(*before))
+                self.assertEqual(self.read_state()["phase"], "quick")
+        with self.subTest("last message already before st-quick"):
+            self.write_state(phase="quick", lane="quick")
+            self.stop_event(self.transcript(prompt_line("go"), reply_line("Phase: done"),
+                                            skill_line("stratum:st-quick")), last="Phase: done")
+            self.assertEqual(self.read_state()["phase"], "quick")
+        with self.subTest("last message after st-quick, transcript lags"):
+            self.write_state(phase="quick", lane="quick")
+            self.stop_event(self.transcript(prompt_line("go"), reply_line("Phase: done"),
+                                            skill_line("stratum:st-quick"), reply_line("working")), last="Phase: done")
+            self.assertEqual(self.read_state()["phase"], "done")
+        with self.subTest("last message ends an older sentence, transcript lags"):
+            self.write_state(phase="quick", lane="quick")
+            self.stop_event(self.transcript(prompt_line("go"), reply_line("After the commit I will report Phase: done")),
+                            last="Phase: done")
+            self.assertEqual(self.read_state()["phase"], "done")
+        with self.subTest("marker after st-quick"):
+            self.write_state(phase="quick", lane="quick")
+            self.stop_event(self.transcript(prompt_line("go"), skill_line("stratum:st-quick"), reply_line("Phase: done")))
+            self.assertEqual(self.read_state()["phase"], "done")
+        with self.subTest("marker before st-handoff"):
+            self.write_state(phase="quick", lane="quick")
+            self.stop_event(self.transcript(prompt_line("go"), reply_line("Phase: done"),
+                                            skill_line("stratum:st-handoff")))
+            self.assertEqual(self.read_state()["phase"], "done")
+        with self.subTest("risk line before st-quick"):
+            self.write_state(phase="quick", lane="quick", risk="normal")
+            self.pre_agent(self.transcript(prompt_line("go"), reply_line("Lane: quick, risk none (x)"),
+                                           skill_line("stratum:st-quick"), reply_line("working")))
+            self.assertEqual(self.read_state()["risk"], "none")
+
     def test_build_done_clears_label(self):
         for name in ("st-build", "st-worker"):
             with self.subTest(name):
@@ -787,6 +841,120 @@ class PhaseHookTest(unittest.TestCase):
                 out = self.stop_event(self.transcript(prompt_line("go"), reply_line(line)))
                 self.assertEqual(out, "")
                 self.assertEqual(self.raw(), before)
+
+    def test_design_standalone_label(self):
+        with self.subTest("prompt"):
+            self.write_state(feature_directory="specs/001-x", phase="plan", lane="full")
+            self.assertEqual(self.context(self.prompt("/stratum:st-design a page"), "UserPromptSubmit"),
+                             "Start your reply with [Design lane].")
+            state = self.read_state()
+            self.assertEqual(state["phase"], "design")
+            self.assertEqual(state["lane"], "design")
+            self.assertEqual(state["feature_directory"], "specs/001-x")
+        with self.subTest("skill, then next prompt"):
+            self.write_state(feature_directory="specs/001-x", phase="plan", lane="full")
+            self.skill("stratum:st-design")
+            self.assertEqual(self.context(self.prompt("next"), "UserPromptSubmit"),
+                             "Start your reply with [Design lane].")
+        with self.subTest("saved fast lane"):
+            self.write_state(feature_directory="specs/001-x", phase="fast", lane="fast")
+            self.assertEqual(self.context(self.prompt("/stratum:st-design a page"), "UserPromptSubmit"),
+                             "Start your reply with [Design lane].")
+
+    def test_design_prompt_after_build_done(self):
+        self.write_state(feature_directory="specs/001-x", phase="build", lane="full", skill="")
+        self.assertEqual(self.context(self.prompt("/stratum:st-design a page"), "UserPromptSubmit"),
+                         "Start your reply with [Design lane].")
+        state = self.read_state()
+        self.assertEqual(state["phase"], "design")
+        self.assertEqual(state["lane"], "design")
+
+    def test_design_inside_build_keeps_parent(self):
+        self.write_state(phase="build", lane="full")
+        before = self.raw()
+        self.skill("stratum:st-design")
+        self.assertEqual(self.raw(), before)
+        self.assertEqual(self.context(self.prompt("go on"), "UserPromptSubmit"),
+                         "Start your reply with [Full lane | Build].")
+        self.write_state(phase="done", lane="none", skill="st-build", skill_session="s1")
+        before = self.raw()
+        self.skill("stratum:st-design")
+        self.assertEqual(self.raw(), before)
+        self.assertEqual(self.context(self.prompt("go on"), "UserPromptSubmit"),
+                         "Start your reply with [st-build].")
+
+    def test_design_standalone_after_build(self):
+        with self.subTest("router Lane: design line"):
+            self.write_state(feature_directory="specs/001-x", phase="build", lane="full")
+            self.pre_skill("stratum:st-design", self.transcript(
+                prompt_line("go"), reply_line("Lane: design, risk none (screens: a new page)")))
+            state = self.read_state()
+            self.assertEqual(state["phase"], "design")
+            self.assertEqual(state["lane"], "design")
+            self.assertEqual(self.context(self.prompt("next"), "UserPromptSubmit"),
+                             "Start your reply with [Design lane].")
+        with self.subTest("typed prompt with held st-build"):
+            self.write_state(feature_directory="specs/001-x", phase="done", lane="none", skill="st-build",
+                             skill_session="s1")
+            self.assertEqual(self.context(self.prompt("/stratum:st-design a page"), "UserPromptSubmit"),
+                             "Start your reply with [Design lane].")
+            state = self.read_state()
+            self.assertEqual(state["phase"], "design")
+            self.assertEqual(state["lane"], "design")
+
+    def test_quick_route_ends_design(self):
+        quick = [prompt_line("go"), reply_line("Lane: quick, risk none (x)")]
+        with self.subTest("design"):
+            self.write_state(phase="design", lane="design")
+            self.pre_agent(self.transcript(*quick))
+            state = self.read_state()
+            self.assertIsNone(state["phase"])
+            self.assertEqual(state["lane"], "quick")
+            self.assertEqual(state["risk"], "none")
+            self.assertEqual(self.prompt("next").strip(), "")
+        with self.subTest("Lane: design line"):
+            self.write_state(phase="design", lane="design")
+            self.pre_agent(self.transcript(prompt_line("go"), reply_line("Lane: design, risk none (x)")))
+            self.assertEqual(self.read_state()["phase"], "design")
+        with self.subTest("plan"):
+            self.write_state(feature_directory="specs/001-x", phase="plan", lane="full")
+            self.pre_agent(self.transcript(*quick))
+            self.assertEqual(self.read_state()["phase"], "plan")
+
+    def test_design_ends_at_next_lane(self):
+        with self.subTest("fast"):
+            self.write_state(phase="design", lane="design")
+            self.assertEqual(self.context(self.prompt("/stratum:st-fast x"), "UserPromptSubmit"),
+                             "Start your reply with [Fast lane].")
+        with self.subTest("full"):
+            self.write_state(phase="design", lane="design")
+            self.assertEqual(self.prompt("/stratum:st-full x").strip(), "")
+            self.assertIsNone(self.read_state()["phase"])
+            self.assertEqual(self.read_state()["lane"], "full")
+        with self.subTest("plan"):
+            self.write_state(feature_directory="specs/001-x", phase="design", lane="design")
+            self.skill("stratum:st-plan")
+            self.assertEqual(self.read_state()["lane"], "full")
+            self.assertEqual(self.context(self.prompt("next"), "UserPromptSubmit"),
+                             "Start your reply with [Full lane | Plan].")
+        with self.subTest("st-build with a feature"):
+            self.write_state(feature_directory="specs/001-x", phase="design", lane="design")
+            out = self.context(self.prompt("/stratum:st-build x"), "UserPromptSubmit")
+            self.assertTrue(out.startswith("Start your reply with [Full lane | Build]."), out)
+            self.assertIn("phase build started out of order (was design", out)
+            state = self.read_state()
+            self.assertEqual(state["phase"], "build")
+            self.assertEqual(state["lane"], "full")
+        for name, feature in (("st-build", None), ("st-worker", "specs/001-x")):
+            with self.subTest(name):
+                self.write_state(feature_directory=feature, phase="design", lane="design")
+                self.assertEqual(self.context(self.prompt("/stratum:" + name + " x"), "UserPromptSubmit"),
+                                 f"Start your reply with [{name}].")
+                state = self.read_state()
+                self.assertIsNone(state["phase"])
+                self.assertEqual(state["lane"], "none")
+                self.assertEqual(state["skill"], name)
+                self.assertEqual(state["skill_session"], "s1")
 
 
 if __name__ == "__main__":
