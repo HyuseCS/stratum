@@ -175,7 +175,7 @@ quote() {
   Q=${Q/#\\~/\~}
 }
 guardjson() {
-  G=$(jq -c --arg b "$1" '.commit="auto" | .branch=$b | del(.push)' <(cat "$top/.stratum/git-guard.json" 2>/dev/null || echo '{}') 2>/dev/null) || stop "cannot read $top/.stratum/git-guard.json"
+  G=$(jq -c --arg b "$1" '.commit="auto" | .branch=$b | del(.push, .pane)' <(cat "$top/.stratum/git-guard.json" 2>/dev/null || echo '{}') 2>/dev/null) || stop "cannot read $top/.stratum/git-guard.json"
   [ -n "$G" ] || G=$(jq -nc --arg b "$1" '{commit:"auto",branch:$b}')
   [ -z "${2:-}" ] || G=$(jq -c '.push="auto"' <<<"$G")
 }
@@ -453,6 +453,7 @@ start)
     BR= WT=
     stop "$msg"
   fi
+  [ -z "$auto" ] || G=$(jq -c --arg p "$PANE" '.pane=$p' <<<"$G")
   if [ -z "$m" ]; then
     [ ! -L "$WT/.stratum" ] || stop "$WT/.stratum is a symlink"
     for p in "$WT/brief.md" "$WT/result.md" "$WT/.stratum/git-guard.json" "$WT/.stratum/worker" ${auto:+"$WT/.stratum/approve"}; do [ ! -L "$p" ] || stop "$p is a symlink"; [ ! -e "$p" ] || stop "$p already exists"; done
@@ -535,7 +536,7 @@ adopt)
   case $BR in main | master | "${mb%%$'\t'*}") fail "Branch $BR is a default branch. Adopt refused." ;; esac
   mp=${mb#*$'\t'}
   [ -n "$m" ] || [ "$mp" = "$MAIN" ] || fail "$WT is not a worktree of $MAIN. Adopt refused."
-  if [ -n "$m" ] && [ -n "$auto" ]; then
+  if [ -n "$m" ] && [ -n "$repo" ]; then
     quote "$repo"
     rsh "cd $Q && pwd -P" >"$t" || :
     [ -n "$mp" ] && [ "$mp" = "$(<"$t")" ] || fail "$WT is not a worktree of $repo. Adopt refused."
@@ -549,6 +550,14 @@ adopt)
   rx "[ ! -f $Q/.stratum/git-guard.json ] || cat -- $Q/.stratum/git-guard.json" >"$t" || :
   g=$(jq -r '.branch | strings' "$t" 2>/dev/null) || g=
   [ -z "$g" ] || [ "$g" = "$BR" ] || fail "$WT/.stratum/git-guard.json is for branch $g. Adopt refused."
+  rx "for f in $Q/.stratum/approve/*.req; do [ ! -e \"\$f\" ] || exit 3; done; [ ! -f $Q/.stratum/approve/session ] || head -n 1 -- $Q/.stratum/approve/session" >"$t" || { [ $? != 3 ] || fail "$WT has approve requests that wait for an answer. Adopt refused."; fail "$(head -1 "$e")"; }
+  s=$(head -n 1 "$t")
+  if [ -n "$s" ] && [ "$s" != "$SID" ] && [[ $s =~ ^[A-Za-z0-9-]+$ ]]; then
+    if [ -n "$m" ]; then quote "$mp/.stratum/autonomous"; else quote "$D"; fi
+    { [ -z "$m" ] || [ -n "$mp" ]; } && ! rx "[ -d $Q ] && [ ! -L $Q ] && [ -f $Q/$s ] && [ ! -L $Q/$s ]" || fail "$WT is in the autonomous run of session $s, which is still on. Adopt refused."
+  fi
+  quote "$WT"
+  rx "[ -e $Q/.stratum/git-guard.json ] || [ -e $Q/.stratum/worker ] || [ -e $Q/.stratum/approve ]" && pre=1 || pre=
   guardjson "$BR"
   [ -z "$auto" ] || [ -z "$m" ] || autoentry
   undo() {
@@ -557,13 +566,13 @@ adopt)
     [ -z "$rt" ] || "${H[@]}" tab rename "$TAB" "$tl" >/dev/null 2>&1 || l+=", the tab label $N"
     rx "[ ! -L $Q/.stratum ] && rm -rf $Q/.stratum/approve && rm -f $Q/.stratum/git-guard.json $Q/.stratum/worker" || l+=", the worker files in $WT"
     [ -z "$l" ] || fail "Adopt not undone: $1. Left: ${l#, }. Run adopt again or remove them."
-    fail "Adopt undone: $1."
+    fail "Adopt undone: $1.${pre:+ The worker files that were in $WT before the adopt were removed too.}"
   }
   ra= rt=
   quote "$WT"
   A=
   [ -z "$auto" ] || A=" && mkdir $Q/.stratum/approve && printf '%s\n'$(printf ' %q' "${O[@]}") > $Q/.stratum/approve/owns && printf '%s\n' $(printf %q "$SID") > $Q/.stratum/approve/session"
-  rx "$L && mkdir -p $Q/.stratum && rm -rf $Q/.stratum/approve && printf '%s\n' $(printf %q "$G") > $Q/.stratum/git-guard.json && printf '%s\n' ${id,,} > $Q/.stratum/worker$A" || { [ $? != 3 ] || fail "$(head -1 "$e")"; undo "$(head -1 "$e")"; }
+  rx "$L && mkdir -p $Q/.stratum && rm -rf $Q/.stratum/approve && rm -f $Q/.stratum/git-guard.json $Q/.stratum/worker && printf '%s\n' $(printf %q "$G") > $Q/.stratum/git-guard.json && printf '%s\n' ${id,,} > $Q/.stratum/worker$A" || { [ $? != 3 ] || fail "$(head -1 "$e")"; undo "$(head -1 "$e")"; }
   [ "$an" = "$N" ] || { "${H[@]}" agent rename "$apane" "$N" >/dev/null 2>"$e" || undo "$(head -1 "$e")"; ra=1; }
   [ "$tl" = "$N" ] || { "${H[@]}" tab rename "$TAB" "$N" >/dev/null 2>"$e" || undo "$(head -1 "$e")"; rt=1; }
   v=$(exec 2>/dev/null; look && find_worker && printf '%s\t%s\t%s' "$PANE" "$WT" "$BR") || :
@@ -598,6 +607,7 @@ followup)
   case $S in idle | done) ;; *) fail "Worker $N is $S, not finished. Followup refused." ;; esac
   ! question || fail "Worker $N has an open question. Answer it first."
   rx "[ -f $Q/result.md ]" || fail "Worker $N has no result.md, not finished. Followup refused."
+  rx "[ -f $Q/brief.md ]" || fail "Worker $N has no brief.md, so it cannot take a follow-up round. Followup refused."
   O=()
   if rx "[ -d $Q/.stratum/approve ]"; then
     [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] && [ "$(rx "head -n 1 -- $Q/.stratum/approve/session")" = "$CLAUDE_CODE_SESSION_ID" ] || fail "Worker $N is not in this autonomous run."
@@ -650,7 +660,7 @@ wait)
           st blocked
           exit 4
         fi
-        if { [ -z "$m" ] && [ -f "$WT/result.md" ]; } || { [ -n "$m" ] && rsh test -f "$Q/result.md"; }; then
+        if { [ -z "$m" ] && [ -f "$WT/result.md" ] && [ ! -L "$WT/result.md" ]; } || { [ -n "$m" ] && rsh "test -f $Q/result.md && test ! -L $Q/result.md"; }; then
           st finished
           exit 0
         fi
@@ -738,13 +748,14 @@ answer)
 result)
   find_worker
   if [ -z "$m" ]; then
+    [ ! -L "$WT/result.md" ] || fail "result.md in $WT is a symlink. Result refused."
     [ -f "$WT/result.md" ] || noresult
     printf 'result\t%s\t%s/result.md\n' "$N" "$WT"
     cat -- "$WT/result.md"
     exit 0
   fi
   ownbr Result
-  rsh cat -- "$Q/result.md" >"$t" || noresult
+  rsh "[ ! -L $Q/result.md ] || exit 3;" cat -- "$Q/result.md" >"$t" || { [ $? != 3 ] || fail "result.md in $WT is a symlink. Result refused."; noresult; }
   printf 'result\t%s\t%s/result.md\n' "$N" "$WT"
   cat -- "$t"
   GIT_SSH_COMMAND='ssh -o BatchMode=yes' git fetch -- "$target:$WT" "$BR:$BR" >/dev/null 2>"$e" || stop "$(head -1 "$e")"

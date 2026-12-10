@@ -102,6 +102,7 @@ AU13|README.md|The statusline shows `autonomous` while it is on. It covers only 
 AU11|skills/st-worker/SKILL.md|Pass `--autonomous` to `start` only
 AU11a|skills/st-worker/SKILL.md|Never run `st-worker.sh autonomous-on` yourself
 AD1|skills/st-worker/SKILL.md|an adopted session still asks
+AD2|skills/st-worker/SKILL.md|round does not work for
 C4A|docs/harness/model/skills-tools.c4|'start, adopt, watch, wait, answer, approve, pass, result, followup, close or headless with worker id'
 PU1|README.md|A push asks, except the own-branch push of a worker in autonomous build mode (see **Worker guard**).
 PU2|README.md|`start --autonomous` also writes `push: auto`.
