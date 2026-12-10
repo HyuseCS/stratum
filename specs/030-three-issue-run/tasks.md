@@ -1,0 +1,177 @@
+---
+
+description: "Task list and live run board of the three-issue run"
+---
+
+# Tasks: Three-issue run
+
+**Input**: `specs/030-three-issue-run/` (spec.md, plan.md, research.md, data-model.md, contracts/, quickstart.md)
+
+**Tests**: Every FR has a check that fails first (a red run or a negative control) before the task that makes it pass. Checks are in `specs/030-three-issue-run/check` (`contracts/check-commands.md`). Every task ends with `Test:` and its exact command. Run each command from `/home/hyuse/Desktop/stratum`.
+
+**Live list (D137, D148)**: this file is the one task list of the run. In the same turn as each worker event (`data-model.md`, "Worker event"), the orchestrator changes the `State:` of the task line, and ticks the box when the state is `done <date>`. A later session reads this file, then runs `bash scripts/st-worker.sh list`.
+
+## Format: `- [ ] T### [P?] [Story] What. Owns: <files, [P] only>. Owner: <who>. State: <state>. Test: <cmd>.`
+
+- **[P]**: no shared file in the phase and no other task's result; the task ends with `Owns:`. The orchestrator writes the `State:` of a [P] task in its own turn: that edit of this file is not part of the [P] task.
+- **Owner**: `orchestrator`, `user`, `worker-140`, `worker-153`, `worker-143`.
+- **State**: `todo`, `running[, <phase>]`, `waits for <what>`, `waits for the user`, `blocked: <reason>`, `done <YYYY-MM-DD>`, `dropped: <reason>`.
+- A task with an operator check as a gate names the action it gates. quickstart.md carries the same gate.
+- Under a review task, the orchestrator writes one line per finding it dropped, `  - dropped: <location>: <reason>`, and one line per HIGH or CRITICAL finding fixed after the last review, `  - fixed: <location> in <sha>`. `check review` reads these lines.
+
+## Roster
+
+Base commit of a worker (`<base commit>` below): `git merge-base main <branch>`. Main checkout: `/home/hyuse/Desktop/stratum`. Roster file: `specs/030-three-issue-run/roster.tsv`. Review records: `/home/hyuse/Desktop/stratum/.stratum/advisor/branch/<branch>.md`.
+
+| Worker | Issue | Branch | Worktree | Spec folder | Task text | PR |
+|---|---|---|---|---|---|---|
+| worker-140 | #140 C1, Q-N1 | `stratum-140_140` | `/home/hyuse/Desktop/stratum-140_140` | `specs/031-*` | `workers/140.md` | none |
+| worker-153 | #153 P1, P3, push | `stratum-153` | `/home/hyuse/Desktop/stratum-153` | `specs/032-*` | `workers/153.md` | none |
+| worker-143 | #143 decided items | `stratum-143` | `/home/hyuse/Desktop/stratum-143` | `specs/033-*` | `workers/143.md` | none |
+
+Full test command (`<full test>` below): the one line in `contracts/worker-task-text.md`. Always put it in single quotes.
+
+---
+
+## Phase 1: Setup (before the user sleeps)
+
+- [ ] T001 Write `specs/030-three-issue-run/check` with each check of `contracts/check-commands.md`, with the Write tool. Owner: orchestrator. State: todo. Test: `bash -n specs/030-three-issue-run/check && bash specs/030-three-issue-run/check goal specs/030-three-issue-run/contracts/orchestrator-goal.txt`.
+- [ ] T002 Negative controls for FR-001 and FR-003: each check below must fail. With the Write tool, write a copy of each brief with its `Owns:` line removed to `<scratchpad>/no-owns-140.md` and `<scratchpad>/no-owns-153.md` (a file, not a `<(...)` pipe: the check reads the file more than one time). The text check fails on each copy and on the #140 brief with the wrong folder number, and the base check fails before the base commit. FR-015 has no red run: the user did T007 before this task. Owner: orchestrator. State: todo. Test: `! bash specs/030-three-issue-run/check text <scratchpad>/no-owns-140.md 031 && ! bash specs/030-three-issue-run/check text <scratchpad>/no-owns-153.md 032 && ! bash specs/030-three-issue-run/check text specs/030-three-issue-run/workers/140.md 032 && ! bash specs/030-three-issue-run/check base`.
+- [ ] T003 Check the #140 brief `specs/030-three-issue-run/workers/140.md`, written by the plan (FR-001, FR-004): its parts, its Owns list, and the line that a PR never closes #140. Owner: orchestrator. State: todo. Test: `bash specs/030-three-issue-run/check text specs/030-three-issue-run/workers/140.md 031 && grep -qF 'never says it closes #140' specs/030-three-issue-run/workers/140.md`.
+- [ ] T004 Check the #153 brief `specs/030-three-issue-run/workers/153.md`, written by the plan (FR-001, FR-005, D154, D155): its parts, its Owns list, the decided push design, the fakes-only rule, and P2 out of scope. Owner: orchestrator. State: todo. Test: `bash specs/030-three-issue-run/check text specs/030-three-issue-run/workers/153.md 032 && grep -qF 'This design is decided' specs/030-three-issue-run/workers/153.md && grep -qF 'make no real push' specs/030-three-issue-run/workers/153.md && grep -qF 'not built in this run' specs/030-three-issue-run/workers/153.md`.
+- [ ] T005 Write `specs/030-three-issue-run/roster.tsv` with the three lines of `data-model.md` "Roster", split by TAB. Owner: orchestrator. State: todo. Test: `test "$(awk -F'\t' 'NF==4 && $1 ~ /^worker-/' specs/030-three-issue-run/roster.tsv | wc -l)" = 3`.
+- [ ] T006 Check FR-002 and the branch rule: the two Owns lists share no path, the check goes red on a shared path, and no branch, remote branch or PR uses the two branch names. Owner: orchestrator. State: todo. Test: `bash specs/030-three-issue-run/check disjoint specs/030-three-issue-run/workers/140.md specs/030-three-issue-run/workers/153.md && ! bash specs/030-three-issue-run/check disjoint specs/030-three-issue-run/workers/140.md specs/030-three-issue-run/workers/140.md && bash specs/030-three-issue-run/check fresh stratum-140_140 && bash specs/030-three-issue-run/check fresh stratum-153`.
+- [x] T007 The user types `/stratum:st-autonomous on`, then the text of `specs/030-three-issue-run/contracts/orchestrator-goal.txt` (FR-015, FR-016). The orchestrator never turns the mode on. Owner: user. State: done 2026-12-11. Test: `test -f /home/hyuse/Desktop/stratum/.stratum/autonomous/$CLAUDE_CODE_SESSION_ID`.
+
+---
+
+## Phase 2: Foundational (blocks every worker start)
+
+- [ ] T008 Commit the 030 docs on main through the `stratum:st-git` agent, with exact paths: `specs/030-three-issue-run/spec.md`, `decisions.md`, `checklists/requirements.md`, `checklists/coordination.md`, `research/worker-run-facts.md`, `plan.md`, `research.md`, `data-model.md`, `quickstart.md`, `tasks.md`, `contracts/orchestrator-goal.txt`, `contracts/worker-task-text.md`, `contracts/check-commands.md`, `check`, `roster.tsv`, `workers/140.md`, `workers/153.md` (D149, FR-003). Never stage `README.md`, `docs/harness-audit.md`, `docs/workflow-architecture.svg` or `report.md`. Set this line to `done` before the commit, so the folder is clean after it. No push. Owner: orchestrator. State: todo. Test: `bash specs/030-three-issue-run/check base`.
+- [ ] T009 Gate G1, an operator check that gates the first worker start (T011): clone `HEAD` with `git clone -q --no-local /home/hyuse/Desktop/stratum <scratchpad>/head-check`, run `<full test>` in `<scratchpad>/head-check`, and see `exit 0` (D149). Red: start no worker, and put the failing test files on the "Needs the user" list. Owner: orchestrator. State: todo. Test: `test "$(git -C <scratchpad>/head-check rev-parse HEAD)" = "$(git -C /home/hyuse/Desktop/stratum rev-parse main)"`.
+
+**Checkpoint**: main holds the 030 docs, the suite is green on them, and nothing is pushed.
+
+---
+
+## Phase 3: User Story 1 - Two workers build #140 and #153 with no stop (Priority: P1)
+
+**Goal**: both workers finish round 1 with green tests and a commit, with no key from the user.
+
+**Independent Test**: T019 and T020 green, and no task of this phase has the state `waits for the user`.
+
+- [ ] T010 [US1] Red run for FR-018 and D150: the probe and the model checks fail before the start. Owner: orchestrator. State: todo. Test: `! bash specs/030-three-issue-run/check probe stratum-140_140 031 /home/hyuse/Desktop/stratum-140_140 && ! bash specs/030-three-issue-run/check model /home/hyuse/Desktop/stratum-140_140`.
+- [ ] T011 [US1] After G1 (T009), start #140 alone (FR-018): `bash /home/hyuse/Desktop/stratum/scripts/st-worker.sh start 140 --task specs/030-three-issue-run/workers/140.md --test '<full test>' --lane "/stratum:st-full" --roster specs/030-three-issue-run/roster.tsv --model opus --autonomous --issue 140 --issue-task`. Show the `worker` line. Then start its `stratum:st-monitor` as `skills/st-worker/SKILL.md` step 6 says. A failed start: show the line, run `list`, start nothing again, and put it on the "Needs the user" list. Owner: orchestrator. State: todo. Test: `git rev-parse --verify -q refs/heads/stratum-140_140 && test -s /home/hyuse/Desktop/stratum-140_140/.stratum/approve/owns && grep -qF 'bash $t' /home/hyuse/Desktop/stratum-140_140/brief.md`.
+- [ ] T012 [US1] Gate G3, an operator check that gates the #153 start (T015): right after T011, while worker-140 is still in Define, run `<full test>` one time in `/home/hyuse/Desktop/stratum-140_140` and see exit 0. The clone of G1 is not this place: it has no linked worktree, no `.stratum/approve` and no changed `state.json`. Red: find the cause at once, and #153 does not start. Owner: orchestrator. State: todo. Test: `test -s /home/hyuse/Desktop/stratum-140_140/brief.md && git -C /home/hyuse/Desktop/stratum-140_140 rev-parse --abbrev-ref HEAD | grep -qx stratum-140_140`.
+- [ ] T013 [US1] Check D150 on worker-140 in its transcript, not its pane. A miss of the `check model` pattern is not red by itself: first read the `model` and `output_config.effort` values in the transcript and show them. Red only when the transcript shows a model other than `claude-opus-5-5` or an effort other than `xhigh`: then start no other worker, and put it on the "Needs the user" list. Owner: orchestrator. State: todo. Test: `bash specs/030-three-issue-run/check model /home/hyuse/Desktop/stratum-140_140`.
+- [ ] T014 [US1] FR-018 probe: wait for the first doc commit of worker-140 (its Define gate commit) with the Monitor tool: `until bash specs/030-three-issue-run/check probe stratum-140_140 031 /home/hyuse/Desktop/stratum-140_140; do sleep 60; done`, deadline 120 minutes. A monitor report or the deadline wakes the orchestrator. The deadline with no commit is red: a classifier deny shows no dialog and no `dropped` file. Passed: the check is green and the monitor gave no `needs you` for a commit before it. A dialog for that commit: the pane stays at the dialog, no key is sent, #153 does not start, and both go on the "Needs the user" list. Owner: orchestrator. State: todo. Test: `bash specs/030-three-issue-run/check probe stratum-140_140 031 /home/hyuse/Desktop/stratum-140_140`.
+- [ ] T015 [US1] Only after T012, T013 and T014 are green, start #153: `bash /home/hyuse/Desktop/stratum/scripts/st-worker.sh start 153 --task specs/030-three-issue-run/workers/153.md --test '<full test>' --lane "/stratum:st-full" --roster specs/030-three-issue-run/roster.tsv --model opus --autonomous --issue 153`, then its monitor. Owner: orchestrator. State: waits for T014. Test: `git rev-parse --verify -q refs/heads/stratum-153 && test -s /home/hyuse/Desktop/stratum-153/.stratum/approve/owns && grep -qF 'bash $t' /home/hyuse/Desktop/stratum-153/brief.md`.
+- [ ] T016 [US1] Gate G3 for #153, which gates its review (T024): right after T015, run `<full test>` one time in `/home/hyuse/Desktop/stratum-153` and see exit 0. Red: find the cause at once, and put it on the "Needs the user" list. Owner: orchestrator. State: waits for T015. Test: `test -s /home/hyuse/Desktop/stratum-153/brief.md && git -C /home/hyuse/Desktop/stratum-153 rev-parse --abbrev-ref HEAD | grep -qx stratum-153`.
+- [ ] T017 [US1] worker-140 runs round 1 of `/stratum:st-full` in `/home/hyuse/Desktop/stratum-140_140`: spec folder `specs/031-*`, C1 and Q-N1, no push. Owner: worker-140. State: todo. Test: `test -s /home/hyuse/Desktop/stratum-140_140/result.md`.
+- [ ] T018 [US1] worker-153 runs round 1 of `/stratum:st-full` in `/home/hyuse/Desktop/stratum-153`: spec folder `specs/032-*`, P1 `adopt`, P3 and the D155 push, no P2, no push. Owner: worker-153. State: waits for T015. Test: `test -s /home/hyuse/Desktop/stratum-153/result.md`.
+- [ ] T019 [US1] When worker-140 is `finished`: run `bash scripts/st-worker.sh result 140` and show it. Then operator check G2, which gates the review T022: run `<full test>` in `/home/hyuse/Desktop/stratum-140_140` and see exit 0 (goal part 1). Then check the branch scope (FR-008, FR-009). Owner: orchestrator. State: waits for T017. Test: `bash specs/030-three-issue-run/check branch stratum-140_140 specs/030-three-issue-run/workers/140.md 031`.
+- [ ] T020 [US1] The same for worker-153: `result 153`, G2 in `/home/hyuse/Desktop/stratum-153` (gates T024), branch scope. Owner: orchestrator. State: waits for T018. Test: `bash specs/030-three-issue-run/check branch stratum-153 specs/030-three-issue-run/workers/153.md 032`.
+
+**Checkpoint**: two committed branches with green tests.
+
+---
+
+## Phase 4: User Story 2 - Nothing collides and nothing is lost (Priority: P1)
+
+**Goal**: one true task list, no shared file, no lost question.
+
+**Independent Test**: T006 green, T019 and T020 green, and T021 green after each event.
+
+- [ ] T021 [US2] At each worker event, in the same turn, change the `State:` of its task line here (FR-010). A worker question under rule R1 (FR-008): answer yes through its monitor only when no running worker owns the file, and write the file in the worker's line; else answer no and add a line under "Waiting items". Owner: orchestrator. State: todo. Test: `bash specs/030-three-issue-run/check board`.
+
+---
+
+## Phase 5: User Story 4 - Each branch is reviewed (Priority: P2, at night)
+
+**Goal**: each branch has its review rounds and no open HIGH or CRITICAL finding.
+
+**Independent Test**: `check review` is green for both branches.
+
+- [ ] T022 [US4] Review round 1 of `stratum-140_140`, after G2 (T019). First, the precondition: the Test fails now (no record and no fix file). Then run `/stratum:st-advisor <base commit>` with the review folder `/home/hyuse/Desktop/stratum-140_140`, and show the verdict line word for word. Check each finding against the source, and write a `dropped:` line for a false one. Write the real ones to `specs/030-three-issue-run/workers/140-fix1.md` (fix round form), run `bash scripts/st-worker.sh followup 140 --task specs/030-three-issue-run/workers/140-fix1.md --test '<full test>'`, and continue the monitor. No real finding: no fix round, and T023 is `dropped: no finding`. Owner: orchestrator. State: waits for T019. Test: `bash specs/030-three-issue-run/check review stratum-140_140 1 || test -s specs/030-three-issue-run/workers/140-fix1.md`.
+- [ ] T023 [US4] Confirming round of `stratum-140_140`, after the fix round is `finished` and its G2 is green: `/stratum:st-advisor <base commit>` again, verdict line word for word. A real HIGH or CRITICAL finding in the same area: one follow-up round that makes the change simpler (`workers/140-fix2.md`), then G2, T019's check, and a `fixed:` line. Still open: "Needs the user". Owner: orchestrator. State: waits for T022. Test: `bash specs/030-three-issue-run/check review stratum-140_140 2`.
+- [ ] T024 [US4] Review round 1 of `stratum-153`, as T022, after G3 (T016) and G2 (T020), with `/home/hyuse/Desktop/stratum-153`, `workers/153-fix1.md` and `followup 153`. Owner: orchestrator. State: waits for T020. Test: `bash specs/030-three-issue-run/check review stratum-153 1 || test -s specs/030-three-issue-run/workers/153-fix1.md`.
+- [ ] T025 [US4] Confirming round of `stratum-153`, as T023, with `workers/153-fix2.md`. Owner: orchestrator. State: waits for T024. Test: `bash specs/030-three-issue-run/check review stratum-153 2`.
+- [ ] T026 [US4] Night end: write the "Needs the user" list below in short, simple words (FR-017), show it and this file in the conversation, and say that each step that is left needs the user (goal). Each branch with no open HIGH or CRITICAL finding is "ready to push" (FR-013). Under "Taken while the user was away" (D152), list each decision the orchestrator took, each answer it sent through a monitor, each finding it dropped with the reason, and each gate answer that each worker gave itself (from the worker's `decisions.md`). Owner: orchestrator. State: todo. Test: `bash specs/030-three-issue-run/check board && awk '/^## Needs the user/{f=1;next} /^## /{f=0} f && NF > 40 {bad=1} END{exit bad}' specs/030-three-issue-run/tasks.md && grep -q '^## Taken while the user was away' specs/030-three-issue-run/tasks.md && test -z "$(git ls-remote --heads origin stratum-140_140 stratum-153)"`.
+
+**Checkpoint**: the goal ends here.
+
+---
+
+## Phase 6: User Story 4 - PRs and merges (Priority: P2, waits for the user)
+
+- [ ] T027 [US4] Commit the run changes of `specs/030-three-issue-run/` on main through `stratum:st-git`, with exact paths (this file, `decisions.md`, `workers/*-fix*.md`). Owner: orchestrator. State: waits for the user. Test: `test -z "$(git status --porcelain -- specs/030-three-issue-run)"`.
+- [ ] T028 [US4] Push main one time with the user's key, before the first PR (D149, D151). Owner: user. State: waits for the user. Test: `git fetch -q origin main && test "$(git rev-parse main)" = "$(git rev-parse origin/main)"`.
+- [ ] T029 [US4] PR round of worker-140: write `specs/030-three-issue-run/workers/140-pr.md` (PR round form, `Part of #140`), run `followup 140`. The push takes one key from the user in the worker pane. Owner: worker-140. State: waits for the user. Test: `test "$(gh pr list --head stratum-140_140 --state open --json number -q length)" = 1`.
+- [ ] T030 [US4] Report the #140 PR "ready to test" with its URL and workspace when every check passed and the body does not close #140 (FR-004, FR-013). Merge nothing. Owner: orchestrator. State: waits for T029. Test: `test "$(gh pr view stratum-140_140 --json statusCheckRollup -q '[.statusCheckRollup[] | select(.conclusion != "SUCCESS")] | length')" = 0 && ! gh pr view stratum-140_140 --json body -q .body | grep -qi 'closes #140'`.
+- [ ] T031 [US4] The user tests and merges the #140 PR first (FR-013). Then the orchestrator runs `git pull --ff-only origin main` in the main checkout. Owner: user. State: waits for the user. Test: `test "$(gh pr view stratum-140_140 --json state -q .state)" = MERGED`.
+- [ ] T032 [US2] Main and PR round of worker-153, only after the #140 merge (FR-014): write `workers/153-main-pr.md` (main and PR round form, `Part of #153`), run `followup 153`. The worker takes main, runs the tests, commits, then runs st-pr: one push key from the user. Owner: worker-153. State: waits for T031. Test: `bash specs/030-three-issue-run/check current stratum-153 && test "$(gh pr list --head stratum-153 --state open --json number -q length)" = 1`.
+- [ ] T033 [US4] Report the #153 PR "ready to test" the same way as T030. Owner: orchestrator. State: waits for T032. Test: `test "$(gh pr view stratum-153 --json statusCheckRollup -q '[.statusCheckRollup[] | select(.conclusion != "SUCCESS")] | length')" = 0`.
+- [ ] T034 [US4] The user tests and merges the #153 PR. Then `git pull --ff-only origin main`. Owner: user. State: waits for T033. Test: `test "$(gh pr view stratum-153 --json state -q .state)" = MERGED`.
+
+---
+
+## Phase 7: User Story 3 - The 8 items of #143 (Priority: P2, waits for the user)
+
+**Goal**: 8 decisions in the user's words, then one worker builds the ones that change something.
+
+**Independent Test**: T035 green, and each "In scope" part of `workers/143.md` names one D number.
+
+- [ ] T035 [US3] Precondition: `check decisions` fails before the first question. Then ask the user the 8 items of #143 in this session, one at a time, each with a recommended answer. Write each decision to `specs/030-three-issue-run/decisions.md` in the form of `data-model.md` before the next question (FR-006). Items 2 and 4 ask for the user's usage facts. Owner: user. State: waits for the user. Test: `bash specs/030-three-issue-run/check decisions`.
+- [ ] T036 [US3] Write `specs/030-three-issue-run/workers/143.md` from the decision lines only (FR-007), in the round-1 form. A part that changes a file of an unmerged worker branch is not in it: add it under "Waiting items". An item decided "no change" or "wait for data" goes under "Out of scope" with its reason. Owner: orchestrator. State: waits for T035. Test: `bash specs/030-three-issue-run/check text specs/030-three-issue-run/workers/143.md 033 && bash specs/030-three-issue-run/check fresh stratum-143 && { test "$(gh pr view stratum-153 --json state -q .state)" = MERGED || bash specs/030-three-issue-run/check disjoint specs/030-three-issue-run/workers/143.md specs/030-three-issue-run/workers/153.md; } && { test "$(gh pr view stratum-140_140 --json state -q .state)" = MERGED || bash specs/030-three-issue-run/check disjoint specs/030-three-issue-run/workers/143.md specs/030-three-issue-run/workers/140.md; }`.
+- [ ] T037 [US3] Start #143 when autonomous mode is on (the user turns it on again if it is off, FR-015): `bash /home/hyuse/Desktop/stratum/scripts/st-worker.sh start 143 --task specs/030-three-issue-run/workers/143.md --test '<full test>' --lane "/stratum:st-full" --roster specs/030-three-issue-run/roster.tsv --model opus --autonomous --issue 143`, then its monitor, then G3 in `/home/hyuse/Desktop/stratum-143`. Owner: orchestrator. State: waits for T036. Test: `git rev-parse --verify -q refs/heads/stratum-143 && test -s /home/hyuse/Desktop/stratum-143/.stratum/approve/owns && grep -qF 'bash $t' /home/hyuse/Desktop/stratum-143/brief.md`.
+- [ ] T038 [US3] worker-143 runs round 1 of `/stratum:st-full`: spec folder `specs/033-*`, no push. Owner: worker-143. State: waits for T037. Test: `test -s /home/hyuse/Desktop/stratum-143/result.md`.
+- [ ] T039 [US3] `result 143`, G2 in `/home/hyuse/Desktop/stratum-143`, and the review rounds as T022 and T023 (`workers/143-fix1.md`, `workers/143-fix2.md`). Owner: orchestrator. State: waits for T038. Test: `bash specs/030-three-issue-run/check branch stratum-143 specs/030-three-issue-run/workers/143.md 033 && { bash specs/030-three-issue-run/check review stratum-143 1 || bash specs/030-three-issue-run/check review stratum-143 2; }`.
+- [ ] T040 [US3] Main and PR round of worker-143, only after the #153 merge (`workers/143-main-pr.md`, FR-014): one push key. Owner: worker-143. State: waits for T034. Test: `bash specs/030-three-issue-run/check current stratum-143 && test "$(gh pr list --head stratum-143 --state open --json number -q length)" = 1`.
+- [ ] T041 [US3] Report the #143 PR "ready to test" as T033. Owner: orchestrator. State: waits for T040. Test: `test "$(gh pr view stratum-143 --json statusCheckRollup -q '[.statusCheckRollup[] | select(.conclusion != "SUCCESS")] | length')" = 0`.
+- [ ] T042 [US3] The user tests and merges the #143 PR last. Then `git pull --ff-only origin main`. Owner: user. State: waits for T041. Test: `test "$(gh pr view stratum-143 --json state -q .state)" = MERGED`.
+
+---
+
+## Phase 8: Polish (after the merges)
+
+- [ ] T043 Close each merged worker with `bash scripts/st-worker.sh close <id>`, and show each monitor record file, the approvals and the answers given by the orchestrator (`skills/st-worker/SKILL.md` step 6 end). Owner: orchestrator. State: waits for T042. Test: `! bash /home/hyuse/Desktop/stratum/scripts/st-worker.sh list | grep -qE 'worker-(140|153|143)'`.
+- [ ] T044 Turn autonomous mode off: `bash scripts/st-worker.sh autonomous-off --roster specs/030-three-issue-run/roster.tsv`. Owner: orchestrator. State: waits for T043. Test: `! test -e /home/hyuse/Desktop/stratum/.stratum/autonomous/$CLAUDE_CODE_SESSION_ID`.
+- [ ] T045 Bump the version in `.claude-plugin/plugin.json` on main and commit it. Push only on the user's word (FR-009, outside the goal). Owner: orchestrator. State: waits for the user. Test: `git diff --name-only HEAD~1 HEAD | grep -qx .claude-plugin/plugin.json`.
+- [ ] T046 Commit the last changes of `specs/030-three-issue-run/` on main through `stratum:st-git`, with exact paths. Owner: orchestrator. State: waits for T045. Test: `test -z "$(git status --porcelain -- specs/030-three-issue-run)"`.
+- [ ] T047 Set `modelSettings."claude-opus-5-5".effortLevel` back to `high` in `~/.claude/settings.json` (D150), with the Edit tool. Owner: orchestrator. State: waits for T043. Test: `test "$(jq -r '.modelSettings."claude-opus-5-5".effortLevel' ~/.claude/settings.json)" = high`.
+
+---
+
+## Needs the user
+
+Written at T026. One line for each step that waits for the user, in short, simple words.
+
+## Taken while the user was away
+
+Written at T026 (D152).
+
+## Waiting items
+
+- W1. #153 P2 (the allow rule for `st-worker.sh answer`): not built in this run (D154). Owner: user. State: waits for the user.
+- W2. `docs/harness/atlas/data.mjs:169-170` push text after the D155 change: the #140 worker owns the file. Owner: orchestrator. State: waits for T031.
+- W3. #140 C2 (atlas layout): outside this repo (D142). Owner: user. State: waits for the user.
+
+## Dependencies and order
+
+- Phase 1 → Phase 2 → T011. G1 (T009) gates T011. G3 (T012), T013 and T014 gate T015.
+- US1 (T017, T018) and the US4 night reviews: worker-140 and worker-153 share no file (T006), so they run at the same time once T015 starts. The review of one branch does not wait for the other.
+- US2 (T021) runs the whole time.
+- Phase 6 and Phase 7 wait for the user. Merge order: #140 (T031), #153 (T034), #143 (T042). The #153 PR opens only after the #140 merge (T032), and the #143 PR only after the #153 merge (T040). Each of those rounds takes main first (FR-014).
+- US3 shares no file with US1 at night: the grill writes only `decisions.md`.
+- T047 is the last task of the run that changes a file.
+
+## Parallel example
+
+```text
+T017 and T018: two workers in two worktrees.
+T022 and T024: two reviews of two branches (each writes only its own fix file).
+```
+
+## Implementation strategy
+
+MVP: Phases 1 to 3 and T021 (two committed branches with green tests). Then the night reviews (Phase 5). Phases 6 to 8 come when the user is back.
