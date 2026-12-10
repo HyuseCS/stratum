@@ -30,6 +30,7 @@ L11 in progress	Never start a second run
 L11 no result	it returns no `bodyPath`
 L11 fallback	run steps 2 to 4
 review M fallback tests	as its Tests fact
+review G3 tests evidence	lists at least one command
 review F5 stop	show the difference and stop
 review F5 before	difference and stop before
 review F6 stale body	Delete `<scratchpad>/pr-body.md` if it exists.
@@ -40,6 +41,8 @@ review F8 gate	go to `## 5. Gate`
 review H head workflows	workflow files that HEAD holds
 review H3 target	`pull_request_target` does not count,
 review H3 no types	filter covers all three.
+review G1 full tree	--name-only --full-tree HEAD
+review F3 no push	pushes no commit and causes
 review M redact	in a noted command as
 review M workflow dirty	`git status` output from 1
 029-FR-006 ci line	`CI: yes` or `CI: no`

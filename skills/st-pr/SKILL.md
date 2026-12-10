@@ -26,7 +26,7 @@ Nothing is posted to GitHub before the gate in step 5. `gh pr create` cannot be 
    Say the path in one line, with both counts and the Ultracode state, for example
    `Path: workflow. Ultracode on, 45 commits (more than 30), 12 files (not more than 40).` or
    `Path: current. Ultracode off, 100 commits, 3 files.`
-6. CI. Judge only the workflow files that HEAD holds in `.github/workflows/` (list them with `git ls-tree -r --name-only HEAD .github/workflows/` and read each with `git show HEAD:<path>`): step 6 pushes HEAD, so a workflow file that is not committed does not count. `CI: yes` when these files, taken together, run the project's tests on `pull_request` for the event this run causes: `opened` for a new PR, `synchronize` for an update, `reopened` for a reopen. A workflow with no `types:` filter covers all three. `pull_request_target` does not count, because it runs the base branch's code. Else `CI: no`. Say `CI: yes` or `CI: no` in one line.
+6. CI. Judge only the workflow files that HEAD holds in `.github/workflows/` (list them with `git ls-tree -r --name-only --full-tree HEAD .github/workflows/` and read each with `git show HEAD:<path>`): step 6 pushes HEAD, so a workflow file that is not committed does not count. `CI: yes` when these files, taken together, run the project's tests on `pull_request` for the event this run causes: `opened` for a new PR, `synchronize` for an update, `reopened` for a reopen. A workflow with no `types:` filter covers all three. An update whose HEAD is already the PR's head commit (`gh pr view <n> --json headRefOid`) pushes no commit and causes no event: then it is `CI: yes` only when `gh pr checks <n>` already reports a check. `pull_request_target` does not count, because it runs the base branch's code. Else `CI: no`. Say `CI: yes` or `CI: no` in one line.
 
 ## Workflow path
 
@@ -42,7 +42,7 @@ Only when step 1 chose it. It replaces steps 2 to 4. Steps 5 and 6 run as writte
 3. The workflow runs in the background: wait for its task notification. If the tool result already holds the result object, use it. Never start a second run while one runs.
 4. Run the commands from 1 again, except the delete. If an output differs, show the difference and stop before the gate.
 5. `blocked` is true: show the warnings and stop before the gate. Nothing is pushed.
-6. If the call cannot start, the run fails, or it returns no `bodyPath`, or the file at `bodyPath` is missing: say so in one line, then run steps 2 to 4 on the current path. When the result holds a `tests` value, the workflow already ran the suite: step 2 runs no tests, uses `tests` as its Tests fact, and each returned warning that starts with `tests:` goes to the gate.
+6. If the call cannot start, the run fails, or it returns no `bodyPath`, or the file at `bodyPath` is missing: say so in one line, then run steps 2 to 4 on the current path. With `CI: no`, when the result's `tests` lists at least one command, the workflow already ran the suite: step 2 runs no tests, uses `tests` as its Tests fact, and each returned warning that starts with `tests:` goes to the gate. Else step 2 runs as written.
 7. Else read the body at `bodyPath` and go to `## 5. Gate` with the returned `title` and `warnings`.
    With `CI: no`, when the `git status` output from 1 is not empty, add the warning `tests ran on uncommitted changes`.
    Revise at the gate edits the body in this session and never runs the workflow again.

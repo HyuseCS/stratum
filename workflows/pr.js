@@ -31,8 +31,9 @@ const PROBLEMS = obj({ problems: list({ line: I, wrong: S, right: S }) })
 const DROPPED = obj({ dropped: list({ line: I, why: S }) })
 const TESTS = obj({ commands: list({ command: S, exit: I, counts: S }) })
 
-const ask = (label, phase, prompt, schema) =>
-  agent(`${prompt}\n\n${RULES}`, { label, phase, schema })
+const ask = async (label, phase, prompt, schema) => {
+  try { return await agent(`${prompt}\n\n${RULES}`, { label, phase, schema }) } catch { return null }
+}
 
 phase('Facts')
 const chunks = []
@@ -65,6 +66,7 @@ const facts = await parallel(factJobs.map(([label, prompt, schema]) =>
 
 const warnings = []
 facts.forEach((r, i) => { if (r == null) warnings.push(`unverified: ${factJobs[i][0]}`) })
+if (facts[0]?.commands?.length === 0) warnings.push('unverified: facts:tests')
 for (const c of facts[0]?.commands ?? []) if (c.exit !== 0) warnings.push(`tests: ${c.command} exit ${c.exit}`)
 if ((facts[3]?.read ?? commits.length) < commits.length) warnings.push('unverified: facts:scan')
 for (const r of facts.slice(5)) for (const f of r?.flagged ?? []) warnings.push(`subject: ${/^[0-9a-f]{7,40}$/.test(f.commit) ? f.commit : '?'}: ${f.why}`)

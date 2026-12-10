@@ -23,7 +23,7 @@ let readCount = 25;
 
 function defaults(label) {
   if (textLabels.includes(label)) return "ok";
-  if (label === "facts:tests") return { commands: [] };
+  if (label === "facts:tests") return { commands: [{ command: "t", exit: 0, counts: "1 pass, 0 fail" }] };
   if (label === "facts:scan") return { finds: [], read: readCount };
   if (label.startsWith("chunk:")) return { flagged: [] };
   if (label === "draft") return { title: "T", unverified: [] };
@@ -57,7 +57,9 @@ async function run(fakes = {}, commits = makeCommits(25), extra = {}) {
     await sleep(5);
     if (isFix) inFlight--;
     call.end = ++mark;
-    return opts.label in fakes ? fakes[opts.label] : defaults(opts.label);
+    const out = opts.label in fakes ? fakes[opts.label] : defaults(opts.label);
+    if (out instanceof Error) throw out;
+    return out;
   };
   globalThis.parallel = async (thunks) =>
     Promise.all(thunks.map(async (t) => { try { return await t(); } catch { return null; } }));
@@ -196,7 +198,31 @@ await check("dead draft keeps tests", async () => {
   assert.deepEqual(result.tests, fake);
   assert.ok(result.warnings.includes("tests: t exit 1"), result.warnings.join("|"));
   const ok = await run();
-  assert.deepEqual(ok.result.tests, { commands: [] });
+  assert.deepEqual(ok.result.tests, defaults("facts:tests"));
+});
+
+await check("draft throws keeps tests", async () => {
+  const fake = { commands: [{ command: "t", exit: 1, counts: "0 pass, 1 fail" }] };
+  const { result } = await run({ "facts:tests": fake, draft: new Error("draft died") });
+  assert.equal(result.bodyPath, null);
+  assert.equal(result.blocked, false);
+  assert.deepEqual(result.tests, fake);
+  assert.ok(result.warnings.includes("unverified: draft"), result.warnings.join("|"));
+  assert.ok(result.warnings.includes("tests: t exit 1"), result.warnings.join("|"));
+});
+
+await check("fix throws", async () => {
+  const { result } = await run({ "refute:paths": problem, "fix:paths": new Error("fix died") });
+  assert.equal(result.bodyPath, "/s/pr-body.md");
+  assert.equal(result.blocked, false);
+  assert.ok(result.warnings.includes("unverified: fix:paths"), result.warnings.join("|"));
+});
+
+await check("empty tests report", async () => {
+  const { result } = await run({ "facts:tests": { commands: [] } });
+  assert.ok(result.warnings.includes("unverified: facts:tests"), result.warnings.join("|"));
+  const ci = await run({}, makeCommits(25), { ci: true });
+  assert.ok(!ci.result.warnings.includes("unverified: facts:tests"), ci.result.warnings.join("|"));
 });
 
 await check("flagged subject", async () => {
