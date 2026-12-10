@@ -70,13 +70,13 @@ The user runs `/stratum:st-autonomous on`. The reply says the mode covers only t
 ### Functional Requirements
 
 - **FR-001**: `st-worker.sh adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>]` MUST register a running pane session as worker `worker-<id>` by writing only what the other commands look up (D181, D182). It MUST NOT start an agent, split a pane, write `brief.md` or send a prompt or key.
-- **FR-002**: `adopt` MUST refuse every case of D184 before it changes anything, and MUST undo its renames and files when the lookups after it do not give the adopted pane and worktree (D185).
+- **FR-002**: `adopt` MUST refuse every case of D184, D198, D199 and D200 before it changes anything, and MUST undo its renames and files when the lookups after it do not give the adopted pane and worktree (D185).
 - **FR-003**: `adopt` MUST work on a saved machine (D186).
 - **FR-004**: `adopt` MUST be in the hook's `RISKY` set and in the never lists of the st-worker skill and the README, and MUST NOT be a monitor command (D187).
 - **FR-005**: The st-worker skill MUST say when and how to run `adopt` and that the monitor step follows.
 - **FR-006**: The `/stratum:st-autonomous on` reply MUST say the mode covers only the roster workers of this session and does not change the Claude Code classifier (D192).
 - **FR-007**: `start --autonomous` MUST write `"push": "auto"` in the worker's guard file; `start` without it MUST NOT leave a `push` key (D188).
-- **FR-008**: With that key, the guard MUST give no question for a push only in the two forms of D189 and only when conditions (a), (b) and (c) of D156 hold. Each condition MUST have a test that shows the push asks when it fails.
+- **FR-008**: With that key, the guard MUST give no question for a push only in the two forms of D189, only when the push is the whole command (D197), and only when conditions (a), (b) and (c) of D156 hold. Each condition MUST have a test that shows the push asks when it fails.
 - **FR-009**: These cases MUST keep the rule of today, each with a test: a session that is not such a worker, another branch or refspec, another remote, a force push, a delete, a mirror push and a prune push.
 - **FR-010**: While the push mode is set, a `git remote` write MUST ask (D190).
 - **FR-011**: In a worker session, a write to `.stratum/git-guard.json` MUST be denied, and a read MUST pass (D191).
@@ -94,7 +94,7 @@ The user runs `/stratum:st-autonomous on`. The reply says the mode covers only t
 ### Measurable Outcomes
 
 - **SC-001**: After `adopt`, `answer`, `wait`, `approve` and `close` find the adopted pane in 100% of the fake-herdr test cases, with zero agent starts, prompts or keys sent by `adopt`.
-- **SC-002**: Each `adopt` refusal case of D184 has a test that shows nothing changed.
+- **SC-002**: Each `adopt` refusal case of D184, D198, D199 and D200 has a test that shows nothing changed.
 - **SC-003**: The two allowed push forms pass with no question, and each of the three conditions and each kept case of FR-009 has a test that shows the question (or the deny) back.
 - **SC-004**: The full test command exits 0.
 
@@ -102,4 +102,4 @@ The user runs `/stratum:st-autonomous on`. The reply says the mode covers only t
 
 - The fakes stand for herdr, git remotes and the classifier: no real herdr, remote or push is used (brief item 4). A live push check (W4) and a live `adopt` check wait for the user.
 - The changes are not live in this worker's own pane (brief item 5).
-- The guard's write lock is a text match like the rest of lock 2: a run-time path or a glob gets past it.
+- The guard's write lock is a text match like the rest of lock 2: a run-time path or a glob gets past it. A script that names the file, written with the Write tool and then run, also gets past it (D201). The lock matches the file name in lower case.

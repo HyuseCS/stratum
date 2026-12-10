@@ -36,7 +36,7 @@ No `research/` folder and no st-research file exist for this feature.
 
 ### R5: "bare" push segment (D189)
 
-- Decision: `check()` passes `bare = i == 0 and seg[0] == "git" and seg[1:2] == [sub]` to `judge()`.
+- Decision: `check()` passes `bare = only and i == 0 and seg[0] == "git" and seg[1:2] == [sub]` to `judge()`. `only` is true when `segments(text)` gives one segment for each text the guard checks (D197): an earlier `export GIT_CONFIG_*=...;` or `git() {...}` segment gets no guard decision and could change where the push goes.
 - Rationale: `i` counts the prefixes, assignments, wrappers and `LEAD` words that `check()` skips (`hooks/st-git-guard.py:402-411`). `seg[1] == sub` means no global git option before `push`. `parse_git` accepts `/usr/bin/git`; D189 needs the word `git` itself.
 - Alternatives considered: read the raw command text. Rejected: the segment is already split and unquoted.
 

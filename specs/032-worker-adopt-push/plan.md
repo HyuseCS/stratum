@@ -2,15 +2,15 @@
 
 **Branch**: `stratum-153` | **Date**: 2026-12-11 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `specs/032-worker-adopt-push/spec.md`, grill answers D180 to D194 in [decisions.md](decisions.md), push design D156 in `specs/030-three-issue-run/decisions.md`.
+**Input**: Feature specification from `specs/032-worker-adopt-push/spec.md`, grill answers D180 to D194, plan answers D195 and D196 and Inspect answers D197 to D201 in [decisions.md](decisions.md), push design D156 in `specs/030-three-issue-run/decisions.md`.
 
 ## Summary
 
 Three parts, each on files that exist today:
 
-1. `st-worker.sh adopt` (US1) puts a hand-started or resumed Claude pane on the roster. It checks the pane, the worktree and the files first (D184), then writes only what the other commands look up (D182): the agent name, the tab label, `.stratum/worker`, `.stratum/git-guard.json`, and with `--autonomous` `.stratum/approve/owns` and `session`. It then runs the same lookups as `answer` and `wait` and undoes its work when they miss (D185). It works on a saved machine (D186). The hook puts `adopt` in `RISKY`; the skill and the README put it in the never lists (D187).
+1. `st-worker.sh adopt` (US1) puts a hand-started or resumed Claude pane on the roster. It checks the pane, the worktree and the files first (D184, D198, D199, D200), then writes only what the other commands look up (D182): the agent name, the tab label, `.stratum/worker`, `.stratum/git-guard.json`, and with `--autonomous` `.stratum/approve/owns` and `session`. It then runs the same lookups as `answer` and `wait` and undoes its work when they miss (D185). It works on a saved machine (D186). The hook puts `adopt` in `RISKY`; the skill and the README put it in the never lists (D187).
 2. The `/stratum:st-autonomous on` reply (US2) gets one sentence (D192), in the skill and in the README.
-3. The no-key push (US3). `start --autonomous` writes `"push": "auto"` (D188). The git guard gives no question for `git push origin <B>` or `git push -u origin <B>` only when the segment is bare, D156 (a), (b) and (c) hold, and the shared autonomous test of `hooks/st-approve.py` says yes (D189). A `git remote` write asks while the mode is set (D190). The approve hook denies a worker's write of `.stratum/git-guard.json` and lets reads pass (D191). README and the harness model stop saying that every push asks (D194).
+3. The no-key push (US3). `start --autonomous` writes `"push": "auto"` (D188). The git guard gives no question for `git push origin <B>` or `git push -u origin <B>` only when the push is the whole command (D197) and is bare, D156 (a), (b) and (c) hold, and the shared autonomous test of `hooks/st-approve.py` says yes (D189). A `git remote` write asks while the mode is set (D190). The approve hook denies a worker's write of `.stratum/git-guard.json` and lets reads pass (D191). README and the harness model stop saying that every push asks (D194).
 
 Exact strings for every command line, message, reason and doc sentence are in [contracts/interfaces.md](contracts/interfaces.md). Each task cites them.
 
@@ -47,10 +47,10 @@ Exact strings for every command line, message, reason and doc sentence are in [c
 
 Each part touches access rules. None touches secrets, personal data or minors' data.
 
-1. **Approve hook lock (`hooks/st-approve.py`)**: `adopt` joins `RISKY`, so a worker session cannot run it. The new lock on `.stratum/git-guard.json` is condition (c) of D156: without it a worker could set its own `branch` or `push` key. Edit tools are checked by path. A Bash command that names the file fails closed: it passes only when each command is one of nine read tools with no redirect but to `/dev/null`, no `$(`, backtick, heredoc or `<`. Limit: this is a text match like the rest of lock 2. A path built at run time, a glob, or a move of the whole `.stratum` folder gets past it (spec Assumptions). Effect of that hole: the worker could push some other non-default branch to `origin`. It still cannot push `main`, `master` or the main checkout's branch, cannot force, delete, mirror or prune, and cannot push while autonomous build mode is off.
-2. **Git guard (`hooks/st-git-guard.py`)**: the only new allow is for the two bare forms of D189. Each input is read again at run time: the file's `push` and `branch`, the HEAD branch, the main checkout's branch, the autonomous entry. Any read failure, or a failed load of `hooks/st-approve.py`, gives the question of today. The `push` key is read from the file only, never from a plugin option (D188). A `git remote` write asks while the mode is set (D190). A hand edit of the shared git config outside the worktree is not seen by the guard: that write prompts, or the classifier judges it (D190).
+1. **Approve hook lock (`hooks/st-approve.py`)**: `adopt` joins `RISKY`, so a worker session cannot run it. The new lock on `.stratum/git-guard.json` is condition (c) of D156: without it a worker could set its own `branch` or `push` key. Edit tools are checked by path. A Bash command that names the file fails closed: it passes only when each command is one of nine read tools with no redirect but to `/dev/null`, no `$(`, backtick, heredoc or `<`. Both checks match the name in lower case, so a case change does not get past them on a case-insensitive file system (D201). Limit: this is a text match like the rest of lock 2. A path built at run time, a glob, a move of the whole `.stratum` folder, or a script that names the file, written with the Write tool and then run, gets past it (spec Assumptions). Effect of that hole: the worker could push some other non-default branch to `origin`. It still cannot push `main`, `master` or the main checkout's branch, cannot force, delete, mirror or prune, and cannot push while autonomous build mode is off.
+2. **Git guard (`hooks/st-git-guard.py`)**: the only new allow is for the two bare forms of D189, and only when the push is the whole command (D197): an earlier segment such as `export GIT_CONFIG_*=...;` or a `git() {...}` function could send the push to another host or branch, so any other segment, before or after, gives the question of today. Each input is read again at run time: the file's `push` and `branch`, the HEAD branch, the main checkout's branch, the autonomous entry. Any read failure, or a failed load of `hooks/st-approve.py`, gives the question of today. The `push` key is read from the file only, never from a plugin option (D188). A `git remote` write asks while the mode is set (D190). A hand edit of the shared git config outside the worktree is not seen by the guard: that write prompts, or the classifier judges it (D190).
 3. **External service**: the allowed push goes to the `origin` remote (GitHub). No agent approves a push: the approve channel and the push lines of the never lists do not change (FR-012). A live push is checked only after the merge, with the user present (W4).
-4. **`st-worker.sh adopt`**: it writes worker files in another worktree and renames herdr names. It refuses the orchestrator's own pane, the main checkout, another worker's pane, worktree or branch, and every symlink on its write paths before it writes. It sends no key or text to the pane, so it cannot approve anything.
+4. **`st-worker.sh adopt`**: it writes worker files in another worktree and renames herdr names. It refuses the orchestrator's own pane, a pane in the orchestrator's tab and the orchestrator's own folder (D198), the main checkout, a default branch (D199), a worktree of another main checkout (D200), another worker's pane, worktree or branch, and every symlink on its write paths before it writes. It sends no key or text to the pane, so it cannot approve anything.
 
 ## Project Structure
 
@@ -104,8 +104,8 @@ Line numbers are of commit `ef4583b`.
    2. With `--autonomous`: `sha=$(git rev-parse -q --verify "refs/heads/<row branch>" || git rev-parse HEAD)`, then `chkowns`.
    3. `h agent list`: the entry with this `pane_id` must have `agent` `claude`. Its name is `.name // ""` (the live list gives `null`). A name that starts with `worker-` and is not `N` refuses. Another entry with name `N` refuses.
    4. `h tab list`: the pane's tab (from the agent entry) with a `worker-` label other than `N` refuses. Another tab labelled `N` refuses.
-   5. `h pane list --workspace <ws>`: the first pane of the tab must be this pane. Its `cwd` is `C`.
-   6. `h worktree list --cwd C`: an entry with `path == C`, `is_linked_worktree == true` and `branch ==` the row branch, else refuse.
+   5. `h pane list --workspace <ws>`: the first pane of the tab must be this pane. Its `cwd` is `C`. Local only: no other pane of the tab is `HERDR_PANE_ID` (A18), and `C` is not `git rev-parse --show-toplevel` of the run (A19).
+   6. `h worktree list --cwd C`. The first entry with `is_linked_worktree == false` is the main checkout. Refuse a row branch of `main`, `master` or that entry's branch (A20). Local: refuse when that entry's path is not `MAIN` (:91). Saved machine with `--autonomous`: refuse when it is not the row's repo path, made absolute with `rsh "cd <path> && pwd -P"` (A21). No such entry counts as a mismatch for A21. Then an entry with `path == C`, `is_linked_worktree == true` and `branch ==` the row branch, else refuse (A13).
    7. File checks through `rx` (local and remote): no symlink at `.stratum`, `.stratum/worker`, `.stratum/git-guard.json`, `.stratum/approve`, `.stratum/approve/owns`, `.stratum/approve/session`. A `.stratum/worker` that holds another id refuses. A `.stratum/git-guard.json` whose `branch` is another branch refuses.
    8. Writes. With `--machine --autonomous`: the remote autonomous entry, through the helper that `start` uses. Then one `rx` string: make `.stratum`, remove `.stratum/approve`, write the guard file `G`, write `.stratum/worker`, and with `--autonomous` make `.stratum/approve` with `owns` and `session` (built with `printf %q` as `start` does at :458-468). `G` comes from `guardjson <row branch>`: the main checkout's file with `commit: auto`, `branch: <row branch>` and no `push` key (D183).
    - `guardjson <branch>` (new function, made in T005): read `<git rev-parse --show-toplevel>/.stratum/git-guard.json` of the orchestrator's folder, as `start` does today; use `{}` when that file is missing or empty; apply `.commit="auto" | .branch=$b | del(.push)`; set `G` in the main shell. Bad JSON: `stop "cannot read <file>"`, as `start` does today. `adopt` calls it at the end of step 7, before the first write of step 8, so a bad main file refuses with no write (C1.2 A17). T005 makes `start` call it in place of :402-403, so `start` keeps its output for S1, S1b, S1c and S10 and also drops a copied `push` key. T019 (US3) adds the `push: auto` part.
@@ -127,12 +127,13 @@ Line numbers are of commit `ef4583b`.
 
 ### US3: no-key push
 
-1. `scripts/st-worker.sh`: `guardjson` gets a second argument. `start` passes `$auto`; when it is not empty the filter also sets `.push="auto"`. `adopt` passes none. No other line of `start` changes.
+1. `scripts/st-worker.sh`: `guardjson` gets a second argument. `start` passes `$auto`; when it is not empty the filter also sets `.push="auto"`. `adopt` passes none. Brief rule 4 (:383) gets the sentence of contracts 5.5 (D202), so the push that /stratum:st-pr runs is the whole command (D197). No other line of `start` changes.
 2. `hooks/st-approve.py`: new `autonomous_live(root)` holds the test of `request()` :293-306 and returns a bool. `request()` calls it. This is the first US3 phase (Phase 6), so US1 and US2 do not wait for it.
-3. `hooks/st-approve.py` lock 2: the guard-file lock of contracts section 3 and the new `REASON`.
+3. `hooks/st-approve.py` lock 2: the guard-file lock of contracts section 3 (lower-case match, D201) and the new `REASON`.
 4. `hooks/st-git-guard.py`:
    - Load: bind `autonomous_live` from the module in the same `try` as `unjudgeable` (:46-53). On a load error it is `None`.
-   - `check()` (:400-433) passes `bare = i == 0 and seg[0] == "git" and seg[1:2] == [sub]` to `judge()` as a new last argument.
+   - The main loop (:435-440) gets `segs = list(segments(text))` for each text and calls `check(seg, only=len(segs) == 1)`. `only` is a new keyword argument, default false, so the `ValueError` fallback call `check(seg, True)` (:483) never frees a push (D197).
+   - `check()` (:400-433) passes `bare = only and i == 0 and seg[0] == "git" and seg[1:2] == [sub]` to `judge()` as a new last argument.
    - `judge()` push branch (:289-297): after the delete and force checks, `return None, ""` when `bare`, not `elsewhere`, and `own_push(args, gitdir)` holds. Else the ask of today.
    - `own_push(args, gitdir)`: the rule of contracts section 2. All reads use the guard's own `git()` helper; an empty answer counts as a failure.
    - `judge()` gets a `remote` branch for D190 before the `alias.*` check.
@@ -140,3 +141,20 @@ Line numbers are of commit `ef4583b`.
 ## Complexity Tracking
 
 None. No constitution violation.
+
+## Validate
+
+Date: 2026-12-11. Verdict: CONDITIONAL
+
+| Check | Verdict | Findings |
+|-------|---------|----------|
+| 1. Setup and dependencies | PASS | bash 5.3.20, Python 3.14.10, git 2.56.1, jq 1.8.2, herdr 0.9.5 (`agent rename <TARGET> <NAME>\|--clear`, `tab rename` present), node v24.14.1, npx with likec4 1.60.0 in the cache. Full suite exits 0 at 667f0fc (382 s). Round 2 changed only files in this folder. `python3 -m unittest tests.<file>.<Class>.<test>` runs from the repo root. |
+| 2. Test coverage per requirement | CONCERN | F12, F13 (both LOW). Round 1 F4, F10, F11: fixed (contracts/interfaces.md:274, :275, :280). |
+| 3. Breaking changes | PASS | Round 1 F1: fixed. The check function of `tests/test_pin_unique.sh`, run on AD1, AU12, AU12a and `#153 adopt` against the contract text, exits 0, and each phrase is on one line. PU4, PU5 and C4B are in `README.md` and `docs/`, where the 5-word rule does not apply. The new `hooks.c4` summary has 194 characters and 2 sentences. |
+| 4. Security and privacy | PASS | Round 1 F2, F3, F6, F7, F8: fixed (D197 to D201). Each of the six D197 cases of C8 test 3 gives exactly `("ask", "git push sends commits to the remote.")` on the current guard, and `segments()` splits each into two or more segments, so `only` is false after the build. A18 to A21 can be tested with the fakes. |
+
+This is round 2 of Inspect. F1 to F11 are from round 1 and are fixed. The new findings are below.
+
+F12. contracts/interfaces.md:280 (rows A3 and A8). Both rows use `--autonomous`. The worker block (with A2) runs before the task-file check and `chkowns`. Without `autoset "$sid"` and `CLAUDE_CODE_SESSION_ID="$sid"`, both rows get the A2 line and not A3 or A8. -> In the A3 and A8 rows, say that they run with `autoset "$sid"` and `CLAUDE_CODE_SESSION_ID="$sid"`, as the `--autonomous` row does. Goes to st-plan.
+
+F13. contracts/interfaces.md:47-48, :280, plan.md:108. A20 and A21 read "the entry with `is_linked_worktree == false`" as if there is only one. The A13 row ("worktree entry `is_linked_worktree:false`") makes a second such entry, after the `$repo` entry that `adoptset` sets. Code that takes the last such entry reads the adopted folder. A20 then refuses first, because that branch is the row branch, and the row fails for correct code. -> Write "the first entry with `is_linked_worktree == false`" in A20, A21 and plan.md:108. Goes to st-plan.

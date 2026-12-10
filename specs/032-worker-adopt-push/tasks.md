@@ -36,7 +36,7 @@ No foundational task. US1 and US2 need no shared base. The one shared refactor (
 
 **Goal**: tests for `st-worker.sh adopt` that fail now.
 
-**Independent Test**: `bash tests/test_st_worker.sh` shows `FAIL ADP` rows only.
+**Independent Test**: `bash tests/test_st_worker.sh` shows `FAIL ADP` rows and `FAIL GJ1` only.
 
 - [ ] T001 [P] [US1] In tests/test_st_worker.sh add the fake `agent rename` case, the helpers `adoptset` and `arun`, and the `ADP` rows of C7, before `exit $fail` at the end, and row `GJ1` of C7 item 5 after row B8 (:1505). Expect `FAIL ADP` rows and `FAIL GJ1`, and every other row `ok`. Owns: `tests/test_st_worker.sh`. Test: bash tests/test_st_worker.sh.
 - [ ] T002 [P] [US1] In tests/test_approve_hook.py add `"st-worker.sh adopt t9 --pane wA:p1 --roster r"` and `"bash scripts/st-worker.sh adopt t9 --pane wA:p1 --roster r --autonomous --task t"` to `LOCK2_WORKER_CALLS` (:155), and `"adopt"` to the sub list of `test_monitor_denies_fr013_control_commands` (:1116). Expect the first test to fail. Owns: `tests/test_approve_hook.py`. Test: python3 -m unittest tests.test_approve_hook.ApproveHookTest.test_worker_denies_st_worker_control_calls tests.test_approve_hook.ApproveHookTest.test_monitor_denies_fr013_control_commands.
@@ -51,9 +51,9 @@ No foundational task. US1 and US2 need no shared base. The one shared refactor (
 
 **Independent Test**: quickstart.md section 1.
 
-- [ ] T005 [P] [US1] In scripts/st-worker.sh build `adopt` as plan.md "Design, US1" steps 1 to 4 and C1 say: usage line, command case, option parse, required options, the worker block (always for `adopt`; the autonomous entry only with `--autonomous`), task-file check, roster parse for `start` and `adopt`, and the new `adopt)` branch with its checks, writes, renames, subshell check and undo. Move the remote autonomous entry block of `start` (:420-423) into one helper that `start` and `adopt` call. Make the function `guardjson` of C4 (steps 1, 2 and 4, no `push: auto` part yet) and call it from `start` in place of :402-403 and from `adopt`. Owns: `scripts/st-worker.sh`. Test: bash tests/test_st_worker.sh.
+- [ ] T005 [P] [US1] In scripts/st-worker.sh build `adopt` as plan.md "Design, US1" steps 1 to 4 and C1 say: usage line, command case, option parse, required options, the worker block (always for `adopt`; the autonomous entry only with `--autonomous`), task-file check, roster parse for `start` and `adopt`, and the new `adopt)` branch with its checks (refusals A1 to A21 of C1.2), writes, renames, subshell check and undo. Move the remote autonomous entry block of `start` (:420-423) into one helper that `start` and `adopt` call. Make the function `guardjson` of C4 (steps 1, 2 and 4, no `push: auto` part yet) and call it from `start` in place of :402-403 and from `adopt`. Owns: `scripts/st-worker.sh`. Test: bash tests/test_st_worker.sh.
 - [ ] T006 [P] [US1] In hooks/st-approve.py add `"adopt"` to `RISKY` (:17). Do not change `MONITOR_SUBS`. Owns: `hooks/st-approve.py`. Test: python3 -m unittest tests.test_approve_hook.ApproveHookTest.test_worker_denies_st_worker_control_calls tests.test_approve_hook.ApproveHookTest.test_monitor_denies_fr013_control_commands.
-- [ ] T007 [P] [US1] In skills/st-worker/SKILL.md change the never list of line 45 and add step 13 after step 12, as C5.1 says. Rows W15 and C4A of `tests/test_worker_rules.sh` belong to T008 and T009 and can be red while they run. Owns: `skills/st-worker/SKILL.md`. Test: bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_state.sh && bash tests/test_worker_rules.sh 2>&1 | grep -cxE 'ok   W5 items|ok   AD1|ok   O1 never list once' | grep -qx 3 && bash tests/test_worker_rules.sh 2>&1 | grep '^FAIL' | grep -cvxE 'FAIL W15|FAIL C4A' | grep -qx 0.
+- [ ] T007 [P] [US1] In skills/st-worker/SKILL.md change the never list of line 45 and add step 13 after step 12, as C5.1 says. Rows W15 and C4A of `tests/test_worker_rules.sh` belong to T008 and T009 and can be red while they run. Owns: `skills/st-worker/SKILL.md`. Test: bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_state.sh && bash tests/test_worker_rules.sh 2>&1 | grep -cxE 'ok   W5 items|ok   AD1|ok   O1 never list once' | grep -qx 3 && bash tests/test_worker_rules.sh 2>&1 | grep '^FAIL' | grep -cvxE 'FAIL W15|FAIL C4A' | grep -qx 0 && bash tests/test_pin_unique.sh test_worker_rules.sh 2>&1 | grep -qx 'ok   pin rows'.
 - [ ] T008 [P] [US1] In README.md line 311 make the C5.3 item 4 change. Owns: `README.md`. Test: bash tests/test_worker_rules.sh 2>&1 | grep -qx 'ok   W15'.
 - [ ] T009 [P] [US1] In docs/harness/model/skills-tools.c4:160 set the label of C5.4 (text only, no new element or relation), then make docs/harness/README.md again with `npx -y likec4@1.60.0 export markdown docs/harness`. Owns: `docs/harness/model/skills-tools.c4`, `docs/harness/README.md`. Test: bash tests/test_harness_model.sh && bash tests/test_worker_rules.sh 2>&1 | grep -qx 'ok   C4A'.
 
@@ -67,7 +67,7 @@ No foundational task. US1 and US2 need no shared base. The one shared refactor (
 
 **Independent Test**: quickstart.md section 2.
 
-- [ ] T010 [P] [US2] Test first, then build, in one task: in tests/test_worker_rules.sh add rows AU12 and AU13 of C6 to the first table after AU3, and run `bash tests/test_worker_rules.sh` to see FAIL on `AU12` and `AU13` only. Then in skills/st-autonomous/SKILL.md step 2 replace the reply as C5.2 says (step 2 stays one line), and in README.md line 120 add the sentence of C5.3 item 1 at the end. Owns: `tests/test_worker_rules.sh`, `skills/st-autonomous/SKILL.md`, `README.md`. Test: bash tests/test_worker_rules.sh.
+- [ ] T010 [P] [US2] Test first, then build, in one task: in tests/test_worker_rules.sh add rows AU12, AU12a and AU13 of C6 to the first table after AU3, and run `bash tests/test_worker_rules.sh` to see FAIL on `AU12`, `AU12a` and `AU13` only. Then in skills/st-autonomous/SKILL.md step 2 replace the reply as C5.2 says (step 2 stays one line), and in README.md line 120 add the sentence of C5.3 item 1 at the end. Owns: `tests/test_worker_rules.sh`, `skills/st-autonomous/SKILL.md`, `README.md`. Test: bash tests/test_worker_rules.sh && bash tests/test_pin_unique.sh test_worker_rules.sh.
 
 ---
 
@@ -86,10 +86,10 @@ No foundational task. US1 and US2 need no shared base. The one shared refactor (
 
 **Goal**: tests for D188 to D191 that fail now.
 
-- [ ] T013 [P] [US3] In tests/test_git_guard.py add class `WorkerPushTest` with its fixture helper, its `run_guard` and tests 1 to 4 of C8. Expect tests 1 and 4 to fail. Owns: `tests/test_git_guard.py`. Test: python3 -m unittest tests.test_git_guard.WorkerPushTest.
+- [ ] T013 [P] [US3] In tests/test_git_guard.py add class `WorkerPushTest` with its fixture helper, its `run_guard` and tests 1 to 4 of C8. Expect tests 1, 2 and 4 to fail. Owns: `tests/test_git_guard.py`. Test: python3 -m unittest tests.test_git_guard.WorkerPushTest.
 - [ ] T014 [P] [US3] In tests/test_approve_hook.py set `DENY_REASON` (:18) to the C3 reason and add tests 1 to 4 of C9. The new reason makes every deny test red until T018. Expect test 1 to fail. Owns: `tests/test_approve_hook.py`. Test: python3 -m unittest tests.test_approve_hook.ApproveHookTest.test_worker_denies_guard_file_writes tests.test_approve_hook.ApproveHookTest.test_worker_reads_guard_file tests.test_approve_hook.ApproveHookTest.test_orchestrator_guard_file_write_is_silent tests.test_approve_hook.ApproveHookTest.test_push_stays_on_the_never_list.
-- [ ] T015 [P] [US3] In tests/test_st_worker.sh add rows `PK1`, `PK2`, ... (C4) after row B8 (:1505): `start "${oargs[@]}"` with no main file gives exactly `{commit:"auto",branch:"repo-t004",push:"auto"}`; with the main file `{"push":"auto","force_push":"deny"}`, `start "${oargs[@]}"` gives `{force_push:"deny",commit:"auto",branch:"repo-t004",push:"auto"}`; an empty main file with `oargs` gives `{commit:"auto",branch:"repo-t004",push:"auto"}`; `axrun` (`STUB_SSH_EXEC=1`) gives a `$rw/.stratum/git-guard.json` with `push` `auto`. Remove the main file after each row. Expect FAIL on every `PK` row and no other FAIL. Owns: `tests/test_st_worker.sh`. Test: bash tests/test_st_worker.sh.
-- [ ] T016 [P] [US3] In tests/test_worker_rules.sh set W15 to the US3 version of C5.3 (items 4 and 5), add rows PU1, PU2, PU3 and C4B of C6 to the first table, and row PUG to the "gone" table (:342). Expect FAIL only on `W15`, `PU1`, `PU2`, `PU3`, `C4B` and `PUG gone`. Owns: `tests/test_worker_rules.sh`. Test: bash tests/test_worker_rules.sh.
+- [ ] T015 [P] [US3] In tests/test_st_worker.sh add rows `PK1`, `PK2`, ... (C4) after row B8 (:1505): `start "${oargs[@]}"` with no main file gives exactly `{commit:"auto",branch:"repo-t004",push:"auto"}`; with the main file `{"push":"auto","force_push":"deny"}`, `start "${oargs[@]}"` gives `{force_push:"deny",commit:"auto",branch:"repo-t004",push:"auto"}`; an empty main file with `oargs` gives `{commit:"auto",branch:"repo-t004",push:"auto"}`; `axrun` (`STUB_SSH_EXEC=1`) gives a `$rw/.stratum/git-guard.json` with `push` `auto`. Remove the main file after each row. Also add the C5.5 sentence at the end of the rule 4 pin (:268, D202). Expect FAIL on every `PK` row, on `S1 brief has the five team rules` and on `R1 brief on ssh stdin`, and no other FAIL. Owns: `tests/test_st_worker.sh`. Test: bash tests/test_st_worker.sh.
+- [ ] T016 [P] [US3] In tests/test_worker_rules.sh set W15 to the US3 version of C5.3 (items 4 and 5), add rows PU1 to PU5 and C4B of C6 to the first table, and row PUG to the "gone" table (:342). Expect FAIL only on `W15`, `PU1`, `PU2`, `PU3`, `PU4`, `PU5`, `C4B` and `PUG gone`. Owns: `tests/test_worker_rules.sh`. Test: bash tests/test_worker_rules.sh.
 
 ---
 
@@ -99,10 +99,10 @@ No foundational task. US1 and US2 need no shared base. The one shared refactor (
 
 **Independent Test**: quickstart.md section 3.
 
-- [ ] T017 [P] [US3] In hooks/st-git-guard.py build C2.1 and C2.2 as plan.md "Design, US3" item 4 says: bind `autonomous_live` in the load `try` (`None` on a load error); pass `bare` from `check()` to `judge()`; add `own_push(args, gitdir)` and use it in the push branch after the delete and force checks; add the `remote` branch. Read `push` from `GUARD` only, never through `mode()`. Owns: `hooks/st-git-guard.py`. Test: python3 -m unittest tests.test_git_guard.WorkerPushTest tests.test_git_guard.GitGuardTest.
-- [ ] T018 [P] [US3] In hooks/st-approve.py set `REASON` to the C3 reason and add the guard-file lock of C3 to `lock2()`: the Edit-tool path check apart from `locked_path`, and the read test for a Bash command whose normalized words name `git-guard.json`. Owns: `hooks/st-approve.py`. Test: python3 -m unittest tests.test_approve_hook.ApproveHookTest.test_worker_denies_guard_file_writes tests.test_approve_hook.ApproveHookTest.test_worker_reads_guard_file tests.test_approve_hook.ApproveHookTest.test_orchestrator_guard_file_write_is_silent tests.test_approve_hook.ApproveHookTest.test_push_stays_on_the_never_list tests.test_approve_hook.ApproveHookTest.test_worker_denies_approve_and_autonomous_writes tests.test_approve_hook.ApproveHookTest.test_worker_denies_file_tools_on_approve_and_autonomous.
-- [ ] T019 [P] [US3] In scripts/st-worker.sh give `guardjson` its `<auto>` argument (C4 step 3: set `push: auto` only when it is not empty) and make `start` pass `$auto`. No other line changes. Owns: `scripts/st-worker.sh`. Test: bash tests/test_st_worker.sh 2>&1 | awk '/^ok   PK/{k++} /^FAIL PK/{f++} END{exit f || !k}'.
-- [ ] T020 [P] [US3] In README.md make the C5.3 changes of items 2, 3 and 5. Owns: `README.md`. Test: bash tests/test_worker_rules.sh 2>&1 | grep -cxE 'ok   W15|ok   PU1|ok   PU2|ok   PU3|ok   PUG gone' | grep -qx 5.
+- [ ] T017 [P] [US3] In hooks/st-git-guard.py build C2.1 and C2.2 as plan.md "Design, US3" item 4 says: bind `autonomous_live` in the load `try` (`None` on a load error); pass `only` (the push is the whole command, C2.1 condition 0) from the main loop to `check()`, and `bare` from `check()` to `judge()`; add `own_push(args, gitdir)` and use it in the push branch after the delete and force checks; add the `remote` branch. Read `push` from `GUARD` only, never through `mode()`. Owns: `hooks/st-git-guard.py`. Test: python3 -m unittest tests.test_git_guard.WorkerPushTest tests.test_git_guard.GitGuardTest.
+- [ ] T018 [P] [US3] In hooks/st-approve.py set `REASON` to the C3 reason and add the guard-file lock of C3 to `lock2()`: the Edit-tool path check apart from `locked_path`, and the read test for a Bash command whose normalized words name `git-guard.json`, both in lower case (D201). Owns: `hooks/st-approve.py`. Test: python3 -m unittest tests.test_approve_hook.ApproveHookTest.test_worker_denies_guard_file_writes tests.test_approve_hook.ApproveHookTest.test_worker_reads_guard_file tests.test_approve_hook.ApproveHookTest.test_orchestrator_guard_file_write_is_silent tests.test_approve_hook.ApproveHookTest.test_push_stays_on_the_never_list tests.test_approve_hook.ApproveHookTest.test_worker_denies_approve_and_autonomous_writes tests.test_approve_hook.ApproveHookTest.test_worker_denies_file_tools_on_approve_and_autonomous.
+- [ ] T019 [P] [US3] In scripts/st-worker.sh give `guardjson` its `<auto>` argument (C4 step 3: set `push: auto` only when it is not empty) and make `start` pass `$auto`. Add the C5.5 sentence at the end of brief rule 4 (:383, D202). No other line changes. Owns: `scripts/st-worker.sh`. Test: bash tests/test_st_worker.sh 2>&1 | awk '/^ok   PK/{k++} /^ok   S1 brief has the five team rules/{s++} /^ok   R1 brief on ssh stdin/{r++} /^FAIL PK/ || /^FAIL S1 / || /^FAIL R1 /{f++} END{exit f || !k || !s || !r}'.
+- [ ] T020 [P] [US3] In README.md make the C5.3 changes of items 2, 3 and 5. Owns: `README.md`. Test: bash tests/test_worker_rules.sh 2>&1 | grep -cxE 'ok   W15|ok   PU1|ok   PU2|ok   PU3|ok   PU4|ok   PU5|ok   PUG gone' | grep -qx 7.
 - [ ] T021 [P] [US3] In docs/harness/model/hooks.c4:52 set the summary of C5.4 (text only), then make docs/harness/README.md again with `npx -y likec4@1.60.0 export markdown docs/harness`. Owns: `docs/harness/model/hooks.c4`, `docs/harness/README.md`. Test: bash tests/test_harness_model.sh && bash tests/test_worker_rules.sh 2>&1 | grep -qx 'ok   C4B'.
 
 **Checkpoint**: when T017 to T021 are done, run the three whole files, each to exit 0: `python3 tests/test_git_guard.py`, `python3 tests/test_approve_hook.py`, `bash tests/test_st_worker.sh`. Then quickstart.md sections 3 and 4 pass.
@@ -120,19 +120,19 @@ No foundational task. US1 and US2 need no shared base. The one shared refactor (
 
 | FR | Test task (fails first) | Build task |
 |----|-------------------------|------------|
-| FR-001 | T001 | T005 |
-| FR-002 | T001 (refusals with A17, D185 undo, rename failure) | T005 |
+| FR-001 | T001 (success, answer, wait, result, close, quoting) | T005 |
+| FR-002 | T001 (refusals A1 to A21, D185 undo, rename failure) | T005 |
 | FR-003 | T001 (saved machine rows) | T005 |
 | FR-004 | T002 (`RISKY`, monitor), T003 (W5, W15) | T006, T007, T008 |
 | FR-005 | T004, T003 (AD1) | T007 |
 | FR-006 | T010 (rows first) | T010 |
 | FR-007 | T015 (`push: auto` rows), T001 (adopt writes no `push`; GJ1: plain `start` drops a copied `push`) | T019, T005 |
-| FR-008 | T013 (tests 1 and 2), T011 | T017, T012 |
+| FR-008 | T013 (tests 1 and 2, test 3 whole-command cases of D197), T011, T015 (rule 4 pin, D202) | T017, T012, T019 |
 | FR-009 | T013 (test 3) | T017 |
 | FR-010 | T013 (test 4) | T017 |
-| FR-011 | T014 | T018 |
+| FR-011 | T014 (with the lower-case cases of D201) | T018 |
 | FR-012 | T014 (test 4), O1 and W5 "Never approve a push" kept | no change |
-| FR-013 | T016 (PU1 to PU3, PUG, C4B) | T020, T021 |
+| FR-013 | T016 (PU1 to PU5, PUG, C4B) | T020, T021 |
 
 ## Dependencies & Execution Order
 
@@ -199,5 +199,5 @@ Task: "git guard summary in docs/harness/model/hooks.c4 and the page"
 
 ## Notes
 
-- 23 tasks. US1: 9 (T001 to T009). US2: 1 (T010). US3: 11 (T011 to T021). Polish: 2 (T022, T023).
+- 23 tasks. US1: 9 (T001 to T009). US2: 1 (T010). US3: 11 (T011 to T021). Polish: 2 (T022, T023). Fix round 2 (D197 to D201) added test cases and refusals inside the existing tasks, and no task or wave.
 - No task changes `agents/st-monitor.md`, `specs/022-worker-monitors/contracts/monitor-agent.md`, `skills/st-status/SKILL.md`, `docs/harness/atlas/data.mjs` or `.claude-plugin/plugin.json`.

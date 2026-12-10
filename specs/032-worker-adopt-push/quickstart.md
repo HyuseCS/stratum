@@ -29,7 +29,7 @@ Expect `OK` and exit 0: a worker session and a monitor cannot run `adopt`; the s
 bash tests/test_worker_rules.sh
 ```
 
-Expect `ok   AU12`, `ok   AU13`, and AU1 to AU10 still `ok`.
+Expect `ok   AU12`, `ok   AU12a`, `ok   AU13`, and AU1 to AU10 still `ok`. Then `bash tests/test_pin_unique.sh test_worker_rules.sh` exits 0.
 
 ## 3. No-key push (US3)
 
@@ -40,7 +40,7 @@ python3 tests/test_approve_hook.py
 bash tests/test_st_worker.sh
 ```
 
-Expect exit 0. `WorkerPushTest` shows: both allowed forms get no decision; each failed condition of contracts 2.1 asks; each kept case asks or is denied as today; a `git remote` write asks only while `push: auto` is set; a broken `hooks/st-approve.py` makes the push ask. The approve hook denies a worker's write of `.stratum/git-guard.json` and lets a read pass. `start --autonomous` writes `push: auto`; `start` alone and `adopt` do not.
+Expect exit 0. `WorkerPushTest` shows: both allowed forms get no decision, but only as the whole command; each failed condition of contracts 2.1 asks; each kept case asks or is denied as today; a `git remote` write asks only while `push: auto` is set; a broken `hooks/st-approve.py` makes the push ask. The approve hook denies a worker's write of `.stratum/git-guard.json` and lets a read pass. `start --autonomous` writes `push: auto`; `start` alone and `adopt` do not.
 
 ## 4. Harness page
 
@@ -63,4 +63,4 @@ Expect no `FAIL` line and exit 0.
 These need a live herdr, a live remote and the user. They run after the merge to main and before the first release (version bump) that ships it. The builder does not run them: they go on the Open line of `result.md`.
 
 1. W4, live push. With the user present: turn on `/stratum:st-autonomous on`, start one worker with `--autonomous` on a scratch branch, and let it run `git push -u origin <its branch>`. Expect no permission question. Then in the same worker run `git push origin main`: expect the question. Turn the mode off and push the branch again: expect the question.
-2. Live adopt. Start `claude` by hand in a herdr pane at the root of a linked worktree. In that pane run `! echo $HERDR_PANE_ID`. Add a roster row, run `bash <plugin root>/scripts/st-worker.sh adopt <id> --pane <pane id> --roster <file>` from the orchestrator pane. Expect the `worker` line, the tab and agent named `worker-<id>`, and no text or key in the adopted pane. Then `bash <plugin root>/scripts/st-worker.sh wait <id>` finds that pane.
+2. Live adopt. Start `claude` by hand in a herdr pane at the root of a linked worktree. In that pane run `! echo $HERDR_PANE_ID`. Add a roster row, run `bash <plugin root>/scripts/st-worker.sh adopt <id> --pane <pane id> --roster <file>` from the orchestrator pane. Expect the `worker` line, the tab and agent named `worker-<id>`, and no text or key in the adopted pane. Then `bash <plugin root>/scripts/st-worker.sh wait <id>` finds that pane. Ask the adopted session a question that it answers with a choice dialog, then run `bash <plugin root>/scripts/st-worker.sh answer <id> --keys <option number>`: expect exit 0 and the choice made in that pane.
