@@ -134,9 +134,9 @@ Full test command (`<full test>` below): the one line in `contracts/worker-task-
 
 ## Phase 8: Polish (after the merges)
 
-- [ ] T043 Close each merged worker with `bash scripts/st-worker.sh close <id>`, and show each monitor record file, the approvals and the answers given by the orchestrator (`skills/st-worker/SKILL.md` step 6 end). Owner: orchestrator. State: waits for T042. Test: `! bash /home/hyuse/Desktop/stratum/scripts/st-worker.sh list | grep -qE 'worker-(140|153|143)'`.
+- [ ] T043 Close each merged worker with `bash scripts/st-worker.sh close <id>`, and show each monitor record file, the approvals and the answers given by the orchestrator (`skills/st-worker/SKILL.md` step 6 end). Owner: orchestrator. State: worker-140 closed 2026-12-11 on the user's cleanup word after the #156 merge: workspace closed, worktree folder and merged local branch removed, monitor folder revoked, no record file (no answer was sent). The remote branch stays for the user. worker-153 and worker-143 wait for T042. Test: `! bash /home/hyuse/Desktop/stratum/scripts/st-worker.sh list | grep -qE 'worker-(140|153|143)'`.
 - [ ] T044 Turn autonomous mode off: `bash scripts/st-worker.sh autonomous-off --roster specs/030-three-issue-run/roster.tsv`. Owner: orchestrator. State: waits for T043. Test: `! test -e /home/hyuse/Desktop/stratum/.stratum/autonomous/$CLAUDE_CODE_SESSION_ID`.
-- [ ] T045 Bump the version in `.claude-plugin/plugin.json` on main and commit it. Push only on the user's word (FR-009, outside the goal). Owner: orchestrator. State: waits for the user. Test: `git diff --name-only HEAD~1 HEAD | grep -qx .claude-plugin/plugin.json`.
+- [ ] T045 Bump the version in `.claude-plugin/plugin.json` on main and commit it. Push only on the user's word (FR-009, outside the goal). Owner: orchestrator. State: first bump made 2026-12-11 on the user's "bump" after the #156 merge (0.27.8 to 0.27.9), and issue #140 closed with a comment on the user's word; the next bump waits for the user after the later merges. Test: `git diff --name-only HEAD~1 HEAD | grep -qx .claude-plugin/plugin.json`.
 - [ ] T046 Commit the last changes of `specs/030-three-issue-run/` on main through `stratum:st-git`, with exact paths. Owner: orchestrator. State: waits for T045. Test: `test -z "$(git status --porcelain -- specs/030-three-issue-run)"`.
 - [ ] T047 Set `modelSettings."claude-opus-5-5".effortLevel` back to `high` in `~/.claude/settings.json` (D150), with the Edit tool. Owner: orchestrator. State: waits for T043. Test: `test "$(jq -r '.modelSettings."claude-opus-5-5".effortLevel' ~/.claude/settings.json)" = high`.
 
@@ -200,7 +200,7 @@ The one report is N1 (worker-153, a git guard dialog). No monitor folder has a r
 ## Waiting items
 
 - W1. #153 P2 (the allow rule for `st-worker.sh answer`): not built in this run (D154). Owner: user. State: waits for the user.
-- W2. `docs/harness/atlas/data.mjs:169-170` push text after the D156 change: the #140 worker owns the file. Owner: orchestrator. State: waits for T031.
+- W2. `docs/harness/atlas/data.mjs:169-170` push text after the D156 change: the #140 worker owned the file and is closed now. It is part of the atlas text update after the last merge (D165). Owner: orchestrator. State: waits for T042.
 - W3. #140 C2 (atlas layout): outside this repo (D142). Owner: user. State: waits for the user.
 - W5. #143 item 1 (D159): the README front door and the command doc. `README.md` is a file of the #153 branch. Owner: worker-143. State: waits for T034.
 - W6. #143 item 8 (D167): the README line "tested on Linux only". Owner: worker-143. State: waits for T034.
