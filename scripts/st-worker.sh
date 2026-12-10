@@ -117,17 +117,18 @@ fi
 if [ "$cmd" = start ] || [ "$cmd" = adopt ]; then
   [ "$cmd" = adopt ] || [[ -n $lane && $lane != *$'\n'* ]] || fail "Lane must be one line."
   [ -f "$roster" ] || fail "Roster has no line for $N."
-  R=() n=0 own= orepo= obr=
+  R=() n=0 own= orepo= obr= omach=
   while IFS= read -r l || [ -n "$l" ]; do
     n=$((n + 1))
     [ -n "$l" ] || continue
     t=${l//[!$'\t']/}
     IFS=$'\t' read -r -a f <<<"$l"
     { { [ ${#t} = 3 ] && [ ${#f[@]} = 4 ]; } || { [ ${#t} = 4 ] && [ ${#f[@]} = 5 ]; }; } && [[ ${f[0]} == worker-* ]] || fail "Roster line $n must be: name, machine, branch, task, split by TAB."
-    [ "${f[0]}" != "$N" ] || { own=1; orepo=${f[4]:-}; obr=${f[2]}; }
+    [ "${f[0]}" != "$N" ] || { own=1; orepo=${f[4]:-}; obr=${f[2]}; omach=${f[1]}; }
     R+=("${f[@]:0:4}")
   done <"$roster"
   [ -n "$own" ] || fail "Roster has no line for $N."
+  [ "$cmd" = start ] || [ "$omach" = "${m:-local}" ] || fail "Roster row for $N names machine $omach."
   [ "$cmd" = start ] || repo=$orepo
   [ -z "$auto" ] || [ -z "$m" ] || { [ -n "$orepo" ] && [ "$orepo" = "$repo" ]; } || fail "Roster row for $N needs the repo path as a fifth field."
 fi
@@ -503,7 +504,8 @@ start)
   [ "$S" != blocked ] || exit 4
   ;;
 adopt)
-  [ -n "$m" ] || [ "$apane" != "${HERDR_PANE_ID:-}" ] || fail "Pane $apane is this session's own pane. Adopt refused."
+  [ -n "$m" ] || [ -n "${HERDR_PANE_ID:-}" ] || fail "HERDR_PANE_ID is empty, so this session's own pane is not known. Adopt refused."
+  [ -n "$m" ] || [ "$apane" != "$HERDR_PANE_ID" ] || fail "Pane $apane is this session's own pane. Adopt refused."
   top=$(git rev-parse --show-toplevel 2>/dev/null) || fail "Run adopt inside a git repo."
   if [ -n "$auto" ]; then
     sha=$(git rev-parse -q --verify "refs/heads/$obr" || git rev-parse HEAD)
@@ -516,6 +518,7 @@ adopt)
   IFS=$'\t' read -r TAB WS an <<<"$a"
   [[ $an != worker-* || $an = "$N" ]] || fail "Pane $apane belongs to $an. Adopt refused."
   ! jq -e --arg p "$apane" --arg n "$N" 'any(.result.agents[]; .name == $n and .pane_id != $p)' <<<"$r" >/dev/null || fail "Another agent or tab is named $N. Adopt refused."
+  ! jq -e --arg p "$apane" --arg t "$TAB" 'any(.result.agents[]; .tab_id == $t and .pane_id != $p)' <<<"$r" >/dev/null || fail "Pane $apane shares its tab with another agent. Adopt refused."
   h tab list
   tl=$(jq -r --arg t "$TAB" 'first(.result.tabs[] | select(.tab_id == $t) | .label // "") // ""' <<<"$r") || stop "no .result.tabs in the herdr answer"
   [[ $tl != worker-* || $tl = "$N" ]] || fail "Pane $apane belongs to $tl. Adopt refused."
@@ -526,6 +529,7 @@ adopt)
   WT=${fp#*$'\t'}
   [ -n "$m" ] || ! jq -e --arg t "$TAB" --arg h "${HERDR_PANE_ID:-}" 'any(.result.panes[]; .tab_id == $t and .pane_id == $h)' <<<"$r" >/dev/null || fail "Pane $apane is in the tab of this session's own pane. Adopt refused."
   [ -n "$m" ] || [ "$WT" != "$top" ] || fail "Pane $apane is in this session's own folder. Adopt refused."
+  [ -n "$m" ] || [[ $top/ != "$WT"/* && ${CLAUDE_PROJECT_DIR:-$top}/ != "$WT"/* ]] || fail "Pane $apane holds this session's folder. Adopt refused."
   h worktree list --cwd "$WT"
   mb=$(jq -r 'first(.result.worktrees[] | select(.is_linked_worktree == false) | "\(.branch)\t\(.path)") // ""' <<<"$r") || stop "no .result.worktrees in the herdr answer"
   case $BR in main | master | "${mb%%$'\t'*}") fail "Branch $BR is a default branch. Adopt refused." ;; esac
@@ -538,7 +542,8 @@ adopt)
   fi
   jq -e --arg c "$WT" --arg b "$BR" 'any(.result.worktrees[]; .path == $c and .is_linked_worktree == true and .branch == $b)' <<<"$r" >/dev/null || fail "Pane $apane is not at the root of a linked worktree on branch $BR. Adopt refused."
   quote "$WT"
-  rx "for p in $Q/.stratum $Q/.stratum/worker $Q/.stratum/git-guard.json $Q/.stratum/approve $Q/.stratum/approve/owns $Q/.stratum/approve/session; do [ ! -L \"\$p\" ] || { echo \"\$p is a symlink. Adopt refused.\" >&2; exit 3; }; done" || fail "$(head -1 "$e")"
+  L="for p in $Q/.stratum $Q/.stratum/worker $Q/.stratum/git-guard.json $Q/.stratum/approve $Q/.stratum/approve/owns $Q/.stratum/approve/session; do [ ! -L \"\$p\" ] || { echo \"\$p is a symlink. Adopt refused.\" >&2; exit 3; }; done"
+  rx "$L" || fail "$(head -1 "$e")"
   marked "$WT" || [ ! -s "$t" ] || fail "$WT belongs to worker-$(head -n 1 "$t"). Adopt refused."
   quote "$WT"
   rx "[ ! -f $Q/.stratum/git-guard.json ] || cat -- $Q/.stratum/git-guard.json" >"$t" || :
@@ -547,16 +552,18 @@ adopt)
   guardjson "$BR"
   [ -z "$auto" ] || [ -z "$m" ] || autoentry
   undo() {
-    [ -z "$ra" ] || "${H[@]}" agent rename "$apane" "${an:---clear}" >/dev/null 2>&1 || :
-    [ -z "$rt" ] || "${H[@]}" tab rename "$TAB" "$tl" >/dev/null 2>&1 || :
-    rx "[ ! -L $Q/.stratum ] && rm -rf $Q/.stratum/approve && rm -f $Q/.stratum/git-guard.json $Q/.stratum/worker" || :
+    local l=
+    [ -z "$ra" ] || "${H[@]}" agent rename "$apane" "${an:---clear}" >/dev/null 2>&1 || l+=", the agent name $N"
+    [ -z "$rt" ] || "${H[@]}" tab rename "$TAB" "$tl" >/dev/null 2>&1 || l+=", the tab label $N"
+    rx "[ ! -L $Q/.stratum ] && rm -rf $Q/.stratum/approve && rm -f $Q/.stratum/git-guard.json $Q/.stratum/worker" || l+=", the worker files in $WT"
+    [ -z "$l" ] || fail "Adopt not undone: $1. Left: ${l#, }. Run adopt again or remove them."
     fail "Adopt undone: $1."
   }
   ra= rt=
   quote "$WT"
   A=
   [ -z "$auto" ] || A=" && mkdir $Q/.stratum/approve && printf '%s\n'$(printf ' %q' "${O[@]}") > $Q/.stratum/approve/owns && printf '%s\n' $(printf %q "$SID") > $Q/.stratum/approve/session"
-  rx "mkdir -p $Q/.stratum && rm -rf $Q/.stratum/approve && printf '%s\n' $(printf %q "$G") > $Q/.stratum/git-guard.json && printf '%s\n' ${id,,} > $Q/.stratum/worker$A" || undo "$(head -1 "$e")"
+  rx "$L && mkdir -p $Q/.stratum && rm -rf $Q/.stratum/approve && printf '%s\n' $(printf %q "$G") > $Q/.stratum/git-guard.json && printf '%s\n' ${id,,} > $Q/.stratum/worker$A" || { [ $? != 3 ] || fail "$(head -1 "$e")"; undo "$(head -1 "$e")"; }
   [ "$an" = "$N" ] || { "${H[@]}" agent rename "$apane" "$N" >/dev/null 2>"$e" || undo "$(head -1 "$e")"; ra=1; }
   [ "$tl" = "$N" ] || { "${H[@]}" tab rename "$TAB" "$N" >/dev/null 2>"$e" || undo "$(head -1 "$e")"; rt=1; }
   v=$(exec 2>/dev/null; look && find_worker && printf '%s\t%s\t%s' "$PANE" "$WT" "$BR") || :

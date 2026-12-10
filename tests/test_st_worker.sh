@@ -3009,8 +3009,9 @@ adoptset() {
   adoptjq wt.json --arg d "$d" --arg r "${MAINP:-$repo}" 'map(if .is_linked_worktree == false then .path = $r else . end) + [{path:$d,branch:"repo-t004",is_linked_worktree:true}]'
 }
 arun() { run bash "$script" adopt T004 --pane wA:p1 --roster "$roster" "$@"; }
-adoptrej() { local c=$2 m=$3; check "$1" '[ $rc = "$c" ] && [ "$out" = "$m" ] && [ ! -s "$tmp/calls" ] && [ ! -e "$lw/.stratum/worker" ]'; }
-adoptfail() { local c=$2 m=$3; check "$1" '[ $rc = "$c" ] && [ "$out" = "$m" ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$lw/.stratum/worker" ]'; }
+nowrite() { [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/git-guard.json" ] && [ ! -e "$lw/.stratum/approve" ]; }
+adoptrej() { local c=$2 m=$3; check "$1" '[ $rc = "$c" ] && [ "$out" = "$m" ] && [ ! -s "$tmp/calls" ] && nowrite'; }
+adoptfail() { local c=$2 m=$3; check "$1" '[ $rc = "$c" ] && [ "$out" = "$m" ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && nowrite'; }
 adoptusage() { check "$1" '[ $rc = 2 ] && grep -qF "adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>]" <<<"$out" && [ ! -s "$tmp/calls" ]'; }
 
 adoptset; arun
@@ -3126,36 +3127,36 @@ printf 'KEEP\n' > "$tmp/symf"; mkdir -p "$tmp/symd"; printf 'keep\n' > "$tmp/sym
 adoptset; rm -rf "$lw/.stratum"; ln -s "$tmp/symd" "$lw/.stratum"; arun
 check "ADP38 A14 .stratum is a symlink: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum is a symlink. Adopt refused." ] && [ "$(ls -A "$tmp/symd")" = keep ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
 adoptset; ln -s "$tmp/symf" "$lw/.stratum/worker"; arun
-check "ADP39 A14 .stratum/worker is a symlink: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/worker is a symlink. Adopt refused." ] && [ "$(cat "$tmp/symf")" = KEEP ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
+check "ADP39 A14 .stratum/worker is a symlink: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/worker is a symlink. Adopt refused." ] && [ "$(cat "$tmp/symf")" = KEEP ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$lw/.stratum/git-guard.json" ] && [ ! -e "$lw/.stratum/approve" ]'
 adoptset; ln -s "$tmp/symf" "$lw/.stratum/git-guard.json"; arun
-check "ADP40 A14 .stratum/git-guard.json is a symlink: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/git-guard.json is a symlink. Adopt refused." ] && [ "$(cat "$tmp/symf")" = KEEP ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
+check "ADP40 A14 .stratum/git-guard.json is a symlink: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/git-guard.json is a symlink. Adopt refused." ] && [ "$(cat "$tmp/symf")" = KEEP ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/approve" ]'
 adoptset; autoset "$sid"; ln -s "$tmp/symd" "$lw/.stratum/approve"
 CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"
-check "ADP41 A14 .stratum/approve is a symlink with --autonomous: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/approve is a symlink. Adopt refused." ] && [ "$(ls -A "$tmp/symd")" = keep ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
+check "ADP41 A14 .stratum/approve is a symlink with --autonomous: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/approve is a symlink. Adopt refused." ] && [ "$(ls -A "$tmp/symd")" = keep ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/git-guard.json" ]'
 adoptset; autoset "$sid"; mkdir -p "$lw/.stratum/approve"; ln -s "$tmp/symf" "$lw/.stratum/approve/owns"
 CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"
-check "ADP42 A14 .stratum/approve/owns is a symlink with --autonomous: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/approve/owns is a symlink. Adopt refused." ] && [ "$(cat "$tmp/symf")" = KEEP ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
+check "ADP42 A14 .stratum/approve/owns is a symlink with --autonomous: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/approve/owns is a symlink. Adopt refused." ] && [ "$(cat "$tmp/symf")" = KEEP ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/git-guard.json" ] && [ "$(ls -A "$lw/.stratum/approve")" = owns ]'
 adoptset; autoset "$sid"; mkdir -p "$lw/.stratum/approve"; ln -s "$tmp/symf" "$lw/.stratum/approve/session"
 CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"
-check "ADP43 A14 .stratum/approve/session is a symlink with --autonomous: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/approve/session is a symlink. Adopt refused." ] && [ "$(cat "$tmp/symf")" = KEEP ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
+check "ADP43 A14 .stratum/approve/session is a symlink with --autonomous: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/approve/session is a symlink. Adopt refused." ] && [ "$(cat "$tmp/symf")" = KEEP ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/git-guard.json" ] && [ "$(ls -A "$lw/.stratum/approve")" = session ]'
 
 adoptset; printf 't005\n' > "$lw/.stratum/worker"; arun
-check "ADP44 A15 the marker holds t005: exit 1, the belongs line, the marker unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw belongs to worker-t005. Adopt refused." ] && [ "$(cat "$lw/.stratum/worker")" = t005 ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
+check "ADP44 A15 the marker holds t005: exit 1, the belongs line, the marker unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw belongs to worker-t005. Adopt refused." ] && [ "$(cat "$lw/.stratum/worker")" = t005 ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$lw/.stratum/git-guard.json" ] && [ ! -e "$lw/.stratum/approve" ]'
 
 adoptset; printf '{"commit":"auto","branch":"other"}\n' > "$lw/.stratum/git-guard.json"; arun
-check "ADP45 A16 the guard file is for branch other: exit 1, the branch line, the file unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/git-guard.json is for branch other. Adopt refused." ] && [ "$(jq -r .branch "$lw/.stratum/git-guard.json")" = other ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
+check "ADP45 A16 the guard file is for branch other: exit 1, the branch line, the file unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/git-guard.json is for branch other. Adopt refused." ] && [ "$(jq -r .branch "$lw/.stratum/git-guard.json")" = other ] && [ "$(cat "$lw/.stratum/git-guard.json")" = "{\"commit\":\"auto\",\"branch\":\"other\"}" ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/approve" ]'
 
 printf '{\n' > "$repo/.stratum/git-guard.json"
 adoptset; arun
 rm -f "$repo/.stratum/git-guard.json"
-check "ADP46 A17 the main guard file is not JSON: exit 1, the stopped line, no worker file, no rename" '[ $rc = 1 ] && [ "$out" = "stopped: cannot read $repo/.stratum/git-guard.json" ] && [ ! -e "$lw/.stratum/worker" ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
+check "ADP46 A17 the main guard file is not JSON: exit 1, the stopped line, no worker file, no rename" '[ $rc = 1 ] && [ "$out" = "stopped: cannot read $repo/.stratum/git-guard.json" ] && nowrite && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
 
 adoptset; adoptjq panes.json --arg d "$tmp/repo-t004" '. + [{pane_id:"w1P:p1",tab_id:"wA:t1",workspace_id:"wA",cwd:$d}]'; arun
 adoptfail "ADP47 A18 this session's pane is in the tab: exit 1, the tab line, no rename" 1 "Pane wA:p1 is in the tab of this session's own pane. Adopt refused."
 
 m19="Pane wA:p1 is in this session's own folder. Adopt refused."
 adoptset "$repo"; arun
-check "ADP48 A19 the pane is in this session's folder: exit 1, the folder line, no rename, no worker file in the main checkout" '[ $rc = 1 ] && [ "$out" = "$m19" ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$repo/.stratum/worker" ]'
+check "ADP48 A19 the pane is in this session's folder: exit 1, the folder line, no rename, no worker file in the main checkout" '[ $rc = 1 ] && [ "$out" = "$m19" ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$repo/.stratum/worker" ] && [ ! -e "$repo/.stratum/git-guard.json" ] && [ ! -e "$repo/.stratum/approve" ]'
 
 printf 'worker-t004\tlocal\tmaster\tT004\nworker-t005\tlocal\tworker-t005\tT005\n' > "$tmp/roster-master"
 adoptset; run bash "$script" adopt T004 --pane wA:p1 --roster "$tmp/roster-master"
@@ -3204,10 +3205,52 @@ CLAUDE_CODE_SESSION_ID="$sid" STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --p
 check "ADP67 saved machine --autonomous: exit 0, every herdr call has --machine laptop, the autonomous entry is on the main checkout, the approve session is the id" '[ $rc = 0 ] && mach && [ -e "$rrepo/.stratum/autonomous/$sid" ] && [ "$(cat "$lw/.stratum/approve/session")" = "$sid" ] && [ "$(cat "$lw/.stratum/worker")" = t004 ]'
 rfresh; xsetup; autoset "$sid"; MAINP=$tmp/other adoptset
 CLAUDE_CODE_SESSION_ID="$sid" STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster5" --machine laptop --autonomous --task "$task"
-check "ADP68 saved machine A21: exit 1, the not-a-worktree line for the row repo path, no worker file, no autonomous entry, no rename" '[ $rc = 1 ] && [ "$out" = "$tmp/repo-t004 is not a worktree of $rrepo. Adopt refused." ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$rrepo/.stratum/autonomous/$sid" ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
+check "ADP68 saved machine A21: exit 1, the not-a-worktree line for the row repo path, no worker file, no autonomous entry, no rename" '[ $rc = 1 ] && [ "$out" = "$tmp/repo-t004 is not a worktree of $rrepo. Adopt refused." ] && nowrite && [ ! -e "$rrepo/.stratum/autonomous/$sid" ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
 rfresh; xsetup; autoset "$sid"; adoptset
 CLAUDE_CODE_SESSION_ID="$sid" rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster4" --machine laptop --autonomous --task "$task"
 adoptrej "ADP69 A5 saved machine --autonomous with a four-field row: exit 1, the fifth-field line, no herdr call" 1 "Roster row for worker-t004 needs the repo path as a fifth field."
+
+adoptset
+adoptjq panes.json --arg d "$tmp/repo-t004" '. + [{pane_id:"wA:p2",tab_id:"wA:t1",workspace_id:"wA",cwd:$d}]'
+adoptjq agents.json '. + [{agent:"claude",name:"my-other",pane_id:"wA:p2",tab_id:"wA:t1",workspace_id:"wA",agent_status:"working"}]'
+arun
+adoptfail "ADP70 A22 another agent in the same tab: exit 1, the shared-tab line, no rename, no worker file" 1 "Pane wA:p1 shares its tab with another agent. Adopt refused."
+
+adoptset; run HERDR_PANE_ID= bash "$script" adopt T004 --pane wA:p1 --roster "$roster"
+adoptrej "ADP71 A23 HERDR_PANE_ID is empty on this machine: exit 1, the line, no herdr call, no worker file" 1 "HERDR_PANE_ID is empty, so this session's own pane is not known. Adopt refused."
+
+adoptset; run CLAUDE_PROJECT_DIR="$lw/sub" bash "$script" adopt T004 --pane wA:p1 --roster "$roster"
+adoptfail "ADP72 A24 the pane folder holds this session's project folder: exit 1, the holds line, no rename, no worker file" 1 "Pane wA:p1 holds this session's folder. Adopt refused."
+
+printf 'worker-t004\tlaptop\trepo-t004\tT004\nworker-t005\tlocal\tworker-t005\tT005\n' > "$tmp/roster-lap"
+adoptset; run bash "$script" adopt T004 --pane wA:p1 --roster "$tmp/roster-lap"
+adoptrej "ADP73 A25 the row names machine laptop, adopt runs here: exit 1, the machine line, no herdr call, no worker file" 1 "Roster row for worker-t004 names machine laptop."
+
+printf 'KEEP\n' > "$tmp/symf"
+rfresh; xsetup; MAINP='~/proj' adoptset
+mv "$tmp/bin/ssh" "$tmp/bin/ssh.real"
+cat > "$tmp/bin/ssh" <<EOS
+#!/usr/bin/env bash
+[[ "\$*" != *"git-guard.json ] || cat"* ]] || ln -sf "$tmp/symf" "$lw/.stratum/worker"
+exec "$tmp/bin/ssh.real" "\$@"
+EOS
+chmod +x "$tmp/bin/ssh"
+STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster4" --machine laptop
+mv "$tmp/bin/ssh.real" "$tmp/bin/ssh"
+check "ADP74 a link at .stratum/worker appears after the first check: exit 1, the symlink line, the target unchanged, no guard file, no approve folder, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/worker is a symlink. Adopt refused." ] && [ "$(cat "$tmp/symf")" = KEEP ] && [ ! -e "$lw/.stratum/git-guard.json" ] && [ ! -e "$lw/.stratum/approve" ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
+
+adoptset
+mv "$tmp/bin/herdr" "$tmp/bin/herdr.real"
+cat > "$tmp/bin/herdr" <<EOS
+#!/usr/bin/env bash
+if [ "\$1 \$2" = "tab rename" ] && [ "\$4" = worker-t004 ]; then chmod a-w "$lw/.stratum"; echo 'tab rename failed' >&2; exit 1; fi
+exec "$tmp/bin/herdr.real" "\$@"
+EOS
+chmod +x "$tmp/bin/herdr"
+arun
+chmod u+w "$lw/.stratum"
+mv "$tmp/bin/herdr.real" "$tmp/bin/herdr"
+check "ADP75 undo cannot remove the worker files: exit 1, the not-undone line that names what is left, the agent name back to null" '[ $rc = 1 ] && [ "$out" = "Adopt not undone: tab rename failed. Left: the worker files in $lw. Run adopt again or remove them." ] && [ -e "$lw/.stratum/worker" ] && jq -e "any(.[]; .pane_id == \"wA:p1\" and .name == null)" "$tmp/agents.json" >/dev/null'
 
 autoclr
 exit $fail
