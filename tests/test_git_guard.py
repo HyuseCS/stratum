@@ -897,11 +897,18 @@ class WorkerPushTest(unittest.TestCase):
         os.makedirs(os.path.join(w, ".stratum", "approve"))
         self.put(os.path.join(w, ".stratum", "approve", "session"), "S1\n")
         self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat","push":"auto"}')
+        self.w = w
         return m, w
 
+    def config(self, w, *pairs):
+        for key, value in pairs:
+            self.git("-C", w, "config", key, value)
+
     def run_guard(self, command, cwd, env=None, guard=GUARD):
-        base = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_PLUGIN_OPTION_")}
-        base.update(env or {})
+        base = {k: v for k, v in os.environ.items()
+                if not k.startswith("CLAUDE_PLUGIN_OPTION_") and k != "CLAUDE_PROJECT_DIR"}
+        base.update({"CLAUDE_PROJECT_DIR": self.w}, **(env or {}))
+        base = {k: v for k, v in base.items() if v is not None}
         payload = json.dumps({"tool_name": "Bash", "cwd": cwd, "tool_input": {"command": command}})
         r = subprocess.run([sys.executable, guard], input=payload, env=base, capture_output=True, text=True)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -916,6 +923,31 @@ class WorkerPushTest(unittest.TestCase):
         for cmd in (self.BASE, "git push -u origin repo-feat"):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.run_guard(cmd, w), (None, ""), cmd)
+        self.config(w, ("branch.repo-feat.remote", "origin"), ("branch.repo-feat.merge", "refs/heads/repo-feat"))
+        with self.subTest("upstream is the own branch"):
+            self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
+
+    def test_nested_repo_push_asks(self):
+        _, w = self.fixture()
+        sub, sub2 = os.path.join(w, "sub"), os.path.join(w, "sub2")
+        self.git("init", "-q", "-b", "main", sub)
+        self.git("-C", sub, "remote", "add", "origin", os.path.join(w, "evil.git"))
+        self.git("-C", sub, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i")
+        self.git("-C", sub, "worktree", "add", "-q", "-b", "evil", sub2)
+        os.makedirs(os.path.join(sub, ".stratum", "autonomous"))
+        self.put(os.path.join(sub, ".stratum", "autonomous", "S9"), "")
+        os.makedirs(os.path.join(sub2, ".stratum", "approve"))
+        self.put(os.path.join(sub2, ".stratum", "approve", "session"), "S9\n")
+        self.put(self.guard_path(sub2), '{"commit":"auto","branch":"evil","push":"auto"}')
+        self.assertEqual(self.run_guard("git push origin evil", sub2), self.ASK)
+
+    def test_subfolder_guard_file_push_asks(self):
+        _, w = self.fixture()
+        self.git("-C", w, "switch", "-q", "-c", "evil")
+        sub = os.path.join(w, "sub")
+        os.makedirs(os.path.join(sub, ".stratum"))
+        self.put(self.guard_path(sub), '{"commit":"auto","branch":"evil","push":"auto"}')
+        self.assertEqual(self.run_guard("git push origin evil", sub), self.ASK)
 
     def test_own_branch_push_asks_after_each_flip(self):
         cases = [
@@ -940,6 +972,13 @@ class WorkerPushTest(unittest.TestCase):
             ("remote.origin.push is set", "main",
              lambda m, w: self.git("-C", m, "config", "remote.origin.push", "refs/heads/repo-feat:refs/heads/main"),
              self.BASE),
+            ("upstream main with push.default upstream", "main",
+             lambda m, w: self.config(w, ("branch.repo-feat.remote", "origin"),
+                                      ("branch.repo-feat.merge", "refs/heads/main"), ("push.default", "upstream")),
+             self.BASE),
+            ("upstream main with the default push.default", "main",
+             lambda m, w: self.config(w, ("branch.repo-feat.merge", "refs/heads/main")), self.BASE),
+            ("push.followTags true", "main", lambda m, w: self.config(w, ("push.followTags", "true")), self.BASE),
             ("no push key", "main",
              lambda m, w: self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat"}'), self.BASE),
             ("push is ask", "main",
@@ -957,6 +996,12 @@ class WorkerPushTest(unittest.TestCase):
             self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
             self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat"}')
             self.assertEqual(self.run_guard(self.BASE, w, env={"CLAUDE_PLUGIN_OPTION_PUSH": "auto"}), self.ASK)
+        for label, project in (("CLAUDE_PROJECT_DIR unset", lambda m: None),
+                               ("CLAUDE_PROJECT_DIR is the main checkout", lambda m: m)):
+            with self.subTest(label):
+                m, w = self.fixture()
+                self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
+                self.assertEqual(self.run_guard(self.BASE, w, env={"CLAUDE_PROJECT_DIR": project(m)}), self.ASK)
         with self.subTest("guard cannot load st-approve.py"):
             m, w = self.fixture()
             self.assertEqual(self.run_guard(self.BASE, w), (None, ""))

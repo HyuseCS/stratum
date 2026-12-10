@@ -199,10 +199,12 @@ def guard_read(command):
         if target:
             target = False
         elif tok and set(tok) <= set("&|;()<>"):
-            if "<" in tok or (">" in tok and nxt != "/dev/null"):
-                return False
-            target = ">" in tok
-            start = start or not target
+            if "<" in tok or ">" in tok:
+                if tok not in (">", ">>", "&>", "&>>") or nxt != "/dev/null":
+                    return False
+                target = True
+            else:
+                start = True
         elif start:
             if posixpath.basename(tok) not in GUARD_READS:
                 return False

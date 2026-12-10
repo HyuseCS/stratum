@@ -260,21 +260,31 @@ def destructive(key, reason):
 
 def own_push(args, gitdir):
     b = GUARD.get("branch")
-    if GUARD.get("push") != "auto" or not isinstance(b, str) or not b or autonomous_live is None \
+    project = os.environ.get("CLAUDE_PROJECT_DIR")
+    if GUARD.get("push") != "auto" or not isinstance(b, str) or not b or autonomous_live is None or not project \
             or args not in (["origin", b], ["-u", "origin", b]):
         return False
     try:
-        refspec = subprocess.run(["git", "config", "--get-all", "remote.origin.push"], cwd=gitdir,
-                                 capture_output=True, text=True, timeout=5)
+        conf = subprocess.run(["git", "config", "-z", "--list"], cwd=gitdir, capture_output=True, text=True,
+                              timeout=5)
     except Exception:
         return False
-    if refspec.returncode != 1 or refspec.stdout.strip():
+    if conf.returncode:
         return False
-    common = git(["rev-parse", "--path-format=absolute", "--git-common-dir"], gitdir)
-    main = git(["symbolic-ref", "--short", "HEAD"], os.path.dirname(common)) if common else ""
-    top = git(["rev-parse", "--show-toplevel"], gitdir)
-    return bool(main and top) and b not in ("main", "master", main) \
-        and git(["symbolic-ref", "--short", "HEAD"], gitdir) == b and autonomous_live(top)
+    for entry in conf.stdout.split("\0"):
+        key, eq, value = entry.partition("\n")
+        if key == "remote.origin.push" or key == f"branch.{b}.merge" and value != f"refs/heads/{b}" \
+                or key == "push.followtags" and not (eq and value.lower() in ("false", "no", "off", "0", "")):
+            return False
+    common, _, top = git(["rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel"],
+                         gitdir).partition("\n")
+    if not common or not top:
+        return False
+    common, top = os.path.realpath(common), os.path.realpath(top)
+    main = git(["symbolic-ref", "--short", "HEAD"], os.path.dirname(common))
+    return bool(main) and b not in ("main", "master", main) and top == os.path.realpath(project) \
+        and os.path.commonpath([common, top]) != top \
+        and os.path.realpath(stratum_dir(gitdir)) == os.path.join(top, ".stratum") and autonomous_live(top)
 
 
 def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False):
