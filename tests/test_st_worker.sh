@@ -3252,5 +3252,8 @@ chmod u+w "$lw/.stratum"
 mv "$tmp/bin/herdr.real" "$tmp/bin/herdr"
 check "ADP75 undo cannot remove the worker files: exit 1, the not-undone line that names what is left, the agent name back to null" '[ $rc = 1 ] && [ "$out" = "Adopt not undone: tab rename failed. Left: the worker files in $lw. Run adopt again or remove them." ] && [ -e "$lw/.stratum/worker" ] && jq -e "any(.[]; .pane_id == \"wA:p1\" and .name == null)" "$tmp/agents.json" >/dev/null'
 
+adoptset; mkdir -p "$tmp/norepo"; RUNDIR="$tmp/norepo" run GIT_CEILING_DIRECTORIES="$tmp" bash "$script" adopt T004 --pane wA:p1 --roster "$roster"
+adoptrej "ADP76 A26 adopt runs outside a git repo: exit 1, the git-repo line, no herdr call, no worker file" 1 "Run adopt inside a git repo."
+
 autoclr
 exit $fail
