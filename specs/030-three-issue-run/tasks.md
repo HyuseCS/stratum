@@ -156,8 +156,8 @@ Written at T026. One line for each step that waits for the user, in short, simpl
 - N6. #140 PR round: one push key in the worker-140 pane. Then test the PR and merge it (T029, T030, T032).
 - N7. #153 PR round, after the #140 merge: one push key, then test and merge (T031 to T034). Do the live push check W4 after the merge.
 - N8. Done 2026-12-11. Answer the 8 items of #143 in this session, one at a time (T035). Then its worker starts.
-- N12. Say where the old spec folders and the spikes go (W7): delete them from the repo, or keep them. Facts are in W7.
-- N13. Say "push" one more time for main, so that the base of worker-143 is on GitHub before its PR.
+- N12. Done 2026-12-11 (D161 changed): the old spec folders stay, and only the 10 spike files go, in round 1 of worker-143.
+- N13. Done 2026-12-11 on the user's "push". The base of worker-143 is on GitHub before its start.
 - N9. Keep this session open and do not type `/clear`. The follow-up rounds work only from this session (plan R9).
 - N10. After the merges: say "bump" for the version bump (T045). The orchestrator then sets the Opus effort back to `high` (T047).
 - N11. Your uncommitted `README.md` change in the main checkout can stop the pull after the #153 merge. Commit it or put it aside first.
@@ -204,7 +204,7 @@ The one report is N1 (worker-153, a git guard dialog). No monitor folder has a r
 - W3. #140 C2 (atlas layout): outside this repo (D142). Owner: user. State: waits for the user.
 - W5. #143 item 1 (D159): the README front door and the command doc. `README.md` is a file of the #153 branch. Owner: worker-143. State: waits for T034.
 - W6. #143 item 8 (D167): the README line "tested on Linux only". Owner: worker-143. State: waits for T034.
-- W7. #143 item 3, second half (D161): the old spec folders and the spikes. No rule leaves files out of the installed plugin, so "out" means 420 tracked files deleted or moved to another repo. `specs/013-harness-diagram/decisions.md` feeds the atlas check and the `specs/022-worker-monitors` contracts feed `tests/test_worker_rules.sh`. Owner: user. State: waits for the user (N12), then for T031 and T034.
+- W7. #143 item 3, second half (D161): the old spec folders and the spikes. No rule leaves files out of the installed plugin, so "out" means 420 tracked files deleted or moved to another repo. `specs/013-harness-diagram/decisions.md` feeds the atlas check and the `specs/022-worker-monitors` contracts feed `tests/test_worker_rules.sh`. Owner: user. State: closed 2026-12-11 by the user's O92 (D161 changed): the old spec folders stay, and the 10 spike files are in round 1 of worker-143.
 - W8. #143 item 5 (D164): the label at `docs/harness/model/scripts.c4:121` and the rebuilt `docs/harness/README.md`, a file of the #153 branch. Owner: worker-143. State: waits for T034.
 - W4. A live push check of the D156 change after the #153 merge, with the user present: a worker in autonomous mode pushes its own branch, and the push shows no guard `ask`. The guard change removes only its own `ask`: the auto-mode classifier still judges each push, and the #153 worker tests with fakes only. Owner: user. State: waits for T034.
 
