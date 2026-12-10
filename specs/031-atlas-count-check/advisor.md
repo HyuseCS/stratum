@@ -8,3 +8,6 @@ reason: Only finding fixes since the Codex review: the LOW plan finding dropped 
 
 ## decisions | 2026-12-10T18:19:46Z | /advisor
 summary: /advisor on US1 small decisions: all 8 small, none to the user. Decision 4 reworded: the Codex LOW fix removed a task, which advisor.md counts as an approach change, so the waive was not exact; risk nil, Codex asked for it, not re-run.
+
+## decisions | 2026-12-10T18:27:39Z | /advisor
+summary: /advisor on US2 small decisions: all 5 small, none to the user, nothing blocks.

@@ -310,7 +310,7 @@ export const CH = [
     flow: [['P', 'Z', 'task paths and tasks.md', { paths: ['src/settings.tsx', 'tasks.md'] }], ['Z', 'I', 'staged paths and commit message', { commit: 'feat: dark mode switch' }], ['Z', 'P', 'commit hash and files', { hash: 'a1b2c3d' }], ['O', 'GH', 'branch to open a PR for', { skill: '/st-pr' }], ['GH', 'I', 'push of the branch', { branch: '014-dark-mode' }], ['GH', 'U', 'PR URL, draft or ready', { state: 'draft' }]] },
   { id: 'all', title: 'The whole system', reveal: [],
     lede: `Everything at once, with a flow picker.`,
-    story: `<p>Pick a flow at the bottom left: the Full, Fast, Quick or Design lane, or a commit. Hover to read, click to pin, and → goes inside. The <mark>Open questions</mark> tab lists the 10 gaps by ID.</p>`,
+    story: `<p>Pick a flow at the bottom left: the Full, Fast, Quick or Design lane, or a commit. Hover to read, click to pin, and → goes inside. The <mark>Open questions</mark> tab lists the gaps by ID.</p>`,
     flow: null },
 ];
 
