@@ -11,8 +11,8 @@ Run every command from `/home/hyuse/Desktop/stratum`, in the orchestrator sessio
 
 ## Gates
 
-- **G1** gates the first worker start (T011). After the base commit (T008), the full test suite exits 0 on a clone of `HEAD`: `git clone -q --no-local /home/hyuse/Desktop/stratum <scratchpad>/head-check`, then `<full test>` in that folder. Red: no worker starts.
-- **G3** gates the #153 start (T015) and the #153 review (T024). Right after a start, `<full test>` exits 0 one time in that worker's worktree (T012, T016, and in T037 for #143). The clone of G1 has no linked worktree, no `.stratum/approve` and no changed `state.json`. Red: find the cause at once. For #140, #153 does not start.
+- **G1** gates the first worker start (T011). After the base commit (T008), the full test suite exits 0 on a clone of `HEAD`: `git clone -q --no-local /home/hyuse/Desktop/stratum <scratchpad>/head-check`, then `<full test>; echo "exit $?"` in that folder. The orchestrator writes the whole output to `<scratchpad>/g1.exit` with the Write tool, and the task Test reads that file. Red: no worker starts.
+- **G3** gates the #153 start (T015), the #153 review (T024) and the #143 review (T039). Right after a start, `<full test>` exits 0 one time in that worker's worktree (T012, T016, and in T037 for #143). The output goes to `<scratchpad>/g3-<id>.exit` in the same way. The clone of G1 has no linked worktree, no `.stratum/approve` and no changed `state.json`. Red: find the cause at once. For #140, #153 does not start.
 - **G2** gates the review of a branch (T022, T024, T039). After a worker is `finished`, `<full test>` exits 0 in its worktree.
 
 ## Scenario 1: setup and base (T001 to T009)

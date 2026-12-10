@@ -1,13 +1,13 @@
 # Contract: worker task text
 
-A worker task text is the file that `st-worker.sh start --task <file>` and `st-worker.sh followup --task <file>` read. `start` copies it into `brief.md` under `## Task <id>` (`scripts/st-worker.sh:358-360`) and reads its `Owns:` block (`scripts/st-worker.sh:329`). This file holds what is the same for all workers. The round-1 texts are `specs/030-three-issue-run/workers/140.md` and `workers/153.md`. `workers/143.md` is written after the grill.
+A worker task text is the file that `st-worker.sh start --task <file>` and `st-worker.sh followup --task <file>` read. `start` copies it into `brief.md` under `## Task <id>` (`scripts/st-worker.sh:370-371`) and reads its `Owns:` block (`scripts/st-worker.sh:329`). This file holds what is the same for all workers. The round-1 texts are `specs/030-three-issue-run/workers/140.md` and `workers/153.md`. `workers/143.md` is written after the grill.
 
 ## Parse rules from the script
 
 1. `owns()` starts at the first line of the file that holds the text `Owns:`. It takes every backtick span from that point to a blank line, a line that starts with `- [`, or the text `Test:`.
 2. So the `Owns:` paragraph is one line, it is the first line in the file that holds `Owns:`, and a blank line follows it. No other line of the file holds the text `Owns:` or `Test:`. Write "Owns list" and "Test command" in every other place.
 3. Each path is repo-relative, with no glob, and its folder is in the base commit (`scripts/st-worker.sh:335-337`). A path in the worker's new spec folder cannot be in the list: that folder is not in the base commit.
-4. The first heading of the file gives the workspace words, cut at 30 characters (`scripts/st-worker.sh:396`).
+4. The first heading of the file gives the workspace words, cut at 30 characters (`scripts/st-worker.sh:395`).
 
 ## Start options
 
@@ -64,13 +64,13 @@ The round ends when this command exits 0 and the work is committed.
 
 ## Gate answers
 
-Ask the user nothing and wait for no one, except for rule R1. In the Define grill, answer each question yourself with your Recommended answer and write it to decisions.md. At the spec gate, agree the spec. At each open decision of Plan and Inspect, take the Recommended option. OK the build. At the Close gate, do not push: go on to the result file.
+Ask the user nothing and wait for no one. In the Define grill, answer each question yourself with your Recommended answer and write it to decisions.md. At the spec gate, agree the spec. At each open decision of Plan and Inspect, take the Recommended option. OK the build. At the Close gate, do not push: go on to the result file.
 
 A Recommended option never accepts a real HIGH or CRITICAL finding of your own reviews, also at a round limit: fix it. If the fix needs a file outside your Owns list, stop and name the file and the finding on the Open line of result.md.
 
 ## Rules
 
-R1. Change only the files of your Owns list and the files of your own spec folder. When you need another file, stop. Change nothing in it, and ask with the AskUserQuestion tool: "I need <path>, which is outside my Owns list. May I change it?" Wait for the answer.
+R1. Change only the files of your Owns list and the files of your own spec folder. When a part needs another file, change nothing in that file and do not ask: stop that part, name the file and the part on the Open line of result.md, and go on with the rest. The orchestrator decides who changes the file.
 R2. Change no version: make no change to .claude-plugin/plugin.json.
 R3. Do not push. Do not run /stratum:st-pr in this round.
 R4. Use the spec folder specs/<NNN>-<short-name>/ only.

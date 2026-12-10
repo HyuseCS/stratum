@@ -3,8 +3,8 @@
 ## Sources
 
 - `research/worker-run-facts.md`, Round 1 (Q1 to Q7, ways K1 to K6). Cited below as WRF.
-- Code read for this plan: `scripts/st-worker.sh` (usage `:3`, `goalp` `:129-132`, `owns` and `chkowns` `:329-339`, `brief` `:356-389`, `start` `:391-490`, `followup` `:516-541`), `hooks/st-git-guard.py:261-297`, `hooks/st-approve.py:10-60`, `skills/st-worker/SKILL.md`, `agents/st-monitor.md`, `skills/st-pr/SKILL.md`, `skills/st-advisor/SKILL.md`, `skills/st-full/SKILL.md`, `skills/st-define/SKILL.md:12-60`, `procedures/specify.md:33-42`, `skills/st-close/SKILL.md:64-72`, `.github/workflows/ci.yml`.
-- `decisions.md` D135 to D155. The Codex plan review (C1 to C3) and the advisor review (A1 to A7) of 2026-12-11, given by the orchestrator. `report.md` (triage of 2026-12-10, untracked, read only).
+- Code read for this plan: `scripts/st-worker.sh` (usage `:3`, `goalp` `:128-131`, `owns` and `chkowns` `:329-339`, `brief` `:369-389`, `start` `:392-493`, `followup` `:514-540`), `hooks/st-git-guard.py:261-297`, `hooks/st-approve.py:10-60`, `skills/st-worker/SKILL.md`, `agents/st-monitor.md`, `skills/st-pr/SKILL.md`, `skills/st-advisor/SKILL.md`, `skills/st-full/SKILL.md`, `skills/st-define/SKILL.md:12-60`, `procedures/specify.md:33-42`, `skills/st-close/SKILL.md:64-72`, `.github/workflows/ci.yml`.
+- `decisions.md` D135 to D156. The Codex plan review (C1 to C3) and the advisor review (A1 to A7) of 2026-12-11, given by the orchestrator. `report.md` (triage of 2026-12-10, untracked, read only).
 - Local facts, 2026-12-11: Claude Code 2.1.337. `~/.claude/settings.json` has `modelSettings."claude-opus-5-5".effortLevel` = `xhigh`. `.stratum/models.json` has no `st-worker` key. `.stratum/autonomous/` does not exist yet. No folder `/home/hyuse/Desktop/stratum-*` and no branch with 140, 143 or 153 in its name exists. Claude Code transcripts (`~/.claude/projects/<slug>/*.jsonl`) hold `"model":"<id>"` and `"output_config":{"effort":"<level>"}`.
 
 ## Decisions
@@ -70,10 +70,10 @@
 - Review record: `scripts/st-advisor.sh:130-134` writes it to `<main checkout>/.stratum/advisor/branch/<branch>.md`, so for each worker it is in `/home/hyuse/Desktop/stratum/.stratum/advisor/branch/`, not in the worktree. Each round adds a header `## <point> | <time> | sha256 <hash> | <verdict>` and one `- [<severity>] <location>: ...` line per finding (`:287-322`). `check review` reads it, so a review task can fail.
 - PR order (Codex plan review C1): the #153 PR opens only after the #140 merge, in one round that takes main, runs the tests and runs st-pr. The #143 PR does the same after the #153 merge. This saves one push key and one CI wait per later PR.
 
-### R13. Push design for #153 (D155)
+### R13. Push design for #153 (D155, changed by D156)
 
-- Decision: The #153 brief states the D155 design as decided, with no grill on it: a push mode in the worker's `.stratum/git-guard.json`, written by `start --autonomous` next to its commit mode (`scripts/st-worker.sh:402-403`); no `ask` for a plain `git push` of the worker's own branch to `origin` in that mode; today's rule for every other case, each pinned by a test. Tests use the suite's fakes only.
-- Rationale: A worker that grills itself would decide a security design alone (advisor review). The approve channel stays out, so no agent approves a push.
+- Decision: The #153 brief states the D156 design as decided, with no grill on it: a push mode in the worker's `.stratum/git-guard.json`, written by `start --autonomous` next to its commit mode (`scripts/st-worker.sh:402-403`). The guard gives no `ask` only for `git push origin <own branch>` and `git push -u origin <own branch>`, and only when (a) the worktree's session has a live autonomous entry (`hooks/st-approve.py:296-306`), (b) the branch is the file's branch, the HEAD branch and not the default branch, and (c) a worker cannot write `.stratum/git-guard.json`. Today's rule holds for every other case, each pinned by a test. Tests use the suite's fakes only.
+- Rationale: A worker that grills itself would decide a security design alone (advisor review). The approve channel stays out, so no agent approves a push. Inspect F1: the lock (`hooks/st-approve.py:110-111`) does not cover `.stratum/git-guard.json`, so D155 trusted a file the worker can change. The guard removes only its own `ask`: the classifier still judges each push, so a live push check waits for the user (W4).
 
 ### R11. Main during the run
 

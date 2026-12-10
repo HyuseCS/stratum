@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Orchestrate issues #140, #153 and #143 together with three pane workers, each on the Full lane, managed by this session. Output: 4 goals, 1 for the orchestrator and 1 for each worker." Triage (2026-12-10) is in `report.md` in the project root. Decisions D135 to D149 are in `decisions.md`.
+**Input**: User description: "Orchestrate issues #140, #153 and #143 together with three pane workers, each on the Full lane, managed by this session. Output: 4 goals, 1 for the orchestrator and 1 for each worker." Triage (2026-12-10) is in `report.md` in the project root. Decisions D135 to D156 are in `decisions.md`.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -21,7 +21,7 @@ The user turns on autonomous build mode and types one goal for the orchestrator.
 **Acceptance Scenarios**:
 
 1. **Given** the task text of a worker, **When** it is read, **Then** it names the issue parts to build, the Full lane, the spec folder number, the `Owns:` files, the test command, the gate answers and the rule that the first round ends with no push.
-2. **Given** main before the first worker starts, **When** it is read, **Then** it has the 030 docs and the files the doc-commit fix needs, and GitHub's main has the same commits.
+2. **Given** main before the first worker starts, **When** it is read, **Then** it has the 030 docs and the files the doc-commit fix needs. GitHub's main gets them before the first PR opens.
 3. **Given** a worker that commits a spec, plan, tasks or checklist file of its own spec folder, **When** the commit asks for approval, **Then** the orchestrator can approve it with no key from the user.
 4. **Given** the #140 worker runs alone, **When** its first doc commit passes with no key from the user, **Then** the #153 worker starts. If the commit needs a key, the #153 worker does not start and the user is told.
 5. **Given** the #140 task text, **When** it is read, **Then** its scope is C1 (a test checks the atlas counts) and Q-N1 (the `.ps1` text), and it says C2 and C4c are not built.
@@ -99,12 +99,12 @@ The orchestrator reviews each worker branch with `/stratum:st-advisor` on the lo
 
 ### Functional Requirements
 
-- **FR-001**: The orchestrator MUST write one task text for each worker. It names the issue parts in scope and out of scope, the lane (Full), the spec folder, the `Owns:` paths, the test command, the gate answers (D146) and the step to open the PR.
+- **FR-001**: The orchestrator MUST write one task text for each worker. It names the issue parts in scope and out of scope, the lane (Full), the spec folder, the `Owns:` paths, the test command, the gate answers (D153) and the step to open the PR.
 - **FR-002**: No path MUST be in the `Owns:` lists of two workers that run at the same time.
 - **FR-003**: The plan MUST name a way that lets a worker commit the docs of its own spec folder with no key from the user, and each worker MUST get its spec folder name (031, 032, 033) from the orchestrator (D144). Before the first worker starts, main MUST have the 030 docs and the files that way needs, and the full test suite MUST be green with them. Main is pushed one time, with the user's key, before the first PR opens (D149, D151).
 - **FR-018**: The #140 worker MUST start alone. The #153 worker starts only after the first doc commit of the #140 worker passed with no key from the user.
 - **FR-004**: The #140 worker MUST build only C1 and Q-N1 (D147). C2 (D142) and C4c (D139) are not built, and the PR does not say it closes #140 while C2 is open.
-- **FR-005**: The #153 worker MUST build P1 as a command named `adopt` (D140) and P3. It builds P2 only if the orchestrator's live test passed before its start (D143). It also builds the no-key push of D151: a worker in autonomous build mode can push its own branch with no key, and a force push, a delete and a push of another branch keep the rules of today. It adds no new harness file.
+- **FR-005**: The #153 worker MUST build P1 as a command named `adopt` (D140) and P3. P2 is not built in this run (D154). It also builds the no-key push of D151 with the design of D156: a worker in autonomous build mode can push its own branch with no key only when its session has a live autonomous entry, the branch is its own HEAD branch and not the default branch, and a worker cannot write its `.stratum/git-guard.json`. A force push, a delete and a push of another branch keep the rules of today. It adds no new harness file.
 - **FR-006**: The orchestrator MUST ask the user each of the 8 items of #143 in this session, one at a time, each with a recommended answer, and record each decision before the next question (D145).
 - **FR-007**: The #143 worker MUST start only after the 8 items have a decision. Its tasks come only from those decisions. A part that changes a file of another worker waits until that worker's PR is merged.
 - **FR-008**: A worker that needs a file outside its `Owns:` list MUST stop and name the file. The orchestrator decides who changes it.
