@@ -93,3 +93,18 @@ docs/harness/atlas/atlas.html   # :161 NODES (Q-N1 item only)
 ## Complexity Tracking
 
 No violations.
+
+## Validate
+
+Date: 2026-12-11. Verdict: CONDITIONAL
+
+| Check | Verdict | Findings |
+|-------|---------|----------|
+| 1. Setup and dependencies | PASS | node v24.14.1 (the plan says 24.14.1), Python 3.14.10, GNU bash 5.3.20. Only stdlib and node built-ins. Nothing to install. The builder `~/.claude/skills/system-atlas/assets/build.mjs` exists and was only read. |
+| 2. Test coverage per requirement | CONCERN | F1, F2. Runner `tests/test_harness_model.sh atlas` exists and is green at HEAD e6da790. The full test command exits 0 at HEAD e6da790 (381 s), and it adds no untracked file. The mutate.py copy set (contracts/mutation.md:8) gives a green control on a temp copy. All 18 regexes match once per listed file, K = 34, before and after the Q-N1 edits (checked in memory). The 3 contract lines equal the builder `md()` output. The post-edit NODES/STATS compare prints `same`. |
+| 3. Breaking changes | PASS | None. The `done(...)` line only gets a suffix. Its one reader, `specs/013-harness-diagram/quickstart.md:173`, matches the prefix `ok   atlas:` only. `tests/test_inspect.sh:267` reads data.mjs gate phrases that do not change. No stored data and no migration. As of this run, branch stratum-153 changes no harness folder. |
+| 4. Security and privacy | PASS | None. No secrets, no sign-in, no personal data. mutate.py copies only tracked repo folders, with no `.git`, into a temp folder. |
+
+F1. tasks.md:51 (FR-007, spec.md:61) No task has a check that can fail when lines of the atlas files change outside the planned 7. No check can see a rebuild that writes the same bytes, so FR-007 stays a process rule. -> st-plan: add to the T005 test `test "$(git diff --numstat e6da790 -- docs/harness/atlas | cut -f1,2 | tr '\t\n' ' ,')" = "4 4,1 1,2 2,"` (SYSTEM.md 4 lines, atlas.html 1, data.mjs 2).
+
+F2. contracts/mutation.md:15 and :46 (FR-004, spec.md:58) The caught rule checks the file and both numbers, but not the count name. The removed-phrase rule checks only `no `. A failure line that drops the regex or the key still counts as caught. -> st-plan: add a key column to the mutation table and require `real <key> count is <old>` for a wrong number and `(skills count)` for the removed phrase.

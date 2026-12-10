@@ -2,3 +2,6 @@
 summary: The count check fits the existing atlas test. Two changes would shorten the plan while preserving the final verification.
 - [LOW] specs/031-atlas-count-check/tasks.md:27: Drop T001 as a separate task and keep the HTML comparison in T005. Evidence: Research R5 already records that the base NODES and STATS comparison printed `same`. T001 repeats that comparison before any edit. T005 runs it after the hand edits, when it can detect a change.
 - [LOW] specs/031-atlas-count-check/tasks.md:38: Use a focused check at T003 and reserve the full passing mutation run for T006. Evidence: T002 already runs all 35 mutations before implementation. T003 and T006 then repeat all 35, with only the Q-N1 edits between them. At T003, a green control, one wrong number and one missing phrase would exercise both failure paths. T006 would still prove every case against the final atlas.
+
+## plan | 2026-12-10T18:08:28Z | sha256 4def98f2dd3102a2d333f993160cd230cf062164cb21780daae4904c2354f912 | WAIVED
+reason: Only finding fixes since the Codex review: the LOW plan finding dropped the base compare task; Inspect LOW fixes anchored 4 count regexes, made the mutation caught rule match the count key, and commit T003 with T004. No approach change.

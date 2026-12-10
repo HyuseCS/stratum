@@ -32,17 +32,17 @@ The node script in `atlas()` adds two fields to its JSON: `open` and `resolved`,
 | `Its (\d+) open questions` | open | B |
 | `(\d+) open · ` | open | SYSTEM.md |
 | ` · (\d+) resolved` | resolved | SYSTEM.md |
-| `(\d+) skills,` | skills | B |
+| `The (\d+) skills,` | skills | B |
 | `(\d+) skill folders` | skills | B |
-| `(\d+) agents,` | agents | B |
+| `skills, (\d+) agents,` | agents | B |
 | `(\d+) agent files` | agents | B |
 | `(\d+) hook files,` | hooks | B |
 | `hooks.json and (\d+) hook files` | hooks/ | B |
 | `(\d+) ponytail hook files` | ponytail | B |
 | `(\d+) statusline files` | statusline | B |
-| `(\d+) scripts,` | scripts | B |
+| `statusline files, (\d+) scripts,` | scripts | B |
 | `(\d+) shell scripts` | scripts | B |
-| `(\d+) procedures` | procedures | B |
+| `scripts, (\d+) procedures and` | procedures | B |
 | `(\d+) step files` | procedures | B |
 
 18 rows, 34 typed numbers today. Each regex was run over the three files at plan time: each matches exactly once in each file it lists and nowhere else among the three (see research.md R2).
