@@ -10,25 +10,25 @@
 
 ## Requirement Completeness
 
-- [ ] CHK001 Is every typed count the brief lists (`data.mjs:7`, `:9`, `:13` to `:17`, `:19`, `:20`, `SYSTEM.md:9`, `:447`, `:452` to `:455`, `:457`, `:458`, `atlas.html:166`) covered by a requirement? [Completeness, Spec §FR-002]
-- [ ] CHK002 Is the source of each real count named, so no real count is typed in the test? [Completeness, Spec §FR-001]
-- [ ] CHK003 Are all places of Q-N1 named (`data.mjs`, the `SYSTEM.md` structure list, index and status line, the `atlas.html` `NODES`)? [Completeness, Spec §FR-005]
+- [x] CHK001 Is every typed count the brief lists (`data.mjs:7`, `:9`, `:13` to `:17`, `:19`, `:20`, `SYSTEM.md:9`, `:447`, `:452` to `:455`, `:457`, `:458`, `atlas.html:166`) covered by a requirement? [Completeness, Spec §FR-002]
+- [x] CHK002 Is the source of each real count named, so no real count is typed in the test? [Completeness, Spec §FR-001]
+- [x] CHK003 Are all places of Q-N1 named (`data.mjs`, the `SYSTEM.md` structure list, index and status line, the `atlas.html` `NODES`)? [Completeness, Spec §FR-005]
 
 ## Requirement Clarity
 
-- [ ] CHK004 Is it clear how the two meanings of "N hook files" (17 and 7) are told apart? [Clarity, Spec §Edge Cases]
-- [ ] CHK005 Is "resolved" defined the same way the atlas builder counts it (`r` or `to`)? [Clarity, Spec §Edge Cases]
+- [x] CHK004 Is it clear how the two meanings of "N hook files" (17 and 7) are told apart? [Clarity, Spec §Edge Cases]
+- [x] CHK005 Is "resolved" defined the same way the atlas builder counts it (`r` or `to`)? [Clarity, Spec §Edge Cases]
 
 ## Acceptance Criteria Quality
 
-- [ ] CHK006 Does SC-002 say each listed typed count is tried, not one sample? [Measurability, Spec §SC-002]
-- [ ] CHK007 Is a removed or reworded count a failure, so the check cannot pass with no count found? [Measurability, Spec §FR-003]
+- [x] CHK006 Does SC-002 say each listed typed count is tried, not one sample? [Measurability, Spec §SC-002]
+- [x] CHK007 Is a removed or reworded count a failure, so the check cannot pass with no count found? [Measurability, Spec §FR-003]
 
 ## Edge Case Coverage
 
-- [ ] CHK008 Is the no-node case stated (the check skips with the rest of the atlas check)? [Coverage, Spec §Edge Cases]
-- [ ] CHK009 Is the hand edit required to match what the builder would write, so a later rebuild changes nothing? [Consistency, Spec §Assumptions]
+- [x] CHK008 Is the no-node case stated (the check skips with the rest of the atlas check)? [Coverage, Spec §Edge Cases]
+- [x] CHK009 Is the hand edit required to match what the builder would write, so a later rebuild changes nothing? [Consistency, Spec §Assumptions]
 
 ## Scope
 
-- [ ] CHK010 Are C2, the other #140 parts and Q-N2 stated as not changed? [Scope, decisions.md D158, Spec §Assumptions]
+- [x] CHK010 Are C2, the other #140 parts and Q-N2 stated as not changed? [Scope, decisions.md D158, Spec §Assumptions]
