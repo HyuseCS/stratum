@@ -870,7 +870,7 @@ class WorkerPushTest(unittest.TestCase):
 
     def rename(self, wt, name):
         self.git("-C", wt, "branch", "-m", name)
-        self.put(self.guard_path(wt), f'{{"commit":"auto","branch":"{name}","push":"auto"}}')
+        self.put(self.guard_path(wt), f'{{"commit":"auto","branch":"{name}","push":"auto","pane":"wA:p1"}}')
 
     def entry_symlink(self, main, wt):
         entry = os.path.join(main, ".stratum", "autonomous", "S1")
@@ -896,7 +896,7 @@ class WorkerPushTest(unittest.TestCase):
         self.put(os.path.join(m, ".stratum", "autonomous", "S1"), "")
         os.makedirs(os.path.join(w, ".stratum", "approve"))
         self.put(os.path.join(w, ".stratum", "approve", "session"), "S1\n")
-        self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat","push":"auto"}')
+        self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat","push":"auto","pane":"wA:p1"}')
         self.w = w
         return m, w
 
@@ -906,8 +906,8 @@ class WorkerPushTest(unittest.TestCase):
 
     def run_guard(self, command, cwd, env=None, guard=GUARD):
         base = {k: v for k, v in os.environ.items()
-                if not k.startswith("CLAUDE_PLUGIN_OPTION_") and k != "CLAUDE_PROJECT_DIR"}
-        base.update({"CLAUDE_PROJECT_DIR": self.w}, **(env or {}))
+                if not k.startswith("CLAUDE_PLUGIN_OPTION_") and k not in ("CLAUDE_PROJECT_DIR", "HERDR_PANE_ID")}
+        base.update({"CLAUDE_PROJECT_DIR": self.w, "HERDR_PANE_ID": "wA:p1"}, **(env or {}))
         base = {k: v for k, v in base.items() if v is not None}
         payload = json.dumps({"tool_name": "Bash", "cwd": cwd, "tool_input": {"command": command}})
         r = subprocess.run([sys.executable, guard], input=payload, env=base, capture_output=True, text=True)
@@ -938,7 +938,7 @@ class WorkerPushTest(unittest.TestCase):
         self.put(os.path.join(sub, ".stratum", "autonomous", "S9"), "")
         os.makedirs(os.path.join(sub2, ".stratum", "approve"))
         self.put(os.path.join(sub2, ".stratum", "approve", "session"), "S9\n")
-        self.put(self.guard_path(sub2), '{"commit":"auto","branch":"evil","push":"auto"}')
+        self.put(self.guard_path(sub2), '{"commit":"auto","branch":"evil","push":"auto","pane":"wA:p1"}')
         self.assertEqual(self.run_guard("git push origin evil", sub2), self.ASK)
 
     def test_forged_git_dir_push_asks(self):
@@ -960,8 +960,33 @@ class WorkerPushTest(unittest.TestCase):
         self.git("-C", w, "switch", "-q", "-c", "evil")
         sub = os.path.join(w, "sub")
         os.makedirs(os.path.join(sub, ".stratum"))
-        self.put(self.guard_path(sub), '{"commit":"auto","branch":"evil","push":"auto"}')
+        self.put(self.guard_path(sub), '{"commit":"auto","branch":"evil","push":"auto","pane":"wA:p1"}')
         self.assertEqual(self.run_guard("git push origin evil", sub), self.ASK)
+
+    def test_subfolder_remote_change_asks(self):
+        for marker in (".stratum", ".git"):
+            with self.subTest(marker):
+                _, w = self.fixture()
+                sub = os.path.join(w, "sub")
+                os.makedirs(os.path.join(sub, marker))
+                self.assertEqual(self.run_guard("git remote set-url origin " + os.path.join(w, "evil.git"), sub),
+                                 self.REMOTE_ASK)
+                self.assertEqual(self.run_guard("git remote -v", sub), (None, ""))
+
+    def test_push_needs_own_pane(self):
+        _, w = self.fixture()
+        self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
+        for label, env in (("another pane", {"HERDR_PANE_ID": "wA:p2"}), ("no HERDR_PANE_ID", {"HERDR_PANE_ID": None}),
+                           ("empty HERDR_PANE_ID", {"HERDR_PANE_ID": ""})):
+            with self.subTest(label):
+                self.assertEqual(self.run_guard(self.BASE, w, env=env), self.ASK)
+        for label, text in (("no pane key", '{"commit":"auto","branch":"repo-feat","push":"auto"}'),
+                            ("empty pane", '{"commit":"auto","branch":"repo-feat","push":"auto","pane":""}'),
+                            ("pane is a number", '{"commit":"auto","branch":"repo-feat","push":"auto","pane":1}')):
+            with self.subTest(label):
+                self.put(self.guard_path(w), text)
+                self.assertEqual(self.run_guard(self.BASE, w), self.ASK)
+                self.assertEqual(self.run_guard(self.BASE, w, env={"HERDR_PANE_ID": None}), self.ASK)
 
     def test_own_branch_push_asks_after_each_flip(self):
         cases = [
@@ -973,7 +998,8 @@ class WorkerPushTest(unittest.TestCase):
              lambda m, w: shutil.rmtree(os.path.join(w, ".stratum", "approve")), self.BASE),
             ("entry is a symlink to a file", "main", self.entry_symlink, self.BASE),
             ("guard branch is other", "main",
-             lambda m, w: self.put(self.guard_path(w), '{"commit":"auto","branch":"other","push":"auto"}'),
+             lambda m, w: self.put(self.guard_path(w),
+                                   '{"commit":"auto","branch":"other","push":"auto","pane":"wA:p1"}'),
              self.BASE),
             ("HEAD on another branch", "main",
              lambda m, w: self.git("-C", w, "checkout", "-q", "-b", "side"), self.BASE),
@@ -993,10 +1019,18 @@ class WorkerPushTest(unittest.TestCase):
             ("upstream main with the default push.default", "main",
              lambda m, w: self.config(w, ("branch.repo-feat.merge", "refs/heads/main")), self.BASE),
             ("push.followTags true", "main", lambda m, w: self.config(w, ("push.followTags", "true")), self.BASE),
+            *((f"{key} {value}", "main", lambda m, w, k=key, v=value: self.config(w, (k, v)), self.BASE)
+              for key in ("push.recurseSubmodules", "submodule.recurse") for value in ("on-demand", "true")),
+            ("submodule.recurse with no value", "main",
+             lambda m, w: self.put(os.path.join(m, ".git", "config"),
+                                   open(os.path.join(m, ".git", "config")).read() + "[submodule]\n\trecurse\n"),
+             self.BASE),
             ("no push key", "main",
-             lambda m, w: self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat"}'), self.BASE),
+             lambda m, w: self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat","pane":"wA:p1"}'),
+             self.BASE),
             ("push is ask", "main",
-             lambda m, w: self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat","push":"ask"}'),
+             lambda m, w: self.put(self.guard_path(w),
+                                   '{"commit":"auto","branch":"repo-feat","push":"ask","pane":"wA:p1"}'),
              self.BASE),
         ]
         for label, main, flip, cmd in cases:
@@ -1008,8 +1042,14 @@ class WorkerPushTest(unittest.TestCase):
         with self.subTest("no push key, CLAUDE_PLUGIN_OPTION_PUSH=auto"):
             m, w = self.fixture()
             self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
-            self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat"}')
+            self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat","pane":"wA:p1"}')
             self.assertEqual(self.run_guard(self.BASE, w, env={"CLAUDE_PLUGIN_OPTION_PUSH": "auto"}), self.ASK)
+        for key in ("push.recurseSubmodules", "submodule.recurse"):
+            for value in ("check", "false"):
+                with self.subTest(f"{key} {value} passes"):
+                    m, w = self.fixture()
+                    self.config(w, (key, value))
+                    self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
         for label, project in (("CLAUDE_PROJECT_DIR unset", lambda m: None),
                                ("CLAUDE_PROJECT_DIR is the main checkout", lambda m: m)):
             with self.subTest(label):
@@ -1034,7 +1074,8 @@ class WorkerPushTest(unittest.TestCase):
                     "git push origin repo-feat",
                     'git() { command git "$@"; }; git push origin repo-feat',
                     "true; git push origin repo-feat", "git status && git push origin repo-feat",
-                    "echo hi\ngit push origin repo-feat", "git push origin repo-feat; true"):
+                    "echo hi\ngit push origin repo-feat", "git push origin repo-feat; true",
+                    "git push origin repo-feat &", "git push origin repo-feat;", "(git push origin repo-feat)"):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.run_guard(cmd, w), self.ASK, cmd)
         for cmd in ("git push -f origin repo-feat", "git push --force origin repo-feat",

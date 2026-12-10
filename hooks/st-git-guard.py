@@ -233,9 +233,9 @@ def stratum_dir(cwd):
     return os.path.join(d, ".stratum")
 
 
-def guard_file(cwd):
+def guard_file(stratum):
     try:
-        value = json.load(open(os.path.join(stratum_dir(cwd), "git-guard.json")))
+        value = json.load(open(os.path.join(stratum, "git-guard.json")))
     except (OSError, ValueError):
         value = {}
     return value if isinstance(value, dict) else {}
@@ -259,10 +259,10 @@ def destructive(key, reason):
 
 
 def own_push(args, gitdir):
-    b = GUARD.get("branch")
+    b, pane = GUARD.get("branch"), GUARD.get("pane")
     project = os.environ.get("CLAUDE_PROJECT_DIR")
     if GUARD.get("push") != "auto" or not isinstance(b, str) or not b or autonomous_live is None or not project \
-            or args not in (["origin", b], ["-u", "origin", b]):
+            or not pane or pane != os.environ.get("HERDR_PANE_ID") or args not in (["origin", b], ["-u", "origin", b]):
         return False
     try:
         conf = subprocess.run(["git", "config", "-z", "--list"], cwd=gitdir, capture_output=True, text=True,
@@ -273,8 +273,11 @@ def own_push(args, gitdir):
         return False
     for entry in conf.stdout.split("\0"):
         key, eq, value = entry.partition("\n")
+        off = ("false", "no", "off", "0", "")
         if key == "remote.origin.push" or key == f"branch.{b}.merge" and value != f"refs/heads/{b}" \
-                or key == "push.followtags" and not (eq and value.lower() in ("false", "no", "off", "0", "")):
+                or key == "push.followtags" and not (eq and value.lower() in off) \
+                or key in ("push.recursesubmodules", "submodule.recurse") \
+                and not (eq and value.lower() in off + ("check",)):
             return False
     paths = git(["rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel", "--absolute-git-dir"],
                 gitdir).split("\n")
@@ -346,7 +349,9 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False):
         return "ask", f"git {sub} may target another folder or branch."
     if sub == "rebase":
         return "ask", "git rebase rewrites history."
-    if sub == "remote" and GUARD.get("push") == "auto":
+    project = os.environ.get("CLAUDE_PROJECT_DIR")
+    if sub == "remote" and (GUARD.get("push") == "auto" or bool(project)
+                            and guard_file(os.path.join(project, ".stratum")).get("push") == "auto"):
         while args[:1] in (["-v"], ["--verbose"]):
             args = args[1:]
         if args and args[0] not in ("show", "get-url"):
@@ -414,7 +419,7 @@ def main():
         return
     command = (data.get("tool_input") or {}).get("command") or ""
     cwd = data.get("cwd") or os.getcwd()
-    GUARD.update(guard_file(cwd))
+    GUARD.update(guard_file(stratum_dir(cwd)))
     decision, reasons = None, []
     home = git(["rev-parse", "--show-toplevel"], cwd)
 
@@ -475,7 +480,7 @@ def main():
             here, left = cwd, False
             segs = list(segments(text))
             for seg in segs:
-                check(seg, only=len(segs) == 1)
+                check(seg, only=len(segs) == 1 and seg == shlex.split(text))
     except ValueError:
         decision, reasons, here, left = None, [], cwd, False
         lines, bodies, clean, runs, quiet = command.split("\n"), [], True, False, set()
