@@ -1,11 +1,11 @@
 ---
 name: st-ui-ux
-description: "Deprecated: kept only for Flutter (.dart) screen tasks in the st-build agent's step 5. Load it only when a Stratum agent step says to or the user names it. UI/UX design intelligence for web, mobile, and desktop. Searchable local data: 80 searchable styles (51 active), 192 product palettes and reasoning profiles, 74 font pairings, 120 UX guidelines, 105 icons, 17 GSAP presets, 25 chart types, and 22 stacks."
+description: "Deprecated: kept only for Flutter (.dart) screen tasks in the st-build agent's step 5. Load it only when a Stratum agent step says to or the user names it. UI/UX design intelligence for web, mobile, and desktop. Searchable local data: 80 searchable styles (51 active), 192 product palettes and reasoning profiles, 74 font pairings, 120 UX guidelines, 105 icons, 17 GSAP presets, 25 chart types, and the Flutter stack."
 ---
 
 # UI/UX Pro Max - Design Intelligence
 
-Searchable local UI/UX guidance: 80 searchable styles (51 active), 192 product palettes and exact reasoning profiles, 74 font pairings, 120 UX guidelines, 105 curated icons, 17 GSAP presets, 25 chart types, and 22 technology stacks.
+Searchable local UI/UX guidance: 80 searchable styles (51 active), 192 product palettes and exact reasoning profiles, 74 font pairings, 120 UX guidelines, 105 curated icons, 17 GSAP presets, 25 chart types, and the Flutter stack.
 
 ## When to Apply
 
@@ -52,13 +52,13 @@ Choose the smallest search mode that fits the request:
 
 1. **New project/page or system-wide visual direction** → use `--design-system`.
 2. **Targeted concern or component bug** → use one explicit `--domain`.
-3. **Known implementation stack** → use `--stack`; add a separate domain search only for a distinct design concern.
+3. **Flutter project** → use `--stack flutter`; add a separate domain search only for a distinct design concern.
 
 Build each query around **one dominant intent**, using **2–5 meaningful terms** and one useful constraint such as product, platform, or interaction. Verify the returned domain/category, top result identity, and fit for the user's product and platform before applying it. **Retry once** with a narrower rewrite or explicit domain/stack when output is empty or off-topic. If that retry fails, state that no verified match was found and label any general guidance as a fallback. **Do not persist unverified output.**
 
 For accessibility work, search one observable outcome at a time and use explicit accessibility outcome terms. Query the semantic outcome first (`"error summary validation" --domain ux`), then a component-specific domain if needed (`"decorative icon aria hidden" --domain icons` or `"icon button accessible label" --domain icons`), and only then the implementation stack. Other useful outcome queries include `"focus not obscured" --domain ux`, `"dragging movements" --domain ux`, and `"accessible authentication" --domain ux`. Do not accept a generic accessibility result for a specific interaction or WCAG criterion.
 
-For text-layout and compact-component bugs, search the **semantic UX outcome first, then the detected stack** for implementation details. Useful outcome queries include `"orphan heading line balance" --domain ux`, `"badge chip label wraps" --domain ux`, `"live badge count screen reader" --domain ux`, and `"rapid chip animation interrupted" --domain ux`. After choosing the applicable UX guidance, use a separate stack query such as `"chip badge overflow nowrap" --stack html-tailwind`; do not replace the outcome search with a framework keyword.
+For text-layout and compact-component bugs, search the **semantic UX outcome first, then the detected stack** for implementation details. Useful outcome queries include `"orphan heading line balance" --domain ux`, `"badge chip label wraps" --domain ux`, `"live badge count screen reader" --domain ux`, and `"rapid chip animation interrupted" --domain ux`. After choosing the applicable UX guidance, use a separate stack query such as `"text overflow ellipsis" --stack flutter`; do not replace the outcome search with a framework keyword.
 
 For right-to-left interfaces (Arabic, Hebrew, Persian, Urdu, or an explicit `dir="rtl"` / `rtl:` request), add `--rtl` to the `style` and `product` searches and respect the returned `rtl_level`: `full` needs no directional rework, `partial` mirrors but requires per-component checks (icons, carousels, motion paths, charts), and `caveats` means the style or product encodes reading direction — say so before recommending it, and propose a mirrorable alternative when the user needs a strict RTL build. `--rtl=full` restricts the search to the safest rows; `--rtl` alone keeps every level.
 
@@ -70,7 +70,7 @@ Extract from the user request:
 - **Product type**: SaaS, e-commerce, portfolio, dashboard, entertainment, tool, productivity, or hybrid
 - **Target audience & context**: age group, usage context (commute, leisure, work)
 - **Style keywords**: playful, vibrant, minimal, dark mode, content-first, immersive, etc.
-- **Stack**: detect from the project — check `package.json` deps (react/next/vue/svelte/nuxt/@angular), `pubspec.yaml` (Flutter), `*.xcodeproj`/`Package.swift` (SwiftUI), `composer.json` (Laravel), or React Native markers (`app.json` + `react-native` dep). If nothing is detectable and stack guidance matters, ask the user. **Never assume a stack** — a hardcoded default silently misroutes every recommendation.
+- **Stack**: only Flutter has stack data. Use `--stack flutter` when the project has `pubspec.yaml`. For any other project, skip the stack search.
 
 ### Step 2: Generate Design System (REQUIRED for new pages/projects)
 
@@ -160,10 +160,10 @@ Domain is auto-detected from the query if `--domain` is omitted — but auto-det
 ### Step 4: Stack Guidelines
 
 ```bash
-python "${CLAUDE_PLUGIN_ROOT}/skills/st-ui-ux/scripts/search.py" "<keyword>" --stack <stack>
+python "${CLAUDE_PLUGIN_ROOT}/skills/st-ui-ux/scripts/search.py" "<keyword>" --stack flutter
 ```
 
-**Available stacks:** `react`, `nextjs`, `vue`, `svelte`, `astro`, `nuxtjs`, `nuxt-ui`, `angular`, `laravel`, `swiftui`, `react-native`, `flutter`, `jetpack-compose`, `html-tailwind`, `shadcn`, `threejs`, `javafx`, `wpf`, `winui`, `avalonia`, `uno`, `uwp`. Use the stack detected in Step 1.
+**Available stacks:** `flutter`. Use it only for a Flutter project (Step 1).
 
 ---
 
@@ -176,7 +176,7 @@ Do not fabricate output. Instead:
 
 ## Example Workflow
 
-**User request:** "Make an AI search homepage." (stack detected as Next.js from `package.json`)
+**User request:** "Make an AI search homepage." (Flutter project, from `pubspec.yaml`)
 
 ```bash
 # Step 2: design system
@@ -186,7 +186,7 @@ python "${CLAUDE_PLUGIN_ROOT}/skills/st-ui-ux/scripts/search.py" "AI search tool
 python "${CLAUDE_PLUGIN_ROOT}/skills/st-ui-ux/scripts/search.py" "keyboard focus modal" --domain ux
 
 # Step 4: stack guidelines
-python "${CLAUDE_PLUGIN_ROOT}/skills/st-ui-ux/scripts/search.py" "suspense streaming bundle" --stack nextjs
+python "${CLAUDE_PLUGIN_ROOT}/skills/st-ui-ux/scripts/search.py" "const widget rebuild" --stack flutter
 ```
 
 Then synthesize the design system + detailed searches and implement.
@@ -200,7 +200,7 @@ Then synthesize the design system + detailed searches and implement.
 - Keep one dominant intent and 2–5 meaningful terms per query: `"keyboard focus modal"`, not a full audit checklist
 - Retry once with a narrower phrase or explicit domain/stack; do not cycle through unrelated keywords
 - Use `--design-system` for a new project/page and `--domain` for a focused concern
-- Pass the detected stack explicitly for implementation-specific guidance
+- Pass `--stack flutter` in a Flutter project for implementation-specific guidance
 
 | Problem | What to Do |
 |---------|------------|

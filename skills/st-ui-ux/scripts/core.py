@@ -96,28 +96,7 @@ UNTRUNCATED_COLS = {
 }
 
 STACK_CONFIG = {
-    "react":            {"file": "stacks/react.csv"},
-    "nextjs":           {"file": "stacks/nextjs.csv"},
-    "vue":              {"file": "stacks/vue.csv"},
-    "svelte":           {"file": "stacks/svelte.csv"},
-    "astro":            {"file": "stacks/astro.csv"},
-    "swiftui":          {"file": "stacks/swiftui.csv"},
-    "react-native":     {"file": "stacks/react-native.csv"},
     "flutter":          {"file": "stacks/flutter.csv"},
-    "nuxtjs":           {"file": "stacks/nuxtjs.csv"},
-    "nuxt-ui":          {"file": "stacks/nuxt-ui.csv"},
-    "html-tailwind":    {"file": "stacks/html-tailwind.csv"},
-    "shadcn":           {"file": "stacks/shadcn.csv"},
-    "jetpack-compose":  {"file": "stacks/jetpack-compose.csv"},
-    "threejs":          {"file": "stacks/threejs.csv"},
-    "angular":          {"file": "stacks/angular.csv"},
-    "laravel":          {"file": "stacks/laravel.csv"},
-    "javafx":           {"file": "stacks/javafx.csv"},
-    "wpf":              {"file": "stacks/wpf.csv"},
-    "winui":            {"file": "stacks/winui.csv"},
-    "avalonia":         {"file": "stacks/avalonia.csv"},
-    "uno":              {"file": "stacks/uno.csv"},
-    "uwp":              {"file": "stacks/uwp.csv"},
 }
 
 # Common columns for all stacks
@@ -129,76 +108,15 @@ _STACK_COLS = {
                     "Applies To", "Status", "Verified At"]
 }
 
-WEB_STACK_CURRENT_MAJORS = {
-    "react": 19,
-    "nextjs": 16,
-    "vue": 3,
-    "svelte": 5,
-    "astro": 7,
-    "angular": 22,
-    "html-tailwind": 4,
-    "nuxtjs": 4,
-    "nuxt-ui": 4,
-}
-WEB_STACKS = frozenset(WEB_STACK_CURRENT_MAJORS) | {"shadcn"}
-
 STACK_CURRENT_VERSIONS = {
-    **{stack: (major,) for stack, major in WEB_STACK_CURRENT_MAJORS.items()},
-    "react-native": (0, 86),
     "flutter": (3, 44),
-    "swiftui": (16,),
-    "jetpack-compose": (1, 11),
-    "avalonia": (12,),
-    "winui": (3,),
-    "javafx": (26,),
-    "threejs": (0, 185),
-    "laravel": (13,),
 }
-LEGACY_ONLY_STACKS = frozenset({"uwp"})
 STACK_CURRENT_APPLICABILITY = {
-    "react": "react 19.2.x",
-    "nextjs": "nextjs 16.2",
-    "vue": "vue 3.5.x",
-    "svelte": "svelte 5",
-    "astro": "astro 7.1.6",
-    "angular": "angular 22.x",
-    "html-tailwind": "html-tailwind 4.3",
-    "shadcn": "shadcn cli 4",
-    "nuxtjs": "nuxtjs 4.5",
-    "nuxt-ui": "nuxt-ui 4.12.0",
-    "react-native": "react-native 0.86.x",
     "flutter": "flutter 3.44.x",
-    "swiftui": "swiftui current",
-    "jetpack-compose": "jetpack-compose 1.11.4",
-    "avalonia": "avalonia 12",
-    "uwp": "uwp legacy",
-    "winui": "winui current",
-    "wpf": "wpf current",
-    "uno": "uno current",
-    "javafx": "javafx 26",
-    "threejs": "threejs 0.185.1",
-    "laravel": "laravel 13.x",
 }
 
 _STACK_QUERY_NAMES = {
-    "react": r"react",
-    "nextjs": r"next(?:\.js|js)?",
-    "vue": r"vue",
-    "svelte": r"svelte",
-    "astro": r"astro",
-    "angular": r"angular",
-    "html-tailwind": r"tailwind(?:\s*css)?",
-    "nuxtjs": r"nuxt(?:\.js|js)?",
-    "nuxt-ui": r"nuxt\s*ui",
-    "react-native": r"react[\s-]*native",
     "flutter": r"flutter",
-    "swiftui": r"(?:ios|swiftui\s+ios)",
-    "jetpack-compose": r"(?:jetpack\s*)?compose",
-    "avalonia": r"avalonia",
-    "winui": r"winui",
-    "javafx": r"javafx",
-    "threejs": r"three(?:\.js|js)?",
-    "laravel": r"laravel",
 }
 
 AVAILABLE_STACKS = list(STACK_CONFIG.keys())
@@ -908,8 +826,6 @@ def search(query, domain=None, max_results=MAX_RESULTS, diagnostics=False, rtl=N
 def _stack_query_requests_legacy(query, stack):
     """Whether a stack query explicitly targets an older framework generation."""
     normalized = _normalize(str(query or "").casefold())
-    if stack in LEGACY_ONLY_STACKS:
-        return True
 
     current_version = STACK_CURRENT_VERSIONS.get(stack)
     stack_name = _STACK_QUERY_NAMES.get(stack)
@@ -923,10 +839,6 @@ def _stack_query_requests_legacy(query, stack):
             tuple(int(value) for value in match.groups() if value is not None)
             for match in matches
         ]
-        if stack == "threejs":
-            requested_versions.extend(
-                (0, int(release)) for release in re.findall(r"\br(\d+)\b", normalized)
-            )
         migration_intent = bool(re.search(
             r"\b(?:migrat\w*|upgrad\w*|replac\w*|instead|modern|current)\b",
             normalized,
@@ -961,25 +873,7 @@ def _stack_row_filter(rows, query, stack):
     else:
         status_filter = lambda row: row.get("Status", "unverified") != "deprecated"
         variant = "non-legacy"
-
-    if stack != "shadcn":
-        return status_filter, variant
-    normalized = _normalize(str(query or "").casefold())
-    if "base ui" in normalized:
-        requested_base = "base"
-    elif "react aria" in normalized:
-        requested_base = "aria"
-    elif "radix" in normalized or "aschild" in normalized:
-        requested_base = "radix"
-    else:
-        return status_filter, variant
-
-    def matches_base(row):
-        match = re.search(r"\bbase=([^;]+)", row.get("Applies To", "").casefold())
-        bases = match.group(1).split("|") if match else []
-        return status_filter(row) and requested_base in bases
-
-    return matches_base, f"{variant};base={requested_base}"
+    return status_filter, variant
 
 
 def _exact_stack_identifier(rows, query, row_filter):
@@ -991,19 +885,6 @@ def _exact_stack_identifier(rows, query, row_filter):
     fields = ("Guideline", "Description", "Do", "Don't", "Code Good", "Code Bad")
     matches = [row for row in rows if row_filter(row) and any(
         pattern.search(row.get(field, "")) for field in fields
-    )]
-    return matches[0] if len(matches) == 1 else None
-
-
-def _legacy_successor_guidance(rows, query, stack, row_filter):
-    """Prefer the explicit successor row for a brand-new app on legacy-only stacks."""
-    normalized = _normalize(str(query or "").casefold())
-    if stack not in LEGACY_ONLY_STACKS or not re.search(
-            r"\b(?:brand new|new)\s+(?:app|application|project)\b", normalized):
-        return None
-    matches = [row for row in rows if row_filter(row) and re.search(
-        r"\b(?:prefer|choose|use)\b.*\bnew (?:apps?|projects?)\b",
-        " ".join((row.get("Guideline", ""), row.get("Description", ""), row.get("Do", ""))).casefold(),
     )]
     return matches[0] if len(matches) == 1 else None
 
@@ -1023,8 +904,7 @@ def search_stack(query, stack, max_results=MAX_RESULTS, diagnostics=False):
     rows = _load_rows_or_empty(filepath)
     row_filter, cache_variant = _stack_row_filter(rows, query, stack)
     threshold = _NO_THRESHOLD if cache_variant == "legacy-only" else _STACK_THRESHOLD
-    exact = (_legacy_successor_guidance(rows, query, stack, row_filter)
-             or _exact_stack_identifier(rows, query, row_filter))
+    exact = _exact_stack_identifier(rows, query, row_filter)
     if exact is not None:
         results = [_project_row(exact, _STACK_COLS["output_cols"])]
         bm25 = None

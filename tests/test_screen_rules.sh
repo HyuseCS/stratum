@@ -120,4 +120,6 @@ check "P3b specs/010-workflow-overhaul/spec.md" 'grep -qF -- "$p3b" "$root/specs
 check "P4 specs/010-workflow-overhaul/spec.md" '[ -f "$root/specs/010-workflow-overhaul/spec.md" ] && ! grep -qF -- "$p4" "$root/specs/010-workflow-overhaul/spec.md"'
 check "U1 skills/st-ui-ux/SKILL.md" 'has "$root/skills/st-ui-ux/SKILL.md" "$u1"'
 check "U2 skills/st-ui-ux/SKILL.md" '[ -f "$root/skills/st-ui-ux/SKILL.md" ] && ! grep -qF -- "$u2" "$root/skills/st-ui-ux/SKILL.md"'
+check "D162 flutter stack search finds rows" 'python3 -B "$root/skills/st-ui-ux/scripts/search.py" "const widget rebuild" --stack flutter --json | python3 -I -c "import json, sys; sys.exit(not (json.load(sys.stdin)[\"count\"] > 0))"'
+check "D162 removed stack refused" 'out=$(python3 -B "$root/skills/st-ui-ux/scripts/search.py" "const widget rebuild" --stack react 2>&1); rc=$?; [ "$rc" -ne 0 ] && printf "%s\n" "$out" | grep -qF "invalid choice" && ! printf "%s\n" "$out" | grep -qF "Traceback"'
 exit $fail
