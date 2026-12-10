@@ -60,13 +60,13 @@ def run_atlas(dst):
     return p.returncode, p.stdout.splitlines()
 
 
-def bump(path, before, after):
+def bump(path, before, after, new=lambda n: str(n + 1)):
     text = path.read_text(encoding="utf-8")
     m = re.search(re.escape(before) + r"(\d+)" + re.escape(after), text)
     if not m:
         return None
     old = int(m[1])
-    path.write_text(text[: m.start(1)] + str(old + 1) + text[m.end(1):], encoding="utf-8")
+    path.write_text(text[: m.start(1)] + new(old) + text[m.end(1):], encoding="utf-8")
     return old
 
 
@@ -83,6 +83,20 @@ def removed_caught(code, lines):
     return code == 1 and any(
         line.startswith("FAIL atlas: docs/harness/atlas/data.mjs: ") and "no '" in line and "(skills count)" in line
         for line in lines
+    )
+
+
+def typed_caught(code, lines, key):
+    return code == 1 and any(
+        line.startswith("FAIL atlas: docs/harness/atlas/data.mjs: ")
+        and (f"({key} count)" in line or f"real {key} count is" in line)
+        for line in lines
+    )
+
+
+def missing_caught(code, lines):
+    return code == 1 and not any("Traceback" in line for line in lines) and any(
+        line.startswith("FAIL atlas: ") and "docs/harness/atlas/SYSTEM.md" in line for line in lines
     )
 
 
@@ -118,6 +132,28 @@ def main():
         ok = removed_caught(code, lines)
         results.append(ok)
         print(f"{'caught' if ok else 'MISSED'} data.mjs removed N skill folders")
+        restore(tmp)
+        if bump(tmp / ATLAS / "data.mjs", "", " skill folders", lambda n: f"1,{n:03d}") is None:
+            print("NOMATCH data.mjs N skill folders")
+            return 1
+        code, lines = run_atlas(tmp)
+        ok = typed_caught(code, lines, "skills")
+        results.append(ok)
+        print(f"{'caught' if ok else 'MISSED'} data.mjs thousands 1,N skill folders")
+        restore(tmp)
+        if bump(tmp / ATLAS / "data.mjs", "Plugin files mapped', v: '", "'", lambda n: f"{n},000") is None:
+            print("NOMATCH data.mjs Plugin files mapped', v: 'N'")
+            return 1
+        code, lines = run_atlas(tmp)
+        ok = typed_caught(code, lines, "files")
+        results.append(ok)
+        print(f"{'caught' if ok else 'MISSED'} data.mjs thousands Plugin files mapped N,000")
+        restore(tmp)
+        (tmp / ATLAS / "SYSTEM.md").unlink()
+        code, lines = run_atlas(tmp)
+        ok = missing_caught(code, lines)
+        results.append(ok)
+        print(f"{'caught' if ok else 'MISSED'} SYSTEM.md removed")
         print(f"{sum(results)} of {len(results)} caught")
         return 0 if all(results) else 1
     finally:
