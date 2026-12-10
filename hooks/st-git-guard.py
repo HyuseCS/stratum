@@ -276,14 +276,14 @@ def own_push(args, gitdir):
         if key == "remote.origin.push" or key == f"branch.{b}.merge" and value != f"refs/heads/{b}" \
                 or key == "push.followtags" and not (eq and value.lower() in ("false", "no", "off", "0", "")):
             return False
-    common, _, top = git(["rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel"],
-                         gitdir).partition("\n")
-    if not common or not top:
+    paths = git(["rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel", "--absolute-git-dir"],
+                gitdir).split("\n")
+    if len(paths) != 3 or not all(paths):
         return False
-    common, top = os.path.realpath(common), os.path.realpath(top)
+    common, top, own = (os.path.realpath(p) for p in paths)
     main = git(["symbolic-ref", "--short", "HEAD"], os.path.dirname(common))
     return bool(main) and b not in ("main", "master", main) and top == os.path.realpath(project) \
-        and os.path.commonpath([common, top]) != top \
+        and os.path.commonpath([own, top]) != top \
         and os.path.realpath(stratum_dir(gitdir)) == os.path.join(top, ".stratum") and autonomous_live(top)
 
 

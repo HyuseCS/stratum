@@ -941,6 +941,20 @@ class WorkerPushTest(unittest.TestCase):
         self.put(self.guard_path(sub2), '{"commit":"auto","branch":"evil","push":"auto"}')
         self.assertEqual(self.run_guard("git push origin evil", sub2), self.ASK)
 
+    def test_forged_git_dir_push_asks(self):
+        m, w = self.fixture()
+        self.git("-C", m, "config", "extensions.worktreeConfig", "true")
+        self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
+        fk = os.path.join(w, "fk")
+        os.makedirs(fk)
+        self.put(os.path.join(fk, "HEAD"), "ref: refs/heads/repo-feat\n")
+        self.put(os.path.join(fk, "commondir"), os.path.join(m, ".git") + "\n")
+        self.put(os.path.join(fk, "gitdir"), os.path.join(w, ".git") + "\n")
+        self.put(os.path.join(fk, "config.worktree"),
+                 '[remote "origin"]\n\tpushurl = ' + os.path.join(w, "evil.git") + "\n")
+        self.put(os.path.join(w, ".git"), "gitdir: fk\n")
+        self.assertEqual(self.run_guard(self.BASE, w), self.ASK)
+
     def test_subfolder_guard_file_push_asks(self):
         _, w = self.fixture()
         self.git("-C", w, "switch", "-q", "-c", "evil")
