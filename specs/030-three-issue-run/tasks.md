@@ -146,9 +146,10 @@ Full test command (`<full test>` below): the one line in `contracts/worker-task-
 
 Written at T026. One line for each step that waits for the user, in short, simple words.
 
-- N1. worker-153 waits at a git guard dialog. Workspace `stratum / 153: 153 adopt, autonomous text, pu`, tab `worker-153`. Press `2` (No). Then tell the orchestrator, so its monitor starts again.
+- N1. worker-153 waits at a git guard dialog. Step 1: in workspace `stratum / 153: 153 adopt, autonomous text, pu`, tab `worker-153`, press `2` (No). Step 2: type "N1 done" in this session.
 - N2. Why N1: the worker tested the guard script with the words `git push` in one Bash command. It does not push. The dialog is cut off, so no agent may answer it.
-- N3. After N1, worker-153 goes on with Inspect and Build. The orchestrator then runs gate G2 and the two review rounds for its branch (T020, T024, T025).
+- N3. After "N1 done", the orchestrator starts the monitor of worker-153 again and gives it the rule of N3a for the worker. Later it runs gate G2 and the two review rounds (T020, T024, T025).
+- N3a. The rule: "Do not put the words git push in a Bash command. Put the test strings in a file with the Write tool, or in tests/test_git_guard.py, and run the file."
 - N4. Judge two MEDIUM findings on #140: the count rule still passes `-48` and `111e3`, and the worker waived its plan review after a task was removed. Say fix or accept.
 - N5. Push main one time: one key in this session, before the first PR (T028).
 - N6. #140 PR round: one push key in the worker-140 pane. Then test the PR and merge it (T029, T030, T032).
@@ -164,7 +165,7 @@ Written as the events come (T021), checked at T026 (D152).
 
 Night needs-you reports: 1
 
-The one report is N1 (worker-153, a git guard dialog). No monitor record file has a `pass` line: no monitor sent an answer, an approve, a pass or a resend in the night.
+The one report is N1 (worker-153, a git guard dialog). No monitor folder has a record file: each of the two folders holds only `beat` and `owner`. So no monitor sent an answer, an approve, a pass or a resend in the night. The No key that the worker-153 monitor tried was refused and left no record line.
 
 - D153. Each worker answers its own lane gates from its brief. Reviewed: Codex plan review, advisor.
 - D154. #153 P2 is not built in this run (W1). Reviewed: Codex plan review, advisor.
@@ -190,7 +191,7 @@ The one report is N1 (worker-153, a git guard dialog). No monitor record file ha
 - #140 confirming review (Codex, headless): `REVISE`, 2 MEDIUM and 2 LOW, no HIGH. No third round: the rule is one fix round and one confirming round, and a MEDIUM or LOW finding passes. All four are real and are listed for the user (N4): the count rule still passes `-48 skill folders` and `111e3` (MEDIUM, `tests/test_harness_model.sh:579`); the plan waiver, the same finding as in round 1 (MEDIUM); a comma count fails with a "no phrase" line that does not show the typed and the real count (LOW, `:581`); only a missing `SYSTEM.md` reaches the new FAIL line, because node stops first on a missing `data.mjs` or `atlas.html` (LOW, `:569`). My view for N4: one simpler rule fixes the first and third: take the whole word before the count words and compare it as text with the real count.
 - Gate answers worker-140 gave itself (`specs/031-atlas-count-check/decisions.md`, D158 to D164 and its gate list): scope is C1 and Q-N1 only; the check goes in `c_atlas` of the test that exists; real counts come from the repo; Q-N1 closes in the builder form; spec gate agreed; Plan gate with no open decision; from the Codex plan review it took "drop the base compare task" and dropped one LOW; at Inspect it took three LOW fixes and dropped one; build OK; it dropped two LOW in its US1 review and took one LOW in its US2 review.
 - Gate answers worker-153 gave itself so far (`specs/032-worker-adopt-push/decisions.md`, D180 to D196): `adopt <id> --pane <pane id> --roster <file>`; `adopt` writes no push mode, so a push in an adopted session still asks; `adopt` refuses a run from a worker worktree and undoes its writes when its own lookups fail; `start --autonomous` writes `"push": "auto"`; while the push mode is set, a `git remote` write asks; a worker cannot write `.stratum/git-guard.json`; the on reply of P3 gets one more sentence; Plan decisions OD1 and OD2 with option A. Its numbers start at D180, so they do not meet the numbers of worker-140.
-- Push seen, not made by the orchestrator: `origin/main` moved to `6919c48` (the 030 spec commit) on 2026-12-11 at 00:27, "update by push" in the reflog. GitHub's main is at `6919c48`. The orchestrator ran no `git push`. The git guard asks for each push, so the user pushed, or the user gave the key to an agent. Local main is 3 commits and the night-end commit in front of GitHub. No worker branch is on GitHub.
+- Push seen, not made by the orchestrator: `origin/main` moved to `6919c48` (the 030 spec commit) on 2026-12-11 at 00:27, "update by push" in the reflog. GitHub's main is at `6919c48`. I cannot tell who pushed. No Bash call of this session or of its 12 subagents ran a `git push` (searched in the transcripts), and both workers started after that time. Local main is 4 commits in front of GitHub, and the last night-end commit comes on top. No worker branch is on GitHub.
 - worker-153: the same event in its Plan phase. It waited on its own Codex plan review, and an unsent word "continue" was in its input box. I continued the same monitor and sent nothing to the worker.
 
 ## Waiting items
