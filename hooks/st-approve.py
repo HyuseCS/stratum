@@ -206,7 +206,7 @@ def guard_read(command):
             else:
                 start = True
         elif start:
-            if posixpath.basename(tok) not in GUARD_READS:
+            if tok not in GUARD_READS:
                 return False
             start = False
     return True

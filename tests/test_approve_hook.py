@@ -778,6 +778,9 @@ class ApproveHookTest(unittest.TestCase):
             "ls;>/dev/null cp sub/g .stratum/git-guard.json",
             "cat .stratum/git-guard.json&&>/dev/null rm .stratum/git-guard.json",
             "cat .stratum/git-guard.json|>/dev/null tee .stratum/git-guard.json",
+            "./cat .stratum/git-guard.json",
+            "/bin/cat .stratum/git-guard.json",
+            "sub/jq . .stratum/git-guard.json",
         ]:
             with self.subTest(command=command):
                 self.assertDenied(self.pre_bash(command, cwd=wt))
