@@ -162,3 +162,20 @@ tests/test_screen_rules.sh
 ## Complexity Tracking
 
 None.
+
+## Validate
+
+Date: 2026-12-11. Verdict: CONDITIONAL
+
+| Check | Verdict | Findings |
+|-------|---------|----------|
+| 1. Setup and dependencies | PASS | No new tool or package. Python 3.14.10, git 2.56.1, bash 5.3.20, node 24.14.1 with npx, gh 2.106.1 (named in text only). The full test command exits 0 on a clean clone of HEAD. |
+| 2. Test coverage per requirement | CONCERN | F2. In a scratch clone, T001, T002, T006 and T008 fail at base exactly as tasks.md says and pass after T003, T004, T007 and T009. The Flutter guard gives count 0 for `zzzz qqqq`, so it can fail. |
+| 3. Breaking changes | PASS | F4, F5. With all of T001 to T010 applied in a scratch clone, the full test command exits 0. No test outside the Owns list pins the old risk rule, a removed stack, DESIGN.md section 7, `docs/lessons.md` or a spike file. |
+| 4. Security and privacy | PASS | None. A worktree can no longer lower the main checkout's reviewers. No new `gh` call, no secret, no personal data. |
+
+F2. tasks.md:59 (T006) The 10 new pins prove that the new st-pr text exists, but no check proves that the old step 4 lines are gone (`skills/st-pr/SKILL.md:18` `If a PR exists,` and `:21` `- closed PR: reopen it`). So the FR-006 rule "only a PR of the asked base counts" has no check that can fail. Proved in a scratch clone: E1 plus the 4 old lines passes all 5 tests of T007 and `test_pin_unique.sh`. -> Add one gone check to `tests/test_pr_skill.sh`, in the form of its `create without --draft` check at :68: `! grep -qF 'If a PR exists,'`. It is red with the old lines and green after E1. Goes to st-plan, no user decision.
+
+F4. spec.md:107 names one stale label, tasks.md:141 names three (`docs/harness/model/scripts.c4:121`, `docs/harness/README.md:782` and `:1104`). All three are outside the Owns list, and no test checks the label text against the code. -> Name all three on the Open line of result.md. Optional: make spec.md:107 name all three. Goes to st-plan, no user decision.
+
+F5. Transition. A session that said its `Lane:` line before this change has its risk in the main checkout's file only. After the change, that worktree's advisor prints `risk not set: normal`, and the main checkout keeps the worktree's old level until a main session says its `Lane:` line again. No migration. Rollback: revert the commits. -> No change. Say the `Lane:` line again after the update. No user decision.

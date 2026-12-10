@@ -56,7 +56,7 @@ No foundational tasks.
 
 **Independent Test**: `bash tests/test_pr_skill.sh`.
 
-- [ ] T006 [P] [US2] FR-006 test in tests/test_pr_skill.sh: add the 10 `033-FR-006` rows of plan.md "US2" at the end of the heredoc, before `EOF`, each as name, one TAB, phrase. Red at base: all 10 rows. Owns: `tests/test_pr_skill.sh`. Test: `bash tests/test_pr_skill.sh` (red now: FAIL on the 10 new rows only).
+- [ ] T006 [P] [US2] FR-006 test in tests/test_pr_skill.sh: add the 10 `033-FR-006` rows of plan.md "US2" at the end of the heredoc, before `EOF`, each as name, one TAB, phrase. After the `create without --draft` check, add one gone check in the same form: when ``! grep -qF -- 'If a PR exists,' "$skill"`` holds, print `ok   033-FR-006 old step 4 gone`, else print `FAIL 033-FR-006 old step 4 gone` and set `fail=1`. Red at base: the 10 rows and the gone check, 11 checks. Owns: `tests/test_pr_skill.sh`. Test: `bash tests/test_pr_skill.sh` (red now: FAIL on the 11 new checks only).
 
 ## Phase 6: User Story 2 - Build
 
