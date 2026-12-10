@@ -34,6 +34,14 @@ ROWS = [
     (B, "", " step files", "procedures"),
 ]
 CASES = [(f, b, a, k) for files, b, a, k in ROWS for f in files]
+TOKENS = [
+    ("data.mjs", "", " skill folders", "skills", lambda n: f"1,{n:03d}", "thousands 1,N skill folders"),
+    ("data.mjs", "Plugin files mapped', v: '", "'", "files", lambda n: f"{n},000", "thousands Plugin files mapped N,000"),
+    ("SYSTEM.md", "", " skill folders", "skills", lambda n: f"-{n}", "sign -N skill folders"),
+    ("SYSTEM.md", "", " skill folders", "skills", lambda n: f"{n}e3", "exponent Ne3 skill folders"),
+    ("atlas.html", '"Plugin files mapped","v":"', '"', "files", lambda n: f"-{n}", "sign Plugin files mapped -N"),
+    ("atlas.html", '"Plugin files mapped","v":"', '"', "files", lambda n: f"{n}e3", "exponent Plugin files mapped Ne3"),
+]
 
 
 def copy_tree(dst):
@@ -86,10 +94,9 @@ def removed_caught(code, lines):
     )
 
 
-def typed_caught(code, lines, key):
+def token_caught(code, lines, file, key, token):
     return code == 1 and any(
-        line.startswith("FAIL atlas: docs/harness/atlas/data.mjs: ")
-        and (f"({key} count)" in line or f"real {key} count is" in line)
+        line.startswith(f"FAIL atlas: docs/harness/atlas/{file}: ") and f"found {token}, real {key} count is " in line
         for line in lines
     )
 
@@ -132,22 +139,16 @@ def main():
         ok = removed_caught(code, lines)
         results.append(ok)
         print(f"{'caught' if ok else 'MISSED'} data.mjs removed N skill folders")
-        restore(tmp)
-        if bump(tmp / ATLAS / "data.mjs", "", " skill folders", lambda n: f"1,{n:03d}") is None:
-            print("NOMATCH data.mjs N skill folders")
-            return 1
-        code, lines = run_atlas(tmp)
-        ok = typed_caught(code, lines, "skills")
-        results.append(ok)
-        print(f"{'caught' if ok else 'MISSED'} data.mjs thousands 1,N skill folders")
-        restore(tmp)
-        if bump(tmp / ATLAS / "data.mjs", "Plugin files mapped', v: '", "'", lambda n: f"{n},000") is None:
-            print("NOMATCH data.mjs Plugin files mapped', v: 'N'")
-            return 1
-        code, lines = run_atlas(tmp)
-        ok = typed_caught(code, lines, "files")
-        results.append(ok)
-        print(f"{'caught' if ok else 'MISSED'} data.mjs thousands Plugin files mapped N,000")
+        for file, before, after, key, new, label in TOKENS:
+            restore(tmp)
+            old = bump(tmp / ATLAS / file, before, after, new)
+            if old is None:
+                print(f"NOMATCH {file} {before}N{after}")
+                return 1
+            code, lines = run_atlas(tmp)
+            ok = token_caught(code, lines, file, key, new(old))
+            results.append(ok)
+            print(f"{'caught' if ok else 'MISSED'} {file} {label}")
         restore(tmp)
         (tmp / ATLAS / "SYSTEM.md").unlink()
         code, lines = run_atlas(tmp)

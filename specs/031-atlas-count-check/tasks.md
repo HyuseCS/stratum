@@ -61,6 +61,14 @@ description: "Tasks for the atlas count check and the Q-N1 close"
 
 ---
 
+## Phase 5: Review fix round 2 (Codex review of 5516a03..225c392)
+
+- [X] T010 In specs/031-atlas-count-check/mutate.py, each typed-token case must give the `found <token>, real <key> count is` line: `1,048` and `N,000` in data.mjs, `-N` and `Ne3` on `N skill folders` in SYSTEM.md, `-N` and `Ne3` on Plugin files mapped in atlas.html. Red first: the six token cases are `MISSED`. Test: `python3 specs/031-atlas-count-check/mutate.py | tail -n 1 | grep -Fx '36 of 42 caught'`.
+- [ ] T011 In tests/test_harness_model.sh, each `COUNTS` rule captures the whole token next to the count (`[\w.,+-]+`) and compares it as text with the real count, with no lookaround and no `int()`. The Plugin files mapped rule takes only quotes, a colon or a space before the value, so a sign stays in the token. Update the case counts in quickstart.md. Test: `bash tests/test_harness_model.sh atlas && python3 specs/031-atlas-count-check/mutate.py`.
+- [ ] T012 Final verify of round 3. Test: the full test command from the brief exits 0.
+
+---
+
 ## Dependencies & Execution Order
 
 - T001 then T002 then T003 then T004 then T005. Strict order, no `[P]` task.
