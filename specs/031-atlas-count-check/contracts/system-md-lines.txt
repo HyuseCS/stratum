@@ -1,0 +1,3 @@
+_Question status: **9 open · 1 resolved**._
+- ~~**Q-N1** **Q-N1** ponytail-activate.js copies `ponytail-statusline.ps1` on Windows (`hooks/ponytail/ponytail-activate.js:106`), but `hooks/ponytail/` has no such file, and the catch at `:165` swallows the copy error. Add the file or drop the copy?~~ ✓ 2026-12-11: the `.ps1` copy is gone. ponytail-activate.js copies only `ponytail-statusline.sh` (`hooks/ponytail/ponytail-activate.js:104`, `:123`).
+- ~~**Q-N1**~~ (N) ✓ 2026-12-11: the `.ps1` copy is gone. ponytail-activate.js copies only `ponytail-statusline.sh` (`hooks/ponytail/ponytail-activate.js:104`, `:123`).

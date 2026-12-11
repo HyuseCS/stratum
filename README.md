@@ -211,6 +211,8 @@ copy for that project only. `scripts/st-lock.sh` runs tests marked `[lock]` one 
 
 ## Harness diagram
 
+[![Stratum workflow architecture showing how a task moves through the Quick, Fast, Full or Design lane, and how a branch reaches main](docs/workflow-architecture.svg)](docs/workflow-architecture.svg)
+
 [docs/harness/atlas/atlas.html](docs/harness/atlas/atlas.html) is the system atlas: one page that
 shows the harness a few parts at a time. Hover a part to read it, click to pin it, and go inside
 for its steps. It is for people. To open it on your machine, run

@@ -1,0 +1,1 @@
+2026-12-11: the <code>.ps1</code> copy is gone. ponytail-activate.js copies only <code>ponytail-statusline.sh</code> (<code>hooks/ponytail/ponytail-activate.js:104</code>, <code>:123</code>).
