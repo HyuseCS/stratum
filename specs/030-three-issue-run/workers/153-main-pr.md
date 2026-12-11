@@ -2,7 +2,7 @@
 
 Main and PR round for worker 153, branch stratum-153. PR #156 of issue #140 is merged, and main holds it. Your branch started from 5516a03, before that merge.
 
-Owns: `scripts/st-worker.sh` `tests/test_st_worker.sh` `hooks/st-approve.py` `tests/test_approve_hook.py` `hooks/st-git-guard.py` `tests/test_git_guard.py` `skills/st-worker/SKILL.md` `skills/st-autonomous/SKILL.md` `agents/st-monitor.md` `specs/022-worker-monitors/contracts/monitor-agent.md` `tests/test_worker_rules.sh` `tests/test_on_demand.sh` `README.md` `docs/harness/model/skills-tools.c4` `docs/harness/model/hooks.c4` `docs/harness/README.md`
+Owns: `agents/st-monitor.md` `docs/harness/model/hooks.c4` `docs/harness/model/skills-tools.c4` `docs/harness/README.md` `hooks/st-approve.py` `hooks/st-git-guard.py` `README.md` `scripts/st-worker.sh` `skills/st-autonomous/SKILL.md` `skills/st-build/advisor.md` `skills/st-research/SKILL.md` `skills/st-worker/SKILL.md` `specs/022-worker-monitors/contracts/monitor-agent.md` `specs/032-worker-adopt-push/contracts/interfaces.md` `specs/032-worker-adopt-push/data-model.md` `specs/032-worker-adopt-push/decisions.md` `specs/032-worker-adopt-push/quickstart.md` `specs/032-worker-adopt-push/spec.md` `specs/032-worker-adopt-push/tasks.md` `tests/test_approve_hook.py` `tests/test_git_guard.py` `tests/test_on_demand.sh` `tests/test_research.sh` `tests/test_st_worker.sh` `tests/test_worker_rules.sh`
 
 ## First, take main
 
@@ -20,7 +20,7 @@ Rule R3 of round 1 does not apply in this round.
 
 Run /stratum:st-pr main. At step 1.4, take the Recommended answer. At the gate, Approve. The dialog for the push asks for one key: wait for it, the user gives it. The PR body says `Part of #153`, never `Closes #153`: part P2 of the issue is not built.
 
-In the PR body, name the live check that is still open: after the merge, a worker in autonomous build mode sends its own branch to the remote with the user present, and the guard must not ask (W4).
+In the PR body, name the live check that is still open: after the merge, a worker in autonomous build mode sends its own branch to the remote with the user present, and the guard must not ask (W4). Also list the known limits of your `spec.md` in the PR body, one line each, and name the fix of the comment hole: it also closes a hole of the guard on main.
 
 Then write result.md again, with the PR URL on the Open line.
 
