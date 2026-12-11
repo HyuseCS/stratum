@@ -56,7 +56,7 @@ No foundational tasks.
 
 **Independent Test**: `bash tests/test_pr_skill.sh`.
 
-- [X] T006 [P] [US2] FR-006 test in tests/test_pr_skill.sh: add the `033-FR-006` 14 rows at the end of the heredoc, before `EOF`, each as name, one TAB, phrase. The names are in plan.md "US2"; the phrases are in tests/test_pr_skill.sh. After the `create without --draft` check, add two gone checks in the same form: when ``! grep -qF -- 'If a PR exists,' "$skill"`` holds, print `ok   033-FR-006 old step 4 gone`, else print `FAIL 033-FR-006 old step 4 gone` and set `fail=1`; the second one checks the old closed line, `033-FR-006 old closed line gone`, the same way. Red at base: the 14 rows and the 2 gone checks, 16 checks. Owns: `tests/test_pr_skill.sh`. Test: `bash tests/test_pr_skill.sh` (red now: FAIL on the 11 new checks only).
+- [X] T006 [P] [US2] FR-006 test in tests/test_pr_skill.sh: add the `033-FR-006` 14 rows at the end of the heredoc, before `EOF`, each as name, one TAB, phrase. The names are in plan.md "US2"; the phrases are in tests/test_pr_skill.sh. After the `create without --draft` check, add two gone checks in the same form: when ``! grep -qF -- 'If a PR exists,' "$skill"`` holds, print `ok   033-FR-006 old step 4 gone`, else print `FAIL 033-FR-006 old step 4 gone` and set `fail=1`; the second one checks the old closed line, `033-FR-006 old closed line gone`, the same way. Red at base: the 14 rows and the 2 gone checks, 16 checks. Owns: `tests/test_pr_skill.sh`. Test: `bash tests/test_pr_skill.sh` (red now: FAIL on the 16 new checks only).
 
 ## Phase 6: User Story 2 - Build
 
@@ -72,7 +72,7 @@ No foundational tasks.
 
 **Independent Test**: `bash tests/test_screen_rules.sh`.
 
-- [X] T008 [P] [US3] FR-008 test in tests/test_screen_rules.sh, before `exit $fail`. Run Python with `-B` (never `-I`: it drops the script folder from `sys.path`). Check "D162 flutter stack search finds rows": `python3 -B "$root/skills/st-ui-ux/scripts/search.py" "const widget rebuild" --stack flutter --json` prints JSON whose `count` is above 0. A JSON error or count 0 is FAIL. Check "D162 removed stack refused": the same query with `--stack react`, stdout and stderr together, exits non-zero, holds `invalid choice` and holds no `Traceback`. Prove the Flutter guard can fail: run its command once with the query `zzzz qqqq` and see count 0. Red at base: "D162 removed stack refused" (exit 0 today). Guard: "D162 flutter stack search finds rows". Owns: `tests/test_screen_rules.sh`. Test: `bash tests/test_screen_rules.sh` (red now: one FAIL, "D162 removed stack refused").
+- [X] T008 [P] [US3] FR-008 test in tests/test_screen_rules.sh, before `exit $fail`. Run Python with `-B`, so no `__pycache__` folder appears (`-I` also works: `search.py` adds its own folder to `sys.path`). Check "D162 flutter stack search finds rows": `python3 -B "$root/skills/st-ui-ux/scripts/search.py" "const widget rebuild" --stack flutter --json` prints JSON whose `count` is above 0. A JSON error or count 0 is FAIL. Check "D162 removed stack refused": the same query with `--stack react`, stdout and stderr together, exits non-zero, holds `invalid choice` and holds no `Traceback`. Prove the Flutter guard can fail: run its command once with the query `zzzz qqqq` and see count 0. Red at base: "D162 removed stack refused" (exit 0 today). Guard: "D162 flutter stack search finds rows". Owns: `tests/test_screen_rules.sh`. Test: `bash tests/test_screen_rules.sh` (red now: one FAIL, "D162 removed stack refused").
 
 ## Phase 8: User Story 3 - Build
 
@@ -140,3 +140,4 @@ Task: "T005 DESIGN.md lines 210 and 285"
 
 - `docs/harness/model/scripts.c4:121` ("risk level of the main checkout") and the same label at `docs/harness/README.md:782` and `:1104` go stale with US1. They are out of scope: name them on the Open line of `result.md`.
 - No Bash command and no test data holds the two git words of a push.
+- Review fix round 1 (round 2 of the brief): `st-advisor.sh` reads risk from the checkout root (`project_root`), also from a subfolder. st-pr step 4 counts only PRs of this repository (`isCrossRepository`), lists up to 200 PRs, and the gate says when the push also updates an open PR to another base. The Flutter search check also needs exit 0 of the search. The `-I` text and the T006 count are fixed.

@@ -74,6 +74,10 @@ review H any skipping	Any `skipping`: keep the draft
 033-FR-006 squash head	HEAD is its `headRefOid`,
 033-FR-006 squash stop	no commit after the merge;
 033-FR-006 close cmd	- close and new:
+033-R2 fork fields	headRepositoryOwner,isCrossRepository
+033-R2 same repo	`isCrossRepository` is false
+033-R2 limit	--limit 200
+033-R2 push note	push also updates that PR
 EOF
 
 log "$skill" "stop before the gate" item

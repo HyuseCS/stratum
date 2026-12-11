@@ -137,7 +137,7 @@ if [ $cmd = run ] || [ $cmd = round ]; then
   af=.stratum/advisor.json
   [ -e "$af" ] || af=$main/.stratum/advisor.json
   [ -e "$af" ] || { echo 'no advisor: mode not set. Write .stratum/advisor.json with "mode": "auto", "codex", "both" or "off".'; exit 0; }
-  sf=.stratum/state.json
+  sf=$(project_root)/.stratum/state.json
   cfg=$(python3 -I - "$sf" "$af" <<'PY'
 import json, re, sys
 try:

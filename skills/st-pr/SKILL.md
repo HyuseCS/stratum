@@ -15,9 +15,10 @@ Nothing is posted to GitHub before the gate in step 5. `gh pr create` cannot be 
    which base they meant, offering the closest names from `git branch -r`.
 3. Stop and tell the user when the current branch is the base, or
    `git log origin/<base>..HEAD` is empty.
-4. `gh pr list --head <branch> --state all --json number,state,url,baseRefName,headRefOid` lists the newest first.
-   Only a PR whose `baseRefName` is the base counts.
+4. `gh pr list --head <branch> --state all --limit 200 --json number,state,url,baseRefName,headRefOid,headRepositoryOwner,isCrossRepository` lists the newest first.
+   Only a PR whose `baseRefName` is the base and whose `isCrossRepository` is false counts.
    Name each other PR in one line with its number, base and state, and leave it alone.
+   For a PR from another repository, also name its `headRepositoryOwner`.
    Of the PRs that count:
    - an open PR: ask the user: update it in place (recommended) or close it and open a new one;
    - no open PR, and the newest one is closed: ask the user: reopen it and rewrite its body (keeps review threads) or open a new one;
@@ -81,7 +82,9 @@ confirm, or mark it unverified under Notes.
 ## 5. Gate
 
 Show: the body in full, the title, the base, what happens to an existing PR, and the warnings
-(flagged subjects, unverified claims). Then ask one question: **Approve**, **Revise**, or
+(flagged subjects, unverified claims).
+When step 1.4 named an open PR of this repository to another base, say in one line that the push also updates that PR.
+Then ask one question: **Approve**, **Revise**, or
 **Abort**. Revise goes back to the step the objection points to. On no answer, leave the file,
 say where it is, and stop.
 
