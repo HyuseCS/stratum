@@ -54,6 +54,7 @@ R13b|README.md|claude plugin update stratum@stratum -s project
 R13c|README.md|bash tests/test_st_update.sh
 R13d|README.md|bash tests/test_update_rules.sh
 R13e|README.md|bash tests/test_update_items.sh
+R13f|README.md|say `risk <level>` again in each worktree that runs work
 GI1|skills/st-init/SKILL.md|12. **Git instructions.**
 GI2|skills/st-init/SKILL.md|jq into only that file.
 GI2b|skills/st-init/SKILL.md|made as `{"includeGitInstructions": false}`.

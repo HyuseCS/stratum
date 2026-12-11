@@ -136,6 +136,8 @@ Then restart the session and run:
 /stratum:st-update
 ```
 
+The review risk is now saved per checkout: a worktree with no risk of its own runs at `normal`, not at the main checkout's risk. After an update, say `risk <level>` again in each worktree that runs work.
+
 ## Project files
 
 ```text
