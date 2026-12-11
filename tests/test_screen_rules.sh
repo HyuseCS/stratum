@@ -102,10 +102,10 @@ for s in emil-design-eng mobile-native break-ui animate-expo; do
   check "V8 skills/st-$s/SKILL.md" '[ -f "$root/skills/st-$s/SKILL.md" ] && case "$(sed -n 3p "$root/skills/st-$s/SKILL.md")" in "$v8a"*) ;; *) false ;; esac'
 done
 check "V8 skills/st-pick-ui-library/SKILL.md" '[ -f "$root/skills/st-pick-ui-library/SKILL.md" ] && ! sed -n 3p "$root/skills/st-pick-ui-library/SKILL.md" | grep -qF -- "$v8"'
-check "R2 README.md" 'grep -qF -- "$r2" "$root/README.md"'
+check "R2 docs/commands.md" 'grep -qF -- "$r2" "$root/docs/commands.md"'
 check "R3 README.md" 'grep -qF -- "$r3" "$root/README.md"'
 check "R4 README.md" 'grep -qF -- "$r4" "$root/README.md"'
-check "R5 README.md" '[ -f "$root/README.md" ] && ! grep -qF -- "$planned" "$root/README.md"'
+check "R5 README.md" '[ -f "$root/README.md" ] && [ -f "$root/docs/commands.md" ] && ! grep -qF -- "$planned" "$root/README.md" "$root/docs/commands.md"'
 check "G1 DESIGN.md" 'grep -qF -- "$g1" "$root/DESIGN.md"'
 check "G2 DESIGN.md" 'grep -qF -- "$g2" "$root/DESIGN.md"'
 check "G3 DESIGN.md" 'grep -qF -- "$g3" "$root/DESIGN.md"'

@@ -307,7 +307,7 @@ g_readme() {
   d3='  Run `/stratum:st-model advisor` to see the mode, the model and the effort, and `/stratum:st-model advisor mode <mode>`, `model <name>`, `effort <level>` or `default` to set them. It checks each value with the rules of `scripts/st-advisor.sh` and never writes a file that a point would block. It does not commit: commit `.stratum/advisor.json` to share it.'
   n=$(grep -nF -- 'Optional `model` and `effort` keys in the same file' "$f" | head -1 | cut -d: -f1)
   a=$(grep -nxF -- 'bash tests/test_advisor.sh' "$f" | head -1 | cut -d: -f1)
-  check "D2 st-model row" 'grep -qxF -- "$d2" "$f"'
+  check "D2 st-model row" 'grep -qxF -- "$d2" "$root/docs/commands.md"'
   check "D3 advisor bullet line after the optional keys line" '[ -n "$n" ] && sed -n "$((n+1))p" "$f" | grep -qxF -- "$d3"'
   check "D4 Tests line after test_advisor.sh" '[ -n "$a" ] && sed -n "$((a+1))p" "$f" | grep -qxF -- "bash tests/test_advisor_config.sh"'
 }

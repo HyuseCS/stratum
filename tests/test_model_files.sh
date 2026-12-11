@@ -30,7 +30,7 @@ check "st-init step 4 skips an existing file" 'log "$init" "this step and change
 check "st-init step 4 no writes no file" 'log "$init" "No: write no \`.stratum/models.json\`"; sed -n "/^4\. /,/^5\. /p" "$init" | grep -qF "No: write no \`.stratum/models.json\`"'
 check "st-init step 4 no copy gone" '! sed -n "/^4\. /,/^5\. /p" "$init" | grep -qF "No: copy"'
 check "st-init step 4 yes writes the file" 'log "$init" "write the result to"; sed -n "/^4\. /,/^5\. /p" "$init" | grep -qF "write the result to"'
-check "README agent table matches agent files" '(for f in "$root"/agents/*.md; do n=$(basename "$f" .md); m=$(sed -n "s/^model: //p" "$f" | head -1); grep -qF "| \`$n\` | ${m^} |" "$root/README.md" || exit 1; done)'
+check "docs/commands.md agent table matches agent files" '(for f in "$root"/agents/*.md; do n=$(basename "$f" .md); m=$(sed -n "s/^model: //p" "$f" | head -1); grep -qF "| \`$n\` | ${m^} |" "$root/docs/commands.md" || exit 1; done)'
 check "st-init keeps st-status steps 4 and 5" 'has "$init" "/stratum:st-status\` steps 4 and 5"'
 check ".gitignore ignores models.json" 'grep -qx ".stratum/models.json" "$root/.gitignore"'
 

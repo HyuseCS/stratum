@@ -118,8 +118,8 @@ secret	agents/st-research.md	a web query	- Copy a secret
 secret	agents/st-research.md	a URL	- Copy a secret
 FR-007 marker add	procedures/research.md	add that line after its
 FR-007 marker add	procedures/research.md	first line.
-readme	README.md	| `st-research <words>` |
-readme	README.md	| `st-research` | Opus |
+readme	docs/commands.md	| `st-research <words>` |
+readme	docs/commands.md	| `st-research` | Opus |
 readme	README.md	bash tests/test_research.sh
 FR-014 grill	skills/st-grill/SKILL.md	a quick look cannot find,
 FR-014 grill	skills/st-grill/SKILL.md	Show its findings to the

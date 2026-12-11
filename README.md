@@ -33,42 +33,7 @@ asks for the git guard modes and any model overrides, asks for the advisor mode,
 constitution), writes the `AGENTS.md` and `CLAUDE.md` pointers, sets the statusline and asks for its
 theme, shape and Token Weather line, turns off a global ponytail or Token Weather plugin for this
 project, offers to upgrade graphify, installs its post-commit hook, and checks your tools.
-
-Before you update Stratum, let running locked tests and Codex reviews finish: the old and the new test lock do not see each other.
-
-If your install has no `st-update` yet, update it once by hand. In your project folder, run only
-the command for the scope you installed with. For a personal install:
-
-```bash
-claude plugin update stratum@stratum -s local
-```
-
-For the `--scope project` install above:
-
-```bash
-claude plugin update stratum@stratum -s project
-```
-
-Then restart the session and run:
-
-```text
-/stratum:st-update
-```
-
-### Requirements
-
-| Tool | Used for |
-|------|----------|
-| `git`, `python3` | git guard, model overrides hook, phase hook, statusline, handoff facts, scripts |
-| `node` | ponytail hooks |
-| PyYAML (`pip install pyyaml`) | the frontmatter test `tests/test_upstream_text_yaml.py` |
-| `puppeteer-core` (`npm i -g puppeteer-core`), Chrome or Chromium | the Design lane's render check |
-| FigCraft 0.16.0 or later with `figcraft-cli` (`/stratum:st-init` gives the install command) | optional, the Design lane's custom mode |
-| `bunx` (Bun) | statusline bar (falls back to markers only) |
-| `graphify` 0.9.74 or later (`uv tool install graphifyy`) | code navigation graph, Dart support |
-| `gh` | optional, for `st-issues` and `st-pr` |
-| `herdr` 0.9.4, `jq` | optional, for `st-herdr-workspace` and `st-worker` |
-| `codex` 0.163.0 or later, logged in, and GNU `timeout` | optional, the Codex advisor |
+The tools it checks are in [Requirements](#requirements).
 
 ## Use
 
@@ -82,6 +47,8 @@ It answers with one line, for example `Lane: full, risk high (privacy and access
 Say `full`, `fast`, `quick` or `design` to override.
 The line also names the risk level, which picks the advisors. Say `risk high`, `risk normal`, `risk low` or `risk none` to change it.
 When the task names GitHub issues (`#51` or an issue URL), `/stratum:st` runs `st-triage` on them first. If an issue is done or not valid, it tells you and waits for your word before it picks the lane.
+
+Next, answer each gate as the lane reaches it. When the work is done, `/stratum:st-pr` opens its pull request.
 
 ### Lanes
 
@@ -123,71 +90,51 @@ In normal mode the orchestrator answers a worker's permission prompt only for an
 **Test scope:** agents run the tests of the changed files and of the files that import them. Outside `st-pr`, the full suite runs only when you ask. At `st-pr`, CI is the check: with CI on pull requests the PR path runs no tests itself, and with none it runs the full suite once.
 When a change touches shared config, test setup, a schema or migration, middleware, or a file more than 20 files import, the orchestrator asks you first: a named list of tests or the full suite.
 
-### Skills
+### Commands
 
-| Skill | What it does |
-|-------|--------------|
-| `st <task>` | Main entry. Picks the lane and runs it. |
-| `st-full`, `st-fast`, `st-quick` | Force a lane. |
-| `st-design <task>` | Design lane: design file, reference screen or new page, checked before you see it. |
-| `st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close` | Run or resume one Full-lane phase. |
-| `st-review`, `st-test`, `st-debug`, `st-git` | Run one Build-loop agent on demand. A missing feature comes from `.stratum/state.json`, a missing range is `main..HEAD`. |
-| `st-triage <issue#>...` | Check GitHub issues against the code and git history, read-only: verdict, what is built, blocker, next step. |
-| `st-advisor [base \| #PR] [plan file]` | On-demand Codex review of finished work with no spec folder, from the base to HEAD. A PR gets a CodeRabbit review too. |
-| `st-research <words>` | Research on demand: a scope and numbered questions, facts with cites from the code and the web, one research file. No plan or feature needed. |
-| `st-herdr-workspace <folder>` | Open a project folder as a new herdr workspace with the full or basic layout, here or on a saved machine. |
-| `st-worker <task>...` | Run tasks in worker sessions (a `claude` in its own herdr pane and worktree, here or on a saved machine, or headless), then review and merge their branches. |
-| `st-autonomous on\|off` | Turn autonomous build mode on or off for this session. Only you start it. |
-| `st-status` | Feature, phase, lane, tasks done, git guard options, next gate, missing tools, duplicate installs, days since the last upstream sync, model overrides. |
-| `st-shape arrow\|rounded\|slanted\|blocks\|flat` | Set the statusline shape. |
-| `st-theme <name>` | Set the color theme of the statusline and Token Weather. |
-| `st-model <agent> <value>...`, `st-model advisor [<key> <value>]...` | Set an agent's model or effort for this project. Plain words work too: "make st-close use opus". With `advisor`: show or set the Codex advisor's mode, model and effort in `.stratum/advisor.json`. |
-| `st-handoff` | Write the session handoff. |
-| `st-init` | Set up a project. |
-| `st-update [folder]` | Audit the project's Stratum files in every checkout, then update the install, statusline and harness lines after one OK. |
-| `st-template <name>` | Copy a template into the project to edit it. |
-| `st-constitution` | Amend the project rules. |
-| `st-issues` | Turn tasks into GitHub issues. |
-| `st-pr [base]` | Open a draft PR from git facts and the spec; ready when CI passes. |
-| `st-sync` | Maintainers: port upstream changes into Stratum's forks. |
-| `st-grill` | Grilling interview, one question at a time. |
-| `st-ui-ux`, `st-impeccable`, `st-hallmark` | Design build rules for Flutter, design review, new-look engine. `st-ui-ux` is deprecated: `st-build` loads it only for Flutter screen tasks. |
-| `st-emil-design-eng`, `st-mobile-native`, `st-break-ui`, `st-pick-ui-library`, `st-animate-expo` | Screen build rules for web and React Native: UI polish, phone fixes for web apps, worst-case data, a library list (read as a file), Expo motion. |
-| `st-graphify` | Build or query the code graph. |
-| `st-ponytail`, `st-ponytail-review`, `-audit`, `-debt`, `-gain`, `-help` | Minimal-code mode and its reviews. |
+Every skill and agent, with what it does, is in [docs/commands.md](docs/commands.md).
 
-All skills are called as `/stratum:<name>`.
+## Requirements and updates
 
-### Agents
+### Requirements
 
-| Agent | Model | Job |
-|-------|-------|-----|
-| `st-plan` | Opus | Plan, research, data model, contracts, quickstart, tasks |
-| `st-inspect` | Opus | Spec, plan, and tasks agree; setup, test coverage, breaking changes, security |
-| `st-build` | Opus | Builds tasks or a brief; loads design rules for screens |
-| `st-test` | Sonnet | Writes each test and shows it fails first |
-| `st-review` | Opus | Reviews each finished story |
-| `st-debug` | Opus | Takes over after 2 failed tries |
-| `st-design` | Opus | Design-lane build: one screen, its component tests and the engine's checks |
-| `st-fast` | Sonnet | Fast-lane change plans |
-| `st-quick` | Sonnet | Quick-lane edits (one file) |
-| `st-close` | Sonnet | Drift fixes, gap report, lessons, shortcut list |
-| `st-git` | Sonnet | Commits each finished task, exact paths only |
-| `st-impeccable` | Opus | Background impeccable audit, read-only |
-| `st-ponytail-audit` | Opus | Background ponytail audit, read-only |
-| `st-ponytail-debt` | Sonnet | Background ponytail debt ledger, read-only |
-| `st-triage` | Opus | Checks a GitHub issue against the code and git history, read-only |
-| `st-research` | Opus | Answers numbered research questions with cites and writes one research file, read-only otherwise |
-| `st-monitor` | Opus | Watches one pane worker and settles its routine events; sends the rest up |
+Stratum is tested on Linux only.
 
-The Model column is the plugin default, and an agent keeps it unless `.stratum/models.json` changes
-it. `st-init` writes that file only when you ask for a change at setup; it then starts from
-`templates/models.json`, which runs `st-build`, `st-debug`, `st-quick`, `st-plan`, and `st-fast` on
-Opus with effort high, and `st-close`, `st-git`, and `st-test` on Haiku with effort xhigh. See
-**Model overrides** under [Built in](#built-in).
+| Tool | Used for |
+|------|----------|
+| `git`, `python3` | git guard, model overrides hook, phase hook, statusline, handoff facts, scripts |
+| `node` | ponytail hooks |
+| PyYAML (`pip install pyyaml`) | the frontmatter test `tests/test_upstream_text_yaml.py` |
+| `puppeteer-core` (`npm i -g puppeteer-core`), Chrome or Chromium | the Design lane's render check |
+| FigCraft 0.16.0 or later with `figcraft-cli` (`/stratum:st-init` gives the install command) | optional, the Design lane's custom mode |
+| `bunx` (Bun) | statusline bar (falls back to markers only) |
+| `graphify` 0.9.74 or later (`uv tool install graphifyy`) | code navigation graph, Dart support |
+| `gh` | optional, for `st-issues` and `st-pr` |
+| `herdr` 0.9.4, `jq` | optional, for `st-herdr-workspace` and `st-worker` |
+| `codex` 0.163.0 or later, logged in, and GNU `timeout` | optional, the Codex advisor |
 
-Every agent reads the SR-OPUS-5 communication contract first and finds files graph first, then
-search, then read. Code-writing agents carry the ponytail rule and add no explanatory comments.
+### Update
+
+Before you update Stratum, let running locked tests and Codex reviews finish: the old and the new test lock do not see each other.
+
+If your install has no `st-update` yet, update it once by hand. In your project folder, run only
+the command for the scope you installed with. For a personal install:
+
+```bash
+claude plugin update stratum@stratum -s local
+```
+
+For the `--scope project` install in [Install](#install):
+
+```bash
+claude plugin update stratum@stratum -s project
+```
+
+Then restart the session and run:
+
+```text
+/stratum:st-update
+```
 
 ## Project files
 
