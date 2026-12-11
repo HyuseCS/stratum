@@ -90,7 +90,9 @@ say where it is, and stop.
 
 ## 6. Create
 
-1. Push: `git push -u origin <branch>`. Then `git fetch origin <branch>` and
+1. Push: run `git push -u origin <branch>` as a Bash command of its own,
+   with nothing before or after it. Do the fetch and the compare in the next command.
+   Fetch with `git fetch origin <branch>`, then compare with
    `git rev-parse HEAD origin/<branch>`. If the two hashes differ, stop and report. Never force.
 2. Create, by the step 1 answer:
    - new, also after a merged PR: `gh pr create --draft --base <base> --title "<title>" --body-file <scratchpad>/pr-body.md`

@@ -78,6 +78,9 @@ review H any skipping	Any `skipping`: keep the draft
 033-R2 same repo	`isCrossRepository` is false
 033-R2 limit	--limit 200
 033-R2 push note	push also updates that PR
+033-R3 push alone	Bash command of its own,
+033-R3 nothing around	nothing before or after it.
+033-R3 fetch next	compare in the next command.
 EOF
 
 log "$skill" "stop before the gate" item
