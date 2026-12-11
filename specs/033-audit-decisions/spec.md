@@ -94,6 +94,10 @@ The repo no longer ships `docs/lessons.md`, the 10 files of `specs/003-session-m
 - **FR-008**: `tests/test_screen_rules.sh` MUST check that a Flutter stack search returns results and that a removed stack is refused. Its existing pins stay true.
 - **FR-009**: `docs/lessons.md`, the 10 tracked files of `specs/003-session-mods/spikes/` and section 7 of `DESIGN.md` MUST be deleted. `DESIGN.md:7` stays.
 - **FR-010**: The full test command MUST exit 0.
+- **FR-011** (round 3, D159): `README.md` MUST put install, the first task and the next step at the top, ahead of the requirements and the by-hand update. The Skills and Agents tables MUST move to `docs/commands.md` behind one README link. Each skill folder and agent file MUST be named there, and `tests/test_inspect.sh` MUST check it.
+- **FR-012** (round 3, D167): the README requirements MUST say that Stratum is tested on Linux only.
+- **FR-013** (round 3, D164): the st-advisor.sh label in `docs/harness/model/scripts.c4` MUST name its own checkout, and `docs/harness/README.md` MUST be the export of the model.
+- **FR-014** (round 3, W9): st-pr step 6.1 MUST run the push as a Bash command of its own, with the fetch and the compare in the next command.
 
 ## Success Criteria *(mandatory)*
 
@@ -106,6 +110,6 @@ The repo no longer ships `docs/lessons.md`, the 10 files of `specs/003-session-m
 
 ## Assumptions
 
-- The decisions in `decisions.md` (G1 to G10) hold; the brief fixes the design and the grill ran with no user.
-- `docs/harness/model/scripts.c4:121` goes stale and is named on the Open line of `result.md`; no file outside the Owns list of the brief changes.
+- The decisions in `decisions.md` (G1 to G11b) hold; the brief fixes the design and the grill ran with no user.
+- No file outside the Owns list of the brief changes. The `docs/harness/model/scripts.c4:121` label went stale in round 1 and is fixed in round 3 (FR-013).
 - The plugin version does not change.

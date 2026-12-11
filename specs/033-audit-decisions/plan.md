@@ -6,7 +6,7 @@
 
 ## Summary
 
-Four user decisions, one behavior change. D164: the phase hook saves `risk` in its own checkout's `.stratum/state.json`, and `st-advisor.sh` reads it from there (G1 to G3). D166: st-pr step 4 counts only PRs of this repository and the asked base, names the others, and opens a new PR after a merged one with no question, or stops when the branch has nothing new after that PR (G7, G8). D162: st-ui-ux keeps only the Flutter stack and loses the dead code of the other 21 (G4 to G6). D161: `docs/lessons.md`, the 10 spike files and DESIGN.md section 7 go. Facts and line numbers are in [research.md](research.md).
+Four user decisions, one behavior change. D164: the phase hook saves `risk` in its own checkout's `.stratum/state.json`, and `st-advisor.sh` reads it from there (G1 to G3). D166: st-pr step 4 counts only PRs of this repository and the asked base, names the others, and opens a new PR after a merged one with no question, or stops when the branch has nothing new after that PR (G7, G8). D162: st-ui-ux keeps only the Flutter stack and loses the dead code of the other 21 (G4 to G6). D161: `docs/lessons.md`, the 10 spike files and DESIGN.md section 7 go. Round 3, after the #153 merge, adds D159 (README front door and `docs/commands.md`), D167 (Linux only), the D164 harness label and W9 (the push as a Bash command of its own). Facts and line numbers are in [research.md](research.md).
 
 ## Technical Context
 
@@ -18,7 +18,7 @@ Four user decisions, one behavior change. D164: the phase hook saves `risk` in i
 
 **Testing**: `python3 tests/test_phase_hook.py`, `bash tests/<name>.sh`, `tests/test_pin_unique.sh` for prose pins
 
-**Target Platform**: Linux and macOS shells that run the Claude Code plugin
+**Target Platform**: Linux shells that run the Claude Code plugin (D167: tested on Linux only)
 
 **Project Type**: Claude Code plugin (skills, hooks, scripts)
 
@@ -98,6 +98,14 @@ The new text holds no `full suite` and no `full test suite` (`tests/test_test_sc
 
 - `rm docs/lessons.md` and `rm -r specs/003-session-mods/spikes` (the folder holds the 10 tracked files and nothing else). No `git rm`: the commit stages the deletions by exact path.
 - `DESIGN.md`: delete lines 334-338 (the blank line, `## 7. Project Pool move`, the blank line and the two text lines). The file ends with the D25 line and one newline. Line 7 stays.
+
+### Round 3. Front door, Linux line, harness label, push alone (FR-011 to FR-014)
+
+- `README.md`: install, `st-init`, the first task and a next-step line come first. The requirements (with the Linux line) and the by-hand update move to `## Requirements and updates` after `## Use`. `### Commands` holds the one link to `docs/commands.md` (G11b).
+- `docs/commands.md`: the Skills and Agents tables, word for word, except the ponytail row, which names each skill in full.
+- Tests that read a moved row now read `docs/commands.md`: `tests/test_inspect.sh`, `tests/test_no_frontend_design.sh`, `tests/test_model_files.sh`, `tests/test_research.sh`, `tests/test_advisor_config.sh` and `tests/test_screen_rules.sh`. The negative checks in `tests/test_inspect.sh`, `tests/test_screen_rules.sh` and `tests/test_triage_rules.sh` read both files. New checks in `tests/test_inspect.sh` cover the skill and agent names, the one link, the order and the Linux line.
+- `docs/harness/model/scripts.c4:121` names its own checkout, and `docs/harness/README.md` is exported again. `tests/test_harness_model.sh` has a `risklabel` check.
+- `skills/st-pr/SKILL.md` step 6.1 runs the push alone, and `tests/test_pr_skill.sh` pins it.
 
 ## Security note
 

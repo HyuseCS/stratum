@@ -138,6 +138,7 @@ Task: "T005 DESIGN.md lines 210 and 285"
 
 ## Notes
 
-- `docs/harness/model/scripts.c4:121` ("risk level of the main checkout") and the same label at `docs/harness/README.md:782` and `:1104` go stale with US1. They are out of scope: name them on the Open line of `result.md`.
+- `docs/harness/model/scripts.c4:121` ("risk level of the main checkout") and the same label at `docs/harness/README.md:782` and `:1104` go stale with US1. They were out of scope in round 1 and are fixed in round 3.
 - No Bash command and no test data holds the two git words of a push.
 - Review fix round 1 (round 2 of the brief): `st-advisor.sh` reads risk from the checkout root (`project_root`), also from a subfolder. st-pr step 4 counts only PRs of this repository (`isCrossRepository`), lists up to 200 PRs, and the gate says when the push also updates an open PR to another base. The Flutter search check also needs exit 0 of the search. The `-I` text and the T006 count are fixed.
+- Round 3 (after the #153 merge): `origin/main` is merged in. D159 moves the command tables to `docs/commands.md` and puts install, the first task and the next step at the top of `README.md`. D167 adds the Linux line. The D164 harness label is fixed and the page exported again. W9 runs the st-pr push as a Bash command of its own. Each part had a failing check first.
