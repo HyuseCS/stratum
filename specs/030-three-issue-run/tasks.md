@@ -160,7 +160,7 @@ Written at T026. One line for each step that waits for the user, in short, simpl
 - N13. Done 2026-12-11 on the user's "push". The base of worker-143 is on GitHub before its start.
 - N9. Keep this session open and do not type `/clear`. The follow-up rounds work only from this session (plan R9).
 - N10. After the merges: say "bump" for the version bump (T045). The orchestrator then sets the Opus effort back to `high` (T047).
-- N11. Your uncommitted `README.md` change in the main checkout can stop the pull after the #153 merge. Commit it or put it aside first.
+- N11. Done 2026-12-11 (O96): the user committed `README.md` and `docs/workflow-architecture.svg` as 50ac263 and pushed main (d564d72..50ac263). Main on GitHub holds each run commit, so the #153 main and PR round can take it.
 
 ## Taken while the user was away
 

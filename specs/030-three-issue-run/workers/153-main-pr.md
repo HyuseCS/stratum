@@ -6,7 +6,7 @@ Owns: `scripts/st-worker.sh` `tests/test_st_worker.sh` `hooks/st-approve.py` `te
 
 ## First, take main
 
-Run `git merge main` in your worktree, with no other option. Fix a conflict only in a file of your Owns list or of your spec folder. A conflict in another file: stop, and name the file on the Open line of result.md, as R1 says.
+Run `git merge origin/main` in your worktree, with no other option. Use `origin/main`, not the local `main`: the local `main` can hold task list commits that are not on GitHub yet, and your PR must not carry them. Fix a conflict only in a file of your Owns list or of your spec folder. A conflict in another file: stop, and name the file on the Open line of result.md, as R1 says.
 
 Main now has a new check in `tests/test_harness_model.sh`: it compares each count typed in the atlas with the real count in the repo, and it reads the model files. If that check fails after the merge because of a change of your branch, do not change `tests/test_harness_model.sh` or a file under `docs/harness/atlas/`: stop, and name the failure line on the Open line of result.md.
 
