@@ -71,7 +71,7 @@ In this order:
 
 1. With `--machine --autonomous`: this session's entry in that machine's main checkout, with the same ssh string as `start` (moved into one helper both call). Failure: `cannot write .stratum/autonomous on <m>: <reason>` (today).
 2. Files in the worktree, through `rx`:
-   - `.stratum/git-guard.json`: one JSON line, `G` from `guardjson <row branch>` (section 4): the main checkout's file, or `{}` when it is missing or empty, with `commit` `auto`, `branch` the row branch, and no `push` key.
+   - `.stratum/git-guard.json`: one JSON line, `G` from `guardjson <row branch>` (section 4): the main checkout's file, or `{}` when it is missing or empty, with `commit` `auto`, `branch` the row branch, and no `push`, `pane` or `url` key.
    - `.stratum/worker`: `<id in lower case>` and a newline.
    - `.stratum/approve/` is removed. With `--autonomous` it is made again with `owns` (the task's `Owns:` paths, one per line) and `session` (this session id and a newline).
    - The guard file and `.stratum/worker` are removed (`rm -f`) before they are written, so a hard link to a file outside the worktree is not changed (D217).
@@ -174,9 +174,9 @@ guardjson <branch> [<auto>]
 | `start --autonomous --push` | main file + `commit: auto` + `branch: <B>` + `push: auto` + `pane: <root pane id>` + `url: <digest>` |
 | `start --autonomous` | main file + `commit: auto` + `branch: <B>`, a copied `push`, `pane` or `url` key removed |
 | `start` | main file + `commit: auto` + `branch: <B>`, a copied `push`, `pane` or `url` key removed |
+| `adopt`, `adopt --autonomous` | main file + `commit: auto` + `branch: <row branch>`, no `push`, `pane` or `url` key |
 
 `start` refusals: `--push` without `--autonomous` prints `--push needs --autonomous.`, exit 1, before anything is made: no hook call, no roster read, no herdr call, no ssh (D233). `adopt --push` is a usage error, exit 2.
-| `adopt`, `adopt --autonomous` | main file + `commit: auto` + `branch: <row branch>`, no `push`, `pane` or `url` key |
 
 On a saved machine the same JSON goes into the ssh write string of today.
 
