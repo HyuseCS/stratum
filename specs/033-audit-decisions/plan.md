@@ -6,7 +6,7 @@
 
 ## Summary
 
-Four user decisions, one behavior change. D164: the phase hook saves `risk` in its own checkout's `.stratum/state.json`, and `st-advisor.sh` reads it from there (G1 to G3). D166: st-pr step 4 counts only PRs of the asked base, names the others, and opens a new PR after a merged one with no question, or stops when the branch has nothing new after that PR (G7, G8). D162: st-ui-ux keeps only the Flutter stack and loses the dead code of the other 21 (G4 to G6). D161: `docs/lessons.md`, the 10 spike files and DESIGN.md section 7 go. Facts and line numbers are in [research.md](research.md).
+Four user decisions, one behavior change. D164: the phase hook saves `risk` in its own checkout's `.stratum/state.json`, and `st-advisor.sh` reads it from there (G1 to G3). D166: st-pr step 4 counts only PRs of this repository and the asked base, names the others, and opens a new PR after a merged one with no question, or stops when the branch has nothing new after that PR (G7, G8). D162: st-ui-ux keeps only the Flutter stack and loses the dead code of the other 21 (G4 to G6). D161: `docs/lessons.md`, the 10 spike files and DESIGN.md section 7 go. Facts and line numbers are in [research.md](research.md).
 
 ## Technical Context
 
@@ -49,7 +49,7 @@ Four user decisions, one behavior change. D164: the phase hook saves `risk` in i
           state["risk"] = risk[-1].lower()
   ```
   Delete `import subprocess` (line 5). Line 98 `cwd = d = data.get("cwd") or os.getcwd()` becomes `d = data.get("cwd") or os.getcwd()`.
-- `scripts/st-advisor.sh:140`: `sf=$main/.stratum/state.json` becomes `sf=.stratum/state.json`.
+- `scripts/st-advisor.sh:140`: `sf=$main/.stratum/state.json` becomes `sf=$(project_root)/.stratum/state.json` (fix 7ed7742; first built relative to the folder, which missed the risk from a subfolder).
 - `DESIGN.md` (E3). Swap words only, with no reflow, because other tests pin DESIGN.md lines:
   - line 210: `` `st-advisor.sh` reads `risk` from the main checkout's file. `` becomes `` `st-advisor.sh` reads `risk` from the same checkout's file. `` The row keeps the `| ... | own | ... |` form that `tests/test_local_files.sh:5` reads.
   - line 285: `` It writes `risk` to the main checkout's file from a `` becomes `` It writes `risk` to its own checkout's file from a ``.
@@ -90,8 +90,8 @@ The new text holds no `full suite` and no `full test suite` (`tests/test_test_sc
   - :173 and :201 say "domain/stack" with no stack name: no change.
   - :154 names the `react` domain, which stays: no change.
   - :217 says `references/pro-rules.md` is scoped to "iOS/Android/React Native/Flutter". It describes that reference file, which does not change, not the stack search: no change.
-- `tests/test_screen_rules.sh`, before `exit $fail`, two checks (G6). Use `python3 -B`, never `-I`:
-  - "D162 flutter stack search finds rows": `python3 -B "$root/skills/st-ui-ux/scripts/search.py" "const widget rebuild" --stack flutter --json` gives JSON with `count` above 0. A JSON error or count 0 is FAIL. Guard: green at base.
+- `tests/test_screen_rules.sh`, before `exit $fail`, two checks (G6). Use `python3 -B`, so no `__pycache__` folder appears:
+  - "D162 flutter stack search finds rows": `python3 -B "$root/skills/st-ui-ux/scripts/search.py" "const widget rebuild" --stack flutter --json` exits 0 and gives JSON with `count` above 0. A search error, a JSON error or count 0 is FAIL. Guard: green at base.
   - "D162 removed stack refused": the same query with `--stack react` exits non-zero, its stderr and stdout hold `invalid choice` and no `Traceback`. Red at base (exit 0 today).
 
 ### US4. Removals (FR-009)
@@ -102,7 +102,7 @@ The new text holds no `full suite` and no `full test suite` (`tests/test_test_sc
 ## Security note
 
 - US1 changes where the value that picks the reviewers is read. Before, a worktree's risk line overwrote the main checkout's risk, so a worker could lower the reviewers of the main session. After, each checkout writes and reads only its own file. A worktree can still set its own risk, as before. The JSON parse, its error path and the allowed values (`high`, `normal`, `low`, `none`) do not change. The advisor mode file and review records keep their main-checkout paths.
-- US2 is text about `gh`, an external service. It adds one write: the step 6 `close and new` line runs `gh pr close <n>` on a PR of the asked base. That line runs only after the step 5 gate is approved, and only when the user chose "close it and open a new one" in step 4. No other call or write is new: `gh pr list` already ran, and it now also reads `headRefOid`. US2 narrows what st-pr acts on to PRs of the asked base. A merged PR with no commit after it stops the run before any post.
+- US2 is text about `gh`, an external service. It adds one write: the step 6 `close and new` line runs `gh pr close <n>` on a PR of this repository and the asked base. That line runs only after the step 5 gate is approved, and only when the user chose "close it and open a new one" in step 4. No other call or write is new: `gh pr list` already ran, and it now also reads `headRefOid`. US2 narrows what st-pr acts on to PRs of this repository and the asked base. A merged PR with no commit after it stops the run before any post.
 - No secrets, personal data or access rules change.
 
 ## Project Structure
