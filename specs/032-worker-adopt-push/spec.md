@@ -41,9 +41,9 @@ The user runs `/stratum:st-autonomous on`. The reply says the mode covers only t
 
 ---
 
-### User Story 3 - A worker in autonomous build mode pushes its own branch with no guard question (Priority: P3)
+### User Story 3 - A worker started with `--autonomous --push` pushes its own branch with no guard question (Priority: P3)
 
-`start --autonomous` writes a push mode in the worker's guard file. The git guard then gives no question for `git push origin <own branch>` or `git push -u origin <own branch>`, but only while the session's autonomous entry is live, the branch is the worker's own HEAD branch and not a default branch, the worker cannot write its guard file, and the push comes from the worker's own worktree with no push target change in git config.
+`start --autonomous --push` writes a push mode in the worker's guard file. The git guard then gives no question for `git push origin <own branch>` or `git push -u origin <own branch>`, but only while the session's autonomous entry is live, the branch is the worker's own HEAD branch and not a default branch, the worker cannot write its guard file, and the push comes from the worker's own worktree with no push target change in git config.
 
 **Why this priority**: The user wants worker PRs to open with no key while autonomous build mode is on (D151).
 
@@ -55,6 +55,7 @@ The user runs `/stratum:st-autonomous on`. The reply says the mode covers only t
 2. **Given** autonomous build mode is turned off, **When** the worker pushes, **Then** the guard asks.
 3. **Given** another branch, another refspec, another remote, a force, delete, mirror or prune push, a default branch, a HEAD on another branch, a session that is not such a worker, or a changed remote URL, **When** the worker pushes, **Then** the rule of today holds (ask or deny).
 4. **Given** a worker session, **When** it writes `.stratum/git-guard.json` with an edit tool or a Bash write, **Then** the hook denies it; a read passes.
+5. **Given** a worker started with `--autonomous` and no `--push`, **When** it runs `git push origin <own branch>`, **Then** the guard asks.
 
 ### Edge Cases
 
@@ -75,10 +76,10 @@ The user runs `/stratum:st-autonomous on`. The reply says the mode covers only t
 - **FR-004**: `adopt` MUST be in the hook's `RISKY` set and in the never lists of the st-worker skill and the README, and MUST NOT be a monitor command (D187).
 - **FR-005**: The st-worker skill MUST say when and how to run `adopt` and that the monitor step follows.
 - **FR-006**: The `/stratum:st-autonomous on` reply MUST say the mode covers only the roster workers of this session and does not change the Claude Code classifier (D192).
-- **FR-007**: `start --autonomous` MUST write `"push": "auto"`, the worker's pane id as `"pane"` and the push destination digest as `"url"` in the worker's guard file; `start` without it MUST NOT leave a `push`, `pane` or `url` key (D188, D213, D223).
+- **FR-007**: `start --autonomous --push` MUST write `"push": "auto"` and the worker's pane id as `"pane"` in the worker's guard file. When the origin lookup works, it MUST also write the push destination digest as `"url"`. With no `url` key, the guard asks. `start` without `--push` MUST NOT leave a `push`, `pane` or `url` key. `start --push` without `--autonomous` MUST be refused before anything is made (D188, D213, D223, D233).
 - **FR-008**: With that key, the guard MUST give no question for a push only in the two forms of D189, only when the push is the whole command text (D197, D219), only when conditions (a), (b) and (c) of D156 hold, only when the guard file's `pane` equals `HERDR_PANE_ID` (D213) and its `url` equals the digest of the push destination at push time (D223), and only when the git toplevel is `CLAUDE_PROJECT_DIR`, the git dir is outside the toplevel and git config has no push target change and no submodule push (D203 to D205, D210, D212). Each condition MUST have a test that shows the push asks when it fails.
 - **FR-009**: These cases MUST keep the rule of today, each with a test: a session that is not such a worker (also another session in the worker's worktree, D213), another branch or refspec, another remote or another push destination (a changed origin URL, a pushurl, a pushInsteadOf or insteadOf, a second url, `remote.origin.receivepack` or `core.sshCommand`, D223), a force push, a delete, a mirror push and a prune push.
-- **FR-010**: While the push mode is set in the guard file of the hook's folder or of `CLAUDE_PROJECT_DIR`, a `git remote` write MUST ask (D190, D211).
+- **FR-010**: A `git remote` write MUST ask in a worker session (`worker_session` of `hooks/st-approve.py`), and while the push mode is set in the guard file of the hook's folder or of `CLAUDE_PROJECT_DIR` (D190, D211, D233).
 - **FR-011**: In a worker session, a write to `.stratum/git-guard.json` MUST be denied, and a read MUST pass (D191).
 - **FR-012**: The approve channel and the push entries of the never lists MUST NOT change: no agent approves a push.
 - **FR-013**: The README and the harness model MUST no longer say that every push asks (D194).

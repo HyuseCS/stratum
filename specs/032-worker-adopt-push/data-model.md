@@ -10,14 +10,14 @@ Path: `<worktree>/.stratum/git-guard.json`. One JSON object on one line.
 |-----|--------|------------|---------|
 | `commit` | `"auto"` in a worker | `start`, `adopt` | git guard `mode("commit")` |
 | `branch` | the worker branch | `start`, `adopt` | git guard (`off_branch`, own-branch push), `ownbr`, approve hook `commit_check` |
-| `push` | `"auto"` only | `start --autonomous` only (D188) | git guard own-branch push, read from the file only, never from a plugin option |
-| `pane` | the worker's herdr pane id, such as `wA:p1` | `start --autonomous` only, after the pane is made (D213) | git guard own-branch push: must equal `HERDR_PANE_ID` |
-| `url` | lowercase hex SHA-256 of the exact stdout of `git remote get-url --push --all origin` in the worker's worktree | `start --autonomous` only, on the worker's machine; no key when the lookup fails (D223) | git guard own-branch push: the same digest at push time |
+| `push` | `"auto"` only | `start --autonomous --push` only (D188, D233) | git guard own-branch push, read from the file only, never from a plugin option |
+| `pane` | the worker's herdr pane id, such as `wA:p1` | `start --autonomous --push` only, after the pane is made (D213, D233) | git guard own-branch push: must equal `HERDR_PANE_ID` |
+| `url` | lowercase hex SHA-256 of the exact stdout of `git remote get-url --push --all origin` in the worker's worktree | `start --autonomous --push` only, on the worker's machine; no key when the lookup fails (D223, D233) | git guard own-branch push: the same digest at push time |
 | `force_push`, `reset_hard`, `clean`, `discard`, `branch_delete`, `worktree_remove`, `worktree_prune` | `auto`, `ask`, `deny` | copied from the main checkout's file | git guard `mode()` |
 
 Rules:
 
-- `start` without `--autonomous` and `adopt` (with or without `--autonomous`) write no `push`, `pane` or `url` key, also when the main checkout's file has one (D183, D188, D213, D223).
+- `start` without `--push` (with or without `--autonomous`) and `adopt` (with or without `--autonomous`) write no `push`, `pane` or `url` key, also when the main checkout's file has one (D183, D188, D213, D223, D233).
 - In a worker session no Edit tool and no Bash write may change this file (D191). A read passes.
 - `close` removes it. The `adopt` undo removes it.
 
@@ -58,4 +58,4 @@ hand-started pane --adopt checks pass--> files written --> renamed --> lookups m
                                               +---- any failure: undo -------+--> not a worker (exit 1)
 ```
 
-After exit 0 the pane is a worker like one that `start` made, with two differences: it has no `brief.md`, and its guard file has no `push` key.
+After exit 0 the pane is a worker like one that `start` made, with one difference: it has no `brief.md`. Its guard file has no `push`, `pane` or `url` key, as a `start` worker without `--push` has none (D233).

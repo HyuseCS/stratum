@@ -50,9 +50,10 @@ try:
         "st_approve", os.path.join(os.path.dirname(os.path.realpath(__file__)), "st-approve.py"))
     _approve = importlib.util.module_from_spec(_spec)
     _spec.loader.exec_module(_approve)
-    unjudgeable, autonomous_live, LOAD_ERROR = _approve.unjudgeable, _approve.autonomous_live, ""
+    unjudgeable, autonomous_live, worker_session, LOAD_ERROR = (_approve.unjudgeable, _approve.autonomous_live,
+                                                                _approve.worker_session, "")
 except Exception as e:
-    unjudgeable, autonomous_live, LOAD_ERROR = None, None, f"{type(e).__name__}: {e}"
+    unjudgeable, autonomous_live, worker_session, LOAD_ERROR = None, None, None, f"{type(e).__name__}: {e}"
 
 
 def quote_in_substitution(content):
@@ -332,7 +333,7 @@ def own_push(args, gitdir):
         and os.path.realpath(stratum_dir(gitdir)) == os.path.join(top, ".stratum") and autonomous_live(top)
 
 
-def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False):
+def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, cwd=None):
     words = list(opts(args, *VALUES.get(sub, ("", ()))))
     flags = [o for _, o, flag in words if flag]
     if "--no-verify" in args or "core.hookspath" in conf or any(abbrev(o, "--no-verify") for o in flags) \
@@ -393,11 +394,13 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False):
         return "ask", "git rebase rewrites history."
     project = os.environ.get("CLAUDE_PROJECT_DIR")
     if sub == "remote" and (GUARD.get("push") == "auto" or bool(project)
-                            and guard_file(os.path.join(project, ".stratum")).get("push") == "auto"):
+                            and guard_file(os.path.join(project, ".stratum")).get("push") == "auto"
+                            or worker_session is None or worker_session(gitdir)
+                            or bool(cwd) and worker_session(cwd)):
         while args[:1] in (["-v"], ["--verbose"]):
             args = args[1:]
         if args and args[0] not in ("show", "get-url"):
-            return "ask", "A git remote change asks while this worker's push mode is auto."
+            return "ask", "A git remote change asks in a worker session."
     if any(c.startswith("alias.") for c in conf):
         return "ask", "git -c alias.* defines a command the guard cannot read."
     return None, ""
@@ -512,7 +515,7 @@ def main():
             gitdir = resolve(here, cdir) if cdir else here
             note(*judge(sub, args, gitdir or cwd, unknown or env or elsewhere or left
                         or away(gitdir) or off_branch(gitdir), conf, None if env or elsewhere else gitdir,
-                        only and i == 0 and seg[0] == "git" and seg[1:2] == [sub]))
+                        only and i == 0 and seg[0] == "git" and seg[1:2] == [sub], cwd=cwd))
             left = left or sub in ("switch", "checkout")
         return bool(parsed and re.fullmatch(r"[a-z][a-z0-9-]*", parsed[0]))
 

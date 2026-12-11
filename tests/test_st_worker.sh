@@ -1480,7 +1480,7 @@ apv() { CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" approve T004 --request 
 recok() { [ "$(grep -c . "$rec")" = 1 ] && awk -F'\t' -v t="$1" 'NF==5 && $2=="worker-t004" && $3=="tab worker-t004" && $4=="Bash" && index($5,t){f=1} END{exit !f}' "$rec"; }
 xsetup() { rm -rf "$rrepo" "$rw" "$tmp/rlink" "$tmp/rtarget"; mkdir -p "$rrepo/.stratum"; }
 ax() { rfresh; xsetup; printf 'worker-t004\tlaptop\trrepo-t004\tT004\t%s\nworker-t005\tlocal\tworker-t005\tT005\n' "$rrepo" > "$aroster"; }
-axrun() { STUB_SSH_EXEC=1 CLAUDE_CODE_SESSION_ID="$sid" rrun bash "$script" start T004 --task "$task" --test "$testcmd" --lane "$lane" --roster "$aroster" --machine laptop --repo "$rrepo" --autonomous; }
+axrun() { STUB_SSH_EXEC=1 CLAUDE_CODE_SESSION_ID="$sid" rrun bash "$script" start T004 --task "$task" --test "$testcmd" --lane "$lane" --roster "$aroster" --machine laptop --repo "$rrepo" --autonomous "$@"; }
 wtchk() { check "$1" '[ $rc = 1 ] && [ "$out" = "Run this from the orchestrator'"'"'s checkout, not a worker worktree." ] && [ ! -s "$tmp/calls" ]'; }
 
 fresh; autoclr
@@ -1521,30 +1521,47 @@ rm -f "$repo/.stratum/git-guard.json"
 fresh; run bash "$script" start "${sargs[@]}"
 check "PN2 start without --autonomous: exit 0, the worker guard file has no pane key" '[ $rc = 0 ] && jq -e "has(\"pane\") | not" "$(wt)/.stratum/git-guard.json" >/dev/null'
 fresh; autoset "$sid"
-CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}" --push
 check "PK1 autonomous start with no main guard file: exit 0, the worker guard file is exactly commit auto, the branch, push auto, the pane and the url digest" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" --arg u "$(urlh "$(wt)")" "{commit:\"auto\",branch:\"repo-t004\",push:\"auto\",pane:\$p,url:\$u}")" ]'
 check "PN1 autonomous start: the pane key is the string root pane id of the made workspace" '[ $rc = 0 ] && [ -n "$(pane)" ] && [ "$(jq -r ".pane | strings" "$(wt)/.stratum/git-guard.json")" = "$(pane)" ]'
 check "PU1 autonomous start: url is the sha256 of the exact get-url output of the fake origin, run in the worktree" '[ $rc = 0 ] && [ "$(jq -r ".url | strings" "$(wt)/.stratum/git-guard.json")" = "$(urlh "$(wt)")" ] && [ "$(urlh "$(wt)")" != "$(urlh "$repo")" ]'
 printf '{"push":"auto","force_push":"deny","pane":"wX:p9","url":"%s"}\n' "$(urlh /copied)" > "$repo/.stratum/git-guard.json"
 fresh; autoset "$sid"
-CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}" --push
 check "PK2 autonomous start with a main guard file: exit 0, the worker guard file is exactly force_push deny, commit auto, the branch, push auto, the made pane and the url digest, not the copied wX:p9 and url" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" --arg u "$(urlh "$(wt)")" "{force_push:\"deny\",commit:\"auto\",branch:\"repo-t004\",push:\"auto\",pane:\$p,url:\$u}")" ]'
 fresh; autoset "$sid"
-STUB_NO_ORIGIN=1 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+STUB_NO_ORIGIN=1 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}" --push
 check "PU2 autonomous start, no origin: exit 0, no url key, the copied url dropped" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" "{force_push:\"deny\",commit:\"auto\",branch:\"repo-t004\",push:\"auto\",pane:\$p}")" ]'
 rm -f "$repo/.stratum/git-guard.json"
 : > "$repo/.stratum/git-guard.json"
 fresh; autoset "$sid"
-CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}" --push
 check "PK3 autonomous start with an empty main guard file: exit 0, the worker guard file is exactly commit auto, the branch, push auto, the pane and the url digest" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" --arg u "$(urlh "$(wt)")" "{commit:\"auto\",branch:\"repo-t004\",push:\"auto\",pane:\$p,url:\$u}")" ]'
 rm -f "$repo/.stratum/git-guard.json"
 ax; autoset "$sid"
-axrun
+axrun --push
 check "PK4 autonomous saved-machine start: exit 0, the worker guard file on the machine is exactly commit auto, the branch, push auto, the pane and the url digest" '[ $rc = 0 ] && [ "$(jq -S -c . "$rw/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" --arg u "$(urlh "$rw")" "{commit:\"auto\",branch:\"rrepo-t004\",push:\"auto\",pane:\$p,url:\$u}")" ]'
 check "PU3 autonomous saved-machine start: url is the sha256 of the exact get-url output of the fake origin, run in the worktree on the machine" '[ $rc = 0 ] && [ "$(jq -r ".url | strings" "$rw/.stratum/git-guard.json")" = "$(urlh "$rw")" ]'
 ax; autoset "$sid"
-STUB_NO_ORIGIN=1 axrun
+STUB_NO_ORIGIN=1 axrun --push
 check "PU4 autonomous saved-machine start, no origin: exit 0, no url key" '[ $rc = 0 ] && [ "$(jq -S -c . "$rw/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" "{commit:\"auto\",branch:\"rrepo-t004\",push:\"auto\",pane:\$p}")" ]'
+printf '{"push":"auto","force_push":"deny","pane":"wX:p9","url":"%s"}\n' "$(urlh /copied)" > "$repo/.stratum/git-guard.json"
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+check "NP1 autonomous start with no --push and a copied push, pane and url in the main guard file: exit 0, the worker guard file is exactly force_push deny, commit auto and the branch, the approve session holds the session id" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n "{force_push:\"deny\",commit:\"auto\",branch:\"repo-t004\"}")" ] && [ "$(cat "$lw/.stratum/approve/session")" = "$sid" ]'
+rm -f "$repo/.stratum/git-guard.json"
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+check "NP2 autonomous start with no --push and no main guard file: exit 0, the worker guard file is exactly commit auto and the branch" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n "{commit:\"auto\",branch:\"repo-t004\"}")" ]'
+ax; autoset "$sid"
+axrun
+check "NP3 autonomous saved-machine start with no --push: exit 0, the worker guard file on the machine is exactly commit auto and the branch" '[ $rc = 0 ] && [ "$(jq -S -c . "$rw/.stratum/git-guard.json")" = "$(jq -S -c -n "{commit:\"auto\",branch:\"rrepo-t004\"}")" ]'
+fresh; autoset "$sid"
+run bash "$script" start "${sargs[@]}" --push
+check "PF1 start --push without --autonomous: exit 1, the refusal line, no herdr call, no worker folder" '[ $rc = 1 ] && [ "$out" = "--push needs --autonomous." ] && [ ! -s "$tmp/calls" ] && [ ! -e "$tmp/repo-t004" ]'
+ax; autoset "$sid"
+STUB_SSH_EXEC=1 rrun bash "$script" start T004 --task "$task" --test "$testcmd" --lane "$lane" --roster "$aroster" --machine laptop --repo "$rrepo" --push
+check "PF2 saved-machine start --push without --autonomous: exit 1, the refusal line, no herdr call, no ssh call, no worker folder on the machine" '[ $rc = 1 ] && [ "$out" = "--push needs --autonomous." ] && [ ! -s "$tmp/calls" ] && [ ! -s "$tmp/ssh" ] && [ ! -e "$rw" ]'
 rm -f "$repo/.stratum/git-guard.json"
 printf 'TASK BODY\nOwns: `a.sh`,\n  `b.sh`. Test: x\n' > "$tmp/task-wrap.md"
 fresh; autoset "$sid"
@@ -3374,6 +3391,8 @@ adoptfail "ADP95 a result.md FIFO in the worktree: exit 1, the move line, no ren
 rfresh; xsetup; MAINP='~/proj' adoptset; printf 'OLD\n' > "$lw/result.md"
 STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster4" --machine laptop
 adoptfail "ADP96 saved machine, an old result.md in the worktree: exit 1, the move line, no rename, no worker file" 1 "$mres"
+adoptset; CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task" --push
+adoptusage "ADP98 usage: adopt --autonomous --push: exit 2, the usage line, no herdr call"
 
 if command -v zsh >/dev/null 2>&1; then
   rfresh; xsetup; MAINP='~/proj' adoptset

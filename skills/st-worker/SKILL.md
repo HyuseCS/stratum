@@ -72,5 +72,5 @@ When the run ends (after the last close or the headless run), say `Build done.` 
 
 Never run `herdr machine reconnect` or `herdr server stop`, never push, and never remove a worktree folder.
 
-`/stratum:st-build` sends a phase's `[P]` tasks here when the user says "build with workers" or names a machine. Pass `--autonomous` to `start` only while autonomous build mode is on. Never run `st-worker.sh autonomous-on` yourself: only the user's `/stratum:st-autonomous on` turns the mode on.
+`/stratum:st-build` sends a phase's `[P]` tasks here when the user says "build with workers" or names a machine. Pass `--autonomous` to `start` only while autonomous build mode is on. Pass `--push` with `--autonomous` only when the user asks for the no-key push for this run: then the worker's own-branch push to origin has no Stratum git guard question, but Claude Code's own permission check still judges it. With no `--push`, the worker's own-branch push asks the user. Never run `st-worker.sh autonomous-on` yourself: only the user's `/stratum:st-autonomous on` turns the mode on.
 With `--autonomous`, `start` stops before it makes anything when the task has no `Owns:` paths, or a path has a glob, is not repo-relative, or names a folder that is not in the base commit. Write exact repo-relative paths in the task's `Owns:` line and run `start` again.

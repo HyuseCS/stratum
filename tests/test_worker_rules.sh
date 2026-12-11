@@ -104,14 +104,16 @@ AU11a|skills/st-worker/SKILL.md|Never run `st-worker.sh autonomous-on` yourself
 AD1|skills/st-worker/SKILL.md|an adopted session still asks
 AD2|skills/st-worker/SKILL.md|round does not work for
 C4A|docs/harness/model/skills-tools.c4|'start, adopt, watch, wait, answer, approve, pass, result, followup, close or headless with worker id'
-PU1|README.md|A push asks, except the own-branch push of a worker in autonomous build mode (see **Worker guard**).
-PU2|README.md|`start --autonomous` also writes `push: auto`.
-PU3|README.md|While `push: auto` is set, a `git remote` change asks.
+PU1|README.md|A push asks, except the own-branch push of a worker started with `--autonomous --push` (see **Worker guard**).
+PU2|README.md|`start --autonomous --push` also writes `push: auto`.
+PU3|README.md|In a worker session, a `git remote` change asks.
 PU4|README.md|Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch
 PU5|README.md|The push must be the whole command, and every other push asks or is blocked as before. Claude Code's own permission check still judges the push.
-PU6|README.md|The push must also come from the worker's own pane: `start --autonomous` writes its pane id as `pane` in the guard file, and the guard asks when `HERDR_PANE_ID` is not that id.
+PU6|README.md|The push must also come from the worker's own pane: `start --autonomous --push` writes its pane id as `pane` in the guard file, and the guard asks when `HERDR_PANE_ID` is not that id.
 PU7|README.md|It also saves a digest of the push URLs of `origin` as `url`, and the guard asks when the push would go anywhere else.
-C4B|docs/harness/model/hooks.c4|It asks no question for the own-branch push of an autonomous worker.
+PU9|README.md|With no `--push`, a worker's own-branch push asks
+PU10|README.md|A worker started before `--push` existed keeps its push keys.
+C4B|docs/harness/model/hooks.c4|It asks no question for the own-branch push of a --push worker.
 M1|skills/st-worker/SKILL.md|Watch each pane worker only
 M2|agents/st-monitor.md|Use the lists of
 M2a|agents/st-monitor.md|`needs you` instead
@@ -316,6 +318,7 @@ K6|skills/st-worker/SKILL.md|make its folder with|`mktemp -d "<scratchpad>/monit
 K24|skills/st-worker/SKILL.md|Before the merge, and before|`gh pr merge`|branch that goes to main|show the user each
 K26|skills/st-worker/SKILL.md|Keep one list of|"big decision made" lines
 AU11|skills/st-worker/SKILL.md|Pass `--autonomous` to `start` only|build mode is on
+PU8|skills/st-worker/SKILL.md|Pass `--push` with `--autonomous`|the user asks for|for this run
 K7|skills/st-worker/SKILL.md|only in that monitor's brief|put the worker's task text|in the brief itself|write `<folder>` in no file
 K15|skills/st-worker/SKILL.md|the report has no `screen`|on the never list|stays the user's|even when they say yes|character outside the typed-answer set|answers in the worker's pane|only after the user says|it is answered there
 M2|agents/st-monitor.md|Use the lists of|`<plugin root>/skills/st-worker/SKILL.md` step 6:|the allow list|the never list under `approval`|the commit rule|permission dialog in normal mode|a cut-off dialog
