@@ -27,7 +27,7 @@ phrases() {
 }
 
 IFS= read -r auto <<'EOF'
-d="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.stratum/autonomous"; s="${CLAUDE_CODE_SESSION_ID:-}"; [[ "$s" =~ ^[A-Za-z0-9-]+$ ]] && [ -d "$d" ] && [ ! -L "$d" ] && [ -f "$d/$s" ] && [ ! -L "$d/$s" ]
+d=$(git rev-parse --path-format=absolute --git-common-dir) && d="${d%/*}/.stratum/autonomous"; s="${CLAUDE_CODE_SESSION_ID:-}"; [[ "$s" =~ ^[A-Za-z0-9-]+$ ]] && [ -d "$d" ] && [ ! -L "$d" ] && [ -f "$d/$s" ] && [ ! -L "$d/$s" ]
 EOF
 IFS= read -r path <<'EOF'
 p=$(realpath -m -- '<path>') && case "$p" in "$(realpath .)"/*) true ;; *) false ;; esac
@@ -44,6 +44,13 @@ EOF
 IFS= read -r st <<'EOF'
 git status --porcelain --untracked-files=all -- . ':(exclude,glob).stratu[m]/state.json' ':(exclude,glob)<folder>/decisions.m[d]' ':(exclude,glob)<folder>/research/*.md'
 EOF
+IFS= read -r advc <<'EOF'
+d=$(git rev-parse --path-format=absolute --git-common-dir)
+EOF
+IFS= read -r adv <<'EOF'
+"${d%/*}/.stratum/advisor.json"
+EOF
+advrun="$advc && printf '{}\n' > $adv"
 
 s=$root/skills/st-research/SKILL.md
 a=$root/agents/st-research.md
@@ -258,6 +265,10 @@ wk=$tmp/wk
 git init -q -b worker-x "$wk" && git -C "$wk" -c user.name=t -c user.email=t@t commit -q --allow-empty -m i
 hook() { python3 -c 'import json,sys; print(json.dumps({"hook_event_name":"PreToolUse","cwd":sys.argv[1],"tool_name":"Bash","tool_input":{"command":sys.argv[2]}}))' "$1" "$2" | env -u CLAUDE_PROJECT_DIR python3 "$root/hooks/st-approve.py"; }
 check "FR-002 B4 hook denies flag read" 'hook "$wk" "$auto" | grep -q "\"deny\""'
+gg() { python3 -c 'import json,sys; print(json.dumps({"hook_event_name":"PreToolUse","cwd":sys.argv[1],"tool_name":"Bash","tool_input":{"command":sys.argv[2]}}))' "$1" "$2" | env -u CLAUDE_PROJECT_DIR python3 "$root/hooks/st-git-guard.py"; }
+check "#153 git guard reads the flag read" '[ -z "$(gg "$m" "$auto")" ]'
+check "#153 git guard reads the advisor write" '[ -z "$(gg "$m" "$advrun")" ]'
+check "#153 advisor path cmd" 'has "$root/skills/st-build/advisor.md" "$advc" && has "$root/skills/st-build/advisor.md" "$adv"'
 wrun() { (cd "$1" && env -u CLAUDE_PROJECT_DIR bash -c "${wbr/<plugin root>/${2:-$root}}") >/dev/null 2>&1; echo $?; }
 check "FR-002 B4 hook allows worker cmd" '! hook "$wk" "${wbr/<plugin root>/$root}" | grep -q "\"deny\""'
 check "FR-002 B4 worker branch" '[ "$(wrun "$wk")" = 0 ]'

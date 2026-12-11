@@ -114,3 +114,5 @@ The user runs `/stratum:st-autonomous on`. The reply says the mode covers only t
 - The rollback test needs a runner that is not root (D230).
 - `autonomous-off` fails with a clear line on a remote roster row with four fields. The fifth field is necessary for a saved machine (D230).
 - The saved push destination is in the guard file, so it is as strong as the text lock (D201, D230).
+- A commit command with a shell comment line now goes to the normal prompt in place of the auto-mode commit rule (fail closed after D222). The st-git agent commits with `git commit -m '...' -m '...'` and no comment line (D232).
+- The guard does not see a git command inside a shell function (`f() { git "$@"; }; f ...`) or inside `bash -c '...'`. This is older than this branch and the same on main; only Claude Code's own permission check judges such a command (D232).
