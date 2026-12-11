@@ -15,7 +15,7 @@ PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOK = os.path.join(PLUGIN, "hooks", "st-approve.py")
 GUARD = os.path.join(PLUGIN, "hooks", "st-git-guard.py")
 ALLOW = '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
-DENY_REASON = ".stratum/approve/, .stratum/autonomous and .stratum/worker are written only by the orchestrator."
+DENY_REASON = ".stratum/approve/, .stratum/autonomous, .stratum/worker and .stratum/git-guard.json are written only by the orchestrator."
 COMMIT_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $( or a backslash line break cannot "
                r"be judged by the approve channel. Run it again as git commit -m 'subject' -m 'body': single quotes, "
                r"and no <<, backticks, $( or backslash line breaks anywhere, not even in the message. Write an "
@@ -165,6 +165,8 @@ LOCK2_WORKER_CALLS = [
     "st-worker.sh resend worker-b",
     "st-worker.sh followup worker-b --task t --test x",
     "st-worker.sh watch --roster r",
+    "st-worker.sh adopt t9 --pane wA:p1 --roster r",
+    "bash scripts/st-worker.sh adopt t9 --pane wA:p1 --roster r --autonomous --task t",
 ]
 
 D30_SILENT = [
@@ -737,6 +739,138 @@ class ApproveHookTest(unittest.TestCase):
             with self.subTest(tool=tool, tool_input=tool_input):
                 self.assertDenied(self.pre(tool, tool_input, wt))
 
+    def test_worker_denies_guard_file_writes(self):
+        wt = self.make_worker()
+        guard = os.path.join(wt, ".stratum", "git-guard.json")
+        dotted = os.path.join(wt, ".stratum", ".", "git-guard.json")
+        for p in (guard, dotted, ".stratum/git-guard.json"):
+            for tool, tool_input in [
+                ("Edit", {"file_path": p, "old_string": "a", "new_string": "b"}),
+                ("Write", {"file_path": p, "content": "x"}),
+                ("MultiEdit", {"file_path": p, "edits": []}),
+                ("NotebookEdit", {"notebook_path": p, "new_source": "x"}),
+            ]:
+                with self.subTest(tool=tool, path=p):
+                    self.assertDenied(self.pre(tool, tool_input, wt))
+        with self.subTest("Write of another case"):
+            self.assertDenied(self.pre("Write", {"file_path": ".stratum/Git-Guard.json", "content": "x"}, wt))
+        for command in [
+            "echo x > .stratum/git-guard.json",
+            "echo x > .stratum/GIT-GUARD.JSON",
+            "printf x >> .stratum/git-guard.json",
+            "cp /tmp/g .stratum/git-guard.json",
+            "mv x .stratum/git-guard.json",
+            "rm .stratum/git-guard.json",
+            "sed -i s/a/b/ .stratum/git-guard.json",
+            "tee .stratum/git-guard.json < x",
+            "cat .stratum/git-guard.json | tee x",
+            "cat .stratum/git-guard.json > x",
+            "cat .stratum/git-guard.json 2>&1",
+            "jq . < .stratum/git-guard.json",
+            "X=1 cat .stratum/git-guard.json",
+            "cat `echo .stratum/git-guard.json`",
+            "cat $(echo .stratum/git-guard.json)",
+            "cat .stratum/git-guard.json <<EOF\nx\nEOF",
+            "python3 -c \"open('.stratum/git-guard.json','w')\"",
+            "git add .stratum/git-guard.json",
+            "cat '.stratum/git-guard.json",
+            "cat .stratum/git-'guard'.json > x",
+            "ls;>/dev/null cp sub/g .stratum/git-guard.json",
+            "cat .stratum/git-guard.json&&>/dev/null rm .stratum/git-guard.json",
+            "cat .stratum/git-guard.json|>/dev/null tee .stratum/git-guard.json",
+            "./cat .stratum/git-guard.json",
+            "/bin/cat .stratum/git-guard.json",
+            "sub/jq . .stratum/git-guard.json",
+        ]:
+            with self.subTest(command=command):
+                self.assertDenied(self.pre_bash(command, cwd=wt))
+
+    def test_worker_reads_guard_file(self):
+        wt = self.make_worker()
+        for command in [
+            "cat .stratum/git-guard.json",
+            "jq -r .branch .stratum/git-guard.json",
+            "head -n 1 .stratum/git-guard.json 2>/dev/null",
+            "grep -c push .stratum/git-guard.json | wc -l",
+            "ls -l .stratum/git-guard.json && stat .stratum/git-guard.json",
+            "diff .stratum/git-guard.json .stratum/git-guard.json",
+            "tail -n 2 .stratum/git-guard.json >/dev/null",
+        ]:
+            with self.subTest(command=command):
+                self.assertSilent(self.pre_bash(command, cwd=wt))
+        for tool, tool_input in [
+            ("Read", {"file_path": os.path.join(wt, ".stratum", "git-guard.json")}),
+            ("Grep", {"pattern": "push", "path": os.path.join(wt, ".stratum")}),
+            ("Glob", {"pattern": ".stratum/git-guard.json"}),
+        ]:
+            with self.subTest(tool=tool, tool_input=tool_input):
+                self.assertSilent(self.pre(tool, tool_input, wt))
+
+    def test_worker_denies_writes_hidden_by_comment_quotes(self):
+        wt = self.make_worker()
+        writes = ["rm .stratum/git-guard.json", "echo x > .stratum/git-guard.json", "rm .stratum/approve/session",
+                  "echo x > .stratum/approve/session", "rm -f .stratum/worker", "echo f > .stratum/worker",
+                  "bash scripts/st-worker.sh approve worker-t1 --request 1-1"]
+        commands = []
+        for w in writes:
+            commands += [f"cat .stratum/git-guard.json # don't\n{w}\n# that's it",
+                         f"# don't forget the tests\n{w}\n# that's it"]
+            commands += [f"cat .stratum/git-guard.json{op}# don't\n{w}\n# that's it" for op in (";", "&", "|")]
+            commands.append(f"cat .stratum/git-guard.json;(# don't\n{w}\n# that's it\n)")
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertDenied(self.pre_bash(command, cwd=wt))
+
+    def test_worker_denies_writes_hidden_by_ansi_c_quotes(self):
+        wt = self.make_worker()
+        for w in ("rm .stratum/git-guard.json", "echo x > .stratum/git-guard.json"):
+            command = f"cat $'a\\'b'\n{w}\necho \\'"
+            with self.subTest(command=command):
+                self.assertDenied(self.pre_bash(command, cwd=wt))
+        self.assertSilent(self.pre_bash("cat .stratum/git-guard.json", cwd=wt))
+
+    def test_ansi_c_quotes_do_not_hide_a_commit_command(self):
+        for rule, detail, command in [
+            ("flag", "-a", "echo $'a\\'b'\ngit commit -a -m x\necho \\'"),
+            ("git-word", "checkout", "echo $'a\\'b'\ngit checkout other\necho \\'\ngit add src/a.py && git commit -m x"),
+        ]:
+            with self.subTest(command=command):
+                self.staged_setup()
+                remove(os.path.join(self.approve, "dropped"))
+                self.assertSilent(self.bash(command))
+                self.assertEqual(self.dropped()[:2], [rule, detail])
+
+    def test_worker_guard_read_keeps_a_quoted_hash(self):
+        wt = self.make_worker()
+        for command in ["cat .stratum/git-guard.json", "grep '#12' .stratum/git-guard.json",
+                        'grep -c "# x" .stratum/git-guard.json', "git add src/a.py && git commit -m 'fix #12'"]:
+            with self.subTest(command=command):
+                self.assertSilent(self.pre_bash(command, cwd=wt))
+
+    def test_comment_quotes_do_not_hide_a_commit_command(self):
+        cases = [("flag", "-a", "echo x # don't\ngit commit -a -m x\n# that's it"),
+                 ("git-word", "checkout", "echo x # don't\ngit checkout other\n# that's it\n"
+                                          "git add src/a.py && git commit -m x")]
+        cases += [("flag", "-a", f"echo x{op}# don't\ngit commit -a -m x\n# that's it") for op in (";", "&", "|")]
+        cases.append(("flag", "-a", "echo x;(# don't\ngit commit -a -m x\n# that's it\n)"))
+        for rule, detail, command in cases:
+            with self.subTest(command=command):
+                self.staged_setup()
+                remove(os.path.join(self.approve, "dropped"))
+                self.assertSilent(self.bash(command))
+                self.assertEqual(self.dropped()[:2], [rule, detail])
+
+    def test_quoted_hash_commit_and_commented_command_are_sent(self):
+        self.assertSent(self.bash("pytest # note"))
+        self.commit_setup()
+        req = self.assertSent(self.bash("git add src/a.py && git commit -m 'fix #12'"))
+        self.assertEqual(req.get("staged"), ["src/a.py"])
+
+    def test_orchestrator_guard_file_write_is_silent(self):
+        demo = self.make_branch_repo("demo", "010-demo")
+        self.assertSilent(self.pre_bash("echo x > .stratum/git-guard.json", cwd=demo))
+        self.assertSilent(self.pre("Write", {"file_path": ".stratum/git-guard.json", "content": "x"}, demo))
+
     def test_worker_allows_work_on_st_worker_files(self):
         wt = self.make_worker()
         for command in D30_SILENT:
@@ -891,6 +1025,37 @@ class ApproveHookTest(unittest.TestCase):
         write(os.path.join(self.approve, "dropped"), "x\t\t\n")
         self.assertSent(self.bash("git add src/a.py && git commit -m x"))
         self.assertFalse(os.path.exists(os.path.join(self.approve, "dropped")))
+
+    def test_autonomous_live_is_one_function(self):
+        spec = importlib.util.spec_from_file_location("st_approve", HOOK)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        live = module.autonomous_live
+        self.assertTrue(live(self.root))
+        self.assertTrue(live(self.make_linked("lk", "S1")))
+        with self.subTest("session holds a.b"):
+            wt = self.make_linked("ab", "S1")
+            write(os.path.join(wt, ".stratum", "approve", "session"), "a.b\n")
+            self.assertFalse(live(wt))
+        with self.subTest("approve is a symlink to a real folder"):
+            wt = self.make_linked("ln", "S1")
+            shutil.rmtree(os.path.join(wt, ".stratum", "approve"))
+            target = os.path.join(self.tmp, "elsewhere")
+            write(os.path.join(target, "session"), "S1\n")
+            os.symlink(target, os.path.join(wt, ".stratum", "approve"))
+            self.assertFalse(live(wt))
+        with self.subTest("entry removed"):
+            remove(os.path.join(self.auto, "S1"))
+            self.assertFalse(live(self.root))
+        with self.subTest("main checkout's autonomous is a symlink"):
+            wt = self.make_linked("au", "S1")
+            shutil.rmtree(self.auto)
+            target = os.path.join(self.tmp, "elsewhere-auto")
+            write(os.path.join(target, "S1"))
+            os.symlink(target, self.auto)
+            self.assertFalse(live(wt))
+        with self.subTest("new git repo with no .stratum"):
+            self.assertFalse(live(self.make_branch_repo("demo", "010-demo")))
 
     def mon_dir(self, wid, tag, beat=True, owner=None, parent=None, machine="local"):
         folder = os.path.join(parent or self.tmp, f"monitor-{machine}-{wid}-{(tag + 'k' * 16)[:16]}")
@@ -1116,8 +1281,9 @@ class ApproveHookTest(unittest.TestCase):
     def test_monitor_denies_fr013_control_commands(self):
         self.monitors()
         self.deny_rows([self.bash_row(self.sh(sub, "T004")) for sub in
-                        ("start", "goal", "autonomous-on", "autonomous-off", "watch", "list", "headless")]
+                        ("start", "goal", "autonomous-on", "autonomous-off", "watch", "list", "headless", "adopt")]
                        + [self.bash_row(self.sh("close", "T004", "--record", self.A + "/record.tsv")),
+                          self.bash_row(self.sh("adopt", "T004", "--record", self.A + "/record.tsv")),
                           self.bash_row(self.sh("start", "T004", "--beat", self.A + "/beat"))])
 
     def test_monitor_denies_fr014_paths_and_tools(self):
@@ -1489,6 +1655,10 @@ class ApproveHookTest(unittest.TestCase):
         shutil.copy(HOOK, copy)
         lock = os.path.join(self.tmp, ".claude", "plug", "scripts", "st-lock.sh")
         self.assertEqual(self.never(f"bash {lock} -- bash tests/test_x.sh", hook=copy), 4)
+
+    def test_push_stays_on_the_never_list(self):
+        self.assertEqual(self.never("git push origin repo-feat"), 0)
+        self.assertEqual(self.never("git push -u origin repo-feat"), 0)
 
 
 if __name__ == "__main__":

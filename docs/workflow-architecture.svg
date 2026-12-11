@@ -1,0 +1,178 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1040" height="1224" viewBox="0 0 1040 1224" role="img" aria-labelledby="title desc">
+  <title id="title">Stratum workflow architecture</title>
+  <desc id="desc">The Claude Code orchestrator reads project state, triages named issues and selects one of four lanes by impact. Quick verifies a bounded edit. Fast adds an approved change plan and review. Full runs Define, Plan, Inspect, Build and Close. Build can dispatch screen tasks to Design and parallel tasks to workers. Design checks the screen before the user approves a commit. Local work can end there. Branches going to main pass through pull request approval and user testing. Hooks, advisors and feature files support the lanes.</desc>
+  <style>
+    text { font-family: Inter, "Segoe UI", Arial, sans-serif; fill: #182e39; }
+    .title { font-size: 36px; font-weight: 700; }
+    .lead { font-size: 17px; fill: #425c67; }
+    .lane { font-size: 25px; font-weight: 700; }
+    .step { font-size: 17px; font-weight: 650; }
+    .body { font-size: 15px; fill: #3f5863; }
+    .note { font-size: 14px; fill: #3f5863; }
+    .gate { font-size: 14px; font-weight: 600; fill: #844414; }
+    .section { font-size: 21px; font-weight: 700; }
+    .mono { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; }
+    .panel { fill: #fff; stroke: #c7d3d7; }
+    .rule { fill: none; stroke: #d3dcdf; }
+    .route { fill: none; stroke: #647d87; stroke-width: 1.6; }
+    .ship { fill: none; stroke: #647d87; stroke-width: 1.6; stroke-dasharray: 4 5; }
+    .stop { fill: white; stroke: #456873; stroke-width: 2; }
+    .light { fill: #fff; }
+    .soft { fill: #d3e6e7; }
+  </style>
+  <defs>
+    <marker id="arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto">
+      <path d="M0 0 8 4 0 8Z" fill="#647d87"/>
+    </marker>
+    <g id="decision"><path d="M0-5 5 0 0 5-5 0Z" fill="#a5541b"/></g>
+  </defs>
+  <rect width="1040" height="1224" fill="#f7f9f8"/>
+  <text class="title" x="32" y="54">Stratum workflows</text>
+  <text class="lead" x="32" y="83">The main session routes the work. Lane skills direct agents and check what they return.</text>
+  <use href="#decision" x="863" y="45"/>
+  <text class="gate" x="878" y="50">Your decision</text>
+
+  <!-- Intake and lane selection -->
+  <g>
+    <rect x="32" y="106" width="976" height="94" rx="12" fill="#203f49"/>
+    <text class="lane mono light" x="54" y="147">/stratum:st</text>
+    <text class="body soft" x="54" y="174">Task in plain words</text>
+    <path d="M262 121V185 M624 121V185" stroke="#4c6971"/>
+    <text class="step light" x="283" y="140">Read project context</text>
+    <text class="body soft" x="283" y="162">Restore state and the last handoff.</text>
+    <text class="body soft" x="283" y="182">Triage named GitHub issues first.</text>
+    <text class="step light" x="645" y="140">Choose a lane by highest impact</text>
+    <text class="body soft" x="645" y="162">Announce the lane and risk level.</text>
+    <text class="body soft" x="645" y="182">You can override either.</text>
+  </g>
+  <!-- The left rail selects one lane. The dotted right rail is conditional delivery. -->
+  <path class="route" d="M44 200V839"/>
+  <g class="route" marker-end="url(#arrow)">
+    <path d="M44 274H65"/><path d="M44 419H65"/><path d="M44 581H65"/><path d="M44 839H65"/>
+  </g>
+  <path class="ship" d="M965 274H995V938 M965 419H995 M965 581H995 M965 839H995"/>
+  <path class="route" d="M995 938v10" marker-end="url(#arrow)"/>
+
+  <!-- Quick -->
+  <g>
+    <rect class="panel" x="66" y="218" width="900" height="118" rx="10"/>
+    <path class="rule" d="M263 229V325"/>
+    <text class="lane" x="85" y="261">Quick</text>
+    <text class="body" x="85" y="286">Small, bounded edit</text>
+    <text class="note" x="85" y="313">Need a plan? → Fast</text>
+    <path class="route" d="M290 274H853" marker-end="url(#arrow)"/>
+    <circle class="stop" cx="290" cy="274" r="4"/><circle class="stop" cx="570" cy="274" r="4"/>
+    <text class="step" x="284" y="254">Edit</text>
+    <text class="body" x="284" y="300">One file → st-quick</text>
+    <text class="body" x="284" y="320">A few files → st-build with a brief</text>
+    <text class="step" x="564" y="254">Verify</text>
+    <text class="body" x="564" y="300">Re-run related tests</text>
+    <text class="step" x="838" y="254">Commit</text>
+    <text class="body" x="838" y="300">Exact files</text>
+  </g>
+
+  <!-- Fast -->
+  <g>
+    <rect class="panel" x="66" y="352" width="900" height="136" rx="10"/>
+    <path class="rule" d="M263 363V477"/>
+    <text class="lane" x="85" y="398">Fast</text>
+    <text class="body" x="85" y="425">Change covered by</text>
+    <text class="body" x="85" y="445">an existing spec</text>
+    <text class="note" x="85" y="471">New story? → Full</text>
+    <path class="route" d="M290 419H858" marker-end="url(#arrow)"/>
+    <circle class="stop" cx="290" cy="419" r="4"/><circle class="stop" cx="469" cy="419" r="4"/><circle class="stop" cx="671" cy="419" r="4"/>
+    <text class="step" x="284" y="399">Change plan</text>
+    <use href="#decision" x="290" y="441"/><text class="gate" x="303" y="446">Approve plan</text>
+    <text class="step" x="463" y="399">Test → build</text>
+    <text class="body" x="463" y="446">Verify the change</text>
+    <text class="step" x="665" y="399">Review</text>
+    <text class="body" x="665" y="446">Check findings,</text>
+    <text class="body" x="665" y="466">then commit</text>
+    <text class="step" x="843" y="399">Close</text>
+    <text class="body" x="843" y="446">Fix doc drift</text>
+  </g>
+
+  <!-- Full -->
+  <g>
+    <rect class="panel" x="66" y="504" width="900" height="244" rx="10"/>
+    <path class="rule" d="M263 515V737 M279 651H947"/>
+    <text class="lane" x="85" y="560">Full</text>
+    <text class="body" x="85" y="587">New feature, privacy,</text>
+    <text class="body" x="85" y="607">access or contracts</text>
+    <text class="note" x="85" y="678">Feature record</text>
+    <text class="note mono" x="85" y="700">specs/NNN-name/</text>
+    <path class="route" d="M290 581H873" marker-end="url(#arrow)"/>
+    <circle class="stop" cx="290" cy="581" r="4"/><circle class="stop" cx="431" cy="581" r="4"/><circle class="stop" cx="576" cy="581" r="4"/><circle class="stop" cx="722" cy="581" r="4"/>
+    <text class="step" x="284" y="561">Define</text>
+    <text class="body" x="284" y="606">Write spec</text>
+    <use href="#decision" x="290" y="626"/><text class="gate" x="303" y="631">Agree spec</text>
+    <text class="step" x="425" y="561">Plan</text>
+    <text class="body" x="425" y="606">Plan and tasks</text>
+    <use href="#decision" x="431" y="626"/><text class="gate" x="444" y="631">Open decisions</text>
+    <text class="step" x="570" y="561">Inspect</text>
+    <text class="body" x="570" y="606">Check coverage</text>
+    <use href="#decision" x="576" y="626"/><text class="gate" x="589" y="631">OK to build</text>
+    <text class="step" x="716" y="561">Build</text>
+    <text class="body" x="716" y="606">Test, verify,</text>
+    <text class="body" x="716" y="626">commit per task</text>
+    <text class="step" x="859" y="561">Close</text>
+    <text class="body" x="859" y="606">Reconcile</text>
+    <text class="body" x="859" y="626">the spec</text>
+    <text class="step" x="284" y="678">Inside Build</text>
+    <text class="body" x="284" y="703">Screen tasks → Design. Parallel tasks → worktree agents or /st-worker when requested.</text>
+    <text class="body" x="284" y="726">Test still red after two tries → st-debug. At each story’s end, st-review checks the diff.</text>
+  </g>
+
+  <!-- Design -->
+  <g>
+    <rect class="panel" x="66" y="764" width="900" height="159" rx="10"/>
+    <path class="rule" d="M263 775V912"/>
+    <text class="lane" x="85" y="817">Design</text>
+    <text class="body" x="85" y="844">Screen or visual design</text>
+    <text class="note" x="85" y="880">Also runs for Full</text>
+    <text class="note" x="85" y="900">lane screen tasks</text>
+    <text class="step" x="284" y="798">Pick a mode</text>
+    <text class="body" x="284" y="827">New look → reference screen</text>
+    <text class="body" x="284" y="850">Autonomous → existing look</text>
+    <text class="body" x="284" y="873">Custom → saved FigCraft design</text>
+    <path class="route" d="M534 820h9v46h-9 M543 843h31" marker-end="url(#arrow)"/>
+    <text class="step" x="586" y="830">Build and check screen</text>
+    <text class="body" x="586" y="855">Screenshots, audit, critique</text>
+    <path class="route" d="M795 842h30" marker-end="url(#arrow)"/>
+    <text class="step" x="839" y="830">Commit</text>
+    <use href="#decision" x="845" y="850"/><text class="gate" x="858" y="855">Your OK</text>
+  </g>
+
+  <!-- Shipping is conditional on the branch destination and user approval. -->
+  <g>
+    <rect x="32" y="950" width="976" height="124" rx="12" fill="#e6f0ef" stroke="#a6c1c1"/>
+    <text class="section" x="53" y="981">Shipping a branch to main</text>
+    <text class="body" x="53" y="1015">/st-pr prepares</text>
+    <text class="body" x="53" y="1036">and verifies the draft</text>
+    <g class="route" marker-end="url(#arrow)">
+      <path d="M218 1021h26"/><path d="M428 1021h27"/><path d="M656 1021h27"/><path d="M879 1021h28"/>
+    </g>
+    <use href="#decision" x="263" y="1010"/><text class="gate" x="277" y="1015">Approve PR</text>
+    <text class="body" x="258" y="1036">or revise / abort</text>
+    <text class="step" x="469" y="1015">Push and open PR</text>
+    <text class="body" x="469" y="1036">Check CI if configured</text>
+    <use href="#decision" x="703" y="1010"/><text class="gate" x="717" y="1015">Confirm testing</text>
+    <text class="body" x="698" y="1036">Authorize the merge</text>
+    <text class="step" x="918" y="1015">Merge</text>
+    <text class="body" x="918" y="1036">via PR</text>
+    <text class="note" x="53" y="1061">With Ultracode on, /st-pr uses workflows/pr.js to draft the PR if the branch exceeds 30 commits or 40 changed files.</text>
+  </g>
+
+  <!-- Cross-cutting components -->
+  <text class="section" x="32" y="1112">What supports the lanes</text>
+  <path class="rule" d="M32 1127H1008 M353 1140V1200 M677 1140V1200"/>
+  <text class="step" x="32" y="1154">Agents and checks</text>
+  <text class="body" x="32" y="1177">st-verify.sh re-runs agent tests.</text>
+  <text class="body" x="32" y="1198">st-git commits the specified paths.</text>
+  <text class="step" x="373" y="1154">Advisors</text>
+  <text class="body" x="373" y="1177">Risk and settings select Codex or</text>
+  <text class="body" x="373" y="1198">/advisor, both, or neither.</text>
+  <text class="step" x="697" y="1154">Hooks and handoff</text>
+  <text class="body" x="697" y="1177">Hooks track phase and guard Git.</text>
+  <text class="body" x="697" y="1198">.stratum/ holds state and handoff.</text>
+</svg>

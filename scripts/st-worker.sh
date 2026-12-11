@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage() { echo "usage: st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file> [--machine <m> --repo <path>] [--model <name>] [--autonomous] [--project <p>] [--env <e>] [--issue <n> [--issue-task]] | goal <id> --test <cmd> [--machine <m>] | resend <id> [--machine <m>] [--record <file>] | followup <id> --task <file> --test <cmd> [--machine <m>] | wait <id> [--machine <m>] [--beat <file>] | answer <id> [--machine <m>] [--screen <hash>] [--record <file>] --keys <key>... | --text <text> | result <id> [--machine <m>] | close <id> [--machine <m>] | list [--machine <m>] | headless <id> --task <file> --test <cmd> [--model <name>] | approve <id> --request <rid> --input-hash <hash> --record <file> [--machine <m>] | pass <id> --request <rid> [--record <file>] [--machine <m>] | autonomous-on | autonomous-off [--roster <file>] | watch --roster <file> | stale <beat file>..." >&2; exit 2; }
+usage() { echo "usage: st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file> [--machine <m> --repo <path>] [--model <name>] [--autonomous] [--project <p>] [--env <e>] [--issue <n> [--issue-task]] | adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>] | goal <id> --test <cmd> [--machine <m>] | resend <id> [--machine <m>] [--record <file>] | followup <id> --task <file> --test <cmd> [--machine <m>] | wait <id> [--machine <m>] [--beat <file>] | answer <id> [--machine <m>] [--screen <hash>] [--record <file>] --keys <key>... | --text <text> | result <id> [--machine <m>] | close <id> [--machine <m>] | list [--machine <m>] | headless <id> --task <file> --test <cmd> [--model <name>] | approve <id> --request <rid> --input-hash <hash> --record <file> [--machine <m>] | pass <id> --request <rid> [--record <file>] [--machine <m>] | autonomous-on | autonomous-off [--roster <file>] | watch --roster <file> | stale <beat file>..." >&2; exit 2; }
 fail() { echo "$1" >&2; exit 1; }
 [ $# -gt 0 ] || usage
 cmd=$1; shift
@@ -21,24 +21,28 @@ case $cmd in
     done
     exit "$rc"
     ;;
-  start | goal | resend | followup | wait | answer | result | close | headless | approve | pass) [ $# -gt 0 ] || usage; id=$1; shift ;;
+  start | adopt | goal | resend | followup | wait | answer | result | close | headless | approve | pass) [ $# -gt 0 ] || usage; id=$1; shift ;;
   list | autonomous-off | watch) ;;
   autonomous-on) [ $# = 0 ] || usage ;;
   *) usage ;;
 esac
 m= repo= auto= itask=
-unset proj envn issue bf record scr
+unset proj envn issue bf record scr apane
 while [ $# -gt 0 ]; do
   case "$cmd $1" in
-    "start --autonomous") auto=1; shift; continue ;;
+    "start --autonomous" | "adopt --autonomous") auto=1; shift; continue ;;
     "start --issue-task") itask=1; shift; continue ;;
   esac
   [ $# -ge 2 ] || usage
   case "$cmd $1" in
-    "start --task" | "followup --task" | "headless --task") task=$2 ;;
+    "start --task" | "followup --task" | "headless --task" | "adopt --task") task=$2 ;;
+    "adopt --pane")
+      [[ $2 =~ ^[A-Za-z0-9][A-Za-z0-9:_-]{0,63}$ ]] || usage
+      apane=$2
+      ;;
     "start --test" | "goal --test" | "followup --test" | "headless --test") test=$2 ;;
     "start --lane") lane=$2 ;;
-    "start --roster" | "autonomous-off --roster" | "watch --roster") roster=$2 ;;
+    "start --roster" | "adopt --roster" | "autonomous-off --roster" | "watch --roster") roster=$2 ;;
     "approve --request" | "pass --request") rid=$2 ;;
     "approve --record" | "answer --record" | "resend --record" | "pass --record") record=$2 ;;
     "wait --beat") bf=$2 ;;
@@ -71,6 +75,7 @@ while [ $# -gt 0 ]; do
 done
 case $cmd in
   start) [ -n "${task+x}" ] && [ -n "${test+x}" ] && [ -n "${lane+x}" ] && [ -n "${roster+x}" ] && { [ -z "$repo" ] || [ -n "$m" ]; } && { [ -z "$itask" ] || [ -n "${issue+x}" ]; } || usage ;;
+  adopt) [ -n "${apane+x}" ] && [ -n "${roster+x}" ] && [ "$auto" = "${task+1}" ] || usage ;;
   goal) [ -n "${test+x}" ] || usage ;;
   headless | followup) [ -n "${task+x}" ] && [ -n "${test+x}" ] || usage ;;
   answer) [ "${text+x}${keys+x}" = x ] || usage ;;
@@ -85,18 +90,18 @@ if [ "$cmd" != list ] && [ "$cmd" != autonomous-off ] && [ "$cmd" != autonomous-
   [[ $id =~ ^[A-Za-z0-9][A-Za-z0-9-]{0,24}$ ]] || fail "Task id must be letters, digits or dash, start with a letter or digit, and be at most 25 characters."
   N=worker-${id,,}
 fi
-if [ "$cmd" = approve ] || [ "$cmd" = pass ] || [ "$cmd" = autonomous-off ] || [ "$cmd" = autonomous-on ] || [ -n "$auto" ]; then
+if [ "$cmd" = approve ] || [ "$cmd" = pass ] || [ "$cmd" = autonomous-off ] || [ "$cmd" = autonomous-on ] || [ "$cmd" = adopt ] || [ -n "$auto" ]; then
   python3 "$(cd "$(dirname "$0")/.." && pwd)/hooks/st-approve.py" --worker 2>/dev/null && c=0 || c=$?
   [ "$c" = 3 ] || fail "Run this from the orchestrator's checkout, not a worker worktree."
   d=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && MAIN=$(dirname "$d") || MAIN=
   SID=${CLAUDE_CODE_SESSION_ID:-}
   D=$MAIN/.stratum/autonomous
-  [ "$cmd" = autonomous-on ] || { [[ $SID =~ ^[A-Za-z0-9-]+$ ]] && { [ "$cmd" = autonomous-off ] || { [ -n "$MAIN" ] && [ -d "$D" ] && [ ! -L "$D" ] && [ -f "$D/$SID" ] && [ ! -L "$D/$SID" ]; }; }; } || fail "Autonomous build mode is off for this session."
+  [ "$cmd" = autonomous-on ] || { [ "$cmd" = adopt ] && [ -z "$auto" ]; } || { [[ $SID =~ ^[A-Za-z0-9-]+$ ]] && { [ "$cmd" = autonomous-off ] || { [ -n "$MAIN" ] && [ -d "$D" ] && [ ! -L "$D" ] && [ -f "$D/$SID" ] && [ ! -L "$D/$SID" ]; }; }; } || fail "Autonomous build mode is off for this session."
 fi
 if [ "$cmd" = approve ] || [ "$cmd" = pass ]; then
   [[ $rid =~ ^[0-9]+-[0-9]+$ ]] || fail "No request $rid for $N."
 fi
-if [ "$cmd" = start ] || [ "$cmd" = followup ] || [ "$cmd" = headless ]; then
+if [ "$cmd" = start ] || [ "$cmd" = followup ] || [ "$cmd" = headless ] || [ -n "$auto" ]; then
   [ -f "$task" ] && [ -s "$task" ] || fail "Task file not found or empty: $task"
 fi
 if [ "$cmd" = start ] || [ "$cmd" = goal ] || [ "$cmd" = followup ] || [ "$cmd" = headless ]; then
@@ -109,21 +114,23 @@ if [ "$cmd" = start ] || [ "$cmd" = headless ]; then
   [ -n "${model+x}" ] || { top=$(git rev-parse --show-toplevel 2>/dev/null) && model=$(jq -r '."st-worker".model // empty' "$top/.stratum/models.json" 2>/dev/null); } || model=
   [ -z "$model" ] || [[ $model =~ ^[A-Za-z0-9][A-Za-z0-9._-]*$ ]] || fail "Model must be one token of letters, digits, dot, underscore or dash, starting with a letter or digit."
 fi
-if [ "$cmd" = start ]; then
-  [[ -n $lane && $lane != *$'\n'* ]] || fail "Lane must be one line."
+if [ "$cmd" = start ] || [ "$cmd" = adopt ]; then
+  [ "$cmd" = adopt ] || [[ -n $lane && $lane != *$'\n'* ]] || fail "Lane must be one line."
   [ -f "$roster" ] || fail "Roster has no line for $N."
-  R=() n=0 own= orepo= obr=
+  R=() n=0 own= orepo= obr= omach=
   while IFS= read -r l || [ -n "$l" ]; do
     n=$((n + 1))
     [ -n "$l" ] || continue
     t=${l//[!$'\t']/}
     IFS=$'\t' read -r -a f <<<"$l"
     { { [ ${#t} = 3 ] && [ ${#f[@]} = 4 ]; } || { [ ${#t} = 4 ] && [ ${#f[@]} = 5 ]; }; } && [[ ${f[0]} == worker-* ]] || fail "Roster line $n must be: name, machine, branch, task, split by TAB."
-    [ "${f[0]}" != "$N" ] || { own=1; orepo=${f[4]:-}; obr=${f[2]}; }
+    [ "${f[0]}" != "$N" ] || { own=1; orepo=${f[4]:-}; obr=${f[2]}; omach=${f[1]}; }
     R+=("${f[@]:0:4}")
   done <"$roster"
   [ -n "$own" ] || fail "Roster has no line for $N."
-  [ -z "$auto" ] || [ -z "$m" ] || [ "$orepo" = "$repo" ] || fail "Roster row for $N needs the repo path as a fifth field."
+  [ "$cmd" = start ] || [ "$omach" = "${m:-local}" ] || fail "Roster row for $N names machine $omach."
+  [ "$cmd" = start ] || repo=$orepo
+  [ -z "$auto" ] || [ -z "$m" ] || { [ -n "$orepo" ] && [ "$orepo" = "$repo" ]; } || fail "Roster row for $N needs the repo path as a fifth field."
 fi
 goalp() {
   P="/goal Condition, judged only on what this conversation shows after this /goal was set: \`$test\` exits 0, the change is committed on branch $1, result.md is written, and each task of the newest round of brief.md is done or is named on the Open line of result.md as given to the orchestrator by brief.md. The newest round runs from the first line of brief.md to the next line that starts with \`## Round \` or \`# Brief:\`, or to the end of the file; tasks of earlier rounds do not count. Start step, not part of the condition: read brief.md in this folder first and follow it."
@@ -166,6 +173,15 @@ rx() { if [ -n "$m" ]; then rsh "$1"; else bash -c "$1" 2>"$e"; fi; }
 quote() {
   Q=$(printf %q "$1")
   Q=${Q/#\\~/\~}
+}
+guardjson() {
+  G=$(jq -c --arg b "$1" '.commit="auto" | .branch=$b | del(.push, .pane, .url)' <(cat "$top/.stratum/git-guard.json" 2>/dev/null || echo '{}') 2>/dev/null) || stop "cannot read $top/.stratum/git-guard.json"
+  [ -n "$G" ] || G=$(jq -nc --arg b "$1" '{commit:"auto",branch:$b}')
+  [ -z "${2:-}" ] || G=$(jq -c '.push="auto"' <<<"$G")
+}
+autoentry() {
+  quote "$repo"
+  sshq "[ ! -L $Q/.stratum ] || { echo \"$Q/.stratum is a symlink\" >&2; exit 3; }; [ ! -L $Q/.stratum/autonomous ] || { echo \"$Q/.stratum/autonomous is a symlink\" >&2; exit 3; }; [ ! -f $Q/.stratum/autonomous ] || rm -f -- $Q/.stratum/autonomous || :; mkdir -p $Q/.stratum/autonomous 2>/dev/null; [ -d $Q/.stratum/autonomous ] || { echo \"$Q/.stratum/autonomous is not a folder\" >&2; exit 3; }; [ ! -L $Q/.stratum/autonomous/$SID ] || { echo \"$Q/.stratum/autonomous/$SID is a symlink\" >&2; exit 3; }; [ -f $Q/.stratum/autonomous/$SID ] || : > $Q/.stratum/autonomous/$SID" </dev/null || { rc=$? msg=$(head -1 "$e"); fail "cannot write .stratum/autonomous on $m: ${msg:-exit $rc}"; }
 }
 get() { local v; v=$(jq -er "$2" <<<"$r") || stop "no $2 in the herdr answer"; printf -v "$1" %s "$v"; }
 code() { jq -r '.error.code // empty' "$e" 2>/dev/null || true; }
@@ -380,7 +396,7 @@ brief() {
     '1. Commit each finished unit with the st-git agent, exact paths only. Never commit brief.md, result.md, .stratum/git-guard.json, .stratum/worker or .stratum/approve/, and never write in .stratum/approve/.' \
     "2. Before you build on a teammate's work, merge its branch: \`git log <branch>\`, \`git merge <branch>\`. A teammate on another machine shares no commits with you: send it messages only, and do not build on its work." \
     '3. Ask a teammate by name: on your machine, SendMessage to its name; on another machine, `herdr --machine <label> agent prompt <name> "<text>"`, with `<label>` from `herdr machine list` on your machine.' \
-    "4. Never merge into the base branch and never push. Merging a teammate's branch into your own (rule 2) is fine. When your task says to run /stratum:st-pr, run it: it pushes your branch and opens the PR, and that is the only push allowed. The orchestrator reviews every branch and is the only one who merges into the base." \
+    "4. Never merge into the base branch and never push. Merging a teammate's branch into your own (rule 2) is fine. When your task says to run /stratum:st-pr, run it: it pushes your branch and opens the PR, and that is the only push allowed. The orchestrator reviews every branch and is the only one who merges into the base. Run that push as a Bash command of its own, with nothing before or after it." \
     '5. Commit from the worktree root with `git add <path> <path> && git commit -m '"'"'<subject>'"'"' -m '"'"'<body>'"'"'`. Use no `cd`, no `git -C`, no pipe, no shell variable, no `$(...)`, no heredoc and no `-F` file: the orchestrator approves only this form. The message follows `agents/st-git.md` step 6 in the Stratum plugin, with no `Co-Authored-By`. Give this rule word for word to the st-git agent.'
   printf '\n%s\n\n%s\n%s\n' '## Questions' 'Ask a question only with the AskUserQuestion tool, then wait for the answer. Do not ask in plain text and do not guess.' 'Do not edit tasks.md or .stratum/state.json. The orchestrator ticks the task after the merge.'
   printf '\n%s\n\n%s\n' '## When done' 'Write the result file with four lines:'
@@ -399,8 +415,7 @@ start)
   if [ -n "${issue+x}" ]; then F=${issue,,}${itask:+_${id,,}}; elif [ -n "$W" ]; then F=$(LC_ALL=C sed -E 's/[^a-z0-9]+/_/g' <<<"${W,,}"); else F=${id,,}; fi
   B=$pj${envn:+-${envn,,}}-$F
   [ "$obr" = "$B" ] || fail "Roster row for $N must name branch $B."
-  G=$(jq -c --arg b "$B" '.commit="auto" | .branch=$b' <(cat "$top/.stratum/git-guard.json" 2>/dev/null || echo '{}')) || stop "cannot read $top/.stratum/git-guard.json"
-  [ -n "$G" ] || G=$(jq -nc --arg b "$B" '{commit:"auto",branch:$b}')
+  guardjson "$B" "$auto"
   [ -z "$auto" ] || chkowns
   goalp "$B"
   h tab list
@@ -417,10 +432,7 @@ start)
   [ "${HERDR_ENV:-}" != 1 ] || [ -z "${HERDR_WORKSPACE_ID:-}" ] || L=$(herdr workspace list 2>/dev/null | jq -r --arg w "$HERDR_WORKSPACE_ID" 'first(.result.workspaces[] | select(.workspace_id == $w) | .label | strings) // empty' 2>/dev/null) || L=
   [ -n "$L" ] || L=$(basename "$repo")
   L="$L / $id${W:+: $W}"
-  if [ -n "$auto" ] && [ -n "$m" ]; then
-    quote "$repo"
-    sshq "[ ! -L $Q/.stratum ] || { echo \"$Q/.stratum is a symlink\" >&2; exit 3; }; [ ! -L $Q/.stratum/autonomous ] || { echo \"$Q/.stratum/autonomous is a symlink\" >&2; exit 3; }; [ ! -f $Q/.stratum/autonomous ] || rm -f -- $Q/.stratum/autonomous || :; mkdir -p $Q/.stratum/autonomous 2>/dev/null; [ -d $Q/.stratum/autonomous ] || { echo \"$Q/.stratum/autonomous is not a folder\" >&2; exit 3; }; [ ! -L $Q/.stratum/autonomous/$SID ] || { echo \"$Q/.stratum/autonomous/$SID is a symlink\" >&2; exit 3; }; [ -f $Q/.stratum/autonomous/$SID ] || : > $Q/.stratum/autonomous/$SID" </dev/null || { rc=$? msg=$(head -1 "$e"); fail "cannot write .stratum/autonomous on $m: ${msg:-exit $rc}"; }
-  fi
+  [ -z "$auto" ] || [ -z "$m" ] || autoentry
   quote "$repo"
   qr=$Q
   quote "$path"
@@ -440,6 +452,11 @@ start)
     rx "git -C $qr worktree remove $qp && git -C $qr branch -D $B >/dev/null" || stop "$msg; left $path and branch $B"
     BR= WT=
     stop "$msg"
+  fi
+  if [ -n "$auto" ]; then
+    G=$(jq -c --arg p "$PANE" '.pane=$p' <<<"$G")
+    quote "$WT"
+    if [ -n "$m" ]; then sshq "cd $Q && git remote get-url --push --all origin" </dev/null; else (cd "$WT" && git remote get-url --push --all origin) 2>/dev/null; fi >"$t" && u=$(sha256sum <"$t") && G=$(jq -c --arg u "${u:0:64}" '.url=$u' <<<"$G") || :
   fi
   if [ -z "$m" ]; then
     [ ! -L "$WT/.stratum" ] || stop "$WT/.stratum is a symlink"
@@ -491,6 +508,92 @@ start)
   st "$S"
   [ "$S" != blocked ] || exit 4
   ;;
+adopt)
+  [ -n "$m" ] || [ -n "${HERDR_PANE_ID:-}" ] || fail "HERDR_PANE_ID is empty, so this session's own pane is not known. Adopt refused."
+  [ -n "$m" ] || [ "$apane" != "$HERDR_PANE_ID" ] || fail "Pane $apane is this session's own pane. Adopt refused."
+  top=$(git rev-parse --show-toplevel 2>/dev/null) || fail "Run adopt inside a git repo."
+  if [ -n "$auto" ]; then
+    sha=$(git rev-parse -q --verify "refs/heads/$obr" || git rev-parse HEAD)
+    chkowns
+  fi
+  BR=$obr
+  h agent list
+  a=$(jq -r --arg p "$apane" 'first(.result.agents[] | select(.pane_id == $p and .agent == "claude") | "\(.tab_id)\t\(.workspace_id)\t\(.name // "")") // ""' <<<"$r") || stop "no .result.agents in the herdr answer"
+  [ -n "$a" ] || fail "Pane $apane has no Claude agent. Adopt refused."
+  IFS=$'\t' read -r TAB WS an <<<"$a"
+  [[ $an != worker-* || $an = "$N" ]] || fail "Pane $apane belongs to $an. Adopt refused."
+  ! jq -e --arg p "$apane" --arg n "$N" 'any(.result.agents[]; .name == $n and .pane_id != $p)' <<<"$r" >/dev/null || fail "Another agent or tab is named $N. Adopt refused."
+  ! jq -e --arg p "$apane" --arg t "$TAB" 'any(.result.agents[]; .tab_id == $t and .pane_id != $p)' <<<"$r" >/dev/null || fail "Pane $apane shares its tab with another agent. Adopt refused."
+  h tab list
+  tl=$(jq -r --arg t "$TAB" 'first(.result.tabs[] | select(.tab_id == $t) | .label // "") // ""' <<<"$r") || stop "no .result.tabs in the herdr answer"
+  [[ $tl != worker-* || $tl = "$N" ]] || fail "Pane $apane belongs to $tl. Adopt refused."
+  ! jq -e --arg t "$TAB" --arg n "$N" 'any(.result.tabs[]; .label == $n and .tab_id != $t)' <<<"$r" >/dev/null || fail "Another agent or tab is named $N. Adopt refused."
+  h pane list --workspace "$WS"
+  fp=$(jq -r --arg t "$TAB" 'first(.result.panes[] | select(.tab_id == $t) | "\(.pane_id)\t\(.cwd)") // ""' <<<"$r") || stop "no .result.panes in the herdr answer"
+  [ "${fp%%$'\t'*}" = "$apane" ] || fail "Pane $apane is not the first pane of its tab. Adopt refused."
+  WT=${fp#*$'\t'}
+  [ -n "$m" ] || ! jq -e --arg t "$TAB" --arg h "${HERDR_PANE_ID:-}" 'any(.result.panes[]; .tab_id == $t and .pane_id == $h)' <<<"$r" >/dev/null || fail "Pane $apane is in the tab of this session's own pane. Adopt refused."
+  [ -n "$m" ] || [ "$WT" != "$top" ] || fail "Pane $apane is in this session's own folder. Adopt refused."
+  [ -n "$m" ] || [[ $top/ != "$WT"/* && ${CLAUDE_PROJECT_DIR:-$top}/ != "$WT"/* ]] || fail "Pane $apane holds this session's folder. Adopt refused."
+  h worktree list --cwd "$WT"
+  mb=$(jq -r 'first(.result.worktrees[] | select(.is_linked_worktree == false) | "\(.branch)\t\(.path)") // ""' <<<"$r") || stop "no .result.worktrees in the herdr answer"
+  case $BR in main | master | "${mb%%$'\t'*}") fail "Branch $BR is a default branch. Adopt refused." ;; esac
+  mp=${mb#*$'\t'}
+  [ -n "$m" ] || [ "$mp" = "$MAIN" ] || fail "$WT is not a worktree of $MAIN. Adopt refused."
+  if [ -n "$m" ] && [ -n "$repo" ]; then
+    quote "$repo"
+    rsh "cd $Q && pwd -P" >"$t" || :
+    [ -n "$mp" ] && [ "$mp" = "$(<"$t")" ] || fail "$WT is not a worktree of $repo. Adopt refused."
+  fi
+  jq -e --arg c "$WT" --arg b "$BR" 'any(.result.worktrees[]; .path == $c and .is_linked_worktree == true and .branch == $b)' <<<"$r" >/dev/null || fail "Pane $apane is not at the root of a linked worktree on branch $BR. Adopt refused."
+  quote "$WT"
+  L="for p in $Q/.stratum $Q/.stratum/worker $Q/.stratum/git-guard.json $Q/.stratum/approve $Q/.stratum/approve/owns $Q/.stratum/approve/session; do [ ! -L \"\$p\" ] || { echo \"\$p is a symlink. Adopt refused.\" >&2; exit 3; }; done"
+  rx "$L" || fail "$(head -1 "$e")"
+  rx "[ ! -e $Q/result.md ] && [ ! -L $Q/result.md ]" || fail "$WT holds a result.md. Move it out of the worktree, then run adopt again. Adopt refused."
+  rx "[ ! -e $Q/.stratum/worker ] || head -n 1 -- $Q/.stratum/worker" >"$t" || fail "$WT/.stratum/worker cannot be read. Adopt refused."
+  o=$(head -n 1 "$t")
+  if [ -s "$t" ] && [ "worker-$o" != "$N" ]; then
+    for ((i = 0; i < ${#R[@]}; i += 4)); do [ "${R[i]}" != "worker-$o" ] || fail "$WT belongs to worker-$o. Adopt refused."; done
+    fail "$WT/.stratum/worker names no worker of the roster. Adopt refused."
+  fi
+  rx "[ ! -e $Q/.stratum/git-guard.json ] || cat -- $Q/.stratum/git-guard.json" >"$t" || fail "$WT/.stratum/git-guard.json cannot be read. Adopt refused."
+  g=$(jq -r 'if type == "object" then .branch | strings else error end' "$t" 2>/dev/null) || fail "$WT/.stratum/git-guard.json is not a JSON object. Adopt refused."
+  [ -z "$g" ] || [ "$g" = "$BR" ] || fail "$WT/.stratum/git-guard.json is for branch $g. Adopt refused."
+  rx "[ ! -e $Q/.stratum/approve ] || { l=\$(ls -1 -- $Q/.stratum/approve) || exit 4; ! printf '%s\n' \"\$l\" | grep -q '[.]req\$' || exit 3; }; [ ! -f $Q/.stratum/approve/session ] || head -n 1 -- $Q/.stratum/approve/session" >"$t" || {
+    c=$?
+    [ $c != 3 ] || fail "$WT has approve requests that wait for an answer. Adopt refused."
+    [ $c != 4 ] || fail "$WT/.stratum/approve cannot be read. Adopt refused."
+    fail "$(head -1 "$e")"
+  }
+  s=$(head -n 1 "$t")
+  if [ -n "$s" ] && [ "$s" != "$SID" ] && [[ $s =~ ^[A-Za-z0-9-]+$ ]]; then
+    if [ -n "$m" ]; then quote "$mp/.stratum/autonomous"; else quote "$D"; fi
+    { [ -z "$m" ] || [ -n "$mp" ]; } && ! rx "[ -d $Q ] && [ ! -L $Q ] && [ -f $Q/$s ] && [ ! -L $Q/$s ]" || fail "$WT is in the autonomous run of session $s, which is still on. Adopt refused."
+  fi
+  quote "$WT"
+  rx "[ -e $Q/.stratum/git-guard.json ] || [ -e $Q/.stratum/worker ] || [ -e $Q/.stratum/approve ]" && pre=1 || pre=
+  guardjson "$BR"
+  [ -z "$auto" ] || [ -z "$m" ] || autoentry
+  undo() {
+    local l=
+    [ -z "$ra" ] || "${H[@]}" agent rename "$apane" "${an:---clear}" >/dev/null 2>&1 || l+=", the agent name $N"
+    [ -z "$rt" ] || "${H[@]}" tab rename "$TAB" "$tl" >/dev/null 2>&1 || l+=", the tab label $N"
+    rx "[ ! -L $Q/.stratum ] && rm -rf $Q/.stratum/approve && rm -f $Q/.stratum/git-guard.json $Q/.stratum/worker" || l+=", the worker files in $WT"
+    [ -z "$l" ] || fail "Adopt not undone: $1. Left: ${l#, }. Run adopt again or remove them."
+    fail "Adopt undone: $1.${pre:+ The worker files that were in $WT before the adopt were removed too.}"
+  }
+  ra= rt=
+  quote "$WT"
+  A=
+  [ -z "$auto" ] || A=" && mkdir $Q/.stratum/approve && printf '%s\n'$(printf ' %q' "${O[@]}") > $Q/.stratum/approve/owns && printf '%s\n' $(printf %q "$SID") > $Q/.stratum/approve/session"
+  rx "$L && mkdir -p $Q/.stratum && rm -rf $Q/.stratum/approve && rm -f $Q/.stratum/git-guard.json $Q/.stratum/worker && printf '%s\n' $(printf %q "$G") > $Q/.stratum/git-guard.json && printf '%s\n' ${id,,} > $Q/.stratum/worker$A" || { [ $? != 3 ] || fail "$(head -1 "$e")"; undo "$(head -1 "$e")"; }
+  [ "$an" = "$N" ] || { "${H[@]}" agent rename "$apane" "$N" >/dev/null 2>"$e" || undo "$(head -1 "$e")"; ra=1; }
+  [ "$tl" = "$N" ] || { "${H[@]}" tab rename "$TAB" "$N" >/dev/null 2>"$e" || undo "$(head -1 "$e")"; rt=1; }
+  v=$(exec 2>/dev/null; look && find_worker && printf '%s\t%s\t%s' "$PANE" "$WT" "$BR") || :
+  [ "$v" = "$apane"$'\t'"$WT"$'\t'"$BR" ] || undo "the lookups did not find pane $apane in $WT"
+  PANE=$apane
+  worker
+  ;;
 goal)
   find_worker
   goalp "$BR"
@@ -518,6 +621,7 @@ followup)
   case $S in idle | done) ;; *) fail "Worker $N is $S, not finished. Followup refused." ;; esac
   ! question || fail "Worker $N has an open question. Answer it first."
   rx "[ -f $Q/result.md ]" || fail "Worker $N has no result.md, not finished. Followup refused."
+  rx "[ -f $Q/brief.md ]" || fail "Worker $N has no brief.md, so it cannot take a follow-up round. Followup refused."
   O=()
   if rx "[ -d $Q/.stratum/approve ]"; then
     [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] && [ "$(rx "head -n 1 -- $Q/.stratum/approve/session")" = "$CLAUDE_CODE_SESSION_ID" ] || fail "Worker $N is not in this autonomous run."
@@ -570,7 +674,7 @@ wait)
           st blocked
           exit 4
         fi
-        if { [ -z "$m" ] && [ -f "$WT/result.md" ]; } || { [ -n "$m" ] && rsh test -f "$Q/result.md"; }; then
+        if { [ -z "$m" ] && [ -f "$WT/result.md" ] && [ ! -L "$WT/result.md" ]; } || { [ -n "$m" ] && rsh "test -f $Q/result.md && test ! -L $Q/result.md"; }; then
           st finished
           exit 0
         fi
@@ -658,13 +762,19 @@ answer)
 result)
   find_worker
   if [ -z "$m" ]; then
+    [ ! -L "$WT/result.md" ] || fail "result.md in $WT is a symlink. Result refused."
     [ -f "$WT/result.md" ] || noresult
     printf 'result\t%s\t%s/result.md\n' "$N" "$WT"
     cat -- "$WT/result.md"
     exit 0
   fi
   ownbr Result
-  rsh cat -- "$Q/result.md" >"$t" || noresult
+  rsh "[ ! -L $Q/result.md ] || exit 3; [ ! -e $Q/result.md ] || [ -f $Q/result.md ] || exit 5;" cat -- "$Q/result.md" >"$t" || {
+    c=$?
+    [ $c != 3 ] || fail "result.md in $WT is a symlink. Result refused."
+    [ $c != 5 ] || fail "result.md in $WT is not a regular file. Result refused."
+    noresult
+  }
   printf 'result\t%s\t%s/result.md\n' "$N" "$WT"
   cat -- "$t"
   GIT_SSH_COMMAND='ssh -o BatchMode=yes' git fetch -- "$target:$WT" "$BR:$BR" >/dev/null 2>"$e" || stop "$(head -1 "$e")"
@@ -802,7 +912,7 @@ watch)
         idle | done)
           if question; then
             key="blocked $(cksum <"$t" | cut -d" " -f1)"
-          elif ck=$(if [ -n "$m" ]; then rsh "cksum < $Q/result.md"; else cksum <"$WT/result.md"; fi 2>/dev/null); then
+          elif ck=$(if [ -n "$m" ]; then rsh "[ -f $Q/result.md ] && [ ! -L $Q/result.md ] && cksum < $Q/result.md"; else [ -f "$WT/result.md" ] && [ ! -L "$WT/result.md" ] && cksum <"$WT/result.md"; fi 2>/dev/null); then
             key="finished $ck"
           elif unsent; then
             if [ -z "${resent[$N]:-}" ]; then
