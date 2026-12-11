@@ -5,3 +5,9 @@ summary: Keep the full-suite gate, cut repeated test runs, and give the Flutter 
 
 ## plan | 2026-12-10T22:56:52Z | sha256 27313482ed298ca8ccdb76d3e7f22ef3bfd882fed7a618183253d8be34f0fcfd | WAIVED
 reason: Only fixes of findings: Codex MEDIUM/LOW (shorter T009, T011) and Inspect F1 (core.py range) and F2 (old st-pr step 4 gone check). No story, task or file list change.
+
+## decisions | 2026-12-11T01:44:48Z | /advisor
+summary: B1-B15 no blocker; keep relative sf (B8/B15); name B9/B10 on Built line; run end diff pass from 613324b
+
+## diff | 2026-12-11T01:45:50Z | /advisor
+summary: 613324b..HEAD: no HIGH; st-pr headRefOid stop and close-and-new sound; pins within 5 words

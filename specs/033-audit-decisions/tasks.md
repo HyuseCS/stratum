@@ -96,7 +96,7 @@ No foundational tasks.
 
 ## Phase 10: Polish
 
-- [ ] T011 FR-010 final gate: run the full test command of the brief once, after T001 to T010. After the story commits, run the tracked-file check of quickstart.md section 4 (`git ls-files specs/003-session-mods/spikes docs/lessons.md skills/st-ui-ux/data/stacks`). It must print only `skills/st-ui-ux/data/stacks/flutter.csv`: no spike file, no `docs/lessons.md` and no other stack file. Test: `f=0; for t in tests/*.sh; do bash $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.py; do python3 $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.mjs; do node $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; exit $f`.
+- [X] T011 FR-010 final gate: run the full test command of the brief once, after T001 to T010. After the story commits, run the tracked-file check of quickstart.md section 4 (`git ls-files specs/003-session-mods/spikes docs/lessons.md skills/st-ui-ux/data/stacks`). It must print only `skills/st-ui-ux/data/stacks/flutter.csv`: no spike file, no `docs/lessons.md` and no other stack file. Test: `f=0; for t in tests/*.sh; do bash $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.py; do python3 $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.mjs; do node $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; exit $f`.
 
 ---
 
