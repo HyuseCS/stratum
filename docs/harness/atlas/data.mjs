@@ -167,7 +167,7 @@ export const NODES = [
 
   { id: 'W', code: 'W', name: 'Git guard', short: 'GIT GUARD', group: 'guard', gx: 8, gy: 16, w: 2, d: 2, h: 44, kind: 'gate',
     one: 'Reads each shell command and asks or denies commits, pushes and destructive git.',
-    what: 'Before any shell command runs, the guard looks for git words. Depending on the project setting it asks you, or refuses, so a commit or a push never happens by surprise.',
+    what: 'Before any shell command runs, the guard looks for git words. Depending on the project setting it asks you, or refuses, so a commit or a push never happens by surprise. One push passes with no question: an autonomous worker that sends its own branch to origin, as the whole command, from its own pane.',
     how: '<code>hooks/st-git-guard.py</code> runs on PreToolUse with matcher Bash and reads the commit mode, destructive git modes and guarded branch from <code>.stratum/git-guard.json</code>. LikeC4 ids: <code>hooks.st-git-guard-py</code>, <code>stratum.git-guard-json</code>.' },
 
   { id: 'H', code: 'H', name: 'Approve, phase and model hooks', short: 'RULE HOOKS', group: 'guard', gx: 12, gy: 16, w: 2, d: 2, h: 44, kind: 'gate',
