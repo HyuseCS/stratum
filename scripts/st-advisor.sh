@@ -134,10 +134,11 @@ if [ $cmd = run ] || [ $cmd = round ]; then
     rec=$main/.stratum/advisor/branch/${slug//\//%2F}.md
     [ -L "$main/.stratum/advisor" ] || [ -L "$main/.stratum/advisor/branch" ] || [ -L "$rec" ] && usage
   fi
-  af=.stratum/advisor.json
+  top=$(project_root)
+  af=$top/.stratum/advisor.json
   [ -e "$af" ] || af=$main/.stratum/advisor.json
   [ -e "$af" ] || { echo 'no advisor: mode not set. Write .stratum/advisor.json with "mode": "auto", "codex", "both" or "off".'; exit 0; }
-  sf=$main/.stratum/state.json
+  sf=$top/.stratum/state.json
   cfg=$(python3 -I - "$sf" "$af" <<'PY'
 import json, re, sys
 try:

@@ -7,6 +7,7 @@ has() { log "$1" "$2" "${3:-pin}"; grep -qF -- "$2" "$1"; }
 agent="${ST_INSPECT_AGENT:-$root/agents/st-inspect.md}"
 skill="${ST_INSPECT_SKILL:-$root/skills/st-inspect/SKILL.md}"
 readme="${ST_INSPECT_README:-$root/README.md}"
+commands="$root/docs/commands.md"
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 report() { if [ "$ok" = 1 ]; then echo "ok   $cur"; else echo "FAIL $cur"; fail=1; fi; }
 phrases() {
@@ -104,8 +105,8 @@ rename skills/st-model/SKILL.md:35	skills/st-model/SKILL.md	stratum:st-inspect
 rename skills/st-init/SKILL.md:28	skills/st-init/SKILL.md	table of the 17 agents
 rename tests/test_model_files.sh:31	tests/test_model_files.sh	stratum:st-inspect
 rename README.md:75	README.md	| 3 | Inspect | `st-inspect` checks the files agree and the plan can be built | You OK the build |
-rename README.md:90	README.md	`st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close`
-rename README.md:114-115	README.md	| `st-inspect` | Opus | Spec, plan, and tasks agree; setup, test coverage, breaking changes, security |
+rename README.md:90	docs/commands.md	`st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close`
+rename README.md:114-115	docs/commands.md	| `st-inspect` | Opus | Spec, plan, and tasks agree; setup, test coverage, breaking changes, security |
 rename README.md:171-172	README.md	`st-inspect` and `st-review` have no entry and keep the plugin default
 rename README.md:259	README.md	bash tests/test_inspect.sh
 rename DESIGN.md:59-60	DESIGN.md	| `st-inspect` | Spec Kit analyze + vc validate | Opus | No | Spec, plan and tasks agree, and the plan is buildable: setup, test coverage, breaking changes, security. |
@@ -116,13 +117,17 @@ d=$(grep -m1 "^description:" "$root/skills/st-full/SKILL.md")
 check "rename skills/st-full/SKILL.md:3" 'log "$root/skills/st-full/SKILL.md" "(Define, Plan, Inspect, Build, Close)"; grep -qF -- "(Define, Plan, Inspect, Build, Close)" <<<"$d"'
 agrow='^\| `[^`]*` \| (Opus|Sonnet|Haiku|Fable) \|'
 miss=$(diff <(for d in "$root"/skills/*/; do [ -f "$d/SKILL.md" ] && basename "$d"; done | sort) \
-  <(grep -E '^\| `st' "$readme" | grep -vE "$agrow" | sed 's/ | .*//' | grep -oE '`(st[a-z-]*|-[a-z]+)' | tr -d '`' | sed 's/^-/st-ponytail-/' | sort -u))
-check "README skills" '[ -z "$miss" ]'
+  <(grep -E '^\| `st' "$commands" | grep -vE "$agrow" | sed 's/ | .*//' | grep -oE '`(st[a-z-]*|-[a-z]+)' | tr -d '`' | sed 's/^-/st-ponytail-/' | sort -u))
+check "docs/commands.md skills" '[ -z "$miss" ]'
 miss=$(diff <(for f in "$root"/agents/*.md; do
     m=$(sed -n 's/^model: //p' "$f"); echo "$(basename "$f" .md) $(echo "${m:0:1}" | tr a-z A-Z)${m:1}"
   done | sort) \
-  <(grep -E "$agrow" "$readme" | sed -E 's/^\| `([^`]*)` \| ([A-Za-z]+) \|.*/\1 \2/' | sort -u))
-check "README agents" '[ -z "$miss" ]'
+  <(grep -E "$agrow" "$commands" | sed -E 's/^\| `([^`]*)` \| ([A-Za-z]+) \|.*/\1 \2/' | sort -u))
+check "docs/commands.md agents" '[ -z "$miss" ]'
+check "D159 docs/commands.md names each skill folder and agent file" '[ -f "$commands" ] && (for d in "$root"/skills/*/; do [ -f "$d/SKILL.md" ] || continue; n=$(basename "$d"); grep -qF -e "\`$n\`" -e "\`$n " -- "$commands" || exit 1; done; for f in "$root"/agents/*.md; do grep -qF -- "\`$(basename "$f" .md)\`" "$commands" || exit 1; done)'
+check "D159 README links docs/commands.md once and has no command table" '[ "$(grep -cF -- "](docs/commands.md)" "$readme")" = 1 ] && ! grep -qF -- "| Skill | What it does |" "$readme" && ! grep -qF -- "| Agent | Model | Job |" "$readme"'
+check "D159 README first task before the requirements and the by-hand update" 'u=$(grep -nF -- "/stratum:st add a parent notice" "$readme" | head -1 | cut -d: -f1); q=$(grep -nxF -- "### Requirements" "$readme" | cut -d: -f1); h=$(grep -nF -- "claude plugin update stratum@stratum -s local" "$readme" | cut -d: -f1); [ -n "$u" ] && [ -n "$q" ] && [ -n "$h" ] && [ "$u" -lt "$q" ] && [ "$u" -lt "$h" ]'
+check "D167 README requirements say Linux only" 'sed -n "/^### Requirements$/,/^#/p" "$readme" | grep -qF -- "Stratum is tested on Linux only."'
 miss=""
 while read -r t; do
   [ -e "$root/$t" ] || miss="$miss $t"
@@ -145,7 +150,7 @@ keys=$(python3 -c 'import json,sys; print("\n".join(json.load(open(sys.argv[1]))
 for k in $keys; do grep -qF -- "\`$k\`" "$readme" || miss="$miss $k"; done
 check "README git guard" '[ -n "$keys" ] && [ -z "$miss" ]'
 phrases <<'EOF'
-README st-status	readme	missing tools, duplicate installs, days since the last upstream sync, model overrides
+README st-status	docs/commands.md	missing tools, duplicate installs, days since the last upstream sync, model overrides
 README st-init	readme	asks for the git guard modes and any model overrides
 README st-init	readme	writes the `AGENTS.md` and `CLAUDE.md` pointers
 README python3	readme	git guard, model overrides hook, phase hook, statusline, handoff facts
@@ -262,7 +267,7 @@ EOF
 check "#83 FR-018 close own report items" '(f=$root/agents/st-close.md; i="\`specs/programs/\`."; log "$f" "$i" item; grep -F -- "Change no other file in" "$f" | grep -qF -- "$i")'
 check "#83 FR-013 close parts items" '(f=$root/agents/st-close.md; l=$(grep -F -- "Its parts, in this order:" "$f"); for i in "\`## What was built\`" "\`## Known differences from the plan\`" "\`## Risks left\`" "\`## Forward items\`" "\`## Release status\`"; do log "$f" "$i" item; case $l in *"$i"*) l=${l#*"$i"} ;; *) exit 1 ;; esac; done)'
 check "#83 fast writes no report" '! grep -qF -- "write the program report" "$root/skills/st-fast/SKILL.md"'
-check "#139 FR-002 README four gates" 'has "$readme" "five phases and four gates" && ! grep -qF -- "three gates" "$readme"'
+check "#139 FR-002 README four gates" 'has "$readme" "five phases and four gates" && ! grep -qF -- "three gates" "$readme" "$commands"'
 check "#139 FR-002 README gate column" 'has "$readme" "| You agree the spec |" && has "$readme" "| You answer its open decisions |" && has "$readme" "| You OK the build |" && has "$readme" "| Push only when you say"'
 check "#139 FR-002 atlas gates" '(for p in "five phases and four gates" "gate: you agree the spec" "gate: you answer each open decision" "gate: OK to build" "gate: push"; do has "$root/docs/harness/atlas/data.mjs" "$p" || exit 1; done)'
 check "#139 FR-002 st-status gates" '(s=$(sed -n "/^2\. /,/^3\. /p" "$root/skills/st-status/SKILL.md" | tr -s " \n" "  "); for p in "you agree the spec" "you answer its open decisions" "you OK the build" "push on your word"; do case $s in *"$p"*) ;; *) exit 1 ;; esac; done)'

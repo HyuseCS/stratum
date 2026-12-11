@@ -245,7 +245,26 @@ mkdir -p "$wt/.stratum"
 printf '{"risk": "low"}' > "$wt/.stratum/state.json"
 approve
 out=$(cd "$wt" && bash "$repo/scripts/st-advisor.sh" plan specs/001-demo); rc=$?
-check "(m) linked worktree: risk comes from the main checkout (high)" '[ $rc = 0 ] && [ "$(head -n1 <<<"$out")" = "advisors: both (plan, risk high)" ]'
+check "(m) linked worktree: risk comes from the worktree file (low), not the main checkout (high)" '[ $rc = 0 ] && [ "$(head -n1 <<<"$out")" = "advisors: none (plan, risk low)" ]'
+printf '{}' > "$wt/.stratum/state.json"
+approve
+out=$(cd "$wt" && bash "$repo/scripts/st-advisor.sh" plan specs/001-demo); rc=$?
+check "(m) linked worktree with no risk: risk not set, the main checkout's high is not used" '[ $rc = 0 ] && [ "$(head -n1 <<<"$out")" = "risk not set: normal" ]'
+setrisk low
+printf '{"risk": "high"}' > "$wt/.stratum/state.json"
+mkdir -p "$wt/src"
+approve
+out=$(cd "$wt/src" && bash "$repo/scripts/st-advisor.sh" plan "$wt/specs/001-demo"); rc=$?
+check "(m) run from a subfolder of the worktree: risk comes from the worktree root file (high)" '[ $rc = 0 ] && [ "$(head -n1 <<<"$out")" = "advisors: both (plan, risk high)" ]'
+setrisk high
+setmode '{"mode": "codex"}'
+printf '{"mode": "off"}' > "$wt/.stratum/advisor.json"
+approve
+rm -f "$tmp/argv" "$tmp/prompt"
+out=$(cd "$wt/src" && bash "$repo/scripts/st-advisor.sh" plan "$wt/specs/001-demo"); rc=$?
+check "(m) run from a subfolder of the worktree: mode comes from the worktree root file (off), no Codex" '[ $rc = 0 ] && [ "$out" = "no advisor: mode off" ] && [ ! -e "$tmp/argv" ]'
+rm -f "$wt/.stratum/advisor.json"
+setmode '{"mode": "auto"}'
 
 mkdir -p "$tmp/user"
 printf '{"tokens":"x"}' > "$tmp/user/auth.json"

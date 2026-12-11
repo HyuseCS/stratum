@@ -779,7 +779,7 @@ findings`" .-> Scripts.St_advisor_sh
 the Codex tab`" .-> Scripts.St_codex_agent_sh
   Hooks.St_handoff_facts_sh -. "`phase, lane and feature directory`" .-> Stratum.State_json
   Hooks.St_phase_py -. "`[...]`" .-> Stratum.State_json
-  Scripts.St_advisor_sh -. "`risk level of the main checkout`" .-> Stratum.State_json
+  Scripts.St_advisor_sh -. "`risk level of its own checkout`" .-> Stratum.State_json
   Scripts.St_advisor_sh -. "`mode, model and effort, from the 
 worktree or the main checkout`" .-> Stratum.Advisor_json
   Scripts.St_advisor_sh -. "`review point record per branch: base, 
@@ -1101,7 +1101,7 @@ Define`" .-> ProjectSpecs
 time, sha256, verdict and findings`" .-> StratumAdvisor_dir
   ScriptsSt_advisor_sh -. "`mode, model and effort, from the 
 worktree or the main checkout`" .-> StratumAdvisor_json
-  ScriptsSt_advisor_sh -. "`risk level of the main checkout`" .-> StratumState_json
+  ScriptsSt_advisor_sh -. "`risk level of its own checkout`" .-> StratumState_json
   ScriptsSt_advisor_sh -. "`worker id for the Codex agent name`" .-> StratumWorker
   ScriptsSt_advisor_config_sh -. "`[...]`" .-> StratumAdvisor_json
   ScriptsSt_update_sh -. "`exists check`" .-> StratumAdvisor_json

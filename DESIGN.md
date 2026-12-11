@@ -207,7 +207,7 @@ dependency.
   | `.stratum/advisor` | main | `st-advisor.sh review` writes each branch's review record to the main checkout's folder, also from a worktree. |
   | `.stratum/autonomous` | main | Only the main checkout holds the mode folder, one entry per session (`st-approve.py`, `st-worker.sh`). |
   | `.stratum/worker-setup.sh` | main | The user's own setup for a new worker worktree. `st-worker.sh start` runs the main checkout's file in the worktree before `claude` starts. Stratum never writes it. |
-  | `.stratum/state.json` | own | Each checkout runs its own phase. `st-advisor.sh` reads `risk` from the main checkout's file. |
+  | `.stratum/state.json` | own | Each checkout runs its own phase. `st-advisor.sh` reads `risk` from the same checkout's file. |
   | `.stratum/git-guard.json` | own | `st-worker.sh start` writes each worker's own. |
   | `.stratum/worker` | own | `st-worker.sh start` writes each worker's own. |
   | `.stratum/approve` | own | `st-worker.sh start` writes each worker's own. |
@@ -282,7 +282,7 @@ dependency.
   - When `st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close`, `st-fast`, `st-quick`,
     `st-full` or `st-design` starts (the user types `/stratum:st-<name>` or the model starts the skill), it
     writes `.stratum/state.json` and keeps the other keys. The skills make no tool call for it.
-  - It writes `risk` to the main checkout's file from a `Lane: <lane>, risk <level>` line in the
+  - It writes `risk` to its own checkout's file from a `Lane: <lane>, risk <level>` line in the
     current turn's reply or a `risk <level>` prompt, `phase: done` from a `Phase: done` line and
     `skill: ""` from a `Build done.` line. Only the main session's reply text after the last user
     prompt counts.
@@ -331,8 +331,3 @@ dependency.
 - **D24. Background agents.** st-impeccable (audit only), st-review, st-ponytail-audit and st-ponytail-debt each have a read-only agent of the same name (no Edit or Write tool). The session-start rule starts it when the user asks for the skill in the background, compares git rev-parse HEAD and git status --porcelain --untracked-files=all before and after, and says any other skill runs only in the main session. The agents' tool lists are the real guard (the ponytail agents cannot write; st-impeccable and st-review only have Bash, since st-review runs tests), and the git check is their backup that cannot see edits to files that were already changed.
 
 - **D25. Shortcut list (`scripts/st-shortcuts.sh`).** Close lists the `ponytail:` markers that the feature's diff adds, as `file:line: text`. The base is `main` on a branch, the parent of the first commit that added spec.md on `main`, or the HEAD noted at Fast step 1. The user picks fix now or keep. Kept markers need no record, because `st-ponytail-debt` finds them. When HEAD has no commits after the base, the script prints `No commits after <base>.`
-
-## 7. Project Pool move
-
-Once Stratum runs, Project Pool moves `.specify/memory/constitution.md` to
-`.stratum/constitution.md` and removes `.specify/` and the `speckit-*` skills. `specs/` stays.

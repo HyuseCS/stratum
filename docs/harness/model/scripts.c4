@@ -118,7 +118,7 @@ model {
   scripts.resolve-template-sh -[reads]-> plugin.templates-constitution-md 'constitution template path when no override'
 
   scripts.st-advisor-sh -[reads]-> stratum.advisor-json 'mode, model and effort, from the worktree or the main checkout'
-  scripts.st-advisor-sh -[reads]-> stratum.state-json 'risk level of the main checkout'
+  scripts.st-advisor-sh -[reads]-> stratum.state-json 'risk level of its own checkout'
   scripts.st-advisor-sh -[reads]-> stratum.worker 'worker id for the Codex agent name'
   scripts.st-advisor-sh -[reads]-> feature.spec-md 'spec, hashed for the plan point'
   scripts.st-advisor-sh -[reads]-> feature.plan-md 'plan without the Validate section, hashed for the plan point'

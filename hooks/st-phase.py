@@ -2,7 +2,6 @@
 import json
 import os
 import re
-import subprocess
 import sys
 import tempfile
 
@@ -95,7 +94,7 @@ def main():
             m = None
     except Exception:
         return
-    cwd = d = data.get("cwd") or os.getcwd()
+    d = data.get("cwd") or os.getcwd()
     while not os.path.isdir(os.path.join(d, ".stratum")) and not os.path.exists(os.path.join(d, ".git")) \
             and os.path.dirname(d) != d:
         d = os.path.dirname(d)
@@ -119,26 +118,8 @@ def main():
     found = RISK.findall(text)
     said = found[-1][0].lower() if found else None
     risk = [ask.group(1)] if ask else [r for _, r in found]
-    if risk:
-        risk, top = risk[-1].lower(), path
-        try:
-            r = subprocess.run(["git", "-C", cwd, "rev-parse", "--path-format=absolute", "--git-common-dir"],
-                               capture_output=True, text=True, timeout=3)
-            if r.returncode == 0:
-                top = os.path.join(os.path.dirname(r.stdout.strip()), ".stratum", "state.json")
-        except Exception:
-            pass
-        if state is not None and os.path.realpath(top) == os.path.realpath(path):
-            state["risk"] = risk
-        else:
-            try:
-                other = json.load(open(top, "rb"))
-                stale = other.get("risk") != risk
-            except Exception:
-                stale = False
-            if stale:
-                other["risk"] = risk
-                save(top, other)
+    if risk and state is not None:
+        state["risk"] = risk[-1].lower()
     if state is None:
         return
     if DONE.search(text.rpartition(START)[2]):

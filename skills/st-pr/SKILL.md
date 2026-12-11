@@ -10,15 +10,26 @@ Nothing is posted to GitHub before the gate in step 5. `gh pr create` cannot be 
 
 ## 1. Scope
 
+First compare `gh repo view "$(git remote get-url origin)" --json nameWithOwner -q .nameWithOwner` with `gh repo view --json nameWithOwner -q .nameWithOwner`.
+When they differ, stop and tell the user both names and the command that sets the default: `gh repo set-default <origin repo>`.
+
 1. Base: `[base]`, or the repo default (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`).
 2. `git fetch origin <base> && git rev-parse --verify origin/<base>`. If it fails, ask the user
    which base they meant, offering the closest names from `git branch -r`.
 3. Stop and tell the user when the current branch is the base, or
    `git log origin/<base>..HEAD` is empty.
-4. `gh pr list --head <branch> --state all --json number,state,url,baseRefName`. If a PR exists,
-   ask the user:
-   - open PR: update it in place (recommended) or close it and open a new one;
-   - closed PR: reopen it and rewrite its body (keeps review threads) or open a new one.
+4. List the PRs of the branch in two calls, each with `--json number,state,url,baseRefName,headRefOid,headRepositoryOwner,isCrossRepository`.
+   First `gh pr list --head <branch> --state open` for the open PRs.
+   Then `gh pr list --head <branch> --state all --limit 200` for the closed and merged PRs only. It lists the newest first.
+   The rules below hold for both lists, and each PR is named one time.
+   Only a PR whose `baseRefName` is the base and whose `isCrossRepository` is false counts.
+   Name each other PR in one line with its number, base and state, and leave it alone.
+   For a PR from another repository, also name its `headRepositoryOwner`.
+   Of the PRs that count:
+   - an open PR: ask the user: update it in place (recommended) or close it and open a new one;
+   - no open PR, and the newest one is closed: ask the user: reopen it and rewrite its body (keeps review threads) or open a new one;
+   - no open PR, and the newest one is merged: when HEAD is its `headRefOid`, stop and tell the user the branch has no commit after the merge; else open a new PR and ask nothing about the merged one.
+   No PR counts: open a new PR.
 5. Path. Count commits with `git rev-list --count origin/<base>..HEAD` and files with
    `git diff --name-only origin/<base>...HEAD | wc -l`. Ultracode is on when the latest system-reminder about Ultracode says so.
    Take the workflow path only when Ultracode is on and the branch has more than 30 commits or more than 40 changed files.
@@ -77,18 +88,23 @@ confirm, or mark it unverified under Notes.
 ## 5. Gate
 
 Show: the body in full, the title, the base, what happens to an existing PR, and the warnings
-(flagged subjects, unverified claims). Then ask one question: **Approve**, **Revise**, or
+(flagged subjects, unverified claims).
+When step 1.4 named an open PR of this repository to another base, say in one line that the push also updates that PR.
+Then ask one question: **Approve**, **Revise**, or
 **Abort**. Revise goes back to the step the objection points to. On no answer, leave the file,
 say where it is, and stop.
 
 ## 6. Create
 
-1. Push: `git push -u origin <branch>`. Then `git fetch origin <branch>` and
+1. Push: run `git push -u origin <branch>` as a Bash command of its own,
+   with nothing before or after it. Do the fetch and the compare in the next command.
+   Fetch with `git fetch origin <branch>`, then compare with
    `git rev-parse HEAD origin/<branch>`. If the two hashes differ, stop and report. Never force.
 2. Create, by the step 1 answer:
-   - new: `gh pr create --draft --base <base> --title "<title>" --body-file <scratchpad>/pr-body.md`
+   - new, also after a merged PR: `gh pr create --draft --base <base> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - update: `gh pr edit <n> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - reopen: `gh pr reopen <n>`, then the update command.
+   - close and new: `gh pr close <n>`, then the new command.
    Update and reopen keep the PR's current draft state; report the checks without changing it.
 3. Update and reopen: report the checks only. Wait for checks in one background Bash call:
    With `CI: no`, first look for a check, because GitHub can still report checks from an app. Look up to 7 times, 20 s apart: 6 polls and one last look (about 2 minutes, D2). Exit 0 is a check. A non-zero exit whose whole output is one line that starts `no checks reported on the ` is no check yet. Anything else is a lookup error.
