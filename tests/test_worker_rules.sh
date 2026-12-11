@@ -110,6 +110,7 @@ PU3|README.md|While `push: auto` is set, a `git remote` change asks.
 PU4|README.md|Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch
 PU5|README.md|The push must be the whole command, and every other push asks or is blocked as before. Claude Code's own permission check still judges the push.
 PU6|README.md|The push must also come from the worker's own pane: `start --autonomous` writes its pane id as `pane` in the guard file, and the guard asks when `HERDR_PANE_ID` is not that id.
+PU7|README.md|It also saves a digest of the push URLs of `origin` as `url`, and the guard asks when the push would go anywhere else.
 C4B|docs/harness/model/hooks.c4|It asks no question for the own-branch push of an autonomous worker.
 M1|skills/st-worker/SKILL.md|Watch each pane worker only
 M2|agents/st-monitor.md|Use the lists of
