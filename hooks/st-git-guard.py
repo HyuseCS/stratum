@@ -333,7 +333,7 @@ def own_push(args, gitdir):
         and os.path.realpath(stratum_dir(gitdir)) == os.path.join(top, ".stratum") and autonomous_live(top)
 
 
-def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False):
+def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, cwd=None):
     words = list(opts(args, *VALUES.get(sub, ("", ()))))
     flags = [o for _, o, flag in words if flag]
     if "--no-verify" in args or "core.hookspath" in conf or any(abbrev(o, "--no-verify") for o in flags) \
@@ -395,7 +395,8 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False):
     project = os.environ.get("CLAUDE_PROJECT_DIR")
     if sub == "remote" and (GUARD.get("push") == "auto" or bool(project)
                             and guard_file(os.path.join(project, ".stratum")).get("push") == "auto"
-                            or worker_session is None or worker_session(gitdir)):
+                            or worker_session is None or worker_session(gitdir)
+                            or bool(cwd) and worker_session(cwd)):
         while args[:1] in (["-v"], ["--verbose"]):
             args = args[1:]
         if args and args[0] not in ("show", "get-url"):
@@ -514,7 +515,7 @@ def main():
             gitdir = resolve(here, cdir) if cdir else here
             note(*judge(sub, args, gitdir or cwd, unknown or env or elsewhere or left
                         or away(gitdir) or off_branch(gitdir), conf, None if env or elsewhere else gitdir,
-                        only and i == 0 and seg[0] == "git" and seg[1:2] == [sub]))
+                        only and i == 0 and seg[0] == "git" and seg[1:2] == [sub], cwd=cwd))
             left = left or sub in ("switch", "checkout")
         return bool(parsed and re.fullmatch(r"[a-z][a-z0-9-]*", parsed[0]))
 

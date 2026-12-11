@@ -1093,6 +1093,13 @@ class WorkerPushTest(unittest.TestCase):
             self.assertEqual(self.run_guard("git remote -v", w2, env={"CLAUDE_PROJECT_DIR": None}), (None, ""))
         with self.subTest("main checkout"):
             self.assertEqual(self.run_guard(remote, m, env={"CLAUDE_PROJECT_DIR": None}), (None, ""))
+        for label, cmd in (("-C main checkout", f"git -C {m} remote set-url origin https://x"),
+                           ("cd main checkout", f"cd {m} && git remote set-url origin https://x")):
+            with self.subTest(f"from worker, {label}"):
+                self.assertEqual(self.run_guard(cmd, w2, env={"CLAUDE_PROJECT_DIR": None}), self.REMOTE_ASK, label)
+        with self.subTest("from main checkout, -C main checkout"):
+            self.assertEqual(self.run_guard(f"git -C {m} remote set-url origin https://x", m,
+                                            env={"CLAUDE_PROJECT_DIR": None}), (None, ""))
         with self.subTest("main checkout with a worker guard file"):
             self.put(self.guard_path(m), '{"commit":"auto","branch":"repo-feat"}')
             self.assertEqual(self.run_guard(remote, m, env={"CLAUDE_PROJECT_DIR": None}), (None, ""))

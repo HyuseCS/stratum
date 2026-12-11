@@ -136,7 +136,7 @@ Line numbers are of commit `ef4583b`.
    - `check()` (:400-433) passes `bare = only and i == 0 and seg[0] == "git" and seg[1:2] == [sub]` to `judge()` as a new last argument.
    - `judge()` push branch (:289-297): after the delete and force checks, `return None, ""` when `bare`, not `elsewhere`, and `own_push(args, gitdir)` holds. Else the ask of today.
    - `own_push(args, gitdir)`: the rule of contracts 2.1, items 3 to 10: the toplevel equals `CLAUDE_PROJECT_DIR`, the git dir is outside the toplevel (D210), one `git config` read (D203, D205), the main checkout's branch and `autonomous_live`. The config read calls `subprocess.run` with a 5 s timeout, and a failed read returns false. The other reads use the guard's own `git()` helper. An empty answer counts as a failure.
-   - `judge()` gets a `remote` branch for D190 and D233 before the `alias.*` check: `worker_session(gitdir)` (`None` after a load error) or the push mode in a guard file asks.
+   - `judge()` gets a `remote` branch for D190 and D233 before the `alias.*` check: `worker_session(gitdir)` (`None` after a load error), `worker_session` of the hook's working folder, or the push mode in a guard file asks.
 
 ## Complexity Tracking
 
