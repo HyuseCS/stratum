@@ -11,10 +11,10 @@ import subprocess
 import sys
 import time
 
-REASON = ".stratum/approve/, .stratum/autonomous and .stratum/worker are written only by the orchestrator."
+REASON = ".stratum/approve/, .stratum/autonomous, .stratum/worker and .stratum/git-guard.json are written only by the orchestrator."
 ALLOW = '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
-RISKY = {"approve", "pass", "autonomous-on", "autonomous-off", "wait", "start", "resend", "followup", "watch"}
+RISKY = {"approve", "pass", "autonomous-on", "autonomous-off", "wait", "start", "resend", "followup", "watch", "adopt"}
 SECRET_NAMES = (".env*", "*.pem", "*.key", "id_rsa*", "id_ed25519*", ".npmrc", ".netrc")
 DEPENDENCY_NAMES = ("package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lockb",
                     "pyproject.toml", "requirements*.txt", "uv.lock", "Cargo.toml", "Cargo.lock",
@@ -23,6 +23,7 @@ COMMIT_VALUE_OPTS = {"-m", "--message", "-F", "--file", "--author", "--date", "-
                      "--cleanup"}
 COMMIT_FLAGS = {"-s", "--signoff", "-q", "--quiet", "-v", "--verbose", "-e", "--edit", "--no-edit"}
 ADD_FLAGS = {"-v", "--verbose"}
+GUARD_READS = {"cat", "head", "tail", "jq", "grep", "wc", "ls", "stat", "diff"}
 G = r"\bgit\b[^;&|\n]*"
 # ponytail: the never list matches text, the orchestrator's approve rule is the main check; move to a full shell parser if a bypass shows up in use
 NEVER = re.compile("|".join([
@@ -122,6 +123,8 @@ def lock2(data, cwd):
         if any(".stratum/approve" in w or ".stratum/autonomous" in w
                or re.search(r"\.stratum/worker(?![\w.-])", w) for w in words):
             return True
+        if any("git-guard.json" in w.lower() for w in words) and not guard_read(command):
+            return True
         return any((w == "st-worker.sh" or w.endswith("/st-worker.sh")) and nxt.replace("$", "") in RISKY
                    for w, nxt in zip(words, words[1:]))
     if tool not in EDIT_TOOLS + ("Read", "Grep", "Glob"):
@@ -131,7 +134,8 @@ def lock2(data, cwd):
         value = ti.get(key)
         if isinstance(value, str) and value:
             joined = os.path.join(cwd, value)
-            if locked_path(os.path.normpath(joined)) or locked_path(os.path.realpath(joined)):
+            if any(locked_path(p) or tool in EDIT_TOOLS and p.lower().endswith("/.stratum/git-guard.json")
+                   for p in (os.path.normpath(joined), os.path.realpath(joined))):
                 return True
     return False
 
@@ -176,11 +180,42 @@ def bash_ok(root, cwd, command):
     return True
 
 
-def split_commands(command):
+def shell_tokens(command, commenters=""):
     lex = shlex.shlex(JOIN.sub(r"\1", command).replace("\n", " ; "), posix=True, punctuation_chars=True)
     lex.whitespace_split = True
-    lex.commenters = ""
-    tokens = list(lex)
+    lex.commenters = commenters
+    return list(lex)
+
+
+def guard_read(command):
+    if unjudgeable(command):
+        return False
+    try:
+        tokens = shell_tokens(command)
+        if shell_tokens(command, "#") != tokens or "$'" in JOIN.sub(r"\1", command):
+            return False
+    except ValueError:
+        return False
+    start, target = True, False
+    for tok, nxt in zip(tokens, tokens[1:] + [""]):
+        if target:
+            target = False
+        elif tok and set(tok) <= set("&|;()<>"):
+            if "<" in tok or ">" in tok:
+                if tok not in (">", ">>", "&>", "&>>") or nxt != "/dev/null":
+                    return False
+                target = True
+            else:
+                start = True
+        elif start:
+            if tok not in GUARD_READS:
+                return False
+            start = False
+    return True
+
+
+def split_commands(command):
+    tokens = shell_tokens(command)
     commands, cur, heredoc, i = [], [], False, 0
     while i < len(tokens):
         tok = tokens[i]
@@ -204,9 +239,11 @@ def split_commands(command):
 
 def commit_words(command):
     try:
-        return split_commands(command)
+        if shell_tokens(command, "#") == shell_tokens(command) and "$'" not in JOIN.sub(r"\1", command):
+            return split_commands(command)
     except ValueError:
-        return split_commands(strip_quotes(JOIN.sub(r"\1", command)))
+        pass
+    return split_commands(strip_quotes(JOIN.sub(r"\1", command)))
 
 
 def is_git(word):
@@ -289,20 +326,25 @@ def commit_check(root, cwd, command, commands):
     return {"branch": branch, "staged": sorted(staged)}
 
 
+def autonomous_live(root):
+    approve = os.path.join(root, ".stratum", "approve")
+    if not os.path.isdir(approve) or os.path.islink(approve):
+        return False
+    common = git(["rev-parse", "--path-format=absolute", "--git-common-dir"], root)
+    if not common:
+        return False
+    sid = first_line(os.path.join(approve, "session"))
+    if not re.fullmatch(r"[A-Za-z0-9-]+", sid):
+        return False
+    folder = os.path.join(os.path.dirname(common), ".stratum", "autonomous")
+    entry = os.path.join(folder, sid)
+    return os.path.isdir(folder) and not os.path.islink(folder) and os.path.isfile(entry) and not os.path.islink(entry)
+
+
 def request(data, cwd):
     root = find_root(cwd)
     approve = os.path.join(root, ".stratum", "approve")
-    if not os.path.isdir(approve) or os.path.islink(approve):
-        return
-    common = git(["rev-parse", "--path-format=absolute", "--git-common-dir"], root)
-    if not common:
-        return
-    sid = first_line(os.path.join(approve, "session"))
-    if not re.fullmatch(r"[A-Za-z0-9-]+", sid):
-        return
-    folder = os.path.join(os.path.dirname(common), ".stratum", "autonomous")
-    entry = os.path.join(folder, sid)
-    if not os.path.isdir(folder) or os.path.islink(folder) or not os.path.isfile(entry) or os.path.islink(entry):
+    if not autonomous_live(root):
         return
     tool = data.get("tool_name")
     ti = data.get("tool_input")

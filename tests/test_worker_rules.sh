@@ -35,7 +35,7 @@ W11|skills/st-worker/SKILL.md|sends a phase's `[P]` tasks
 W12|skills/st/SKILL.md|open workspaces for agents
 W13|skills/st-herdr-workspace/SKILL.md|This is a manual tool.
 W14|skills/st-worker/SKILL.md|its own herdr workspace
-W15|README.md|In autonomous build mode a worker's permission prompt goes to the orchestrator, which approves only a test, a lint, an edit inside the worker's worktree, or a commit of the task's own files on the worker's own branch with no `--amend` and no `--no-verify`, one time. Never put `st-worker.sh` on a permission allow list: each `approve` call names the full command it approves, and your permission check must see it. The hook acts only while autonomous build mode is on for the orchestrator's session (the main checkout's `.stratum/autonomous/` folder holds an entry named with the session id in the worker's session file). For a commit it checks that the command's git parts are only `git add` and `git commit`, the branch is the worker's, every staged file is one the task owns, and there is no `--amend`, no `--no-verify` and no option it does not know. A commit on the worker's own branch runs with no prompt (`commit: auto`), so it is checked at the review, not here. In a worker session, a check before every Bash command, Edit, Write, Read, Grep and Glob blocks any that touches `.stratum/approve/`, `.stratum/autonomous` or `.stratum/worker`, and any Bash command that runs `st-worker.sh` with `approve`, `pass`, `autonomous-on`, `autonomous-off`, `wait`, `start`, `resend`, `followup` or `watch`. Workers run as the same OS user as you, so this is a guard against mistakes and simple prompt injection, not a wall: a worker that works around it on purpose, for example by building that path at run time, is not stopped. A write outside the worker's worktree still prompts and goes to the user.
+W15|README.md|In autonomous build mode a worker's permission prompt goes to the orchestrator, which approves only a test, a lint, an edit inside the worker's worktree, or a commit of the task's own files on the worker's own branch with no `--amend` and no `--no-verify`, one time. Never put `st-worker.sh` on a permission allow list: each `approve` call names the full command it approves, and your permission check must see it. The hook acts only while autonomous build mode is on for the orchestrator's session (the main checkout's `.stratum/autonomous/` folder holds an entry named with the session id in the worker's session file). For a commit it checks that the command's git parts are only `git add` and `git commit`, the branch is the worker's, every staged file is one the task owns, and there is no `--amend`, no `--no-verify` and no option it does not know. A commit on the worker's own branch runs with no prompt (`commit: auto`), so it is checked at the review, not here. In a worker session, a check before every Bash command, Edit, Write, Read, Grep and Glob blocks any that touches `.stratum/approve/`, `.stratum/autonomous` or `.stratum/worker`, and any Bash command that runs `st-worker.sh` with `approve`, `pass`, `autonomous-on`, `autonomous-off`, `wait`, `start`, `resend`, `followup`, `watch` or `adopt`. It also blocks an Edit, Write, MultiEdit or NotebookEdit of `.stratum/git-guard.json`, and a Bash command that names that file unless each of its commands is a read (`cat`, `head`, `tail`, `jq`, `grep`, `wc`, `ls`, `stat` or `diff`) with no redirect other than to `/dev/null`. Workers run as the same OS user as you, so this is a guard against mistakes and simple prompt injection, not a wall: a worker that works around it on purpose, for example by building that path at run time, is not stopped. A write outside the worker's worktree still prompts and goes to the user.
 W16|skills/st-worker/SKILL.md|is small and safe only
 W16a|skills/st-worker/SKILL.md|Any other commit goes
 W17|skills/st-worker/SKILL.md|a fifth roster field
@@ -96,8 +96,22 @@ W33|agents/st-research.md|a file through Bash
 AU1|skills/st-autonomous/SKILL.md|`on`: run
 AU2|skills/st-autonomous/SKILL.md|`off`: run
 AU3|README.md|**Autonomous mode:** run `/stratum:st-autonomous on` to turn on autonomous build mode for this run only, and `/stratum:st-autonomous off` to turn it off. Only you turn it on: the orchestrator, a worker or a subagent never does.
+AU12|skills/st-autonomous/SKILL.md|covers only the roster workers
+AU12a|skills/st-autonomous/SKILL.md|change the Claude Code classifier
+AU13|README.md|The statusline shows `autonomous` while it is on. It covers only the roster workers of this session, and it does not change the Claude Code classifier.
 AU11|skills/st-worker/SKILL.md|Pass `--autonomous` to `start` only
 AU11a|skills/st-worker/SKILL.md|Never run `st-worker.sh autonomous-on` yourself
+AD1|skills/st-worker/SKILL.md|an adopted session still asks
+AD2|skills/st-worker/SKILL.md|round does not work for
+C4A|docs/harness/model/skills-tools.c4|'start, adopt, watch, wait, answer, approve, pass, result, followup, close or headless with worker id'
+PU1|README.md|A push asks, except the own-branch push of a worker in autonomous build mode (see **Worker guard**).
+PU2|README.md|`start --autonomous` also writes `push: auto`.
+PU3|README.md|While `push: auto` is set, a `git remote` change asks.
+PU4|README.md|Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch
+PU5|README.md|The push must be the whole command, and every other push asks or is blocked as before. Claude Code's own permission check still judges the push.
+PU6|README.md|The push must also come from the worker's own pane: `start --autonomous` writes its pane id as `pane` in the guard file, and the guard asks when `HERDR_PANE_ID` is not that id.
+PU7|README.md|It also saves a digest of the push URLs of `origin` as `url`, and the guard asks when the push would go anywhere else.
+C4B|docs/harness/model/hooks.c4|It asks no question for the own-branch push of an autonomous worker.
 M1|skills/st-worker/SKILL.md|Watch each pane worker only
 M2|agents/st-monitor.md|Use the lists of
 M2a|agents/st-monitor.md|`needs you` instead
@@ -285,7 +299,7 @@ W3d|skills/st-worker/SKILL.md|A request for an action|the worker's own classifie
 W16|skills/st-worker/SKILL.md|is small and safe only|when all are true|are only `git add <paths>`|and `git commit`|in the worker's own worktree|on the worker's own branch|stages only files|its task owns|every path on the `staged`|no `--amend`|no `--no-verify`
 W16a|skills/st-worker/SKILL.md|Any other commit goes|to the user.
 W4|skills/st-worker/SKILL.md|Anything else goes to|to the user:|run `bash <plugin root>/scripts/st-worker.sh pass <id> --request <rid> [--machine <m>]`|tell the user the workspace|the tab and the prompt
-W5|skills/st-worker/SKILL.md|Never approve a push|a force-push|deleting a branch or worktree|`reset --hard`|anything outside the worker's worktree|secrets|`.env`|`.claude/`|`.mcp.json`|`.githooks/`|`.husky/`|a new dependency|call to a new host|`.stratum/approve`|`.stratum/autonomous`|`.stratum/worker`|runs `st-worker.sh` with|`approve`|`pass`|`autonomous-on`|`autonomous-off`|`wait`|`start`|`resend`|`followup`|`watch`
+W5|skills/st-worker/SKILL.md|Never approve a push|a force-push|deleting a branch or worktree|`reset --hard`|anything outside the worker's worktree|secrets|`.env`|`.claude/`|`.mcp.json`|`.githooks/`|`.husky/`|a new dependency|call to a new host|`.stratum/approve`|`.stratum/autonomous`|`.stratum/worker`|runs `st-worker.sh` with|`approve`|`pass`|`autonomous-on`|`autonomous-off`|`wait`|`start`|`resend`|`followup`|`watch`|`adopt`
 W6|skills/st-worker/SKILL.md|blocks the `approve` call|try no other way|tell the user the workspace|the tab and the prompt
 W18|skills/st-worker/SKILL.md|If `answer` refuses the key|blocks the `answer` call|try no other way|tell the user|the exact dialog text
 W8a|skills/st/SKILL.md|Never run `st-worker.sh autonomous-on` yourself|never ask a subagent
@@ -377,6 +391,7 @@ G44|specs/022-worker-monitors/contracts/monitor-guard.md|label in lower case
 G45|specs/022-worker-monitors/data-model.md|label in lower case
 G46|skills/st-worker/SKILL.md|the default lane is `plain edit, no lane`
 G47|skills/st-worker/SKILL.md|pass a Stratum lane only when the user names one
+PUG|README.md|Push, `rebase`, and `commit --amend` always ask.
 TABLE
 log "$root/skills/st-worker/SKILL.md" 'are not shown again'
 if sed -n '/^12\. /,$p' "$root/skills/st-worker/SKILL.md" | grep -qF -- 'are not shown again'; then echo "ok   K22 earlier records line in step 12"; else echo "FAIL K22 earlier records line in step 12"; fail=1; fi
