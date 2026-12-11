@@ -13,6 +13,11 @@ risklabel() {
   if grep -qF -- "risk level of the main checkout" "$root/docs/harness/model/scripts.c4" "$root/docs/harness/README.md"; then
     echo "FAIL risklabel: the st-advisor.sh label still says the main checkout"
     fail=1
+  elif ! grep -qF -- "scripts.st-advisor-sh -[reads]-> stratum.state-json 'risk level of its own checkout'" "$root/docs/harness/model/scripts.c4" \
+    || ! grep -qF -- 'St_advisor_sh -. "`risk level of its own checkout`" .-> Stratum.State_json' "$root/docs/harness/README.md" \
+    || ! grep -qF -- 'St_advisor_sh -. "`risk level of its own checkout`" .-> StratumState_json' "$root/docs/harness/README.md"; then
+    echo "FAIL risklabel: the st-advisor.sh to state.json relation has no own-checkout label"
+    fail=1
   else
     echo "ok   risklabel: the st-advisor.sh label names its own checkout"
   fi
