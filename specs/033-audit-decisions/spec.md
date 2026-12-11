@@ -29,7 +29,7 @@ A user runs two Stratum sessions: one in the main checkout and one in a worker w
 
 ### User Story 2 - st-pr handles a merged PR and other bases (Priority: P2)
 
-A user runs `/stratum:st-pr` on a branch that had a PR before. When the old PR is merged and the branch has new commits, st-pr opens a new PR and asks nothing about the merged one. When the branch has PRs to other bases, st-pr names each in one line and works only with the PRs of the asked base.
+A user runs `/stratum:st-pr` on a branch that had a PR before. When the old PR is merged and the branch has new commits, st-pr opens a new PR and asks nothing about the merged one. When the old PR is merged and the branch has no commit after it, st-pr stops and tells the user so. When the branch has PRs to other bases, st-pr names each in one line and works only with the PRs of the asked base.
 
 **Why this priority**: Without the step, st-pr has no rule for a merged PR and can ask the user to reopen or update a PR of another base.
 
@@ -37,8 +37,9 @@ A user runs `/stratum:st-pr` on a branch that had a PR before. When the old PR i
 
 **Acceptance Scenarios**:
 
-1. **Given** a merged PR on the asked base and new commits after the base, **When** st-pr runs step 4, **Then** it takes the new-PR path with no question.
+1. **Given** a merged PR on the asked base and new commits after that PR's head commit, **When** st-pr runs step 4, **Then** it takes the new-PR path with no question.
 2. **Given** an open PR on base `dev` and a run for base `main`, **When** st-pr runs step 4, **Then** it names the `dev` PR in one line and leaves it alone.
+3. **Given** a merged PR on the asked base and HEAD at that PR's head commit, **When** st-pr runs step 4, **Then** it stops and tells the user the branch has nothing new after the merge, and asks nothing.
 
 ---
 
@@ -75,6 +76,8 @@ The repo no longer ships `docs/lessons.md`, the 10 files of `specs/003-session-m
 - A risk line said in the main checkout: written to the main checkout's file, as before.
 - st-pr with an open PR and a merged PR on the same base: the open PR question runs.
 - st-pr with only PRs on other bases: each is named, and the run takes the new-PR path.
+- st-pr with a merged PR on the asked base and HEAD at that PR's head commit: st-pr stops and tells the user, with no question.
+- st-pr with an open PR of the asked base and the user's answer to close it and open a new one: st-pr closes that PR, then opens a new one.
 - A Python caller of `core.search_stack` with a removed stack: it gets the `Unknown stack` error dict, not an exception.
 
 ## Requirements *(mandatory)*
@@ -86,7 +89,7 @@ The repo no longer ships `docs/lessons.md`, the 10 files of `specs/003-session-m
 - **FR-003**: `scripts/st-advisor.sh` MUST read `risk` from the `.stratum/state.json` of the checkout it runs in, with no fallback to the main checkout. With no risk it MUST print `risk not set: normal`. The advisor mode file and the review record files keep their places.
 - **FR-004**: The tests at `tests/test_phase_hook.py:486-507`, `:531-536`, `:604-609` and case (m) of `tests/test_advisor_matrix.sh` MUST pin the new rule; case (m) gives low when the worktree says low and the main checkout says high.
 - **FR-005**: `DESIGN.md:210` and `DESIGN.md:285-286` MUST say risk is saved in and read from each checkout's own file. The row at `:210` keeps its table form.
-- **FR-006**: `skills/st-pr/SKILL.md` step 4 of "1. Scope" MUST use only PRs whose `baseRefName` is the asked base for the open and closed questions, name each other PR in one line, and take the new-PR path with no question after a merged PR. `tests/test_pr_skill.sh` MUST pin the new text; the pins in `tests/test_test_scope.sh` and `tests/test_on_demand.sh` stay true.
+- **FR-006**: `skills/st-pr/SKILL.md` step 4 of "1. Scope" MUST use only PRs whose `baseRefName` is the asked base for the open and closed questions, name each other PR in one line, and, after a merged PR, take the new-PR path with no question, or stop and tell the user when HEAD is that PR's head commit. `tests/test_pr_skill.sh` MUST pin the new text; the pins in `tests/test_test_scope.sh` and `tests/test_on_demand.sh` stay true.
 - **FR-007**: The 21 stack files other than `flutter.csv` MUST be deleted, and `core.py`, `search.py` and `SKILL.md` of `skills/st-ui-ux` MUST name only the Flutter stack. A search with a removed stack MUST fail with a clear error and no traceback.
 - **FR-008**: `tests/test_screen_rules.sh` MUST check that a Flutter stack search returns results and that a removed stack is refused. Its existing pins stay true.
 - **FR-009**: `docs/lessons.md`, the 10 tracked files of `specs/003-session-mods/spikes/` and section 7 of `DESIGN.md` MUST be deleted. `DESIGN.md:7` stays.

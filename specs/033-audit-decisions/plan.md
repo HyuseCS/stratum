@@ -6,7 +6,7 @@
 
 ## Summary
 
-Four user decisions, one behavior change. D164: the phase hook saves `risk` in its own checkout's `.stratum/state.json`, and `st-advisor.sh` reads it from there (G1 to G3). D166: st-pr step 4 counts only PRs of the asked base, names the others, and opens a new PR after a merged one with no question (G7, G8). D162: st-ui-ux keeps only the Flutter stack and loses the dead code of the other 21 (G4 to G6). D161: `docs/lessons.md`, the 10 spike files and DESIGN.md section 7 go. Facts and line numbers are in [research.md](research.md).
+Four user decisions, one behavior change. D164: the phase hook saves `risk` in its own checkout's `.stratum/state.json`, and `st-advisor.sh` reads it from there (G1 to G3). D166: st-pr step 4 counts only PRs of the asked base, names the others, and opens a new PR after a merged one with no question, or stops when the branch has nothing new after that PR (G7, G8). D162: st-ui-ux keeps only the Flutter stack and loses the dead code of the other 21 (G4 to G6). D161: `docs/lessons.md`, the 10 spike files and DESIGN.md section 7 go. Facts and line numbers are in [research.md](research.md).
 
 ## Technical Context
 
@@ -56,35 +56,19 @@ Four user decisions, one behavior change. D164: the phase hook saves `risk` in i
 
 ### US2. st-pr existing PRs (FR-006)
 
-E1. `skills/st-pr/SKILL.md` lines 18-21 (step 4 of "1. Scope") become:
+E1. Step 4 of "1. Scope" in `skills/st-pr/SKILL.md` (lines 18-25 as fix 790234b built them). The `gh pr list` call adds `headRefOid` to its JSON fields and returns the newest first. The rules:
+- Only a PR whose `baseRefName` is the asked base counts for the questions below. Each other PR gets one line: number, base, state. st-pr leaves it alone.
+- An open PR of the base: ask the user: update it in place (recommended) or close it and open a new one.
+- No open PR, and the newest PR of the base is closed: ask the user: reopen it and rewrite its body (keeps review threads) or open a new one.
+- No open PR, and the newest PR of the base is merged: when HEAD is that PR's `headRefOid`, stop and tell the user the branch has nothing new after the merge. Otherwise open a new PR without asking about the merged one.
+- No PR of the base: open a new PR.
 
-```text
-4. `gh pr list --head <branch> --state all --json number,state,url,baseRefName` lists the newest first.
-   Only a PR whose `baseRefName` is the base counts.
-   Name each other PR in one line with its number, base and state, and leave it alone.
-   Of the PRs that count:
-   - an open PR: ask the user: update it in place (recommended) or close it and open a new one;
-   - no open PR, and the newest one is closed: ask the user: reopen it and rewrite its body (keeps review threads) or open a new one;
-   - no open PR, and the newest one is merged: open a new PR and ask nothing about the merged one.
-   No PR counts: open a new PR.
-```
+E2. Step 6 of `skills/st-pr/SKILL.md` (lines 93 and 96 as fix 790234b built them). The `new` line also covers the case after a merged PR, with the same `gh pr create` command. A `close and new` line runs `gh pr close <n>`, then the new command. No command of the other lines changes.
 
-E2. The `new` line of step 6 (line 89 at base) `` - new: `gh pr create ...` `` becomes `` - new, also after a merged PR: `gh pr create ...` ``. The command does not change.
-
-New pins in `tests/test_pr_skill.sh` (name, TAB, phrase). Each phrase is at most 5 words and is on exactly one line of the skill after E1 and E2:
-
-```text
-033-FR-006 newest first	lists the newest first.
-033-FR-006 base only	whose `baseRefName` is the base
-033-FR-006 other bases	Name each other PR
-033-FR-006 other line	its number, base and state
-033-FR-006 left alone	and leave it alone.
-033-FR-006 closed	the newest one is closed:
-033-FR-006 merged	the newest one is merged:
-033-FR-006 merged no ask	ask nothing about the merged
-033-FR-006 none	No PR counts: open
-033-FR-006 step 6 new	also after a merged PR:
-```
+New pins in `tests/test_pr_skill.sh`: the `033-FR-006` rows and the gone checks. The phrases live only in that file, so this plan lists their names. Each phrase is at most 5 words and is on exactly one line of the skill after E1 and E2.
+- Rows of the first build (ten): newest first, base only, other bases, other line, left alone, closed, merged, merged no ask, none, step 6 new.
+- Rows added by fix 790234b: count list, squash head, squash stop, close cmd.
+- Gone checks: old step 4 gone, old closed line gone.
 
 The new text holds no `full suite` and no `full test suite` (`tests/test_test_scope.sh`), and no `` `st-x` (`stratum: `` form (`tests/test_on_demand.sh:61`). `workflows/pr.js` does not change.
 
@@ -96,7 +80,7 @@ The new text holds no `full suite` and no `full test suite` (`tests/test_test_sc
 - `SKILL.md` (E5):
   - :3 and :8 `and 22 stacks.` / `and 22 technology stacks.` become `and the Flutter stack.` Keep `Deprecated: kept only for Flutter` (pin U1).
   - :55 `3. **Known implementation stack** → use `--stack`;` becomes `3. **Flutter project** → use `--stack flutter`;`. The rest of the line stays.
-  - :61 the example `"chip badge overflow nowrap" --stack html-tailwind` becomes `"text overflow ellipsis" --stack flutter` (count 3 today).
+  - :61 the example `"chip badge overflow nowrap" --stack html-tailwind` becomes `"row overflow expanded" --stack flutter` (as commit 90bed50 built it; count 3 today).
   - :73 the bullet becomes `- **Stack**: only Flutter has stack data. Use `--stack flutter` when the project has `pubspec.yaml`. For any other project, skip the stack search.`
   - :163 `--stack <stack>` becomes `--stack flutter`.
   - :166 becomes `**Available stacks:** `flutter`. Use it only for a Flutter project (Step 1).`
@@ -118,7 +102,7 @@ The new text holds no `full suite` and no `full test suite` (`tests/test_test_sc
 ## Security note
 
 - US1 changes where the value that picks the reviewers is read. Before, a worktree's risk line overwrote the main checkout's risk, so a worker could lower the reviewers of the main session. After, each checkout writes and reads only its own file. A worktree can still set its own risk, as before. The JSON parse, its error path and the allowed values (`high`, `normal`, `low`, `none`) do not change. The advisor mode file and review records keep their main-checkout paths.
-- US2 is text about `gh`, an external service. It adds no new `gh` call and no write: `gh pr list` already ran. It narrows what st-pr acts on to PRs of the asked base, and asks nothing before it opens a new PR after a merged one. The step 5 gate still runs before any post.
+- US2 is text about `gh`, an external service. It adds one write: the step 6 `close and new` line runs `gh pr close <n>` on a PR of the asked base. That line runs only after the step 5 gate is approved, and only when the user chose "close it and open a new one" in step 4. No other call or write is new: `gh pr list` already ran, and it now also reads `headRefOid`. US2 narrows what st-pr acts on to PRs of the asked base. A merged PR with no commit after it stops the run before any post.
 - No secrets, personal data or access rules change.
 
 ## Project Structure
@@ -128,6 +112,7 @@ The new text holds no `full suite` and no `full test suite` (`tests/test_test_sc
 ```text
 specs/033-audit-decisions/
 ├── spec.md
+├── advisor.md
 ├── decisions.md
 ├── plan.md
 ├── research.md
