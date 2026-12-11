@@ -293,7 +293,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **In one line.** Reads each shell command and asks or denies commits, pushes and destructive git.
 
-**What it does.** Before any shell command runs, the guard looks for git words. Depending on the project setting it asks you, or refuses, so a commit or a push never happens by surprise. One push passes with no question: an autonomous worker that sends its own branch to origin, as the whole command, from its own pane.
+**What it does.** Before any shell command runs, the guard looks for git words. Depending on the project setting it asks you, or refuses, so a commit or a push never happens by surprise. One push can pass with no question, only when you ask for it at the worker's start (`--push`): an autonomous worker that sends its own branch to origin, as the whole command, from its own pane.
 
 **How it's built.** `hooks/st-git-guard.py` runs on PreToolUse with matcher Bash and reads the commit mode, destructive git modes and guarded branch from `.stratum/git-guard.json`. LikeC4 ids: `hooks.st-git-guard-py`, `stratum.git-guard-json`.
 

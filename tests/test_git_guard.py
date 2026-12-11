@@ -940,7 +940,7 @@ class CommentBorderTest(unittest.TestCase):
 
 class WorkerPushTest(unittest.TestCase):
     ASK = ("ask", "git push sends commits to the remote.")
-    REMOTE_ASK = ("ask", "A git remote change asks while this worker's push mode is auto.")
+    REMOTE_ASK = ("ask", "A git remote change asks in a worker session.")
     BASE = "git push origin repo-feat"
     KEYS = {"commit": "auto", "branch": "repo-feat", "push": "auto", "pane": "wA:p1"}
 
@@ -1068,6 +1068,34 @@ class WorkerPushTest(unittest.TestCase):
                 self.assertEqual(self.run_guard("git remote set-url origin " + os.path.join(w, "evil.git"), sub),
                                  self.REMOTE_ASK)
                 self.assertEqual(self.run_guard("git remote -v", sub), (None, ""))
+        for marker in (".stratum", ".git"):
+            with self.subTest(f"no push key {marker}"):
+                _, w = self.fixture()
+                self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat"}')
+                sub = os.path.join(w, "sub")
+                os.makedirs(os.path.join(sub, marker))
+                self.assertEqual(self.run_guard("git remote set-url origin " + os.path.join(w, "evil.git"), sub),
+                                 self.REMOTE_ASK)
+
+    def test_no_push_worker_remote_change_asks(self):
+        m, w = self.fixture()
+        w2 = os.path.join(os.path.dirname(w), "w2")
+        self.git("-C", m, "worktree", "add", "-q", "-b", "repo-two", w2)
+        os.makedirs(os.path.join(w2, ".stratum"))
+        self.put(os.path.join(w2, ".stratum", "worker"), "")
+        remote = "git remote set-url origin https://x"
+        for label, guard in (("no-push worker", '{"commit":"auto","branch":"repo-two"}'),
+                             ("marked worker with commit ask", '{"commit":"ask","branch":"repo-two"}')):
+            with self.subTest(label):
+                self.put(self.guard_path(w2), guard)
+                self.assertEqual(self.run_guard(remote, w2, env={"CLAUDE_PROJECT_DIR": None}), self.REMOTE_ASK, label)
+        with self.subTest("read"):
+            self.assertEqual(self.run_guard("git remote -v", w2, env={"CLAUDE_PROJECT_DIR": None}), (None, ""))
+        with self.subTest("main checkout"):
+            self.assertEqual(self.run_guard(remote, m, env={"CLAUDE_PROJECT_DIR": None}), (None, ""))
+        with self.subTest("main checkout with a worker guard file"):
+            self.put(self.guard_path(m), '{"commit":"auto","branch":"repo-feat"}')
+            self.assertEqual(self.run_guard(remote, m, env={"CLAUDE_PROJECT_DIR": None}), (None, ""))
 
     def test_push_needs_own_pane(self):
         _, w = self.fixture()
@@ -1146,6 +1174,14 @@ class WorkerPushTest(unittest.TestCase):
             m, w = self.fixture()
             self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
             self.assertEqual(self.run_guard(self.BASE, w, guard=self.broken_guard())[0], "ask")
+        with self.subTest("guard cannot load st-approve.py, no push key"):
+            m, w = self.fixture()
+            self.set_guard(w, push=False)
+            guard = self.broken_guard()
+            d, reason = self.run_guard("git remote set-url origin https://x", w, guard=guard)
+            self.assertEqual(d, "ask")
+            self.assertIn("could not load hooks/st-approve.py", reason)
+            self.assertEqual(self.run_guard("git remote -v; git push --delete origin x", w, guard=guard)[0], "deny")
 
     def test_kept_pushes_keep_today_decision(self):
         _, w = self.fixture()
@@ -1188,7 +1224,7 @@ class WorkerPushTest(unittest.TestCase):
                 self.assertEqual(self.run_guard(cmd, w), (None, ""), cmd)
         self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat"}')
         with self.subTest("no push key"):
-            self.assertEqual(self.run_guard("git remote set-url origin https://x", w), (None, ""))
+            self.assertEqual(self.run_guard("git remote set-url origin https://x", w), self.REMOTE_ASK)
 
     def test_push_target_change_asks(self):
         other = "/srv/other.git"

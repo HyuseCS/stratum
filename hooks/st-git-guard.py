@@ -50,9 +50,10 @@ try:
         "st_approve", os.path.join(os.path.dirname(os.path.realpath(__file__)), "st-approve.py"))
     _approve = importlib.util.module_from_spec(_spec)
     _spec.loader.exec_module(_approve)
-    unjudgeable, autonomous_live, LOAD_ERROR = _approve.unjudgeable, _approve.autonomous_live, ""
+    unjudgeable, autonomous_live, worker_session, LOAD_ERROR = (_approve.unjudgeable, _approve.autonomous_live,
+                                                                _approve.worker_session, "")
 except Exception as e:
-    unjudgeable, autonomous_live, LOAD_ERROR = None, None, f"{type(e).__name__}: {e}"
+    unjudgeable, autonomous_live, worker_session, LOAD_ERROR = None, None, None, f"{type(e).__name__}: {e}"
 
 
 def quote_in_substitution(content):
@@ -393,11 +394,12 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False):
         return "ask", "git rebase rewrites history."
     project = os.environ.get("CLAUDE_PROJECT_DIR")
     if sub == "remote" and (GUARD.get("push") == "auto" or bool(project)
-                            and guard_file(os.path.join(project, ".stratum")).get("push") == "auto"):
+                            and guard_file(os.path.join(project, ".stratum")).get("push") == "auto"
+                            or worker_session is None or worker_session(gitdir)):
         while args[:1] in (["-v"], ["--verbose"]):
             args = args[1:]
         if args and args[0] not in ("show", "get-url"):
-            return "ask", "A git remote change asks while this worker's push mode is auto."
+            return "ask", "A git remote change asks in a worker session."
     if any(c.startswith("alias.") for c in conf):
         return "ask", "git -c alias.* defines a command the guard cannot read."
     return None, ""

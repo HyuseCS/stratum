@@ -49,7 +49,7 @@ model {
       }
     }
     st-git-guard-py = hook 'st-git-guard.py' {
-      summary 'Reads each Bash command for git words and asks or denies commits, pushes and destructive git commands by the git guard modes. It asks no question for the own-branch push of an autonomous worker.'
+      summary 'Reads each Bash command for git words and asks or denies commits, pushes and destructive git commands by the git guard modes. It asks no question for the own-branch push of a --push worker.'
       metadata {
         path 'hooks/st-git-guard.py'
       }

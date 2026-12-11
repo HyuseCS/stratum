@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage() { echo "usage: st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file> [--machine <m> --repo <path>] [--model <name>] [--autonomous] [--project <p>] [--env <e>] [--issue <n> [--issue-task]] | adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>] | goal <id> --test <cmd> [--machine <m>] | resend <id> [--machine <m>] [--record <file>] | followup <id> --task <file> --test <cmd> [--machine <m>] | wait <id> [--machine <m>] [--beat <file>] | answer <id> [--machine <m>] [--screen <hash>] [--record <file>] --keys <key>... | --text <text> | result <id> [--machine <m>] | close <id> [--machine <m>] | list [--machine <m>] | headless <id> --task <file> --test <cmd> [--model <name>] | approve <id> --request <rid> --input-hash <hash> --record <file> [--machine <m>] | pass <id> --request <rid> [--record <file>] [--machine <m>] | autonomous-on | autonomous-off [--roster <file>] | watch --roster <file> | stale <beat file>..." >&2; exit 2; }
+usage() { echo "usage: st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file> [--machine <m> --repo <path>] [--model <name>] [--autonomous [--push]] [--project <p>] [--env <e>] [--issue <n> [--issue-task]] | adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>] | goal <id> --test <cmd> [--machine <m>] | resend <id> [--machine <m>] [--record <file>] | followup <id> --task <file> --test <cmd> [--machine <m>] | wait <id> [--machine <m>] [--beat <file>] | answer <id> [--machine <m>] [--screen <hash>] [--record <file>] --keys <key>... | --text <text> | result <id> [--machine <m>] | close <id> [--machine <m>] | list [--machine <m>] | headless <id> --task <file> --test <cmd> [--model <name>] | approve <id> --request <rid> --input-hash <hash> --record <file> [--machine <m>] | pass <id> --request <rid> [--record <file>] [--machine <m>] | autonomous-on | autonomous-off [--roster <file>] | watch --roster <file> | stale <beat file>..." >&2; exit 2; }
 fail() { echo "$1" >&2; exit 1; }
 [ $# -gt 0 ] || usage
 cmd=$1; shift
@@ -26,12 +26,13 @@ case $cmd in
   autonomous-on) [ $# = 0 ] || usage ;;
   *) usage ;;
 esac
-m= repo= auto= itask=
+m= repo= auto= apush= itask=
 unset proj envn issue bf record scr apane
 while [ $# -gt 0 ]; do
   case "$cmd $1" in
     "start --autonomous" | "adopt --autonomous") auto=1; shift; continue ;;
     "start --issue-task") itask=1; shift; continue ;;
+    "start --push") apush=1; shift; continue ;;
   esac
   [ $# -ge 2 ] || usage
   case "$cmd $1" in
@@ -83,6 +84,7 @@ case $cmd in
   pass) [ -n "${rid+x}" ] || usage ;;
   watch) [ -n "${roster+x}" ] || usage ;;
 esac
+[ -z "$apush" ] || [ -n "$auto" ] || fail "--push needs --autonomous."
 for v in ${text+"$text"} ${keys+"${keys[@]}"}; do [[ $v != -* ]] || { echo 'Answer values must not start with -.' >&2; exit 2; }; done
 
 N=
@@ -415,7 +417,7 @@ start)
   if [ -n "${issue+x}" ]; then F=${issue,,}${itask:+_${id,,}}; elif [ -n "$W" ]; then F=$(LC_ALL=C sed -E 's/[^a-z0-9]+/_/g' <<<"${W,,}"); else F=${id,,}; fi
   B=$pj${envn:+-${envn,,}}-$F
   [ "$obr" = "$B" ] || fail "Roster row for $N must name branch $B."
-  guardjson "$B" "$auto"
+  guardjson "$B" "$apush"
   [ -z "$auto" ] || chkowns
   goalp "$B"
   h tab list
@@ -453,7 +455,7 @@ start)
     BR= WT=
     stop "$msg"
   fi
-  if [ -n "$auto" ]; then
+  if [ -n "$apush" ]; then
     G=$(jq -c --arg p "$PANE" '.pane=$p' <<<"$G")
     quote "$WT"
     if [ -n "$m" ]; then sshq "cd $Q && git remote get-url --push --all origin" </dev/null; else (cd "$WT" && git remote get-url --push --all origin) 2>/dev/null; fi >"$t" && u=$(sha256sum <"$t") && G=$(jq -c --arg u "${u:0:64}" '.url=$u' <<<"$G") || :

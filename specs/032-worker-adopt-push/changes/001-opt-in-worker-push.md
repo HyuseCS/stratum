@@ -11,7 +11,7 @@ Impact area: core runtime. This change edits the git guard and narrows two acces
 - scripts/st-worker.sh:85 - after the required-options `case`, before the autonomous check at :93, add `[ -z "$apush" ] || [ -n "$auto" ] || fail "--push needs --autonomous."`. Nothing is made before this line: no hook call, no roster read, no herdr call, no ssh.
 - scripts/st-worker.sh:418 - `guardjson "$B" "$apush"`. `guardjson` (:177-181) does not change. It always drops a copied `push`, `pane` and `url`, and it sets `push` only when its second argument is not empty.
 - scripts/st-worker.sh:456 - `if [ -n "$apush" ]; then` for the `pane` and `url` block. Every other `$auto` use (`chkowns`, `autoentry`, `.stratum/approve`) stays on `$auto`.
-- hooks/st-git-guard.py:53-55 - also take `worker_session` from the loaded `st-approve.py`. On a load error, set it to `None` with the others. A load error already makes every git command ask (:571-573).
+- hooks/st-git-guard.py:53-55 - also take `worker_session` from the loaded `st-approve.py`. On a load error, set it to `None` with the others. The `git remote` rule counts `None` as a worker session and does not call it, so a load error makes every git command ask (:573-576) and keeps a deny.
 - hooks/st-git-guard.py:394-400 - the `git remote` rule asks in either case:
   - the `push: auto` case of today, which stays: the hook folder's guard file, or the `CLAUDE_PROJECT_DIR` guard file, has `push: auto`.
   - `worker_session(gitdir)` is true. That function is `hooks/st-approve.py:100`. It looks for an approve folder, a `.stratum/worker` marker or a `worker-` branch, in the folders above the git folder and above `CLAUDE_PROJECT_DIR`.
