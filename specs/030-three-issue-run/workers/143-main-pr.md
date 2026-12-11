@@ -2,7 +2,7 @@
 
 PR round for worker 143, branch stratum-143. Your branch holds `origin/main` with PR #157 of issue #153. This round opens your PR, and its push is also the live check W4 of the no-key push of #153, with the user present.
 
-Owns: `README.md` `docs/commands.md` `docs/harness/model/scripts.c4` `docs/harness/README.md` `skills/st-pr/SKILL.md` `tests/test_pr_skill.sh` `scripts/st-advisor.sh` `tests/test_advisor_matrix.sh` `tests/test_screen_rules.sh` `specs/033-audit-decisions/spec.md` `specs/033-audit-decisions/plan.md` `specs/033-audit-decisions/tasks.md` `specs/033-audit-decisions/decisions.md` `specs/033-audit-decisions/research.md`
+Owns: `README.md` `docs/commands.md` `docs/harness/model/scripts.c4` `docs/harness/README.md` `skills/st-pr/SKILL.md` `tests/test_pr_skill.sh` `scripts/st-advisor.sh` `tests/test_advisor_matrix.sh` `tests/test_screen_rules.sh` `tests/test_update_rules.sh` `tests/test_advisor_config.sh` `tests/test_harness_model.sh` `specs/033-audit-decisions/spec.md` `specs/033-audit-decisions/plan.md` `specs/033-audit-decisions/tasks.md` `specs/033-audit-decisions/decisions.md` `specs/033-audit-decisions/research.md`
 
 ## First, take main again
 
