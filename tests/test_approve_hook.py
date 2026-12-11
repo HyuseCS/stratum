@@ -806,6 +806,66 @@ class ApproveHookTest(unittest.TestCase):
             with self.subTest(tool=tool, tool_input=tool_input):
                 self.assertSilent(self.pre(tool, tool_input, wt))
 
+    def test_worker_denies_writes_hidden_by_comment_quotes(self):
+        wt = self.make_worker()
+        writes = ["rm .stratum/git-guard.json", "echo x > .stratum/git-guard.json", "rm .stratum/approve/session",
+                  "echo x > .stratum/approve/session", "rm -f .stratum/worker", "echo f > .stratum/worker",
+                  "bash scripts/st-worker.sh approve worker-t1 --request 1-1"]
+        commands = []
+        for w in writes:
+            commands += [f"cat .stratum/git-guard.json # don't\n{w}\n# that's it",
+                         f"# don't forget the tests\n{w}\n# that's it"]
+            commands += [f"cat .stratum/git-guard.json{op}# don't\n{w}\n# that's it" for op in (";", "&", "|")]
+            commands.append(f"cat .stratum/git-guard.json;(# don't\n{w}\n# that's it\n)")
+        for command in commands:
+            with self.subTest(command=command):
+                self.assertDenied(self.pre_bash(command, cwd=wt))
+
+    def test_worker_denies_writes_hidden_by_ansi_c_quotes(self):
+        wt = self.make_worker()
+        for w in ("rm .stratum/git-guard.json", "echo x > .stratum/git-guard.json"):
+            command = f"cat $'a\\'b'\n{w}\necho \\'"
+            with self.subTest(command=command):
+                self.assertDenied(self.pre_bash(command, cwd=wt))
+        self.assertSilent(self.pre_bash("cat .stratum/git-guard.json", cwd=wt))
+
+    def test_ansi_c_quotes_do_not_hide_a_commit_command(self):
+        for rule, detail, command in [
+            ("flag", "-a", "echo $'a\\'b'\ngit commit -a -m x\necho \\'"),
+            ("git-word", "checkout", "echo $'a\\'b'\ngit checkout other\necho \\'\ngit add src/a.py && git commit -m x"),
+        ]:
+            with self.subTest(command=command):
+                self.staged_setup()
+                remove(os.path.join(self.approve, "dropped"))
+                self.assertSilent(self.bash(command))
+                self.assertEqual(self.dropped()[:2], [rule, detail])
+
+    def test_worker_guard_read_keeps_a_quoted_hash(self):
+        wt = self.make_worker()
+        for command in ["cat .stratum/git-guard.json", "grep '#12' .stratum/git-guard.json",
+                        'grep -c "# x" .stratum/git-guard.json', "git add src/a.py && git commit -m 'fix #12'"]:
+            with self.subTest(command=command):
+                self.assertSilent(self.pre_bash(command, cwd=wt))
+
+    def test_comment_quotes_do_not_hide_a_commit_command(self):
+        cases = [("flag", "-a", "echo x # don't\ngit commit -a -m x\n# that's it"),
+                 ("git-word", "checkout", "echo x # don't\ngit checkout other\n# that's it\n"
+                                          "git add src/a.py && git commit -m x")]
+        cases += [("flag", "-a", f"echo x{op}# don't\ngit commit -a -m x\n# that's it") for op in (";", "&", "|")]
+        cases.append(("flag", "-a", "echo x;(# don't\ngit commit -a -m x\n# that's it\n)"))
+        for rule, detail, command in cases:
+            with self.subTest(command=command):
+                self.staged_setup()
+                remove(os.path.join(self.approve, "dropped"))
+                self.assertSilent(self.bash(command))
+                self.assertEqual(self.dropped()[:2], [rule, detail])
+
+    def test_quoted_hash_commit_and_commented_command_are_sent(self):
+        self.assertSent(self.bash("pytest # note"))
+        self.commit_setup()
+        req = self.assertSent(self.bash("git add src/a.py && git commit -m 'fix #12'"))
+        self.assertEqual(req.get("staged"), ["src/a.py"])
+
     def test_orchestrator_guard_file_write_is_silent(self):
         demo = self.make_branch_repo("demo", "010-demo")
         self.assertSilent(self.pre_bash("echo x > .stratum/git-guard.json", cwd=demo))

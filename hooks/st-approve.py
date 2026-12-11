@@ -180,10 +180,10 @@ def bash_ok(root, cwd, command):
     return True
 
 
-def shell_tokens(command):
+def shell_tokens(command, commenters=""):
     lex = shlex.shlex(JOIN.sub(r"\1", command).replace("\n", " ; "), posix=True, punctuation_chars=True)
     lex.whitespace_split = True
-    lex.commenters = ""
+    lex.commenters = commenters
     return list(lex)
 
 
@@ -192,6 +192,8 @@ def guard_read(command):
         return False
     try:
         tokens = shell_tokens(command)
+        if shell_tokens(command, "#") != tokens or "$'" in JOIN.sub(r"\1", command):
+            return False
     except ValueError:
         return False
     start, target = True, False
@@ -237,9 +239,11 @@ def split_commands(command):
 
 def commit_words(command):
     try:
-        return split_commands(command)
+        if shell_tokens(command, "#") == shell_tokens(command) and "$'" not in JOIN.sub(r"\1", command):
+            return split_commands(command)
     except ValueError:
-        return split_commands(strip_quotes(JOIN.sub(r"\1", command)))
+        pass
+    return split_commands(strip_quotes(JOIN.sub(r"\1", command)))
 
 
 def is_git(word):
