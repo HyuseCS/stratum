@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import hashlib
 import importlib.util
 import json
 import os
@@ -37,6 +38,7 @@ FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $( o
              r"and no <<, backticks, $( or backslash line breaks anywhere, not even in the message. Write an "
              r"apostrophe as '\''.")
 JOIN = re.compile(r"(?<!\\)((?:\\\\)*)\\\n")
+QUOTED = re.compile(r"""\\.|'[^']*'|"((?:[^"\\]|\\.)*)\"""", re.S)
 SUBJECT = re.compile(r"(feat|fix|refactor|docs|style|test|chore|spec|plan|sync)(\([A-Za-z0-9._-]+\))?: \S.*"
                      r"|Bump version to \d+\.\d+\.\d+")
 MERGE = re.compile(r"Merge (branch|pull request|remote-tracking branch) .*|Revert \".*")
@@ -53,8 +55,40 @@ except Exception as e:
     unjudgeable, autonomous_live, LOAD_ERROR = None, None, f"{type(e).__name__}: {e}"
 
 
+def quote_in_substitution(content):
+    depth, tick, i = 0, False, 0
+    while i < len(content):
+        c = content[i]
+        if c == "\\":
+            i += 1
+        elif c == "`":
+            tick = not tick
+        elif content.startswith(("$(", "${"), i):
+            depth += 1
+            i += 1
+        elif depth and c in "({":
+            depth += 1
+        elif depth and c in ")}":
+            depth -= 1
+        elif c in "'\"" and (depth or tick):
+            return True
+        i += 1
+    return bool(depth or tick)
+
+
 def segments(command):
-    lex = shlex.shlex(command.replace("\n", " ; "), posix=True, punctuation_chars=True)
+    text = command.replace("\n", " ; ")
+    if "$'" in command and "\\'" in command:
+        raise ValueError("ANSI-C quoting $'...' that shlex cannot read")
+    if any(q[1] is not None and quote_in_substitution(q[1]) for q in QUOTED.finditer(text)):
+        raise ValueError("a quote inside a substitution in double quotes that shlex cannot read")
+    pos, stop = 0, len(text.rstrip(" \t"))
+    while "\n" in command and pos < stop:
+        m = TOKEN.match(text, pos)
+        if not m or m[4] and (m[4][0] == "#" or "`#" in m[4]):
+            raise ValueError("a shell comment or an unreadable word in a multi-line command")
+        pos = m.end()
+    lex = shlex.shlex(text, posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
     seg = []
@@ -274,11 +308,19 @@ def own_push(args, gitdir):
     for entry in conf.stdout.split("\0"):
         key, eq, value = entry.partition("\n")
         off = ("false", "no", "off", "0", "")
-        if key == "remote.origin.push" or key == f"branch.{b}.merge" and value != f"refs/heads/{b}" \
+        if key in ("remote.origin.push", "remote.origin.receivepack", "core.sshcommand") \
+                or key == f"branch.{b}.merge" and value != f"refs/heads/{b}" \
                 or key == "push.followtags" and not (eq and value.lower() in off) \
                 or key in ("push.recursesubmodules", "submodule.recurse") \
                 and not (eq and value.lower() in off + ("check",)):
             return False
+    try:
+        url = subprocess.run(["git", "remote", "get-url", "--push", "--all", "origin"], cwd=gitdir,
+                             capture_output=True, timeout=5)
+    except Exception:
+        return False
+    if url.returncode or hashlib.sha256(url.stdout).hexdigest() != GUARD.get("url"):
+        return False
     paths = git(["rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel", "--absolute-git-dir"],
                 gitdir).split("\n")
     if len(paths) != 3 or not all(paths):

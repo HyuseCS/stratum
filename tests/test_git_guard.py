@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -7,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 GUARD = os.environ.get("ST_GIT_GUARD") or os.path.join(
     os.path.dirname(os.path.abspath(__file__)), "..", "hooks", "st-git-guard.py")
@@ -90,6 +92,17 @@ NON_COMMITS = [
     "python3 - <<'PY'\nprint(1)\nPY",
     'echo "git commit -m x <<EOF"',
 ]
+
+SUBSTITUTION_OPENERS = ("echo \"$(echo '\"')\"", "echo \"`echo '\"'`\"", "echo \"${x:-'\"'}\"",
+                        "echo \"$(echo ${x}'\"')\"", "echo \"$(echo $((1)) '\"')\"")
+
+
+def git_env(folder):
+    empty = os.path.join(folder, "gitconfig")
+    open(empty, "w").close()
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_CONFIG")}
+    env.update(GIT_CONFIG_GLOBAL=empty, GIT_CONFIG_NOSYSTEM="1")
+    return env
 
 
 class GitGuardTest(unittest.TestCase):
@@ -687,7 +700,8 @@ class GitGuardTest(unittest.TestCase):
         for cmd, want in (('git \\\ncommit -m "$(x)"', ("deny", COMMIT_DENY)),
                           ("git \\\npush --force origin main", force),
                           ("gi\\\nt push --force origin main", force),
-                          ("# note \\\ngit push --force origin main", force),
+                          ("# note \\\ngit push --force origin main",
+                           (force[0], force[1] + "\n\nThe git guard could not read a git command on this line.")),
                           ("cat > t.txt <<EOF\nit's here\nEOF\ngi\\\nt push --force", force)):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.run_guard(cmd), want)
@@ -853,13 +867,85 @@ class GitGuardTest(unittest.TestCase):
         self.assertEqual(self.run_guard("git checkout -- --force"), (None, ""))
 
 
+class CommentBorderTest(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.env = {k: v for k, v in git_env(tmp.name).items()
+                    if not k.startswith("CLAUDE_PLUGIN_OPTION_") and k not in ("CLAUDE_PROJECT_DIR", "HERDR_PANE_ID")}
+        self.repo = os.path.join(tmp.name, "repo")
+        subprocess.run(["git", "init", "-q", self.repo], check=True, env=self.env)
+        os.makedirs(os.path.join(self.repo, ".stratum"))
+        with open(os.path.join(self.repo, ".stratum", "git-guard.json"), "w") as f:
+            f.write('{"push":"auto","commit":"auto"}')
+
+    def run_guard(self, command):
+        payload = json.dumps({"tool_name": "Bash", "cwd": self.repo, "tool_input": {"command": command}})
+        r = subprocess.run([sys.executable, GUARD], input=payload, env=self.env, capture_output=True, text=True)
+        self.assertEqual(r.returncode, 0, r.stderr)
+        if not r.stdout.strip():
+            return None, ""
+        out = json.loads(r.stdout)["hookSpecificOutput"]
+        return out["permissionDecision"], out["permissionDecisionReason"]
+
+    def test_comment_lines_do_not_hide_the_command(self):
+        for cmd in ("git push origin main", "git push --force origin main", "git remote set-url origin x",
+                    "git config user.name x"):
+            alone = self.run_guard(cmd)
+            self.assertIn(alone[0], ("ask", "deny"), cmd)
+            for glue in ("", "true;", "true&", "true|", "("):
+                wrapped = f"{glue}# don't forget the tests\n{cmd}\n{glue}# that's it"
+                with self.subTest(cmd=wrapped):
+                    self.assertEqual(self.run_guard(wrapped), alone, wrapped)
+            wrapped = f"true `# don't forget the tests`\n{cmd}\nx=`# that's it`"
+            with self.subTest(cmd=wrapped):
+                self.assertEqual(self.run_guard(wrapped), alone, wrapped)
+
+    def test_ansi_c_quote_does_not_hide_the_command(self):
+        for cmd in ("git push --force origin main", "git remote set-url origin x", "git config user.name x"):
+            alone = self.run_guard(cmd)
+            self.assertIn(alone[0], ("ask", "deny"), cmd)
+            wrapped = f"cat $'a\\'b'\n{cmd}\necho \\'"
+            with self.subTest(cmd=wrapped):
+                self.assertEqual(self.run_guard(wrapped), alone, wrapped)
+            one = f"cat $'a\\'b'; {cmd}; echo \\'"
+            with self.subTest(cmd=one):
+                self.assertIn(self.run_guard(one)[0], ("ask", alone[0]), one)
+
+    def test_quote_in_substitution_does_not_hide_the_command(self):
+        force = "git push --force origin main"
+        alone = self.run_guard(force)
+        self.assertEqual(alone[0], "ask")
+        for opener in SUBSTITUTION_OPENERS:
+            three = f"{opener}\n{force}\necho \\'"
+            with self.subTest(cmd=three):
+                self.assertEqual(self.run_guard(three), alone, three)
+            one = f"{opener}; {force}; echo \\'"
+            with self.subTest(cmd=one):
+                self.assertEqual(self.run_guard(one)[0], alone[0], one)
+        for cmd in ('cd "$(git rev-parse --show-toplevel)"', 'git log --format="$(printf %s x)"', "echo $(date)",
+                    "git commit -m \"fix: it's done\""):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_guard(cmd), (None, ""), cmd)
+
+    def test_quoted_hash_stays_as_today(self):
+        for cmd in ("git commit -m 'fix #12'", 'git commit -m "#12 done"', "git commit -m 'fix: x\n#12 done'",
+                    "echo hi\ngit commit -m 'fix #12'"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_guard(cmd), (None, ""), cmd)
+        for cmd in ("git config user.name x # note", "echo hi\ngit config user.name x # note"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_guard(cmd)[0], "deny", cmd)
+
+
 class WorkerPushTest(unittest.TestCase):
     ASK = ("ask", "git push sends commits to the remote.")
     REMOTE_ASK = ("ask", "A git remote change asks while this worker's push mode is auto.")
     BASE = "git push origin repo-feat"
+    KEYS = {"commit": "auto", "branch": "repo-feat", "push": "auto", "pane": "wA:p1"}
 
     def git(self, *args):
-        subprocess.run(["git", *args], check=True, capture_output=True)
+        return subprocess.run(["git", *args], check=True, capture_output=True, env=self.env).stdout
 
     def put(self, path, text):
         with open(path, "w") as f:
@@ -868,9 +954,16 @@ class WorkerPushTest(unittest.TestCase):
     def guard_path(self, wt):
         return os.path.join(wt, ".stratum", "git-guard.json")
 
+    def set_guard(self, wt, **keys):
+        keys = {**self.KEYS, "url": None, **keys}
+        if keys["url"] is None:
+            out = self.git("-C", wt, "remote", "get-url", "--push", "--all", "origin")
+            keys["url"] = hashlib.sha256(out).hexdigest()
+        self.put(self.guard_path(wt), json.dumps({k: v for k, v in keys.items() if v is not False}))
+
     def rename(self, wt, name):
         self.git("-C", wt, "branch", "-m", name)
-        self.put(self.guard_path(wt), f'{{"commit":"auto","branch":"{name}","push":"auto","pane":"wA:p1"}}')
+        self.set_guard(wt, branch=name)
 
     def entry_symlink(self, main, wt):
         entry = os.path.join(main, ".stratum", "autonomous", "S1")
@@ -888,15 +981,17 @@ class WorkerPushTest(unittest.TestCase):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         m, w = os.path.join(tmp.name, "main"), os.path.join(tmp.name, "wt")
+        self.env = git_env(tmp.name)
+        self.origin = os.path.join(tmp.name, "no-such-remote.git")
         self.git("init", "-q", "-b", main, m)
-        self.git("-C", m, "remote", "add", "origin", os.path.join(tmp.name, "no-such-remote.git"))
+        self.git("-C", m, "remote", "add", "origin", self.origin)
         self.git("-C", m, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i")
         self.git("-C", m, "worktree", "add", "-q", "-b", "repo-feat", w)
         os.makedirs(os.path.join(m, ".stratum", "autonomous"))
         self.put(os.path.join(m, ".stratum", "autonomous", "S1"), "")
         os.makedirs(os.path.join(w, ".stratum", "approve"))
         self.put(os.path.join(w, ".stratum", "approve", "session"), "S1\n")
-        self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat","push":"auto","pane":"wA:p1"}')
+        self.set_guard(w)
         self.w = w
         return m, w
 
@@ -905,7 +1000,7 @@ class WorkerPushTest(unittest.TestCase):
             self.git("-C", w, "config", key, value)
 
     def run_guard(self, command, cwd, env=None, guard=GUARD):
-        base = {k: v for k, v in os.environ.items()
+        base = {k: v for k, v in self.env.items()
                 if not k.startswith("CLAUDE_PLUGIN_OPTION_") and k not in ("CLAUDE_PROJECT_DIR", "HERDR_PANE_ID")}
         base.update({"CLAUDE_PROJECT_DIR": self.w, "HERDR_PANE_ID": "wA:p1"}, **(env or {}))
         base = {k: v for k, v in base.items() if v is not None}
@@ -938,7 +1033,7 @@ class WorkerPushTest(unittest.TestCase):
         self.put(os.path.join(sub, ".stratum", "autonomous", "S9"), "")
         os.makedirs(os.path.join(sub2, ".stratum", "approve"))
         self.put(os.path.join(sub2, ".stratum", "approve", "session"), "S9\n")
-        self.put(self.guard_path(sub2), '{"commit":"auto","branch":"evil","push":"auto","pane":"wA:p1"}')
+        self.set_guard(sub2, branch="evil")
         self.assertEqual(self.run_guard("git push origin evil", sub2), self.ASK)
 
     def test_forged_git_dir_push_asks(self):
@@ -953,6 +1048,7 @@ class WorkerPushTest(unittest.TestCase):
         self.put(os.path.join(fk, "config.worktree"),
                  '[remote "origin"]\n\tpushurl = ' + os.path.join(w, "evil.git") + "\n")
         self.put(os.path.join(w, ".git"), "gitdir: fk\n")
+        self.set_guard(w)
         self.assertEqual(self.run_guard(self.BASE, w), self.ASK)
 
     def test_subfolder_guard_file_push_asks(self):
@@ -960,7 +1056,7 @@ class WorkerPushTest(unittest.TestCase):
         self.git("-C", w, "switch", "-q", "-c", "evil")
         sub = os.path.join(w, "sub")
         os.makedirs(os.path.join(sub, ".stratum"))
-        self.put(self.guard_path(sub), '{"commit":"auto","branch":"evil","push":"auto","pane":"wA:p1"}')
+        self.set_guard(sub, branch="evil")
         self.assertEqual(self.run_guard("git push origin evil", sub), self.ASK)
 
     def test_subfolder_remote_change_asks(self):
@@ -980,11 +1076,9 @@ class WorkerPushTest(unittest.TestCase):
                            ("empty HERDR_PANE_ID", {"HERDR_PANE_ID": ""})):
             with self.subTest(label):
                 self.assertEqual(self.run_guard(self.BASE, w, env=env), self.ASK)
-        for label, text in (("no pane key", '{"commit":"auto","branch":"repo-feat","push":"auto"}'),
-                            ("empty pane", '{"commit":"auto","branch":"repo-feat","push":"auto","pane":""}'),
-                            ("pane is a number", '{"commit":"auto","branch":"repo-feat","push":"auto","pane":1}')):
+        for label, pane in (("no pane key", False), ("empty pane", ""), ("pane is a number", 1)):
             with self.subTest(label):
-                self.put(self.guard_path(w), text)
+                self.set_guard(w, pane=pane)
                 self.assertEqual(self.run_guard(self.BASE, w), self.ASK)
                 self.assertEqual(self.run_guard(self.BASE, w, env={"HERDR_PANE_ID": None}), self.ASK)
 
@@ -997,10 +1091,7 @@ class WorkerPushTest(unittest.TestCase):
             ("no approve folder", "main",
              lambda m, w: shutil.rmtree(os.path.join(w, ".stratum", "approve")), self.BASE),
             ("entry is a symlink to a file", "main", self.entry_symlink, self.BASE),
-            ("guard branch is other", "main",
-             lambda m, w: self.put(self.guard_path(w),
-                                   '{"commit":"auto","branch":"other","push":"auto","pane":"wA:p1"}'),
-             self.BASE),
+            ("guard branch is other", "main", lambda m, w: self.set_guard(w, branch="other"), self.BASE),
             ("HEAD on another branch", "main",
              lambda m, w: self.git("-C", w, "checkout", "-q", "-b", "side"), self.BASE),
             ("default name master", "trunk", lambda m, w: self.rename(w, "master"), "git push origin master"),
@@ -1025,13 +1116,8 @@ class WorkerPushTest(unittest.TestCase):
              lambda m, w: self.put(os.path.join(m, ".git", "config"),
                                    open(os.path.join(m, ".git", "config")).read() + "[submodule]\n\trecurse\n"),
              self.BASE),
-            ("no push key", "main",
-             lambda m, w: self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat","pane":"wA:p1"}'),
-             self.BASE),
-            ("push is ask", "main",
-             lambda m, w: self.put(self.guard_path(w),
-                                   '{"commit":"auto","branch":"repo-feat","push":"ask","pane":"wA:p1"}'),
-             self.BASE),
+            ("no push key", "main", lambda m, w: self.set_guard(w, push=False), self.BASE),
+            ("push is ask", "main", lambda m, w: self.set_guard(w, push="ask"), self.BASE),
         ]
         for label, main, flip, cmd in cases:
             with self.subTest(label):
@@ -1042,7 +1128,7 @@ class WorkerPushTest(unittest.TestCase):
         with self.subTest("no push key, CLAUDE_PLUGIN_OPTION_PUSH=auto"):
             m, w = self.fixture()
             self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
-            self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat","pane":"wA:p1"}')
+            self.set_guard(w, push=False)
             self.assertEqual(self.run_guard(self.BASE, w, env={"CLAUDE_PLUGIN_OPTION_PUSH": "auto"}), self.ASK)
         for key in ("push.recurseSubmodules", "submodule.recurse"):
             for value in ("check", "false"):
@@ -1103,6 +1189,70 @@ class WorkerPushTest(unittest.TestCase):
         self.put(self.guard_path(w), '{"commit":"auto","branch":"repo-feat"}')
         with self.subTest("no push key"):
             self.assertEqual(self.run_guard("git remote set-url origin https://x", w), (None, ""))
+
+    def test_push_target_change_asks(self):
+        other = "/srv/other.git"
+        cases = [
+            ("origin URL changed in the shared config",
+             lambda m, w: self.git("-C", m, "config", "remote.origin.url", other)),
+            ("pushurl", lambda m, w: self.git("-C", m, "config", "remote.origin.pushurl", other)),
+            ("pushInsteadOf", lambda m, w: self.git("-C", m, "config", f"url.{other}.pushInsteadOf", self.origin)),
+            ("insteadOf", lambda m, w: self.git("-C", m, "config", f"url.{other}.insteadOf", self.origin)),
+            ("second url", lambda m, w: self.git("-C", m, "config", "--add", "remote.origin.url", other)),
+            ("no url key", lambda m, w: self.set_guard(w, url=False)),
+            ("wrong url", lambda m, w: self.set_guard(w, url="0" * 64)),
+            ("url is a number", lambda m, w: self.set_guard(w, url=1)),
+            ("empty url", lambda m, w: self.set_guard(w, url="")),
+            ("missing origin", lambda m, w: (self.git("-C", m, "remote", "remove", "origin"),
+                                             self.set_guard(w, url=hashlib.sha256(b"").hexdigest()))),
+        ]
+        for label, flip in cases:
+            with self.subTest(label):
+                m, w = self.fixture()
+                self.assertEqual(self.run_guard(self.BASE, w), (None, ""), label)
+                flip(m, w)
+                for cmd in (self.BASE, "git push -u origin repo-feat"):
+                    self.assertEqual(self.run_guard(cmd, w), self.ASK, f"{label}: {cmd}")
+
+    def test_ansi_c_quote_hidden_own_push_asks(self):
+        _, w = self.fixture()
+        for cmd in (f"cat $'a\\'b'\n{self.BASE}\necho \\'", f"cat $'a\\'b'; {self.BASE}; echo \\'"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_guard(cmd, w)[0], "ask", cmd)
+
+    def test_quote_in_substitution_hidden_own_push_asks(self):
+        _, w = self.fixture()
+        for opener in SUBSTITUTION_OPENERS:
+            for cmd in (f"{opener}\n{self.BASE}\necho \\'", f"{opener}; {self.BASE}; echo \\'"):
+                with self.subTest(cmd=cmd):
+                    self.assertEqual(self.run_guard(cmd, w)[0], "ask", cmd)
+
+    def test_receivepack_and_sshcommand_ask(self):
+        for key, section, name in (("remote.origin.receivepack", '[remote "origin"]', "receivepack"),
+                                   ("core.sshCommand", "[core]", "sshCommand")):
+            for label, flip in (("value", lambda m, k=key: self.git("-C", m, "config", k, "x")),
+                                ("no value", lambda m, s=section, n=name: self.put(
+                                    os.path.join(m, ".git", "config"),
+                                    open(os.path.join(m, ".git", "config")).read() + f"{s}\n\t{n}\n"))):
+                with self.subTest(f"{key} {label}"):
+                    m, w = self.fixture()
+                    self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
+                    flip(m)
+                    self.assertEqual(self.run_guard(self.BASE, w), self.ASK)
+
+    def test_developer_git_config_is_not_read(self):
+        folder = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, folder)
+        hostile = os.path.join(folder, "hostile")
+        self.put(hostile, "[push]\n\tfollowTags = true\n")
+        for label, env in (("GIT_CONFIG_GLOBAL", {"GIT_CONFIG_GLOBAL": hostile}),
+                           ("GIT_CONFIG_SYSTEM", {"GIT_CONFIG_SYSTEM": hostile}),
+                           ("GIT_CONFIG_COUNT", {"GIT_CONFIG_COUNT": "1", "GIT_CONFIG_KEY_0": "push.followTags",
+                                                 "GIT_CONFIG_VALUE_0": "true"})):
+            with self.subTest(label), mock.patch.dict(os.environ, env):
+                os.environ.pop("GIT_CONFIG_NOSYSTEM", None)
+                _, w = self.fixture()
+                self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
 
 
 if __name__ == "__main__":
