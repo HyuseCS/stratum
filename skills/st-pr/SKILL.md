@@ -10,12 +10,18 @@ Nothing is posted to GitHub before the gate in step 5. `gh pr create` cannot be 
 
 ## 1. Scope
 
+First compare `gh repo view "$(git remote get-url origin)" --json nameWithOwner -q .nameWithOwner` with `gh repo view --json nameWithOwner -q .nameWithOwner`.
+When they differ, stop and tell the user both names and the command that sets the default: `gh repo set-default <origin repo>`.
+
 1. Base: `[base]`, or the repo default (`gh repo view --json defaultBranchRef -q .defaultBranchRef.name`).
 2. `git fetch origin <base> && git rev-parse --verify origin/<base>`. If it fails, ask the user
    which base they meant, offering the closest names from `git branch -r`.
 3. Stop and tell the user when the current branch is the base, or
    `git log origin/<base>..HEAD` is empty.
-4. `gh pr list --head <branch> --state all --limit 200 --json number,state,url,baseRefName,headRefOid,headRepositoryOwner,isCrossRepository` lists the newest first.
+4. List the PRs of the branch in two calls, each with `--json number,state,url,baseRefName,headRefOid,headRepositoryOwner,isCrossRepository`.
+   First `gh pr list --head <branch> --state open` for the open PRs.
+   Then `gh pr list --head <branch> --state all --limit 200` for the closed and merged PRs only. It lists the newest first.
+   The rules below hold for both lists, and each PR is named one time.
    Only a PR whose `baseRefName` is the base and whose `isCrossRepository` is false counts.
    Name each other PR in one line with its number, base and state, and leave it alone.
    For a PR from another repository, also name its `headRepositoryOwner`.

@@ -81,6 +81,12 @@ review H any skipping	Any `skipping`: keep the draft
 033-R3 push alone	Bash command of its own,
 033-R3 nothing around	nothing before or after it.
 033-R3 fetch next	compare in the next command.
+033-R4 origin repo	git remote get-url origin
+033-R4 differ stop	When they differ, stop
+033-R4 set default	`gh repo set-default <origin repo>`
+033-R4 open list	--head <branch> --state open
+033-R4 closed list	closed and merged PRs only.
+033-R4 named once	PR is named one time.
 EOF
 
 log "$skill" "stop before the gate" item
