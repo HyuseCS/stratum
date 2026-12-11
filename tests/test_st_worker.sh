@@ -187,6 +187,12 @@ if [ "$1" = -C ] && [ "$3" = worktree ] && [ "$4" = remove ]; then
   case "$5" in "$T"/*) rm -rf "$5" ;; *) echo "stub git: path outside the test dir: $5" >&2; exit 97 ;; esac
   exit 0
 fi
+if [ "$1 $2" = "remote get-url" ]; then
+  [ "$*" = "remote get-url --push --all origin" ] || { echo "stub git: unexpected $*" >&2; exit 3; }
+  [ -z "${STUB_NO_ORIGIN:-}" ] || { echo "error: No such remote 'origin'" >&2; exit 2; }
+  printf 'https://stub.example/a.git\nssh://git@stub.example%s.git\n' "$PWD"
+  exit 0
+fi
 if [ "$1" = -C ] && [ "$3" = branch ] && [ "$4" = -D ]; then
   ( IFS=$'\t'; printf '%s\n' "$*" >> "$T/gitlog" )
   exit 0
@@ -1506,30 +1512,39 @@ CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-ba
 check "B8 Owns folder not in the base commit: exit 1, the line, no herdr call" '[ $rc = 1 ] && [ "$out" = "Owns path apps/crm/a.ts: folder apps/crm is not in the base commit." ] && [ ! -s "$tmp/calls" ]'
 fresh; CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-bad.md" --test "$testcmd" --lane "$lane" --roster "$roster"
 check "B8 without --autonomous the Owns list is not checked: exit 0" '[ $rc = 0 ]'
-printf '{"push":"auto","force_push":"deny","pane":"wX:p9"}\n' > "$repo/.stratum/git-guard.json"
+urlh() { printf 'https://stub.example/a.git\nssh://git@stub.example%s.git\n' "$1" | sha256sum | cut -c1-64; }
+printf '{"push":"auto","force_push":"deny","pane":"wX:p9","url":"%s"}\n' "$(urlh /copied)" > "$repo/.stratum/git-guard.json"
 fresh; run bash "$script" start "${sargs[@]}"
-check "GJ1 start drops a copied push key and a copied pane key: exit 0, the worker guard file is exactly force_push deny, commit auto and the branch" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n "{force_push:\"deny\",commit:\"auto\",branch:\"repo-t004\"}")" ]'
+check "GJ1 start drops a copied push, pane and url key: exit 0, the worker guard file is exactly force_push deny, commit auto and the branch" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n "{force_push:\"deny\",commit:\"auto\",branch:\"repo-t004\"}")" ]'
 check "PN3 start drops the pane key wX:p9 copied from the main guard file" '[ $rc = 0 ] && jq -e "has(\"pane\") | not" "$(wt)/.stratum/git-guard.json" >/dev/null'
 rm -f "$repo/.stratum/git-guard.json"
 fresh; run bash "$script" start "${sargs[@]}"
 check "PN2 start without --autonomous: exit 0, the worker guard file has no pane key" '[ $rc = 0 ] && jq -e "has(\"pane\") | not" "$(wt)/.stratum/git-guard.json" >/dev/null'
 fresh; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
-check "PK1 autonomous start with no main guard file: exit 0, the worker guard file is exactly commit auto, the branch, push auto and the pane" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" "{commit:\"auto\",branch:\"repo-t004\",push:\"auto\",pane:\$p}")" ]'
+check "PK1 autonomous start with no main guard file: exit 0, the worker guard file is exactly commit auto, the branch, push auto, the pane and the url digest" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" --arg u "$(urlh "$(wt)")" "{commit:\"auto\",branch:\"repo-t004\",push:\"auto\",pane:\$p,url:\$u}")" ]'
 check "PN1 autonomous start: the pane key is the string root pane id of the made workspace" '[ $rc = 0 ] && [ -n "$(pane)" ] && [ "$(jq -r ".pane | strings" "$(wt)/.stratum/git-guard.json")" = "$(pane)" ]'
-printf '{"push":"auto","force_push":"deny","pane":"wX:p9"}\n' > "$repo/.stratum/git-guard.json"
+check "PU1 autonomous start: url is the sha256 of the exact get-url output of the fake origin, run in the worktree" '[ $rc = 0 ] && [ "$(jq -r ".url | strings" "$(wt)/.stratum/git-guard.json")" = "$(urlh "$(wt)")" ] && [ "$(urlh "$(wt)")" != "$(urlh "$repo")" ]'
+printf '{"push":"auto","force_push":"deny","pane":"wX:p9","url":"%s"}\n' "$(urlh /copied)" > "$repo/.stratum/git-guard.json"
 fresh; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
-check "PK2 autonomous start with a main guard file: exit 0, the worker guard file is exactly force_push deny, commit auto, the branch, push auto and the made pane, not the copied wX:p9" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" "{force_push:\"deny\",commit:\"auto\",branch:\"repo-t004\",push:\"auto\",pane:\$p}")" ]'
+check "PK2 autonomous start with a main guard file: exit 0, the worker guard file is exactly force_push deny, commit auto, the branch, push auto, the made pane and the url digest, not the copied wX:p9 and url" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" --arg u "$(urlh "$(wt)")" "{force_push:\"deny\",commit:\"auto\",branch:\"repo-t004\",push:\"auto\",pane:\$p,url:\$u}")" ]'
+fresh; autoset "$sid"
+STUB_NO_ORIGIN=1 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+check "PU2 autonomous start, no origin: exit 0, no url key, the copied url dropped" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" "{force_push:\"deny\",commit:\"auto\",branch:\"repo-t004\",push:\"auto\",pane:\$p}")" ]'
 rm -f "$repo/.stratum/git-guard.json"
 : > "$repo/.stratum/git-guard.json"
 fresh; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
-check "PK3 autonomous start with an empty main guard file: exit 0, the worker guard file is exactly commit auto, the branch, push auto and the pane" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" "{commit:\"auto\",branch:\"repo-t004\",push:\"auto\",pane:\$p}")" ]'
+check "PK3 autonomous start with an empty main guard file: exit 0, the worker guard file is exactly commit auto, the branch, push auto, the pane and the url digest" '[ $rc = 0 ] && [ "$(jq -S -c . "$(wt)/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" --arg u "$(urlh "$(wt)")" "{commit:\"auto\",branch:\"repo-t004\",push:\"auto\",pane:\$p,url:\$u}")" ]'
 rm -f "$repo/.stratum/git-guard.json"
 ax; autoset "$sid"
 axrun
-check "PK4 autonomous saved-machine start: exit 0, the worker guard file on the machine is exactly commit auto, the branch, push auto and the pane" '[ $rc = 0 ] && [ "$(jq -S -c . "$rw/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" "{commit:\"auto\",branch:\"rrepo-t004\",push:\"auto\",pane:\$p}")" ]'
+check "PK4 autonomous saved-machine start: exit 0, the worker guard file on the machine is exactly commit auto, the branch, push auto, the pane and the url digest" '[ $rc = 0 ] && [ "$(jq -S -c . "$rw/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" --arg u "$(urlh "$rw")" "{commit:\"auto\",branch:\"rrepo-t004\",push:\"auto\",pane:\$p,url:\$u}")" ]'
+check "PU3 autonomous saved-machine start: url is the sha256 of the exact get-url output of the fake origin, run in the worktree on the machine" '[ $rc = 0 ] && [ "$(jq -r ".url | strings" "$rw/.stratum/git-guard.json")" = "$(urlh "$rw")" ]'
+ax; autoset "$sid"
+STUB_NO_ORIGIN=1 axrun
+check "PU4 autonomous saved-machine start, no origin: exit 0, no url key" '[ $rc = 0 ] && [ "$(jq -S -c . "$rw/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" "{commit:\"auto\",branch:\"rrepo-t004\",push:\"auto\",pane:\$p}")" ]'
 rm -f "$repo/.stratum/git-guard.json"
 printf 'TASK BODY\nOwns: `a.sh`,\n  `b.sh`. Test: x\n' > "$tmp/task-wrap.md"
 fresh; autoset "$sid"
@@ -3050,6 +3065,7 @@ adoptset; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"
 check "ADP14 --autonomous: exit 0, owns is src/a.py, session is this session id" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = src/a.py ] && [ "$(cat "$lw/.stratum/approve/session")" = "$sid" ]'
 check "ADP15 --autonomous: the guard file has no push key" '[ $rc = 0 ] && jq -e "has(\"push\") | not" "$lw/.stratum/git-guard.json" >/dev/null'
+check "PU5 adopt --autonomous: the guard file has no url key" '[ $rc = 0 ] && jq -e "has(\"url\") | not" "$lw/.stratum/git-guard.json" >/dev/null'
 mkreq "$rid" 'echo hi'
 apv <<'ST_INPUT_END'
 Bash: {"command":"echo hi"}
@@ -3292,10 +3308,10 @@ check "ADP85 undo with worker files there before the adopt: exit 1, the undo lin
 adoptset; adoptjq tc.json '.result.root_pane.pane_id = "wA:p9"'; arun
 check "ADP86 undo with no worker files there before the adopt: exit 1, exactly the plain undo line" '[ $rc = 1 ] && [ "$out" = "Adopt undone: the lookups did not find pane wA:p1 in $lw." ]'
 
-printf '{"pane":"wX:p9"}\n' > "$repo/.stratum/git-guard.json"
+printf '{"pane":"wX:p9","url":"%s"}\n' "$(urlh /copied)" > "$repo/.stratum/git-guard.json"
 adoptset; arun
 rm -f "$repo/.stratum/git-guard.json"
-check "PN4 adopt with a pane key in the main guard file: exit 0, the worker guard file is exactly commit auto and the row branch, no pane key" '[ $rc = 0 ] && [ "$(jq -S -c . "$lw/.stratum/git-guard.json")" = "$(jq -S -c -n "{commit:\"auto\",branch:\"repo-t004\"}")" ]'
+check "PN4 adopt with a pane and a url key in the main guard file: exit 0, the worker guard file is exactly commit auto and the row branch, no pane or url key" '[ $rc = 0 ] && [ "$(jq -S -c . "$lw/.stratum/git-guard.json")" = "$(jq -S -c -n "{commit:\"auto\",branch:\"repo-t004\"}")" ]'
 
 adoptset; arun; states idle working; printf 'ADOPTED R1\n' > "$lw/result.md"; reset
 run bash "$script" followup T004 --task "$round" --test "$testcmd"
@@ -3318,6 +3334,64 @@ check "RL3 saved machine wait, result.md is a symlink: not finished, exit 5, sta
 rxstart; ln -s "$tmp/outside-res" "$rw/result.md"; : > "$tmp/gitlog"
 STUB_SSH_EXEC=1 rrun bash "$script" result T004 --machine laptop
 check "RL4 saved machine result, result.md is a symlink: exit 1, the symlink line only, no fetch" '[ $rc = 1 ] && [ "$out" = "result.md in $rw is a symlink. Result refused." ] && [ ! -s "$tmp/gitlog" ]'
+rxstart; mkfifo "$rw/result.md"; : > "$tmp/gitlog"
+STUB_SSH_EXEC=1 rrun "$rto" 10 bash "$script" result T004 --machine laptop
+check "RL5 saved machine result, result.md is a FIFO: no hang, exit 1, the not-regular line only, no fetch" '[ $rc = 1 ] && [ "$out" = "result.md in $rw is not a regular file. Result refused." ] && [ ! -s "$tmp/gitlog" ]'
+mk; rm -f "$wr.seen"; states done; ln -s "$tmp/outside-res" "$lw/result.md"
+run "$rto" 10 bash "$script" watch --roster "$wr"
+check "WC15 watch, result.md is a symlink: not finished, exit 5, state stopped" '[ $rc = 5 ] && hasline "state\tstopped\tworker-t004\t%s" "$(pane)" && ! grep -q "^state	finished" <<<"$out"'
+mk; rm -f "$wr.seen"; states done; mkfifo "$lw/result.md"
+run "$rto" 10 bash "$script" watch --roster "$wr"
+check "WC16 watch, result.md is a FIFO: no hang, not finished, exit 5, state stopped" '[ $rc = 5 ] && hasline "state\tstopped\tworker-t004\t%s" "$(pane)" && ! grep -q "^state	finished" <<<"$out"'
+
+norename() { [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]; }
+if [ "$(id -u)" = 0 ]; then
+  echo "ok   ADP88 the marker cannot be read (skipped: running as root)"
+  echo "ok   ADP89 the guard file cannot be read (skipped: running as root)"
+  echo "ok   ADP97 the approve folder cannot be read (skipped: running as root)"
+else
+  adoptset; printf 't005\n' > "$lw/.stratum/worker"; chmod 000 "$lw/.stratum/worker"; arun; chmod 600 "$lw/.stratum/worker"
+  check "ADP88 the marker cannot be read: exit 1, the cannot-read line, the marker unchanged, no guard file, no approve folder, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/worker cannot be read. Adopt refused." ] && [ "$(cat "$lw/.stratum/worker")" = t005 ] && [ ! -e "$lw/.stratum/git-guard.json" ] && [ ! -e "$lw/.stratum/approve" ] && norename'
+  adoptset; printf '{"commit":"auto","branch":"other"}\n' > "$lw/.stratum/git-guard.json"; chmod 000 "$lw/.stratum/git-guard.json"; arun; chmod 600 "$lw/.stratum/git-guard.json"
+  check "ADP89 the guard file cannot be read: exit 1, the cannot-read line, the guard file unchanged, no marker, no approve folder, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/git-guard.json cannot be read. Adopt refused." ] && [ "$(cat "$lw/.stratum/git-guard.json")" = "{\"commit\":\"auto\",\"branch\":\"other\"}" ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/approve" ] && norename'
+  adoptset; apd; printf 'deadsess\n' > "$lw/.stratum/approve/session"; chmod 000 "$lw/.stratum/approve"; arun; chmod 700 "$lw/.stratum/approve"
+  check "ADP97 the approve folder cannot be read: exit 1, the cannot-read line, the session file kept, no marker, no guard file, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/approve cannot be read. Adopt refused." ] && [ "$(ls -A "$lw/.stratum/approve")" = session ] && [ "$(cat "$lw/.stratum/approve/session")" = deadsess ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/git-guard.json" ] && norename'
+fi
+adoptset; printf '{\n' > "$lw/.stratum/git-guard.json"; arun
+check "ADP90 the guard file is bad JSON: exit 1, the not-an-object line, the guard file unchanged, no marker, no approve folder, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/git-guard.json is not a JSON object. Adopt refused." ] && [ "$(cat "$lw/.stratum/git-guard.json")" = "{" ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/approve" ] && norename'
+adoptset; printf '[1]\n' > "$lw/.stratum/git-guard.json"; arun
+check "ADP91 the guard file is JSON but no object: exit 1, the not-an-object line, the guard file unchanged, no marker, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/git-guard.json is not a JSON object. Adopt refused." ] && [ "$(cat "$lw/.stratum/git-guard.json")" = "[1]" ] && [ ! -e "$lw/.stratum/worker" ] && norename'
+adoptset; printf 'junk-zq9 $(x)\n' > "$lw/.stratum/worker"; arun
+check "ADP92 the marker holds text that is no roster id: exit 1, the path line, the text not in the output, the marker unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/worker names no worker of the roster. Adopt refused." ] && ! grep -qF "junk-zq9" <<<"$out" && [ "$(cat "$lw/.stratum/worker")" = "junk-zq9 \$(x)" ] && [ ! -e "$lw/.stratum/git-guard.json" ] && [ ! -e "$lw/.stratum/approve" ] && norename'
+mres="$lw holds a result.md. Move it out of the worktree, then run adopt again. Adopt refused."
+adoptset; printf 'OLD\n' > "$lw/result.md"; arun
+adoptfail "ADP93 an old result.md file in the worktree: exit 1, the move line, no rename, no worker file" 1 "$mres"
+check "ADP93 the old result.md is kept" '[ "$(cat "$lw/result.md")" = OLD ]'
+adoptset; ln -s "$tmp/none-res" "$lw/result.md"; arun
+adoptfail "ADP94 a dangling result.md symlink in the worktree: exit 1, the move line, no rename, no worker file" 1 "$mres"
+adoptset; mkfifo "$lw/result.md"; run "$rto" 10 bash "$script" adopt T004 --pane wA:p1 --roster "$roster"
+adoptfail "ADP95 a result.md FIFO in the worktree: exit 1, the move line, no rename, no worker file" 1 "$mres"
+rfresh; xsetup; MAINP='~/proj' adoptset; printf 'OLD\n' > "$lw/result.md"
+STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster4" --machine laptop
+adoptfail "ADP96 saved machine, an old result.md in the worktree: exit 1, the move line, no rename, no worker file" 1 "$mres"
+
+if command -v zsh >/dev/null 2>&1; then
+  rfresh; xsetup; MAINP='~/proj' adoptset
+  STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster4" --machine laptop
+  zc=$(grep -F "head -n 1 -- $lw/.stratum/approve/session" "$tmp/ssh" | head -n 1 | cut -f5-)
+  zrun() { zsh -c "$zc" >/dev/null 2>&1; echo $?; }
+  rm -rf "$lw/.stratum/approve"; z1=$(zrun)
+  mkdir "$lw/.stratum/approve"; z2=$(zrun)
+  printf 's\n' > "$lw/.stratum/approve/session"; z3=$(zrun)
+  : > "$lw/.stratum/approve/$rid.req"; z4=$(zrun)
+  check "ZS0 saved-machine adopt sends the approve check string: exit 0, the string found" '[ $rc = 0 ] && [ -n "$zc" ]'
+  check "ZS1 the approve check under zsh -c, no approve folder: go on, exit 0" '[ "$z1" = 0 ]'
+  check "ZS2 the approve check under zsh -c, empty approve folder: go on, exit 0" '[ "$z2" = 0 ]'
+  check "ZS3 the approve check under zsh -c, only a session file: go on, exit 0" '[ "$z3" = 0 ]'
+  check "ZS4 the approve check under zsh -c, one .req file: refuse, exit 3" '[ "$z4" = 3 ]'
+else
+  echo "ok   ZS0-ZS4 the approve check under zsh -c (skipped: no zsh)"
+fi
 
 autoclr
 exit $fail

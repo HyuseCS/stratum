@@ -175,7 +175,7 @@ quote() {
   Q=${Q/#\\~/\~}
 }
 guardjson() {
-  G=$(jq -c --arg b "$1" '.commit="auto" | .branch=$b | del(.push, .pane)' <(cat "$top/.stratum/git-guard.json" 2>/dev/null || echo '{}') 2>/dev/null) || stop "cannot read $top/.stratum/git-guard.json"
+  G=$(jq -c --arg b "$1" '.commit="auto" | .branch=$b | del(.push, .pane, .url)' <(cat "$top/.stratum/git-guard.json" 2>/dev/null || echo '{}') 2>/dev/null) || stop "cannot read $top/.stratum/git-guard.json"
   [ -n "$G" ] || G=$(jq -nc --arg b "$1" '{commit:"auto",branch:$b}')
   [ -z "${2:-}" ] || G=$(jq -c '.push="auto"' <<<"$G")
 }
@@ -453,7 +453,11 @@ start)
     BR= WT=
     stop "$msg"
   fi
-  [ -z "$auto" ] || G=$(jq -c --arg p "$PANE" '.pane=$p' <<<"$G")
+  if [ -n "$auto" ]; then
+    G=$(jq -c --arg p "$PANE" '.pane=$p' <<<"$G")
+    quote "$WT"
+    if [ -n "$m" ]; then sshq "cd $Q && git remote get-url --push --all origin" </dev/null; else (cd "$WT" && git remote get-url --push --all origin) 2>/dev/null; fi >"$t" && u=$(sha256sum <"$t") && G=$(jq -c --arg u "${u:0:64}" '.url=$u' <<<"$G") || :
+  fi
   if [ -z "$m" ]; then
     [ ! -L "$WT/.stratum" ] || stop "$WT/.stratum is a symlink"
     for p in "$WT/brief.md" "$WT/result.md" "$WT/.stratum/git-guard.json" "$WT/.stratum/worker" ${auto:+"$WT/.stratum/approve"}; do [ ! -L "$p" ] || stop "$p is a symlink"; [ ! -e "$p" ] || stop "$p already exists"; done
@@ -545,12 +549,22 @@ adopt)
   quote "$WT"
   L="for p in $Q/.stratum $Q/.stratum/worker $Q/.stratum/git-guard.json $Q/.stratum/approve $Q/.stratum/approve/owns $Q/.stratum/approve/session; do [ ! -L \"\$p\" ] || { echo \"\$p is a symlink. Adopt refused.\" >&2; exit 3; }; done"
   rx "$L" || fail "$(head -1 "$e")"
-  marked "$WT" || [ ! -s "$t" ] || fail "$WT belongs to worker-$(head -n 1 "$t"). Adopt refused."
-  quote "$WT"
-  rx "[ ! -f $Q/.stratum/git-guard.json ] || cat -- $Q/.stratum/git-guard.json" >"$t" || :
-  g=$(jq -r '.branch | strings' "$t" 2>/dev/null) || g=
+  rx "[ ! -e $Q/result.md ] && [ ! -L $Q/result.md ]" || fail "$WT holds a result.md. Move it out of the worktree, then run adopt again. Adopt refused."
+  rx "[ ! -e $Q/.stratum/worker ] || head -n 1 -- $Q/.stratum/worker" >"$t" || fail "$WT/.stratum/worker cannot be read. Adopt refused."
+  o=$(head -n 1 "$t")
+  if [ -s "$t" ] && [ "worker-$o" != "$N" ]; then
+    for ((i = 0; i < ${#R[@]}; i += 4)); do [ "${R[i]}" != "worker-$o" ] || fail "$WT belongs to worker-$o. Adopt refused."; done
+    fail "$WT/.stratum/worker names no worker of the roster. Adopt refused."
+  fi
+  rx "[ ! -e $Q/.stratum/git-guard.json ] || cat -- $Q/.stratum/git-guard.json" >"$t" || fail "$WT/.stratum/git-guard.json cannot be read. Adopt refused."
+  g=$(jq -r 'if type == "object" then .branch | strings else error end' "$t" 2>/dev/null) || fail "$WT/.stratum/git-guard.json is not a JSON object. Adopt refused."
   [ -z "$g" ] || [ "$g" = "$BR" ] || fail "$WT/.stratum/git-guard.json is for branch $g. Adopt refused."
-  rx "for f in $Q/.stratum/approve/*.req; do [ ! -e \"\$f\" ] || exit 3; done; [ ! -f $Q/.stratum/approve/session ] || head -n 1 -- $Q/.stratum/approve/session" >"$t" || { [ $? != 3 ] || fail "$WT has approve requests that wait for an answer. Adopt refused."; fail "$(head -1 "$e")"; }
+  rx "[ ! -e $Q/.stratum/approve ] || { l=\$(ls -1 -- $Q/.stratum/approve) || exit 4; ! printf '%s\n' \"\$l\" | grep -q '[.]req\$' || exit 3; }; [ ! -f $Q/.stratum/approve/session ] || head -n 1 -- $Q/.stratum/approve/session" >"$t" || {
+    c=$?
+    [ $c != 3 ] || fail "$WT has approve requests that wait for an answer. Adopt refused."
+    [ $c != 4 ] || fail "$WT/.stratum/approve cannot be read. Adopt refused."
+    fail "$(head -1 "$e")"
+  }
   s=$(head -n 1 "$t")
   if [ -n "$s" ] && [ "$s" != "$SID" ] && [[ $s =~ ^[A-Za-z0-9-]+$ ]]; then
     if [ -n "$m" ]; then quote "$mp/.stratum/autonomous"; else quote "$D"; fi
@@ -755,7 +769,12 @@ result)
     exit 0
   fi
   ownbr Result
-  rsh "[ ! -L $Q/result.md ] || exit 3;" cat -- "$Q/result.md" >"$t" || { [ $? != 3 ] || fail "result.md in $WT is a symlink. Result refused."; noresult; }
+  rsh "[ ! -L $Q/result.md ] || exit 3; [ ! -e $Q/result.md ] || [ -f $Q/result.md ] || exit 5;" cat -- "$Q/result.md" >"$t" || {
+    c=$?
+    [ $c != 3 ] || fail "result.md in $WT is a symlink. Result refused."
+    [ $c != 5 ] || fail "result.md in $WT is not a regular file. Result refused."
+    noresult
+  }
   printf 'result\t%s\t%s/result.md\n' "$N" "$WT"
   cat -- "$t"
   GIT_SSH_COMMAND='ssh -o BatchMode=yes' git fetch -- "$target:$WT" "$BR:$BR" >/dev/null 2>"$e" || stop "$(head -1 "$e")"
@@ -893,7 +912,7 @@ watch)
         idle | done)
           if question; then
             key="blocked $(cksum <"$t" | cut -d" " -f1)"
-          elif ck=$(if [ -n "$m" ]; then rsh "cksum < $Q/result.md"; else cksum <"$WT/result.md"; fi 2>/dev/null); then
+          elif ck=$(if [ -n "$m" ]; then rsh "[ -f $Q/result.md ] && [ ! -L $Q/result.md ] && cksum < $Q/result.md"; else [ -f "$WT/result.md" ] && [ ! -L "$WT/result.md" ] && cksum <"$WT/result.md"; fi 2>/dev/null); then
             key="finished $ck"
           elif unsent; then
             if [ -z "${resent[$N]:-}" ]; then
