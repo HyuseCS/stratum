@@ -94,6 +94,13 @@ No foundational tasks.
 
 ---
 
+## Phase 9b: Round 3 parts (after the #153 merge)
+
+- [X] T012 FR-011 (W5, D159): `README.md` puts install, the first task and the next step at the top. The Skills and Agents tables move to `docs/commands.md` behind one link. The tests whose pinned rows moved now read `docs/commands.md`: `tests/test_inspect.sh`, `tests/test_no_frontend_design.sh`, `tests/test_model_files.sh`, `tests/test_research.sh`, `tests/test_advisor_config.sh`, `tests/test_screen_rules.sh` and `tests/test_triage_rules.sh`. Check: the D159 checks in `bash tests/test_inspect.sh` (skill and agent names, one link, order), red before the change.
+- [X] T013 FR-012 (W6, D167): `README.md` `### Requirements` starts with the Linux-only line. Check: "D167 README requirements say Linux only" in `bash tests/test_inspect.sh`, red before the change.
+- [X] T014 FR-013 (W8, D164): `docs/harness/model/scripts.c4` label names its own checkout, and `docs/harness/README.md` is exported again. Check: `bash tests/test_harness_model.sh risklabel rebuild`, red before the change.
+- [X] T015 FR-014 (W9): `skills/st-pr/SKILL.md` step 6.1 runs the push as a Bash command of its own. Check: the `033-R3` rows of `bash tests/test_pr_skill.sh`, red before the change.
+
 ## Phase 10: Polish
 
 - [X] T011 FR-010 final gate: run the full test command of the brief once, after T001 to T010. After the story commits, run the tracked-file check of quickstart.md section 4 (`git ls-files specs/003-session-mods/spikes docs/lessons.md skills/st-ui-ux/data/stacks`). It must print only `skills/st-ui-ux/data/stacks/flutter.csv`: no spike file, no `docs/lessons.md` and no other stack file. Test: `f=0; for t in tests/*.sh; do bash $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.py; do python3 $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; for t in tests/*.mjs; do node $t </dev/null >/dev/null 2>&1 || { echo FAIL $t; f=1; }; done; exit $f`.
@@ -142,3 +149,4 @@ Task: "T005 DESIGN.md lines 210 and 285"
 - No Bash command and no test data holds the two git words of a push.
 - Review fix round 1 (round 2 of the brief): `st-advisor.sh` reads risk from the checkout root (`project_root`), also from a subfolder. st-pr step 4 counts only PRs of this repository (`isCrossRepository`), lists up to 200 PRs, and the gate says when the push also updates an open PR to another base. The Flutter search check also needs exit 0 of the search. The `-I` text and the T006 count are fixed.
 - Round 3 (after the #153 merge): `origin/main` is merged in. D159 moves the command tables to `docs/commands.md` and puts install, the first task and the next step at the top of `README.md`. D167 adds the Linux line. The D164 harness label is fixed and the page exported again. W9 runs the st-pr push as a Bash command of its own. Each part had a failing check first.
+- Round 4 (review fix round 2): `st-advisor.sh` reads `advisor.json` and `state.json` from one checkout root, so a worktree's own mode wins from a subfolder. st-pr stops when `gh` targets another repository than `origin`, and lists open PRs in their own call. The README update text asks for `risk <level>` again in each worktree. T012 to T015 record the round 3 parts. `risklabel` also needs the new label on the relation. Each fix had a failing check first.

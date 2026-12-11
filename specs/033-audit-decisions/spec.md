@@ -113,3 +113,8 @@ The repo no longer ships `docs/lessons.md`, the 10 files of `specs/003-session-m
 - The decisions in `decisions.md` (G1 to G11b) hold; the brief fixes the design and the grill ran with no user.
 - No file outside the Owns list of the brief changes. The `docs/harness/model/scripts.c4:121` label went stale in round 1 and is fixed in round 3 (FR-013).
 - The plugin version does not change.
+
+## Known limits
+
+- After a squash merge and one new commit, the step 2 facts of st-pr use `origin/<base>..HEAD` and can describe work of the merged PR as new (G12).
+- For "close and new", st-pr pushes the new commits to the old PR before it closes it, so that PR can run its checks one more time (G13).

@@ -49,7 +49,7 @@ Four user decisions, one behavior change. D164: the phase hook saves `risk` in i
           state["risk"] = risk[-1].lower()
   ```
   Delete `import subprocess` (line 5). Line 98 `cwd = d = data.get("cwd") or os.getcwd()` becomes `d = data.get("cwd") or os.getcwd()`.
-- `scripts/st-advisor.sh:140`: `sf=$main/.stratum/state.json` becomes `sf=$(project_root)/.stratum/state.json` (fix 7ed7742; first built relative to the folder, which missed the risk from a subfolder).
+- `scripts/st-advisor.sh:140`: `sf=$main/.stratum/state.json` becomes `sf=$(project_root)/.stratum/state.json` (fix 7ed7742; first built relative to the folder, which missed the risk from a subfolder). Round 4 (G14): one `top=$(project_root)` gives both `$top/.stratum/advisor.json` (else the main checkout's file) and `$top/.stratum/state.json`.
 - `DESIGN.md` (E3). Swap words only, with no reflow, because other tests pin DESIGN.md lines:
   - line 210: `` `st-advisor.sh` reads `risk` from the main checkout's file. `` becomes `` `st-advisor.sh` reads `risk` from the same checkout's file. `` The row keeps the `| ... | own | ... |` form that `tests/test_local_files.sh:5` reads.
   - line 285: `` It writes `risk` to the main checkout's file from a `` becomes `` It writes `risk` to its own checkout's file from a ``.
