@@ -7,7 +7,16 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 cov="coverage-skills coverage-agents coverage-hooks coverage-statusline coverage-scripts coverage-procedures coverage-data"
 vw="views-full views-fast views-quick views-design views-common"
-[ $# -gt 0 ] || set -- coverage missing summaries links kinds vendored screen-links views page readme nomcp atlas validate rebuild
+[ $# -gt 0 ] || set -- coverage missing summaries links kinds vendored screen-links views page readme nomcp atlas validate rebuild risklabel
+
+risklabel() {
+  if grep -qF -- "risk level of the main checkout" "$root/docs/harness/model/scripts.c4" "$root/docs/harness/README.md"; then
+    echo "FAIL risklabel: the st-advisor.sh label still says the main checkout"
+    fail=1
+  else
+    echo "ok   risklabel: the st-advisor.sh label names its own checkout"
+  fi
+}
 
 gate() {
   command -v npx >/dev/null && command -v node >/dev/null || { echo "SKIP $1: npx not found"; return 1; }
@@ -622,6 +631,7 @@ for c in "$@"; do
     validate) validate ;;
     rebuild) rebuild ;;
     atlas) atlas ;;
+    risklabel) risklabel ;;
     *) py "$c" ;;
   esac
 done
