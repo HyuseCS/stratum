@@ -80,7 +80,7 @@ Once, with the user present, a probe shows that the `/goal` judge does not accep
 - **FR-004**: The checker MUST compare changed paths with renames split into their source and destination.
 - **FR-005**: Every form MUST refuse bad input with exit 2, one reason line and no receipt:
   - a path that is empty, absolute, starts with `./` or `-`, has a `..` part or a newline, or is or sits under a symlink;
-  - a check that is empty or only space, or is `true`, `:` or `exit 0` after trimming;
+  - a check that is empty or only space, holds a newline, or is `true`, `:` or `exit 0` after trimming;
   - a base that is not a 40-character hex commit SHA;
   - a run id that is not `q-<seconds since 1970>-<4 hex>`;
   - a branch that is not a valid branch name;

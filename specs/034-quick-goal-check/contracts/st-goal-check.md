@@ -1,0 +1,102 @@
+# Contract: `scripts/st-goal-check.sh`
+
+Four forms. The test file `tests/test_goal_check.sh` and the script are written by different tasks, so every line below is exact.
+
+```text
+st-goal-check.sh goal <path> <check> <edit>
+st-goal-check.sh pass <root> <run> <base> <branch> <check> <path>
+st-goal-check.sh ready <stage> <root> <base> <branch> <path>
+st-goal-check.sh needs-user <root> <run> <question>
+```
+
+A wrong form name or a wrong argument count prints `usage: st-goal-check.sh goal|pass|ready|needs-user ...` and exits 2.
+
+## Names
+
+- `here`: the folder of the script, `cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P`. `<plugin>` is its parent folder.
+- `root`: the pinned checkout folder. In `goal` it is the caller's top level, `realpath` of `git rev-parse --show-toplevel`.
+- `top`: the caller's top level, read the same way, before any `cd`.
+- `copy`: the temporary clone folder, `copy=$(mktemp -d)`.
+
+## Input rules (every form, exit 2)
+
+A failed rule prints one line `refused: <reason>` and exits 2. No `QUICK PASS` and no `QUICK NEEDS USER` line.
+
+| Argument | Refused when |
+|---|---|
+| `<path>` | empty; starts with `/`, `./` or `-`; has a `..` part (`..`, `../x`, `x/..`, `x/../y`); holds a newline. In `goal` and `pass` also: `<root>/<path>` is a symlink, or any parent folder of it inside `<root>` is a symlink. |
+| `<check>` | empty or only spaces and tabs; holds a newline; or `true`, `:` or `exit 0` after trimming spaces and tabs |
+| `<base>` | not 40 lower-case hex characters |
+| `<run>` | not `q-<digits>-<4 lower-case hex>` |
+| `<branch>` | `git check-ref-format "refs/heads/<branch>"` or `git check-ref-format --branch "<branch>"` exits non-zero |
+| `<root>` | not absolute, not a folder, or `git -C <root> rev-parse --show-toplevel` fails |
+| `<stage>` | not `edit` or `commit` |
+| `<edit>` | holds a newline |
+| `<question>` | empty or only spaces and tabs after trimming, or holds a newline |
+
+`goal` also refuses (exit 2): the caller is not in a git checkout; HEAD has no commit; HEAD is detached; any staged change; an unstaged tracked change other than `.stratum/state.json`; a goal line over 4000 characters.
+
+## Tree rule (used by `goal`, `pass` and `ready edit`)
+
+Clean means: `git diff --cached --quiet` exits 0, and every name in `git diff --name-only -z` is `.stratum/state.json`. Untracked files do not count.
+
+## `goal`
+
+Pins `root`, `branch` (`git symbolic-ref --short -q HEAD`), `base` (`git rev-parse --verify HEAD^{commit}`) and `run` (`q-$(date +%s)-` plus 4 hex from `od -An -N2 -tx1 /dev/urandom`). Prints exactly one line, the text of [goal-line.md](goal-line.md), and exits 0. The target path may be untracked or missing at goal time.
+
+## `pass`
+
+Each step prints its line, then checks. The first failed check ends the run. Step names are the `<step>` of `QUICK FAIL <run> <step>`.
+
+| # | Line printed | Check, fail step |
+|---|---|---|
+| 1 | `root <top>` | `top` equals `realpath <root>`, else `root` |
+| 2 | `head <sha> branch <name or (detached)> base <base>` | `sha` = `git -C <root> rev-parse HEAD`. Attached and the name is `<branch>`, else `branch`. `git merge-base --is-ancestor <base> <sha>` exits 0, else `base` |
+| 3 | `commits <n>` | `git rev-list --count <base>..<sha>` is 1, else `commits` |
+| 4 | `paths <each path, printf %q, space separated>` | the NUL list of `git -c core.quotePath=false --literal-pathspecs diff --no-renames --name-only -z "$base" "$sha"` (one line) is exactly `<path>`, else `paths` |
+| 5 | `tree clean` or `tree dirty: <names>` | tree rule, else `tree` |
+| 6 | (none on success) | clone and detached checkout of `<sha>` exit 0, else `copy` |
+| 7 | the lines of `st-verify.sh`, then `PASS` on its own line when it exits 0 | `st-verify.sh` exits 0, else `check` |
+| 8 | `copy head <copy sha>` | `git -C "$copy" rev-parse HEAD` is `<sha>`, else `copy-head` |
+| 9 | `copy unchanged` or `copy changed: <names>` | `git -C "$copy" status --porcelain --untracked-files=no` is empty, else `copy-tree` |
+| 10 | `copy removed` | the copy is removed |
+| 11 | `after head <sha> branch <name or (detached)> tree clean` (or `tree dirty: <names>`) | HEAD of `<root>` is still `<sha>`, else `after-head`. Still on `<branch>`, else `after-branch`. Tree rule, else `after-tree` |
+| 12 | `QUICK PASS <run> <sha>` | exit 0 |
+
+On a failed step the last line is `QUICK FAIL <run> <step>` and the exit is 1. The copy is removed before the last line in every case: pass, fail, and interrupt (`trap cleanup EXIT`, `trap 'exit 130' INT TERM HUP`). No worktree of `<root>` is added, removed or pruned.
+
+Step 7 runs, from inside the copy, exactly:
+
+```bash
+(cd "$copy" && env -u ST_ROOT ST_VERIFY_BASE="$base" bash "$here/st-verify.sh" "$check" "$path")
+```
+
+It always runs, also when the commit deleted `<path>`. The script has no `export`.
+
+## `ready`
+
+Reads `top`, HEAD and the branch of the caller, checks in this order, prints one line and changes no file.
+
+| Stage | Checks, in order (name in the fail line) |
+|---|---|
+| `edit` | `root` (`top` equals `realpath <root>`, the same rule as `pass` step 1), `branch` (attached and on `<branch>`), `base` (HEAD is `<base>`), `path` (`<root>/<path>` is not a symlink and no parent folder of it is), `tree` (tree rule) |
+| `commit` | `root`, `branch`, `base` (HEAD is still `<base>`), `tree` (every name in `git diff --no-renames --name-only -z HEAD` is `<path>` or `.stratum/state.json`; a staged rename lists its source too) |
+
+Success: `ready <stage>`, exit 0. Failure: `not ready <stage>: <check>`, exit 1. A bad argument form: exit 2 (input rules; the symlink rule of `<path>` is not an input rule here). An untracked or missing target is allowed in both stages.
+
+## `needs-user`
+
+Prints `QUICK NEEDS USER <run> head <sha>: <question>` and exits 0. `<sha>` is `git -C <root> rev-parse HEAD`. `<question>` is printed as it was passed. It never refuses because the caller is in another folder or on another branch. A question that holds `QUICK ` is allowed.
+
+## Test anchors
+
+The negative controls of SC-001 copy `scripts/st-goal-check.sh` and `scripts/st-verify.sh` into a temp `scripts/` folder, edit the copy with `sed`, check that the copy differs from the original (`! cmp -s`), and run one case with it. The script keeps these exact texts:
+
+| Control | Script text it targets | sed on the copy | Case that must then get a receipt |
+|---|---|---|---|
+| NC1 renames not split | the pass step 4 line, the only line holding ` --no-renames --name-only -z "$base" "$sha"` (the `ready commit` line also holds ` --no-renames` and stays as it is) | `/ --no-renames --name-only -z "\$base" "\$sha"/s/ --no-renames//` | rename whose source is not the pinned path |
+| NC2 check on the working files | the one line holding `/st-verify.sh"`, which holds `cd "$copy"` | `/\/st-verify.sh"/s/cd "\$copy"/cd "\$root"/` | commit deletes the target, an untracked copy stays on disk, the check reads it |
+| NC3 no copy-unchanged check | one line ending in `|| fail copy-tree` | `/|| fail copy-tree$/d` | check rewrites the target and hides a committed comment |
+| NC4 no copy-HEAD check | one line ending in `|| fail copy-head` | `/|| fail copy-head$/d` | check moves the copy to the base, and the commit adds a comment |
+
+`fail` is a function: it removes the copy, prints `QUICK FAIL $run <step>` and exits 1.

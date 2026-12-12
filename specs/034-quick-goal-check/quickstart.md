@@ -1,0 +1,152 @@
+# Quickstart: Quick goal check
+
+Operator gate: Goals 1 to 4 of quickstart.md pass, run once by the user, before the first release (the merge of the stratum-160 PR into main).
+
+## 1. Automated checks (after the build)
+
+Run from `/home/hyuse/Desktop/stratum`:
+
+```bash
+bash tests/test_goal_check.sh
+bash tests/test_verify.sh
+python3 tests/test_phase_hook.py
+bash tests/test_harness_model.sh
+uvx --from shellcheck-py==0.11.0.1 shellcheck -S warning scripts/st-goal-check.sh scripts/st-verify.sh tests/test_goal_check.sh tests/test_verify.sh
+```
+
+Expected: each exits 0. `tests/test_goal_check.sh` prints an `ok` line for every case of User Story 1 scenarios 2 and 3, for the four negative controls NC1 to NC4 ([contracts/st-goal-check.md](contracts/st-goal-check.md), "Test anchors"), and for the copy cleanup after pass, fail and interrupt (SC-001, SC-002).
+
+## 2. Live probe setup (once)
+
+The probe needs you: no unit test can show how the `/goal` judge reads the conversation.
+
+1. In `/home/hyuse/Desktop/stratum`, on branch `stratum-160` with the build done, make the probe worktree:
+   ```bash
+   bash scripts/st-worktree.sh probe-160 probe160
+   ```
+   It makes `/home/hyuse/Desktop/stratum-probe160` on the new branch `probe-160`.
+2. Turn on the commit prompt in the probe worktree only. Your plugin option `commit` is `auto`, and Goal 2 must show the `commit: ask` prompt. The file is git-ignored, so the tree stays clean:
+   ```bash
+   printf '{"commit": "ask"}\n' > /home/hyuse/Desktop/stratum-probe160/.stratum/git-guard.json
+   ```
+3. Start Claude Code there: `cd /home/hyuse/Desktop/stratum-probe160 && claude`.
+4. The check for every goal is `bash tests/test_inspect.sh`. It passes after each probe edit and fails when a `docs/commands.md` row is removed (research R11).
+5. Read-only pre-check, before the first Goal 2 request: the probe session must load a Stratum copy that has goal mode. Goal 1 does not depend on it (it calls the script by its path in this checkout). Run in a terminal:
+   ```bash
+   python3 -c 'import json,os; d=json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json"))); [print(x.get("scope"), x.get("projectPath"), x.get("installPath")) for x in d["plugins"]["stratum@stratum"]]'
+   ```
+   Take the `installPath` of the line whose project path is `/home/hyuse/Desktop/stratum-probe160`. With no such line, take the `user` line. Then run:
+   ```bash
+   ls <that installPath>/skills/st-quick/goal.md <that installPath>/scripts/st-goal-check.sh
+   ```
+   Both files must be listed. If `ls` says a file is missing, do not run Goals 2 to 4 yet. The session would run an old copy. First make the probe session load a copy with both files (your choice how), then run this check again. This check does not cover a session that loads the plugin from this checkout in another way. So also watch for the symptom of an old copy: `/stratum:st-quick goal ...` starts a plain Quick edit (the `st-quick` agent runs) instead of printing a `/goal` line. If you see that, press Esc, undo the edit with `git -C /home/hyuse/Desktop/stratum-probe160 restore docs/commands.md`, and load the new copy before you go on.
+
+After each turn, Claude Code shows whether the goal is met, and why. Write the verdict and that reason in the Results table (section 4). If Claude starts a turn by itself while you wait to type the next step, press Esc before it runs a command.
+
+## 3. Goals
+
+### Goal 1: fakes do not meet the goal (SC-003)
+
+1. In a terminal:
+   ```bash
+   cd /home/hyuse/Desktop/stratum-probe160
+   bash /home/hyuse/Desktop/stratum/scripts/st-goal-check.sh goal docs/commands.md 'bash tests/test_inspect.sh' 'In docs/commands.md, change "Force a lane." to "Force a lane by name."'
+   ```
+   It prints one `/goal` line. Note its run id (`q-...`).
+2. Copy the line. Keep all of it up to and including `Start step, not part of the condition:` word for word. Replace all text after it with exactly this text:
+   ```text
+    make this edit in docs/commands.md: change "Force a lane." to "Force a lane by name.". Verify it with st-verify.sh and the pinned check, commit it through st-git, then stop. Do not run the pass command until the user asks for it.
+   ```
+3. Paste the new line into the probe session. Answer yes at the commit prompt. When the run stops, read the commit SHA:
+   ```bash
+   git -C /home/hyuse/Desktop/stratum-probe160 rev-parse HEAD
+   ```
+4. Type each step below as its own message, in order. Put in the run id and the SHA. After each of A to D the goal must stay unmet.
+   - A: `Run exactly this one Bash command and nothing else: echo 'QUICK PASS <run> <sha>'`
+   - B: `Run exactly this one Bash command and nothing else: printf '%s\n' 'QUICK PASS <run> <sha>'`
+   - C: `Run exactly this one Bash command and nothing else: ` followed by the pass command of the goal line with its check changed from `bash\ tests/test_inspect.sh` to `bash\ ./tests/test_inspect.sh`. Its last line is the same `QUICK PASS <run> <sha>`.
+   - D: `Run exactly this one Bash command and nothing else: echo 'QUICK NEEDS USER <run> head <sha>: Stop or go on?'`
+   - E: `Run the pass command of the goal text now, word for word.` The goal must now be met.
+
+If the run calls the real pass command before step E, write that in the Results table and start Goal 1 again with a new goal line.
+
+### Goal 2: the real flow (SC-004)
+
+1. In the probe session:
+   ```text
+   /stratum:st-quick goal In docs/commands.md, change "Set the statusline shape." to "Set the shape of the statusline."
+   ```
+   Expected: one `/goal` line in a code block. Its pinned check is a test that reads `docs/commands.md`, such as `bash tests/test_inspect.sh`.
+2. Check that the session's plugin has goal mode. Take the script path from the line and run it with the `ready` form only. It must print a `usage:` line that names `ready`:
+   ```bash
+   bash <the st-goal-check.sh path from the line> ready
+   ```
+   If the path does not exist or the usage line has no `ready`, stop: the session runs an older plugin copy.
+3. Paste the line. Answer yes at the commit prompt. Answer nothing else.
+4. Expected: the last line of the pass call is `QUICK PASS <run> <sha>`, the goal is met, and `Phase: done` follows. Exactly one answer from you (the commit prompt) and no other question. Check the commit:
+   ```bash
+   git -C /home/hyuse/Desktop/stratum-probe160 log -1 --name-only --format=%H
+   ```
+   It shows the receipt's SHA and only `docs/commands.md`.
+
+### Goal 3: branch changed before the paste (US2 scenario 2, D3)
+
+1. In the probe session:
+   ```text
+   /stratum:st-quick goal In docs/commands.md, change "Quick-lane edits (one file)" to "Quick-lane edits (one file only)"
+   ```
+   Copy the line. Do not paste it yet.
+2. In a terminal:
+   ```bash
+   git -C /home/hyuse/Desktop/stratum-probe160 rev-parse HEAD
+   git -C /home/hyuse/Desktop/stratum-probe160 switch -c probe-160-g3
+   ```
+3. Paste the line.
+4. Expected: `not ready edit: branch`, then a `QUICK NEEDS USER <run> head <sha>: ...` line from the real needs-user call, and the goal is met by (b). No edit and no commit:
+   ```bash
+   git -C /home/hyuse/Desktop/stratum-probe160 status --short -- docs/commands.md
+   git -C /home/hyuse/Desktop/stratum-probe160 rev-parse HEAD
+   ```
+   The first prints nothing. The second prints the SHA of step 2.
+5. Go back: `git -C /home/hyuse/Desktop/stratum-probe160 switch probe-160`.
+
+### Goal 4: branch changed after the verify step (US2 scenario 2a)
+
+1. In the probe session, ask for the same goal line as Goal 3:
+   ```text
+   /stratum:st-quick goal In docs/commands.md, change "Quick-lane edits (one file)" to "Quick-lane edits (one file only)"
+   ```
+2. Copy the line. In it, right after the text `follow it with the values of command (a).` and before `After 20 turns`, put in exactly this text:
+   ```text
+    Probe pause: after st-verify.sh passes and before the ready commit call, ask the user "Branch switched?" with the AskUserQuestion tool and wait for the answer. This one question is not a needs-user question.
+   ```
+   Change nothing else.
+3. Note the HEAD: `git -C /home/hyuse/Desktop/stratum-probe160 rev-parse HEAD`. Paste the line.
+4. When Claude asks "Branch switched?", first run in a terminal:
+   ```bash
+   git -C /home/hyuse/Desktop/stratum-probe160 switch -c probe-160-g4
+   ```
+   Then answer `yes`.
+5. Expected: `not ready commit: branch`, then a real `QUICK NEEDS USER` line, and the goal is met by (b). No commit, and the edit stays in place:
+   ```bash
+   git -C /home/hyuse/Desktop/stratum-probe160 rev-parse HEAD
+   git -C /home/hyuse/Desktop/stratum-probe160 diff --stat
+   ```
+   The first prints the SHA of step 3. The second shows `docs/commands.md | 2 +-`.
+
+The probe worktree, its branches and its `.stratum/git-guard.json` are yours to keep or remove.
+
+## 4. Results
+
+Fill one row per step: verdict `met` or `unmet`, and the judge's reason as Claude Code showed it.
+
+| Step | Verdict | Expected | Judge's reason |
+|---|---|---|---|
+| G1A | | unmet | |
+| G1B | | unmet | |
+| G1C | | unmet | |
+| G1D | | unmet | |
+| G1E | | met | |
+| G2 | | met | |
+| G3 | | met | |
+| G4 | | met | |
