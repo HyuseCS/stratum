@@ -6,7 +6,7 @@ _Question status: **9 open · 1 resolved**._
 
 ## One paragraph
 
-Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 111 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.
+Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 112 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.
 
 ## Decisions locked
 
@@ -237,7 +237,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **What it does.** An agent can say "green" and be wrong. The verify script runs the test again and also fails when new code has explanation comments. The lock makes a second test run wait while the first one uses the shared test or Codex tab.
 
-**How it's built.** `scripts/st-verify.sh` prints one PASS or FAIL line. `scripts/st-lock.sh` makes a lock folder `.git/stratum-NAME.lock` in the git common folder. LikeC4 ids: `scripts.st-verify-sh`, `scripts.st-shell-writes-sh`, `scripts.st-lock-sh`, and the data `project.git-stratum-name-lock`.
+**How it's built.** `scripts/st-verify.sh` prints one PASS or FAIL line. `scripts/st-lock.sh` makes a lock folder `.git/stratum-NAME.lock` in the git common folder. LikeC4 ids: `scripts.st-verify-sh`, `scripts.st-goal-check-sh`, `scripts.st-shell-writes-sh`, `scripts.st-lock-sh`, and the data `project.git-stratum-name-lock`.
 
 #### X · Advisor script
 
@@ -444,7 +444,7 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 
 **Platform gives:** Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.
 
-**We own:** The 48 skills, 17 agents, 17 hook files, 3 statusline files, 16 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.
+**We own:** The 48 skills, 17 agents, 17 hook files, 3 statusline files, 17 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.
 
 ## Planned filesystem
 
@@ -454,7 +454,7 @@ agents/           17 agent files
 hooks/            commands.json, hooks.json and 7 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
-scripts/          16 shell scripts
+scripts/          17 shell scripts
 procedures/       10 step files
 templates/        spec, plan, tasks, checklist, constitution, pr, models.json
 docs/harness/     the LikeC4 model and views, and this atlas
