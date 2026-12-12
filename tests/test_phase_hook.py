@@ -353,36 +353,32 @@ class PhaseHookTest(unittest.TestCase):
             marks = [i for i, line in enumerate(lines) if "`goal.md`" in line]
             self.assertEqual(len(marks), 1)
             self.assertIn("`goal-run`", lines[marks[0]])
-            self.assertLess(marks[0], next(i for i, line in enumerate(lines) if line.startswith("1. ")))
+            self.assertLess(marks[0], next((i for i, line in enumerate(lines) if line.startswith("1. ")), -1))
         order = ("`<checker> ready edit ", "Start the `stratum:st-quick` agent", "scripts/st-verify.sh <check> <path>",
                  "scripts/st-shell-writes.sh", "`<checker> ready commit ", "`stratum:st-git` agent commits",
                  "Run the exact `pass` command", "`Phase: done`")
         with self.subTest("goal.md order pins"):
             self.assertTrue(os.path.isfile(goal))
-            if os.path.isfile(goal):
-                with open(goal) as f:
-                    text = f.read()
-                for pin in order:
-                    one_line(text.splitlines(), pin)
-                offsets = [text.find(pin) for pin in order]
-                self.assertNotIn(-1, offsets)
-                self.assertEqual(offsets, sorted(offsets))
+            with open(goal) as f:
+                text = f.read()
+            for pin in order:
+                one_line(text.splitlines(), pin)
+            offsets = [text.find(pin) for pin in order]
+            self.assertEqual(offsets, sorted(offsets))
         with self.subTest("goal.md other pins"):
             self.assertTrue(os.path.isfile(goal))
-            if os.path.isfile(goal):
-                with open(goal) as f:
-                    lines = f.read().splitlines()
-                for pin in ("Goal mode needs a check; run plain Quick.", "`commit: ask`", "not a needs-user question",
-                            "no second commit and no amend", "`<checker> needs-user <root> <run> '<question>'`",
-                            "edit in place"):
-                    one_line(lines, pin)
+            with open(goal) as f:
+                lines = f.read().splitlines()
+            for pin in ("Goal mode needs a check; run plain Quick.", "`commit: ask`", "not a needs-user question",
+                        "no second commit and no amend", "`<checker> needs-user <root> <run> '<question>'`",
+                        "edit in place"):
+                one_line(lines, pin)
         with self.subTest("goal.md says done once, with the receipt"):
             self.assertTrue(os.path.isfile(goal))
-            if os.path.isfile(goal):
-                with open(goal) as f:
-                    marks = [line for line in f.read().splitlines() if "Phase: done" in line]
-                self.assertEqual(len(marks), 1)
-                self.assertIn("QUICK PASS", marks[0])
+            with open(goal) as f:
+                marks = [line for line in f.read().splitlines() if "Phase: done" in line]
+            self.assertEqual(len(marks), 1)
+            self.assertIn("QUICK PASS", marks[0])
 
     def test_write_replaces_file_atomically(self):
         self.write_state(feature_directory="specs/001-x", phase="define", lane="full")
