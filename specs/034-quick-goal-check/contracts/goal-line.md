@@ -16,3 +16,4 @@ Rules the test checks (FR-007):
 3. It holds `does not count` and `A hook's write to .stratum/state.json is not a file edit.`
 4. It holds `Start step, not part of the condition:` exactly once. The text before it holds no `turns`: a turn limit is never a met clause (G8).
 5. Over 4000 characters: refused, exit 2.
+6. A backtick in any value inside `<PASS>` or `<NEEDS>` (plugin folder, root, branch, check, path): refused, exit 2. `printf %q` prints it as `` \` ``, which ends the backtick span around the command. Run and base cannot hold one (their form rules).

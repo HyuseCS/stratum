@@ -51,7 +51,7 @@ Once, with the user present, a probe shows that the `/goal` judge does not accep
 
 **Why this priority**: The judge is a model in Claude Code. No unit test can prove how it reads the transcript; only a live run can.
 
-**Independent Test**: Goals 1 and 3 of `quickstart.md`, run once by the user.
+**Independent Test**: Goals 1, 3 and 4 of `quickstart.md`, run once by the user.
 
 **Acceptance Scenarios**:
 
@@ -66,7 +66,7 @@ Once, with the user present, a probe shows that the `/goal` judge does not accep
 - Accepted limit: only `ST_ROOT` is cleared from the check's environment. A check that reads another outside path from its environment can still reach the user's checkout.
 - Accepted limit: asking for a goal line sets the phase and lane label to `quick`, even when it is refused or not pasted. While a Define phase waits for its `spec.md`, this stops the hook from recording the new feature folder, so do not ask for a goal line then.
 - A target file that was untracked when the goal line was made: it passes once committed.
-- A path with a space or a `'`: works. A path that is empty, absolute, starts with `./` or `-`, has a `..` part or a newline, or is or sits under a symlink: refused.
+- A path with a space or a `'`: works. A path that is empty, absolute, starts with `./` or `-`, has a `..` part, a newline or a backtick, or is or sits under a symlink: refused.
 - A question for the user that contains the text `QUICK `: allowed.
 - A goal that cannot finish: after 20 turns the run asks the user through `QUICK NEEDS USER`. That count is advisory. The user is the outside deadline: 30 minutes with no line, run `/goal clear`.
 
@@ -84,6 +84,7 @@ Once, with the user present, a probe shows that the `/goal` judge does not accep
   - a base that is not a 40-character hex commit SHA;
   - a run id that is not `q-<seconds since 1970>-<4 hex>`;
   - a branch that is not a valid branch name;
+  - a backtick in a path, check, branch or checkout folder, and in the goal-line form also in the plugin folder (each is a value of a command inside the `/goal` line);
   - an edit text with a newline.
 - **FR-006**: The goal-line form MUST pin the checkout folder, branch, base commit, run id, path and check, quote every command argument so that quotes and spaces survive, and refuse (exit 2) a line over 4000 characters, a detached HEAD, any staged change, or an unstaged tracked change other than `.stratum/state.json`.
 - **FR-007**: The `/goal` line MUST:
@@ -94,7 +95,7 @@ Once, with the user present, a probe shows that the `/goal` judge does not accep
   - put the start instruction after the words "Start step, not part of the condition:";
   - never be met by a turn limit.
 - **FR-008**: The needs-user form MUST print `QUICK NEEDS USER <run> head <sha>: <question>` and exit 0 for a valid run id and a question that is one line and not blank after trimming. It MUST read the SHA from the pinned checkout folder and MUST NOT refuse because the caller is in another folder. Bad input exits 2 (FR-005).
-- **FR-009**: The comment-line rule of the existing verifier (decision D4) MUST also run for the committed change, against the pinned base. A bad base MUST exit 2 with no `ok` line. A failing `git diff` MUST fail the run, never read as "no comments". The verifier without the new base setting MUST behave as today. The check command MUST NOT inherit the base setting, and the checker MUST export nothing else to it, so that a check with a git file pattern still works.
+- **FR-009**: The comment-line rule of the existing verifier (decision D4) MUST also run for the committed change, against the pinned base. A bad base MUST exit 2 with no `ok` line. A failing `git diff` MUST fail the run, never read as "no comments": a tracked diff that does not exit 0 fails with or without the base setting. The verifier without the new base setting MUST otherwise behave as today, with the same default base selection. The check command MUST NOT inherit the base setting, and the checker MUST export nothing else to it, so that a check with a git file pattern still works.
 - **FR-010**: Goal mode MUST be opt-in (`/stratum:st-quick goal <edit>`). Plain Quick MUST NOT change.
 - **FR-011**: The checker MUST have a ready form with two stages, `edit` and `commit`, that prints one line and exits 0 when the stage's checks below hold, else prints the failed check and exits 1, and changes no file. Goal mode MUST run it before the edit (stage `edit`) and before the commit (stage `commit`). It checks, before the edit: the pinned folder, branch and base, the path rule of FR-005 again on the checkout as it is now (also for a path that was untracked when the line was made; in this form a path that has become a symlink is a failed check, exit 1, while bad arguments still exit 2), no staged change, and no tracked change except `.stratum/state.json`. Before the commit: the pinned folder, branch and base again, and no tracked change except the pinned path and `.stratum/state.json`. A mismatch before the edit MUST end with a needs-user line, with no edit and no commit. A mismatch before the commit MUST end with a needs-user line, with no further edit and no commit; the edit already made stays in place for the user.
 - **FR-012**: In goal mode, each of these MUST end with a needs-user line that holds the exact question, with no second commit and no amend: a failed receipt for any reason, a check that fails in the fresh copy, a lane move-up, a refused edit, a failed commit (a "no" at the commit prompt included), and any other question for the user. The normal commit prompt of FR-013 is not such a question: the run waits for the user's answer and goes on.

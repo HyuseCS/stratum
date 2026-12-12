@@ -32,7 +32,7 @@ The goal text holds the values. Root, run, base, branch, check and path are the 
 1. Run `<checker> ready edit <root> <base> <branch> <path>`. Not exit 0: ask through needs-user and stop. Make no edit and no commit.
 2. Start the `stratum:st-quick` agent with: plugin root, the root as project root, and the edit in the one path.
 3. It reports "Move up a lane", or it did not make the edit: ask through needs-user and stop.
-4. Check its work as `/stratum:st` says: run `bash <plugin root>/scripts/st-verify.sh '<check>' <path>` with the pinned check, then `bash <plugin root>/scripts/st-shell-writes.sh <the agent's output file>`. A `FAIL` or a shell write sends the work back to the same agent, as `/stratum:st` says.
+4. Check its work as `/stratum:st` says: run `bash <plugin root>/scripts/st-verify.sh <check> <path>` with the pinned check and path, each quoted for the shell as one word, then `bash <plugin root>/scripts/st-shell-writes.sh <the agent's output file>`. A `FAIL` or a shell write sends the work back to the same agent, as `/stratum:st` says.
 5. Run `<checker> ready commit <root> <base> <branch> <path>`. Not exit 0: ask through needs-user and stop. Make no further edit and no commit. Leave the edit in place.
 6. The `stratum:st-git` agent commits the one file. The normal commit prompt stays (`commit: ask`): it is not a needs-user question, so wait for the user's answer. A "no" at the prompt, or a failed commit: ask through needs-user and stop.
 7. Run the exact `pass` command of the goal text, word for word. Only when its last line is `QUICK PASS <run> <sha>`, say `Phase: done` on its own line (step 5 of `SKILL.md`) and tell the user what changed in one line. Any other last line: ask through needs-user and stop.
@@ -50,7 +50,7 @@ Each phrase below is on exactly one line of `skills/st-quick/goal.md`, and the p
 
 1. `` `<checker> ready edit ``
 2. ``Start the `stratum:st-quick` agent``
-3. `scripts/st-verify.sh '<check>' <path>`
+3. `scripts/st-verify.sh <check> <path>`
 4. `scripts/st-shell-writes.sh`
 5. `` `<checker> ready commit ``
 6. ``` `stratum:st-git` agent commits ```

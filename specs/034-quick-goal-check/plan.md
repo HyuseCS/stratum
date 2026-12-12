@@ -24,7 +24,7 @@ A new script, `scripts/st-goal-check.sh`, prints a receipt line `QUICK PASS <run
 
 **Performance Goals**: N/A. One `pass` run costs one local clone plus the check.
 
-**Constraints**: Plain Quick does not change (FR-010). `skills/st-quick/SKILL.md` keeps exactly one `Phase: done` line (`tests/test_phase_hook.py:328-341`). No worktree add, remove or prune (FR-003). The checker exports nothing to the check (FR-009). No `.stratum/` name other than `state.json` in harness code (`c_data`, `tests/test_harness_model.sh:236`). Change files only with the Write or Edit tool.
+**Constraints**: Plain Quick does not change (FR-010). `skills/st-quick/SKILL.md` keeps exactly one `Phase: done` line (`tests/test_phase_hook.py:328-341`). No worktree add, remove or prune (FR-003). The checker exports nothing to the check (FR-009). No `.stratum/` name other than `state.json` in harness code (`c_data`, `tests/test_harness_model.sh:236`). Make hand edits to files only with the Write or Edit tool. The T005 rebuild commands (the `META.buildCmd` line and `npx -y likec4@1.60.0 export markdown docs/harness`) are allowed to write their output files.
 
 **Scale/Scope**: 3 new files (`scripts/st-goal-check.sh`, `tests/test_goal_check.sh`, `skills/st-quick/goal.md`), 4 changed code and test files (`scripts/st-verify.sh`, `tests/test_verify.sh`, `skills/st-quick/SKILL.md`, `tests/test_phase_hook.py`), `README.md` (one line in its "## Tests" block, which `tests/test_inspect.sh:140-143` needs for every `tests/test_*` file), 6 harness files
 
@@ -36,7 +36,7 @@ A new script, `scripts/st-goal-check.sh`, prints a receipt line `QUICK PASS <run
 - `spec.md` has no `Program:` line, so no program file was read.
 - No task makes a new page or view, so no task is `[screen]`.
 - Test first: every FR has a test task that is red at base, placed before its build task (FR map in [tasks.md](tasks.md)). FR-017 uses the existing `tests/test_harness_model.sh`, which turns red as soon as the script exists. T005 checks that red state before it builds.
-- Decisions D1 (commit stays `ask`), D3 (a checker-made needs-user line meets the goal), D4 (keep the comment rule) and D5 (Claude Code only) of `docs/audit/synthesis.md` are followed. G1 to G12 of [decisions.md](decisions.md) are followed.
+- Decisions D1 (commit stays `ask`), D3 (a checker-made needs-user line meets the goal), D4 (keep the comment rule) and D5 (Claude Code only) of `docs/audit/synthesis.md` are followed. G1 to G13 of [decisions.md](decisions.md) are followed.
 - Post-design re-check: pass.
 
 ## Design
@@ -52,9 +52,10 @@ The full interface is [contracts/st-goal-check.md](contracts/st-goal-check.md): 
 - Bad input in every form: exit 2, one `refused: <reason>` line, no receipt.
 
 Implementation rules the tests rely on:
-- The copy is `copy=$(mktemp -d)` (it honors `TMPDIR`), filled by `git clone -q --no-checkout "$root" "$copy"` and `git -C "$copy" checkout -q --detach "$sha"`, with `$sha` read in step `head`. A `cleanup` function removes it. It runs before the last line, and through `trap cleanup EXIT` plus `trap 'exit 130' INT TERM HUP` on fail and interrupt (R5).
+- The copy is `copy=$(mktemp -d)` (it honors `TMPDIR`), filled by `git clone -q --no-checkout "$root" "$copy"` and `git -C "$copy" checkout -q --detach "$sha"`, with `$sha` read in pass step 2 (the HEAD read). A `cleanup` function removes it. It runs before the last line, and through `trap cleanup EXIT` plus `trap 'exit 130' INT TERM HUP` on fail and interrupt (R5).
 - The check runs as `(cd "$copy" && env -u ST_ROOT ST_VERIFY_BASE="$base" bash "$here/st-verify.sh" "$check" "$path")`. The script uses no `export`. Its own git calls that take a path use `git --literal-pathspecs`, never an exported `GIT_LITERAL_PATHSPECS` (R7).
 - Each step check is one line that ends in `|| fail <step>`. `fail` removes the copy, prints `QUICK FAIL $run <step>` and exits 1. The four negative controls of SC-001 edit these exact lines (contract "Test anchors").
+- T004 writes the argument validators and the shared checks (symlink path, `realpath` root, branch, clean tree) as functions that return a status and print nothing. Each form keeps its own output and exit decisions (`refused:` and exit 2, `fail <step>`, `not ready <stage>: <check>` and exit 1). T008 reuses these functions for `goal`, `ready` and `needs-user`.
 
 ### Part 2. `scripts/st-verify.sh` (FR-009)
 
@@ -130,3 +131,22 @@ docs/harness/README.md              (rebuilt)
 ## Complexity Tracking
 
 None.
+
+## Validate
+
+Date: 2026-12-12. Verdict: CONDITIONAL
+
+| Check | Verdict | Findings |
+|-------|---------|----------|
+| 1. Setup and dependencies | PASS | git 2.56.1, bash 5.3.20, Python 3.14.10, node v24.14.1, npx, setsid, od, realpath present. `uvx --offline --from shellcheck-py==0.11.0.1 shellcheck --version` gives 0.11.0 (CI pin, `.github/workflows/ci.yml:45`). likec4 1.60.0 is cached: `bash tests/test_harness_model.sh` is green at base with no SKIP. The atlas build line at base gives byte-equal `atlas.html` and `SYSTEM.md`. |
+| 2. Test coverage per requirement | CONCERN | F1, F2, F3, F4 |
+| 3. Breaking changes | PASS | `scripts/st-verify.sh` callers: `skills/st`, `st-build`, `st-fast`, `st-quick`, `st-close`, `st-debug`. None breaks: a tracked diff by relative, subfolder or absolute path exits 0, an untracked folder by `--no-index` exits 1 (probed). No stored data, no migration. A dry run with stub new files ran the 16 tests that read a changed folder: only `tests/test_inspect.sh` (README tests) and `tests/test_harness_model.sh` (coverage-scripts, atlas) turn red, both fixed by T004 and T005. `tests/test_pin_unique.sh` pins only name `skills/st-quick/SKILL.md` phrases the new line does not hold. The other 31 test files were not run with the stubs. |
+| 4. Security and privacy | PASS | No secrets, sign-in, personal data or external service. Every argument is checked for form before use (probed: `check-ref-format` refuses `HEAD`, `-bad`, `a..b`; `rev-parse -q --verify --end-of-options` refuses `nothex` and empty). `rm -rf` only on the script's own `mktemp -d` path. The check is user code, shown in the `/goal` line before the paste. |
+
+F1. tasks.md:44 (T002, case I1) The case never asserts that `<tmp>/mark` appeared before the kill. At base the script is missing (rc 127), so I1 is green, and it stays green if the check never starts. The interrupt cleanup of FR-003 then has no test that can fail. -> st-plan: add `[ -e "$tmp/mark" ]` (after the 10 s wait, before the kill) to the I1 assertions.
+
+F2. tasks.md:44, tasks.md:72 (T002, T006 argument tables) The loop form of `tests/test_verify.sh:50-58` uses `IFS='|' read -r ... <<<"$case"`, which stops at the first newline (probed: `$'x|true\n'` gives `true`). The rows `$'true\n'` and `$'exit 0\n'` then test the `true` and `exit 0` rule, not the newline rule. The rows for a path with a newline (T002), an edit with a newline and a two-line question (T006) are cut to a valid value, so they stay red after a correct build, and T004 and T008 do not own the test file to fix it. -> st-plan: build rows as bash array elements, not `read`, and add one check row whose only defect is the newline, such as `$'grep -q x f.py\ntrue'`, for `pass` and `goal`.
+
+F3. tasks.md:42, tasks.md:44, tasks.md:72 (T001, T002, T006 `Test:`) `! bash <file>` passes when a guard case breaks or the file crashes. For autonomous workers the `Test:` is the only gate. -> st-plan: assert the red set, as T007 does. T001: the `^FAIL` lines are exactly the V1 to V4 labels. T006: no `^FAIL` line has a T002 label.
+
+F4. spec.md:100-103 (FR-012 to FR-015), tasks.md:74 (T007) The goal-run outcomes "no real check: no line", move-up, refused edit and "no" at the commit prompt (US2 scenarios 1 and 3) are proven only by phrase pins in `goal.md`. A pin proves the text is there, not that the run follows it. No script test and no quickstart goal runs them. -> user decision: accept this as a limit of the attended pilot, or add a live goal to quickstart.md (for example "no" at the commit prompt gives a real needs-user line).

@@ -24,17 +24,17 @@ A failed rule prints one line `refused: <reason>` and exits 2. No `QUICK PASS` a
 
 | Argument | Refused when |
 |---|---|
-| `<path>` | empty; starts with `/`, `./` or `-`; has a `..` part (`..`, `../x`, `x/..`, `x/../y`); holds a newline. In `goal` and `pass` also: `<root>/<path>` is a symlink, or any parent folder of it inside `<root>` is a symlink. |
-| `<check>` | empty or only spaces and tabs; holds a newline; or `true`, `:` or `exit 0` after trimming spaces and tabs |
+| `<path>` | empty; starts with `/`, `./` or `-`; has a `..` part (`..`, `../x`, `x/..`, `x/../y`); holds a newline; holds a backtick. In `goal` and `pass` also: `<root>/<path>` is a symlink, or any parent folder of it inside `<root>` is a symlink. |
+| `<check>` | empty or only spaces and tabs; holds a newline; holds a backtick; or `true`, `:` or `exit 0` after trimming spaces and tabs |
 | `<base>` | not 40 lower-case hex characters |
 | `<run>` | not `q-<digits>-<4 lower-case hex>` |
-| `<branch>` | `git check-ref-format "refs/heads/<branch>"` or `git check-ref-format --branch "<branch>"` exits non-zero |
-| `<root>` | not absolute, not a folder, or `git -C <root> rev-parse --show-toplevel` fails |
+| `<branch>` | holds a backtick, or `git check-ref-format "refs/heads/<branch>"` or `git check-ref-format --branch "<branch>"` exits non-zero (git allows a backtick) |
+| `<root>` | holds a backtick; not absolute, not a folder, or `git -C <root> rev-parse --show-toplevel` fails |
 | `<stage>` | not `edit` or `commit` |
 | `<edit>` | holds a newline |
 | `<question>` | empty or only spaces and tabs after trimming, or holds a newline |
 
-`goal` also refuses (exit 2): the caller is not in a git checkout; HEAD has no commit; HEAD is detached; any staged change; an unstaged tracked change other than `.stratum/state.json`; a goal line over 4000 characters.
+`goal` also refuses (exit 2): the caller is not in a git checkout; HEAD has no commit; HEAD is detached; the plugin folder, the root or the branch holds a backtick (a backtick ends the backtick span around a command in the goal line); any staged change; an unstaged tracked change other than `.stratum/state.json`; a goal line over 4000 characters.
 
 ## Tree rule (used by `goal`, `pass` and `ready edit`)
 
