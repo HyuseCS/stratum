@@ -21,10 +21,11 @@ cm() { git -C "$1" add -A && git -C "$1" -c user.name=t -c user.email=t@t commit
 gc() {
   local cwd=$1; shift
   rm -rf "$tmp/td"; mkdir "$tmp/td"
-  out=$( (cd "$cwd" && TMPDIR="$tmp/td" bash "$root/scripts/st-goal-check.sh" "$@") 2>&1); rc=$?
+  out=$( (cd "$cwd" && TMPDIR="$tmp/td" bash "$sd/st-goal-check.sh" "$@") 2>&1); rc=$?
 }
-new() { mk "$1"; r="$tmp/$1"; base=$(git -C "$r" rev-parse HEAD); wt=$(git -C "$r" worktree list --porcelain); }
-gp() { gc "$r" pass "$r" "$run" "$base" main "$@"; }
+sd="$root/scripts"
+new() { mk "$1"; r="$tmp/$1"; base=$(git -C "$r" rev-parse HEAD); }
+gp() { wt=$(git -C "$r" worktree list --porcelain); gc "$r" pass "$r" "$run" "$base" main "$@"; }
 receipt() { [ "$rc" = 0 ] && grep -qx PASS <<<"$out" && [ "$(tail -n 1 <<<"$out")" = "QUICK PASS $run $(git -C "$r" rev-parse HEAD)" ]; }
 failed() { [ "$rc" = 1 ] && [ "$(tail -n 1 <<<"$out")" = "QUICK FAIL $run $1" ] && ! grep -q '^QUICK PASS' <<<"$out"; }
 refused() { [ "$rc" = 2 ] && [ "$(grep -c '^refused:' <<<"$out")" = 1 ] && ! grep -q '^QUICK ' <<<"$out"; }
@@ -150,14 +151,16 @@ table() {
     shift 8
   done
 }
-table \
-  RF1 'path empty' "$v" "$run" "$vb" main "$ck" '' \
-  RF2 'path absolute' "$v" "$run" "$vb" main "$ck" /abs.py \
-  RF3 'path starts with ./' "$v" "$run" "$vb" main "$ck" ./f.py \
-  RF4 'path starts with -' "$v" "$run" "$vb" main "$ck" -f.py \
-  RF5 'path is ..' "$v" "$run" "$vb" main "$ck" .. \
-  RF6 'path has a .. part' "$v" "$run" "$vb" main "$ck" a/../f.py \
+rows=(
+  RF1 'path empty' "$v" "$run" "$vb" main "$ck" ''
+  RF2 'path absolute' "$v" "$run" "$vb" main "$ck" /abs.py
+  RF3 'path starts with ./' "$v" "$run" "$vb" main "$ck" ./f.py
+  RF4 'path starts with -' "$v" "$run" "$vb" main "$ck" -f.py
+  RF5 'path is ..' "$v" "$run" "$vb" main "$ck" ..
+  RF6 'path has a .. part' "$v" "$run" "$vb" main "$ck" a/../f.py
   RF7 'path with a newline' "$v" "$run" "$vb" main "$ck" $'f.py\nx'
+)
+table "${rows[@]}"
 
 new rf8; ln -s f.py "$r/link.py"; cm "$r" two
 gp "grep -q 'x = 1' link.py" link.py
@@ -167,37 +170,41 @@ new rf9; mkdir "$r/sub"; printf 'x\n' > "$r/sub/x.txt"; ln -s sub "$r/lnk"; cm "
 gp "grep -q x lnk/x.txt" lnk/x.txt
 check "T2 RF9 path under a symlinked folder" refused
 
-table \
-  RF10 'check empty' "$v" "$run" "$vb" main '' f.py \
-  RF11 'check only spaces' "$v" "$run" "$vb" main '   ' f.py \
-  RF12 'check true' "$v" "$run" "$vb" main true f.py \
-  RF13 'check colon' "$v" "$run" "$vb" main ' : ' f.py \
-  RF14 'check exit 0' "$v" "$run" "$vb" main 'exit 0' f.py \
-  RF15 'check exit 0 and a newline' "$v" "$run" "$vb" main $'exit 0\n' f.py \
-  RF16 'check true and a newline' "$v" "$run" "$vb" main $'true\n' f.py \
-  RF17 'check with a newline' "$v" "$run" "$vb" main $'grep -q x f.py\ntrue' f.py \
-  RF18 'check with a backtick' "$v" "$run" "$vb" main 'grep -q x `echo f.py`' f.py \
-  RF19 'path with a backtick' "$v" "$run" "$vb" main "$ck" 'a`b.txt' \
+rows=(
+  RF10 'check empty' "$v" "$run" "$vb" main '' f.py
+  RF11 'check only spaces' "$v" "$run" "$vb" main '   ' f.py
+  RF12 'check true' "$v" "$run" "$vb" main true f.py
+  RF13 'check colon' "$v" "$run" "$vb" main ' : ' f.py
+  RF14 'check exit 0' "$v" "$run" "$vb" main 'exit 0' f.py
+  RF15 'check exit 0 and a newline' "$v" "$run" "$vb" main $'exit 0\n' f.py
+  RF16 'check true and a newline' "$v" "$run" "$vb" main $'true\n' f.py
+  RF17 'check with a newline' "$v" "$run" "$vb" main $'grep -q x f.py\ntrue' f.py
+  RF18 'check with a backtick' "$v" "$run" "$vb" main 'grep -q x `echo f.py`' f.py
+  RF19 'path with a backtick' "$v" "$run" "$vb" main "$ck" 'a`b.txt'
   RF20 'branch with a backtick' "$v" "$run" "$vb" 'a`b' "$ck" f.py
+)
+table "${rows[@]}"
 
 new 'r`1'; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
 gp "grep -q 'x = 2' f.py" f.py
 check "T2 RF21 root with a backtick" refused
 
-table \
-  RF22 'base not hex' "$v" "$run" abc main "$ck" f.py \
-  RF23 'run with a bad hex part' "$v" q-1-xyz "$vb" main "$ck" f.py \
-  RF24 'run with a bad prefix' "$v" x-1-abcd "$vb" main "$ck" f.py \
-  RF25 'branch starts with -' "$v" "$run" "$vb" -bad "$ck" f.py \
-  RF26 'branch with ..' "$v" "$run" "$vb" a..b "$ck" f.py \
-  RF27 'branch HEAD' "$v" "$run" "$vb" HEAD "$ck" f.py \
+rows=(
+  RF22 'base not hex' "$v" "$run" abc main "$ck" f.py
+  RF23 'run with a bad hex part' "$v" q-1-xyz "$vb" main "$ck" f.py
+  RF24 'run with a bad prefix' "$v" x-1-abcd "$vb" main "$ck" f.py
+  RF25 'branch starts with -' "$v" "$run" "$vb" -bad "$ck" f.py
+  RF26 'branch with ..' "$v" "$run" "$vb" a..b "$ck" f.py
+  RF27 'branch HEAD' "$v" "$run" "$vb" HEAD "$ck" f.py
   RF28 'root relative' relative/path "$run" "$vb" main "$ck" f.py
+)
+table "${rows[@]}"
 
 gc "$v" pass "$v"
 check "T2 U0 wrong argument count" '[ "$rc" = 2 ] && grep -q "^usage:" <<<"$out" && ! grep -q "^QUICK " <<<"$out"'
 
 new i1; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
-rm -rf "$tmp/td"; mkdir "$tmp/td"; s=$SECONDS
+wt=$(git -C "$r" worktree list --porcelain); rm -rf "$tmp/td"; mkdir "$tmp/td"; s=$SECONDS
 (cd "$r" && TMPDIR="$tmp/td" exec setsid bash "$root/scripts/st-goal-check.sh" pass "$r" "$run" "$base" main "touch '$tmp/mark'; sleep 30" f.py) > "$tmp/i1.out" 2>&1 &
 pid=$!
 for _ in $(seq 100); do [ -e "$tmp/mark" ] && break; sleep 0.1; done
@@ -207,19 +214,19 @@ wait "$pid"; rc=$?
 check "T2 I1 interrupt" '[ "$marked" = 1 ] && [ "$rc" != 0 ] && ! grep -q "^QUICK PASS" "$tmp/i1.out" && clean && [ $((SECONDS - s)) -lt 15 ]'
 
 rename_case nc1r; nc nc1 '/ --no-renames --name-only -z "\$base" "\$sha"/s/ --no-renames//'
-root="$tmp/nc1" gp "grep -q 'rename me' new.txt" new.txt
+sd="$tmp/nc1/scripts"; gp "grep -q 'rename me' new.txt" new.txt
 check "T2 NC1 renames not split: rename case gets a receipt" 'took nc1 && receipt'
 
 deleted_case nc2r; nc nc2 '/\/st-verify.sh"/s/cd "\$copy"/cd "\$root"/'
-root="$tmp/nc2" gp "test -f t.txt" t.txt
+sd="$tmp/nc2/scripts"; gp "test -f t.txt" t.txt
 check "T2 NC2 check on the working files: deleted-target case gets a receipt" 'took nc2 && receipt'
 
 note_case nc3r; nc nc3 '/|| fail copy-tree$/d'
-root="$tmp/nc3" gp "printf 'x = 1\n' > f.py" f.py
+sd="$tmp/nc3/scripts"; gp "printf 'x = 1\n' > f.py" f.py
 check "T2 NC3 no copy-unchanged check: rewriting check gets a receipt" 'took nc3 && receipt'
 
 note_case nc4r; nc nc4 '/|| fail copy-head$/d'
-root="$tmp/nc4" gp "git checkout -q $base" f.py
+sd="$tmp/nc4/scripts"; gp "git checkout -q $base" f.py
 check "T2 NC4 no copy-HEAD check: moved copy gets a receipt" 'took nc4 && receipt'
 
 exit $fail
