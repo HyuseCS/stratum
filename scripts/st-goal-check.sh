@@ -108,7 +108,7 @@ echo "copy head $csha"
 [ "$csha" = "$sha" ] || fail copy-head
 
 cst=$(git -C "$copy" status --porcelain --untracked-files=no 2>&1) || cst="git status failed: $cst"
-if [ -z "$cst" ]; then echo 'copy unchanged'; else echo "copy changed: ${cst//$'\n'/ }"; fi
+if [ -z "$cst" ]; then echo 'copy unchanged'; else mapfile -d '' -t cn < <(git -C "$copy" diff --no-renames --name-only -z HEAD); echo "copy changed:$(qlist "${cn[@]}")"; fi
 [ -z "$cst" ] || fail copy-tree
 
 cleanup
