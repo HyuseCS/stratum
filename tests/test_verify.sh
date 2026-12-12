@@ -152,6 +152,11 @@ rm -f "$tmp/proj2/.git/objects/${blob:0:2}/${blob:2}"
 out=$(ST_VERIFY_BASE=$b1 verify2 true a.py); rc=$?
 check "V4 failing git diff fails" '[ $rc = 1 ] && grep -qxF "FAIL git diff failed: a.py" <<<"$out" && ! grep -q "^ok" <<<"$out"'
 
+mkdir -p "$tmp/proj2/newdir"
+printf '# note\n' > "$tmp/proj2/newdir/c.py"
+out=$(verify2 true newdir); rc=$?
+check "V5 untracked folder fails" '[ $rc = 1 ] && grep -qxF "FAIL git diff failed: newdir" <<<"$out" && ! grep -q "^ok" <<<"$out"'
+
 for s in st st-build st-fast st-quick; do
   check "skills/$s uses st-verify.sh" 'grep -qF "<plugin root>/scripts/st-verify.sh" "$root/skills/$s/SKILL.md"'
 done
