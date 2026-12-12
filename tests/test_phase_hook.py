@@ -370,7 +370,7 @@ class PhaseHookTest(unittest.TestCase):
             with open(goal) as f:
                 lines = f.read().splitlines()
             for pin in ("Goal mode needs a check; run plain Quick.", "`commit: ask`", "not a needs-user question",
-                        "no second commit and no amend", "`<checker> needs-user <root> <run> '<question>'`",
+                        "no second commit and no amend", "command (b) of the goal text word for word",
                         "edit in place"):
                 one_line(lines, pin)
         with self.subTest("goal.md says done once, with the receipt"):
