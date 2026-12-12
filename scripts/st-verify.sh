@@ -27,6 +27,7 @@ done
 diffs=
 for f in "${files[@]}"; do
   if git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then d=$(git diff -U0 "$base" -- "$f"); r=$?; ok=0
+  elif [ -d "$f" ]; then r=2; ok=1
   elif [ -e "$f" ]; then d=$(git diff --no-index -U0 /dev/null "$f"); r=$?; ok=1
   else continue; fi
   [ $r -le $ok ] || { echo "FAIL git diff failed: $f"; exit 1; }
