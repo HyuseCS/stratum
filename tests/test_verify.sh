@@ -157,6 +157,27 @@ printf '# note\n' > "$tmp/proj2/newdir/c.py"
 out=$(verify2 true newdir); rc=$?
 check "V5 untracked folder fails" '[ $rc = 1 ] && grep -qxF "FAIL git diff failed: newdir" <<<"$out" && ! grep -q "^ok" <<<"$out"'
 
+mkdir -p "$tmp/proj3"
+git -C "$tmp/proj3" init -q
+printf 'x = 1\n' > "$tmp/proj3/a.py"
+git -C "$tmp/proj3" add a.py
+git -C "$tmp/proj3" -c user.name=t -c user.email=t@t commit -q -m first
+b3=$(git -C "$tmp/proj3" rev-parse HEAD)
+printf 'x = 1\n# explains x\n' > "$tmp/proj3/a.py"
+git -C "$tmp/proj3" add a.py
+git -C "$tmp/proj3" -c user.name=t -c user.email=t@t commit -q -m second
+verify3() { (cd "$tmp/proj3" && bash "$root/scripts/st-verify.sh" "$@"); }
+
+git -C "$tmp/proj3" config color.diff always
+out=$(ST_VERIFY_BASE=$b3 verify3 true a.py); rc=$?
+check "V6 color.diff does not hide a comment" '[ $rc = 1 ] && grep -q "FAIL added comment lines" <<<"$out"'
+git -C "$tmp/proj3" config --unset color.diff
+
+git -C "$tmp/proj3" config diff.external true
+out=$(ST_VERIFY_BASE=$b3 verify3 true a.py); rc=$?
+check "V7 diff.external does not hide a comment" '[ $rc = 1 ] && grep -q "FAIL added comment lines" <<<"$out"'
+git -C "$tmp/proj3" config --unset diff.external
+
 for s in st st-build st-fast st-quick; do
   check "skills/$s uses st-verify.sh" 'grep -qF "<plugin root>/scripts/st-verify.sh" "$root/skills/$s/SKILL.md"'
 done
