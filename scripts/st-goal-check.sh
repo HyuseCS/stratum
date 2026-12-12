@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-mapfile -t gv < <(git rev-parse --local-env-vars)
+gvs=$(git rev-parse --local-env-vars) || { echo 'refused: cannot list git env vars'; exit 2; }
+mapfile -t gv <<<"$gvs"
 unset "${gv[@]}"
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 usage() { echo 'usage: st-goal-check.sh goal|pass|ready|needs-user ...'; exit 2; }
@@ -60,10 +61,10 @@ head_line() {
 tree_text() { if [ "$1" = 0 ]; then echo 'tree clean'; else echo "tree dirty:$(qlist "${dirty[@]}")"; fi; }
 cleanup() {
   [ -n "$copy" ] || return 0
-  find "$copy" -type d ! -perm -u+rwx -exec chmod u+rwx {} \;
-  rm -rf "$copy" && copy=
+  find "$copy" -type d ! -perm -u+rwx -exec chmod u+rwx {} \; 2>/dev/null
+  rm -rf "$copy" 2>/dev/null && copy=
 }
-fail() { cleanup; echo "QUICK FAIL $run $1"; exit 1; }
+fail() { cleanup; copy=; echo "QUICK FAIL $run $1"; exit 1; }
 
 case ${1-} in
   pass) [ $# -eq 7 ] || usage ;;
@@ -118,6 +119,7 @@ echo "copy head $csha"
 
 cst=$(g -C "$copy" -c core.fsmonitor=false status --porcelain --untracked-files=no 2>&1) || cst="git status failed: $cst"
 mapfile -d '' -t lsv < <(g -C "$copy" ls-files -v -z)
+wait "$!" || cst+=" ls-files failed"
 hid=()
 for e in "${lsv[@]}"; do [[ $e = [[:lower:]S]\ * ]] && hid+=("${e:2}"); done
 [ ${#hid[@]} = 0 ] || cst+=" hidden:$(qlist "${hid[@]}")"

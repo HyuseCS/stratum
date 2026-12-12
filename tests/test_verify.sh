@@ -178,6 +178,13 @@ out=$(ST_VERIFY_BASE=$b3 verify3 true a.py); rc=$?
 check "V7 diff.external does not hide a comment" '[ $rc = 1 ] && grep -q "FAIL added comment lines" <<<"$out"'
 git -C "$tmp/proj3" config --unset diff.external
 
+b4=$(git -C "$tmp/proj3" rev-parse HEAD)
+printf 'a\0b\0c\n' > "$tmp/proj3/bin.dat"
+git -C "$tmp/proj3" add bin.dat
+git -C "$tmp/proj3" -c user.name=t -c user.email=t@t commit -q -m bin
+out=$(ST_VERIFY_BASE=$b4 verify3 true bin.dat 2>&1); rc=$?
+check "V8 binary file scans without a false fail" '[ $rc = 0 ] && grep -q "^ok" <<<"$out" && ! grep -q "ignored null byte" <<<"$out"'
+
 for s in st st-build st-fast st-quick; do
   check "skills/$s uses st-verify.sh" 'grep -qF "<plugin root>/scripts/st-verify.sh" "$root/skills/$s/SKILL.md"'
 done

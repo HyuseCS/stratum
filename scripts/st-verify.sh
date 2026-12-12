@@ -26,9 +26,9 @@ done
 [ $bad -eq 0 ] || exit 1
 diffs=
 for f in "${files[@]}"; do
-  if git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then d=$(git diff --no-ext-diff --no-textconv --no-color -a --src-prefix=a/ --dst-prefix=b/ -U0 "$base" -- "$f"); r=$?; ok=0
+  if git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then d=$(git diff --no-ext-diff --no-textconv --no-color -a --src-prefix=a/ --dst-prefix=b/ -U0 "$base" -- "$f" | LC_ALL=C tr -d '\000'; exit "${PIPESTATUS[0]}"); r=$?; ok=0
   elif [ -d "$f" ]; then r=2; ok=1
-  elif [ -e "$f" ]; then d=$(git diff --no-ext-diff --no-textconv --no-color -a --src-prefix=a/ --dst-prefix=b/ --no-index -U0 /dev/null "$f"); r=$?; ok=1
+  elif [ -e "$f" ]; then d=$(git diff --no-ext-diff --no-textconv --no-color -a --src-prefix=a/ --dst-prefix=b/ --no-index -U0 /dev/null "$f" | LC_ALL=C tr -d '\000'; exit "${PIPESTATUS[0]}"); r=$?; ok=1
   else continue; fi
   [ $r -le $ok ] || { echo "FAIL git diff failed: $f"; exit 1; }
   diffs+=$d$'\n'
