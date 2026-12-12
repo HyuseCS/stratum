@@ -228,5 +228,6 @@ check "T2 NC3 no copy-unchanged check: rewriting check gets a receipt" 'took nc3
 note_case nc4r; nc nc4 '/|| fail copy-head$/d'
 sd="$tmp/nc4/scripts"; gp "git checkout -q $base" f.py
 check "T2 NC4 no copy-HEAD check: moved copy gets a receipt" 'took nc4 && receipt'
+sd="$root/scripts"
 
 exit $fail
