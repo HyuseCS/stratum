@@ -135,8 +135,8 @@ verify2() { (cd "$tmp/proj2" && bash "$root/scripts/st-verify.sh" "$@"); }
 out=$(ST_VERIFY_BASE=nothex verify2 "touch '$tmp/v1mark'" a.py); rc=$?
 check "V1a bad ST_VERIFY_BASE: exit 2, no ok line, no check run" '[ $rc = 2 ] && grep -qxF "FAIL bad ST_VERIFY_BASE: nothex" <<<"$out" && ! grep -q "^ok" <<<"$out" && [ ! -e "$tmp/v1mark" ]'
 
-out=$(ST_VERIFY_BASE='' verify2 "touch '$tmp/v1mark'" a.py); rc=$?
-check "V1b empty ST_VERIFY_BASE: exit 2, no check run" '[ $rc = 2 ] && [ ! -e "$tmp/v1mark" ]'
+out=$(ST_VERIFY_BASE='' verify2 "touch '$tmp/v1bmark'" a.py); rc=$?
+check "V1b empty ST_VERIFY_BASE: exit 2, no check run" '[ $rc = 2 ] && grep -qxF "FAIL bad ST_VERIFY_BASE: " <<<"$out" && ! grep -q "^ok" <<<"$out" && [ ! -e "$tmp/v1bmark" ]'
 
 out=$(ST_VERIFY_BASE=$b1 verify2 '[ -z "${ST_VERIFY_BASE+x}" ]' b.txt); rc=$?
 check "V2 check does not see ST_VERIFY_BASE" '[ $rc = 0 ]'
