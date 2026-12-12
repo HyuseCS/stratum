@@ -846,6 +846,7 @@ graph TB
   ScriptsResolve_template_sh@{ shape: rectangle, label: "resolve-template.sh" }
   ScriptsSt_advisor_sh@{ shape: rectangle, label: "st-advisor.sh" }
   ScriptsSt_advisor_config_sh@{ shape: rectangle, label: "st-advisor-config.sh" }
+  ScriptsSt_goal_check_sh@{ shape: rectangle, label: "st-goal-check.sh" }
   ScriptsSt_update_sh@{ shape: rectangle, label: "st-update.sh" }
   ScriptsSt_worker_sh@{ shape: rectangle, label: "st-worker.sh" }
   ScriptsSt_figcraft_sh@{ shape: rectangle, label: "st-figcraft.sh" }
@@ -1104,6 +1105,7 @@ worktree or the main checkout`" .-> StratumAdvisor_json
   ScriptsSt_advisor_sh -. "`risk level of its own checkout`" .-> StratumState_json
   ScriptsSt_advisor_sh -. "`worker id for the Codex agent name`" .-> StratumWorker
   ScriptsSt_advisor_config_sh -. "`[...]`" .-> StratumAdvisor_json
+  ScriptsSt_goal_check_sh -. "`allowed as the only unstaged change`" .-> StratumState_json
   ScriptsSt_update_sh -. "`exists check`" .-> StratumAdvisor_json
   ScriptsSt_update_sh -. "`old file deleted`" .-> StratumCommit_mode
   ScriptsSt_update_sh -. "`exists check`" .-> StratumConstitution_md
