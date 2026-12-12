@@ -120,6 +120,38 @@ check "path outside the repo: exit 1, no ok line" '[ $rc = 1 ] && ! grep -q "^ok
 out=$(verify "git ls-files --error-unmatch -- 'a.p?'" a.py); rc=$?
 check "test command keeps git patterns: exit 0" '[ $rc = 0 ]'
 
+mkdir -p "$tmp/proj2"
+git -C "$tmp/proj2" init -q
+printf 'x = 1\n' > "$tmp/proj2/a.py"
+printf 'kept\n' > "$tmp/proj2/b.txt"
+git -C "$tmp/proj2" add a.py b.txt
+git -C "$tmp/proj2" -c user.name=t -c user.email=t@t commit -q -m first
+b1=$(git -C "$tmp/proj2" rev-parse HEAD)
+printf 'x = 1\n# explains x\n' > "$tmp/proj2/a.py"
+git -C "$tmp/proj2" add a.py
+git -C "$tmp/proj2" -c user.name=t -c user.email=t@t commit -q -m second
+verify2() { (cd "$tmp/proj2" && bash "$root/scripts/st-verify.sh" "$@"); }
+
+out=$(ST_VERIFY_BASE=nothex verify2 "touch '$tmp/v1mark'" a.py); rc=$?
+check "V1a bad ST_VERIFY_BASE: exit 2, no ok line, no check run" '[ $rc = 2 ] && grep -qxF "FAIL bad ST_VERIFY_BASE: nothex" <<<"$out" && ! grep -q "^ok" <<<"$out" && [ ! -e "$tmp/v1mark" ]'
+
+out=$(ST_VERIFY_BASE='' verify2 "touch '$tmp/v1bmark'" a.py); rc=$?
+check "V1b empty ST_VERIFY_BASE: exit 2, no check run" '[ $rc = 2 ] && grep -qxF "FAIL bad ST_VERIFY_BASE: " <<<"$out" && ! grep -q "^ok" <<<"$out" && [ ! -e "$tmp/v1bmark" ]'
+
+out=$(ST_VERIFY_BASE=$b1 verify2 '[ -z "${ST_VERIFY_BASE+x}" ]' b.txt); rc=$?
+check "V2 check does not see ST_VERIFY_BASE" '[ $rc = 0 ]'
+
+out=$(ST_VERIFY_BASE=$b1 verify2 true a.py); rc=$?
+check "V3 committed comment after the base fails" '[ $rc = 1 ] && grep -q "FAIL added comment lines" <<<"$out" && grep -q "explains x" <<<"$out"'
+
+out=$(verify2 true a.py); rc=$?
+check "V3G guard: no variable behaves as today" '[ $rc = 0 ] && grep -q "^ok" <<<"$out"'
+
+blob=$(git -C "$tmp/proj2" rev-parse "$b1:a.py")
+rm -f "$tmp/proj2/.git/objects/${blob:0:2}/${blob:2}"
+out=$(ST_VERIFY_BASE=$b1 verify2 true a.py); rc=$?
+check "V4 failing git diff fails" '[ $rc = 1 ] && grep -qxF "FAIL git diff failed: a.py" <<<"$out" && ! grep -q "^ok" <<<"$out"'
+
 for s in st st-build st-fast st-quick; do
   check "skills/$s uses st-verify.sh" 'grep -qF "<plugin root>/scripts/st-verify.sh" "$root/skills/$s/SKILL.md"'
 done
