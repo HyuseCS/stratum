@@ -4,7 +4,7 @@ unset "${gv[@]}"
 here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 usage() { echo 'usage: st-goal-check.sh goal|pass|ready|needs-user ...'; exit 2; }
 refuse() { echo "refused: $1"; exit 2; }
-g() { GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null GIT_ADVICE=0 git "$@"; }
+g() { GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none git "$@"; }
 
 valid_path() {
   case $1 in '' | /* | ./* | -* | *$'\n'* | *'`'*) return 1 ;; esac

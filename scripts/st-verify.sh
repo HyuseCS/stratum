@@ -4,7 +4,7 @@ cmd=$1; shift
 pin=
 if [ -n "${ST_VERIFY_BASE+x}" ]; then
   vb=$ST_VERIFY_BASE; unset ST_VERIFY_BASE
-  pin=$(GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null GIT_ADVICE=0 git rev-parse -q --verify --end-of-options "$vb^{commit}") || { echo "FAIL bad ST_VERIFY_BASE: $vb"; exit 2; }
+  pin=$(GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none git rev-parse -q --verify --end-of-options "$vb^{commit}") || { echo "FAIL bad ST_VERIFY_BASE: $vb"; exit 2; }
 fi
 out=$(bash -c "$cmd" 2>&1); rc=$?
 if [ $rc -ne 0 ]; then
@@ -12,7 +12,7 @@ if [ $rc -ne 0 ]; then
   echo "FAIL test exited $rc: $cmd"
   exit 1
 fi
-export GIT_LITERAL_PATHSPECS=1 GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null GIT_ADVICE=0
+export GIT_LITERAL_PATHSPECS=1 GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none
 base=${pin:-$(git rev-parse -q --verify HEAD || git hash-object -t tree /dev/null)}
 bad=0; files=()
 for f in "$@"; do
