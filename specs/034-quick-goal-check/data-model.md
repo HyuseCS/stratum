@@ -26,7 +26,7 @@ One goal attempt, pinned by the `goal` form.
 
 ## Fail line
 
-`QUICK FAIL <run> <step>`, exit 1. `step` is one of `root`, `branch`, `base`, `commits`, `paths`, `tree`, `copy`, `check`, `copy-head`, `copy-tree`, `after-head`, `after-branch`, `after-tree`.
+`QUICK FAIL <run> <step>`, exit 1. `step` is one of `root`, `branch`, `base`, `commits`, `paths`, `tree`, `copy`, `check`, `copy-head`, `copy-tree`, `copy-removed`, `after-head`, `after-branch`, `after-tree`.
 
 ## Needs-user line
 
@@ -38,7 +38,11 @@ One goal attempt, pinned by the `goal` form.
 
 ## Copy
 
-A temporary local clone, `mktemp -d` under `$TMPDIR`, checked out detached at `sha`. Lives only during one `pass` call. Removed before the last line, also on fail and interrupt. Never a registered worktree of `root`.
+A temporary local clone, `mktemp -d` under `$TMPDIR`, checked out detached at `sha`. Lives only during one `pass` call. Removed before the last line, also on fail and interrupt: cleanup gives the owner `rwx` on its folders (never files), then runs `rm -rf`. If it still exists after cleanup, the run fails with step `copy-removed`. It must be unchanged after the check: a status change, or an assume-unchanged or skip-worktree entry, fails `copy-tree`. Never a registered worktree of `root`.
+
+## Git environment of the checker
+
+The checker unsets the names of `git rev-parse --local-env-vars` first. Every git call runs with `GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none` per call, not exported, so the check gets neither setting from the checker.
 
 ## State of a goal run
 

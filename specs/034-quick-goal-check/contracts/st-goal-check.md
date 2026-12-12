@@ -18,6 +18,11 @@ A wrong form name or a wrong argument count prints `usage: st-goal-check.sh goal
 - `top`: the caller's top level, read the same way, before any `cd`.
 - `copy`: the temporary clone folder, `copy=$(mktemp -d)`.
 
+## Git environment
+
+- First, the script unsets every name that `git rev-parse --local-env-vars` prints, so a caller's `GIT_DIR`, `GIT_WORK_TREE` or `GIT_INDEX_FILE` cannot redirect it. If that listing fails, the script prints `refused: cannot list git env vars` and exits 2.
+- Every git call of the script runs through `g()`: `GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none git "$@"`. The two settings apply per call, with no `export`, so replace refs and grafts cannot change what the script reads. The check gets neither setting from the script.
+
 ## Input rules (every form, exit 2)
 
 A failed rule prints one line `refused: <reason>` and exits 2. No `QUICK PASS` and no `QUICK NEEDS USER` line.
@@ -38,7 +43,7 @@ A failed rule prints one line `refused: <reason>` and exits 2. No `QUICK PASS` a
 
 ## Tree rule (used by `goal`, `pass` and `ready edit`)
 
-Clean means: `git diff --cached --quiet` exits 0, and every name in `git diff --name-only -z` is `.stratum/state.json`. Untracked files do not count.
+Clean means: `git diff --cached --quiet` exits 0, `git diff --quiet` does not fail (exit 0 or 1), no name is staged, and every name in `git diff --name-only -z` is `.stratum/state.json`. Untracked files do not count.
 
 ## `goal`
 
@@ -51,24 +56,24 @@ Each step prints its line, then checks. The first failed check ends the run. Ste
 | # | Line printed | Check, fail step |
 |---|---|---|
 | 1 | `root <top>` | `top` equals `realpath <root>`, else `root` |
-| 2 | `head <sha> branch <name or (detached)> base <base>` | `sha` = `git -C <root> rev-parse HEAD`. Attached and the name is `<branch>`, else `branch`. `git merge-base --is-ancestor <base> <sha>` exits 0, else `base` |
+| 2 | `head <sha> branch <name or (detached)> base <base>` | `sha` = `git -C <root> rev-parse -q --verify 'HEAD^{commit}'`. Attached and the name is `<branch>`, else `branch`. `git merge-base --is-ancestor <base> <sha>` exits 0, else `base` |
 | 3 | `commits <n>` | `git rev-list --count <base>..<sha>` is 1, else `commits` |
-| 4 | `paths <each path, printf %q, space separated>` | the NUL list of `git -c core.quotePath=false --literal-pathspecs diff --no-renames --name-only -z "$base" "$sha"` (one line) is exactly `<path>`, else `paths` |
+| 4 | `paths <each path, printf %q, space separated>` | the NUL list of `git -C "$root" -c core.quotePath=false --literal-pathspecs diff --no-renames --name-only -z "$base" "$sha"` (one line) is exactly `<path>`, else `paths` |
 | 5 | `tree clean` or `tree dirty: <names>` | tree rule, else `tree` |
 | 6 | (none on success) | clone and detached checkout of `<sha>` exit 0, else `copy` |
-| 7 | the lines of `st-verify.sh`, then `PASS` on its own line when it exits 0 | `st-verify.sh` exits 0, else `check` |
+| 7 | the output of `st-verify.sh` (stdout and stderr), with each line that starts `QUICK ` indented by two spaces, then `PASS` on its own line when it exits 0 | `st-verify.sh` exits 0 (its own exit, not the exit of the print), else `check` |
 | 8 | `copy head <copy sha>` | `git -C "$copy" rev-parse HEAD` is `<sha>`, else `copy-head` |
-| 9 | `copy unchanged` or `copy changed: <names>` | `git -C "$copy" status --porcelain --untracked-files=no` is empty, else `copy-tree` |
-| 10 | `copy removed` | the copy is removed |
+| 9 | `copy unchanged` or `copy changed: <names>` (the changed names, then the hidden ones) | `git -C "$copy" -c core.fsmonitor=false status --porcelain --untracked-files=no` succeeds and prints nothing, and no entry of `git -C "$copy" ls-files -v -z` has a lower-case tag (assume-unchanged) or the tag `S` (skip-worktree), and that `ls-files` exits 0, else `copy-tree` |
+| 10 | `copy removed` | cleanup ran and the copy folder no longer exists, else `copy-removed` (its fail line comes instead of `copy removed`) |
 | 11 | `after head <sha> branch <name or (detached)> tree clean` (or `tree dirty: <names>`) | HEAD of `<root>` is still `<sha>`, else `after-head`. Still on `<branch>`, else `after-branch`. Tree rule, else `after-tree` |
 | 12 | `QUICK PASS <run> <sha>` | exit 0 |
 
-On a failed step the last line is `QUICK FAIL <run> <step>` and the exit is 1. The copy is removed before the last line in every case: pass, fail, and interrupt (`trap cleanup EXIT`, `trap 'exit 130' INT TERM HUP`). No worktree of `<root>` is added, removed or pruned.
+On a failed step the last line is `QUICK FAIL <run> <step>` and the exit is 1. The copy is removed before the last line in every case: pass, fail, and interrupt (`trap cleanup EXIT`, `trap 'exit 130' INT TERM HUP`). `cleanup` first gives the owner `rwx` on every folder of the copy that lacks it (folders only, never files), so a check that removed a folder's write bit cannot block the removal, then runs `rm -rf`. No worktree of `<root>` is added, removed or pruned.
 
-Step 7 runs, from inside the copy, exactly:
+Step 7 runs, from inside the copy, exactly this line, then prints the output with `sed 's/^QUICK /  QUICK /'`:
 
 ```bash
-(cd "$copy" && env -u ST_ROOT ST_VERIFY_BASE="$base" bash "$here/st-verify.sh" "$check" "$path")
+vout=$(cd "$copy" && env -u ST_ROOT ST_VERIFY_BASE="$base" bash "$here/st-verify.sh" "$check" "$path" 2>&1); vrc=$?
 ```
 
 It always runs, also when the commit deleted `<path>`. The script has no `export`.
@@ -94,7 +99,7 @@ The negative controls of SC-001 copy `scripts/st-goal-check.sh` and `scripts/st-
 
 | Control | Script text it targets | sed on the copy | Case that must then get a receipt |
 |---|---|---|---|
-| NC1 renames not split | the pass step 4 line, the only line holding ` --no-renames --name-only -z "$base" "$sha"` (the `ready commit` line also holds ` --no-renames` and stays as it is) | `/ --no-renames --name-only -z "\$base" "\$sha"/s/ --no-renames//` | rename whose source is not the pinned path |
+| NC1 renames not split | the pass step 4 line, the only line holding ` --no-renames --name-only -z "$base" "$sha"` (other lines, such as the step 9 diff of the copy, also hold ` --no-renames` and stay as they are) | `/ --no-renames --name-only -z "\$base" "\$sha"/s/ --no-renames//` | rename whose source is not the pinned path |
 | NC2 check on the working files | the one line holding `/st-verify.sh"`, which holds `cd "$copy"` | `/\/st-verify.sh"/s/cd "\$copy"/cd "\$root"/` | commit deletes the target, an untracked copy stays on disk, the check reads it |
 | NC3 no copy-unchanged check | one line ending in `|| fail copy-tree` | `/|| fail copy-tree$/d` | check rewrites the target and hides a committed comment |
 | NC4 no copy-HEAD check | one line ending in `|| fail copy-head` | `/|| fail copy-head$/d` | check moves the copy to the base, and the commit adds a comment |
