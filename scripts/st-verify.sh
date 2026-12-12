@@ -4,7 +4,7 @@ cmd=$1; shift
 pin=
 if [ -n "${ST_VERIFY_BASE+x}" ]; then
   vb=$ST_VERIFY_BASE; unset ST_VERIFY_BASE
-  pin=$(git rev-parse -q --verify --end-of-options "$vb^{commit}") || { echo "FAIL bad ST_VERIFY_BASE: $vb"; exit 2; }
+  pin=$(GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none git rev-parse -q --verify --end-of-options "$vb^{commit}") || { echo "FAIL bad ST_VERIFY_BASE: $vb"; exit 2; }
 fi
 out=$(bash -c "$cmd" 2>&1); rc=$?
 if [ $rc -ne 0 ]; then
@@ -12,7 +12,7 @@ if [ $rc -ne 0 ]; then
   echo "FAIL test exited $rc: $cmd"
   exit 1
 fi
-export GIT_LITERAL_PATHSPECS=1
+export GIT_LITERAL_PATHSPECS=1 GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none
 base=${pin:-$(git rev-parse -q --verify HEAD || git hash-object -t tree /dev/null)}
 bad=0; files=()
 for f in "$@"; do
@@ -26,9 +26,9 @@ done
 [ $bad -eq 0 ] || exit 1
 diffs=
 for f in "${files[@]}"; do
-  if git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then d=$(git diff -U0 "$base" -- "$f"); r=$?; ok=0
+  if git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then d=$(git diff --no-ext-diff --no-textconv --no-color -a --src-prefix=a/ --dst-prefix=b/ -U0 "$base" -- "$f" | LC_ALL=C tr -d '\000'; exit "${PIPESTATUS[0]}"); r=$?; ok=0
   elif [ -d "$f" ]; then r=2; ok=1
-  elif [ -e "$f" ]; then d=$(git diff --no-index -U0 /dev/null "$f"); r=$?; ok=1
+  elif [ -e "$f" ]; then d=$(git diff --no-ext-diff --no-textconv --no-color -a --src-prefix=a/ --dst-prefix=b/ --no-index -U0 /dev/null "$f" | LC_ALL=C tr -d '\000'; exit "${PIPESTATUS[0]}"); r=$?; ok=1
   else continue; fi
   [ $r -le $ok ] || { echo "FAIL git diff failed: $f"; exit 1; }
   diffs+=$d$'\n'

@@ -424,6 +424,7 @@ bash tests/test_update_rules.sh
 bash tests/test_update_items.sh
 bash tests/test_harness_model.sh
 bash tests/test_shell_writes.sh
+bash tests/test_goal_check.sh
 bash tests/test_pin_unique.sh
 node tests/test_token_weather.mjs
 node tests/test_pr_workflow.mjs

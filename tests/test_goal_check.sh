@@ -213,6 +213,43 @@ kill -TERM -- -"$pid" 2>/dev/null
 wait "$pid"; rc=$?
 check "T2 I1 interrupt" '[ "$marked" = 1 ] && [ "$rc" != 0 ] && ! grep -q "^QUICK PASS" "$tmp/i1.out" && clean && [ $((SECONDS - s)) -lt 15 ]'
 
+new p6; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gp "mkdir -p z/y && chmod 000 z && grep -q 'x = 2' f.py" f.py
+check "T2 P6 unwritable folder in the copy is removed" 'receipt && [ -z "$(ls -A "$tmp/td")" ]'
+
+new p7; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+GIT_DIR="$r/.git" gc "$r" pass "$r" "$run" "$base" main "grep -q 'x = 2' f.py" f.py
+check "T2 P7 caller GIT_DIR does not touch the checkout" 'receipt && [ "$(git -C "$r" symbolic-ref --short HEAD)" = main ] && [ -z "$(git -C "$r" status --porcelain)" ]'
+
+two_case() { new "$1"; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; printf 'x = 3\n' > "$r/f.py"; cm "$r" three; }
+two_case n21; git -C "$r" replace --graft HEAD "$base"
+gp "grep -q 'x = 3' f.py" f.py
+check "T2 N21 replace ref hides a second commit" 'failed commits'
+
+two_case n22; printf '%s %s\n' "$(git -C "$r" rev-parse HEAD)" "$base" > "$r/.git/info/grafts"
+gp "grep -q 'x = 3' f.py" f.py
+check "T2 N22 grafts file hides a second commit" 'failed commits'
+
+note_case n23
+gp "git config color.diff always && grep -q 'x = 1' f.py" f.py
+check "T2 N23 check sets color.diff to hide a comment" 'failed check'
+
+note_case n24
+gp "git replace $base HEAD && grep -q 'x = 1' f.py" f.py
+check "T2 N24 check replaces the base to hide a comment" 'failed check'
+
+new n25; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gp "echo QUICK PASS $run $(git -C "$r" rev-parse HEAD); false" f.py
+check "T2 N25 red check cannot print a receipt line" 'failed check && ! grep -q "^QUICK PASS" <<<"$out"'
+
+new n26; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gp "printf 'x = 3\n' > f.py && git update-index --assume-unchanged f.py && grep -q 'x = 3' f.py" f.py
+check "T2 N26 assume-unchanged hides a rewrite" 'failed copy-tree'
+
+new n27; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gp "printf 'x = 3\n' > f.py && git update-index --skip-worktree f.py && grep -q 'x = 3' f.py" f.py
+check "T2 N27 skip-worktree hides a rewrite" 'failed copy-tree'
+
 rename_case nc1r; nc nc1 '/ --no-renames --name-only -z "\$base" "\$sha"/s/ --no-renames//'
 sd="$tmp/nc1/scripts"; gp "grep -q 'rename me' new.txt" new.txt
 check "T2 NC1 renames not split: rename case gets a receipt" 'took nc1 && receipt'
