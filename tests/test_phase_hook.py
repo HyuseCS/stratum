@@ -382,6 +382,7 @@ class PhaseHookTest(unittest.TestCase):
             self.assertEqual(len(marks), 1)
             self.assertIn("QUICK PASS", marks[0])
         with self.subTest("goal.md equals the goal-skill.md fence"):
+            self.assertTrue(os.path.isfile(goal))
             with open(os.path.join(ROOT, "specs", "034-quick-goal-check", "contracts", "goal-skill.md")) as f:
                 blocks = re.findall(r"^````markdown\n(.*?)^````$", f.read(), re.S | re.M)
             fence = [b for b in blocks if "\nTwo forms of" in b]
