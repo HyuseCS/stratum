@@ -177,6 +177,27 @@ chmod +x "$tmp/faketr141/tr"
 out=$(cd "$proj6" && PATH="$tmp/faketr141:$PATH" bash "$root/scripts/st-verify.sh" true big.txt); rc=$?
 check "V4f tr exit 141 with a working awk prints the diff failure" '[ $rc = 1 ] && [ "$out" = "FAIL git diff failed: big.txt" ]'
 
+mkdir -p "$tmp/faketrpart"
+printf '#!/bin/sh\nhead -c 4\nexit 1\n' > "$tmp/faketrpart/tr"
+chmod +x "$tmp/faketrpart/tr"
+out=$(cd "$proj6" && PATH="$tmp/faketrpart:$PATH" bash "$root/scripts/st-verify.sh" true big.txt); rc=$?
+check "V4g tr writes part of a line and fails: the diff failure is still named" '[ $rc = 1 ] && [ "$out" = "FAIL git diff failed: big.txt" ]'
+
+printf '++ b/\001other.py\n# note\n' > "$proj6/h.py"
+out=$(cd "$proj6" && bash "$root/scripts/st-verify.sh" true h.py); rc=$?
+check "V4h added line that looks like a marker is scanned as a comment" '[ $rc = 1 ] && [ "$(tail -n 1 <<<"$out")" = "FAIL added comment lines" ] && ! grep -q "FAIL git diff failed" <<<"$out"'
+rm "$proj6/h.py"
+
+nl=$'n\nl.py'
+printf 'x = 1\n' > "$proj6/$nl"
+git -C "$proj6" add -- "$nl"
+git -C "$proj6" -c user.name=t -c user.email=t@t commit -q -m nl
+blob=$(git -C "$proj6" rev-parse "HEAD:$nl")
+rm -f "$proj6/.git/objects/${blob:0:2}/${blob:2}"
+printf 'x = 2\n' > "$proj6/$nl"
+out=$(cd "$proj6" && bash "$root/scripts/st-verify.sh" true "$nl"); rc=$?
+check "V4i failing diff of a name with a newline names the whole file" '[ $rc = 1 ] && [ "$out" = "FAIL git diff failed: $nl" ]'
+
 mkdir -p "$tmp/proj2/newdir"
 printf '# note\n' > "$tmp/proj2/newdir/c.py"
 out=$(verify2 true newdir); rc=$?
