@@ -24,17 +24,17 @@ for f in "$@"; do
   fi
 done
 [ $bad -eq 0 ] || exit 1
-diffs=
+tf=$(mktemp) || { echo "FAIL cannot make a temp file"; exit 1; }
+trap 'rm -f "$tf"' EXIT
 for f in "${files[@]}"; do
   if [ -f "$f" ] && [ ! -L "$f" ] && [ -r "$f" ] && head -c 8000 < "$f" | od -An -v -tx1 | grep -q ' 00'; then continue
-  elif git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then d=$(git diff --no-ext-diff --no-textconv --no-color -a --src-prefix=a/ --dst-prefix=b/ -U0 "$base" -- "$f" | LC_ALL=C tr -d '\000'; s=("${PIPESTATUS[@]}"); [ "${s[1]}" = 0 ] || exit 2; exit "${s[0]}"); r=$?; ok=0
+  elif git ls-files --error-unmatch -- "$f" >/dev/null 2>&1; then (git diff --no-ext-diff --no-textconv --no-color -a --src-prefix=a/ --dst-prefix=b/ -U0 "$base" -- "$f" | LC_ALL=C tr -d '\000' >> "$tf"; s=("${PIPESTATUS[@]}"); [ "${s[1]}" = 0 ] || exit 2; exit "${s[0]}"); r=$?; ok=0
   elif [ -d "$f" ]; then r=2; ok=1
-  elif [ -e "$f" ]; then d=$(git diff --no-ext-diff --no-textconv --no-color -a --src-prefix=a/ --dst-prefix=b/ --no-index -U0 /dev/null "$f" | LC_ALL=C tr -d '\000'; s=("${PIPESTATUS[@]}"); [ "${s[1]}" = 0 ] || exit 2; exit "${s[0]}"); r=$?; ok=1
+  elif [ -e "$f" ]; then (git diff --no-ext-diff --no-textconv --no-color -a --src-prefix=a/ --dst-prefix=b/ --no-index -U0 -- /dev/null "$f" | LC_ALL=C tr -d '\000' >> "$tf"; s=("${PIPESTATUS[@]}"); [ "${s[1]}" = 0 ] || exit 2; exit "${s[0]}"); r=$?; ok=1
   else continue; fi
   [ $r -le $ok ] || { echo "FAIL git diff failed: $f"; exit 1; }
-  diffs+=$d$'\n'
 done
-hits=$(printf '%s' "$diffs" | awk '/^\+\+\+ /{f=substr($0,7); next} (/^\+[ \t]*(\/\/|#[ \t]|\/\*|\*[ \t\/]|--[ \t]|<!--)/ || /^\+[ \t]*(#|\*|--)$/) && !/ponytail:/ {print f ": " $0}') || { echo "FAIL comment scan failed"; exit 1; }
+hits=$(awk '/^\+\+\+ /{f=substr($0,7); next} (/^\+[ \t]*(\/\/|#[ \t]|\/\*|\*[ \t\/]|--[ \t]|<!--)/ || /^\+[ \t]*(#|\*|--)$/) && !/ponytail:/ {print f ": " $0}' < "$tf") || { echo "FAIL comment scan failed"; exit 1; }
 if [ -n "$hits" ]; then
   printf '%s\n' "$hits"
   echo "FAIL added comment lines"

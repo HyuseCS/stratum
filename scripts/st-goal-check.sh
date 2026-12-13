@@ -2,7 +2,7 @@
 gvs=$(git rev-parse --local-env-vars) || { echo 'refused: cannot list git env vars'; exit 2; }
 mapfile -t gv <<<"$gvs"
 unset "${gv[@]}"
-here=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
+here=$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
 usage() { echo 'usage: st-goal-check.sh goal|pass|ready|needs-user ...'; exit 2; }
 refuse() { echo "refused: $1"; exit 2; }
 g() { GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none git "$@"; }
@@ -49,12 +49,12 @@ on_branch() { [ "$(g -C "$1" symbolic-ref -q HEAD)" = "refs/heads/$2" ]; }
 clean_tree() {
   local f
   dirty=()
-  while IFS= read -r -d '' f; do dirty+=("$f"); done < <(g -C "$1" diff --cached --name-only -z 2>/dev/null)
+  while IFS= read -r -d '' f; do dirty+=("$f"); done < <(g -C "$1" diff --cached --name-only -z --ignore-submodules=none 2>/dev/null)
   wait "$!" || return 1
-  while IFS= read -r -d '' f; do [ "$f" = .stratum/state.json ] || dirty+=("$f"); done < <(g -C "$1" diff --name-only -z 2>/dev/null)
+  while IFS= read -r -d '' f; do [ "$f" = .stratum/state.json ] || dirty+=("$f"); done < <(g -C "$1" diff --name-only -z --ignore-submodules=none 2>/dev/null)
   wait "$!" || return 1
-  g -C "$1" diff --quiet 2>/dev/null
-  [ $? -le 1 ] && g -C "$1" diff --cached --quiet 2>/dev/null && [ ${#dirty[@]} -eq 0 ]
+  g -C "$1" diff --quiet --ignore-submodules=none 2>/dev/null
+  [ $? -le 1 ] && g -C "$1" diff --cached --quiet --ignore-submodules=none 2>/dev/null && [ ${#dirty[@]} -eq 0 ]
 }
 
 qlist() { local f; for f; do printf ' %q' "$f"; done; }
@@ -103,9 +103,12 @@ ready() {
     no_link "$root" "$path" || nr path
     clean_tree "$root" || nr tree
   else
-    mapfile -d '' -t changed < <(g -C "$root" diff --no-renames --name-only -z HEAD 2>/dev/null)
+    mapfile -d '' -t changed < <(g -C "$root" diff --no-renames --name-only -z --ignore-submodules=none HEAD 2>/dev/null)
     wait "$!" || nr tree
     for f in "${changed[@]}"; do [ "$f" = "$path" ] || [ "$f" = .stratum/state.json ] || nr tree; done
+    mapfile -d '' -t changed < <(g -C "$root" diff --cached --no-renames --ignore-submodules=none --name-only -z HEAD 2>/dev/null)
+    wait "$!" || nr tree
+    for f in "${changed[@]}"; do [ "$f" = "$path" ] || nr tree; done
   fi
   echo "ready $stage"
   exit 0
@@ -171,7 +174,7 @@ n=$(g -C "$root" rev-list --count "$base..$sha")
 echo "commits $n"
 [ "$n" = 1 ] || fail commits
 
-mapfile -d '' -t changed < <(g -C "$root" -c core.quotePath=false --literal-pathspecs diff --no-renames --name-only -z "$base" "$sha")
+mapfile -d '' -t changed < <(g -C "$root" -c core.quotePath=false --literal-pathspecs diff --ignore-submodules=none --no-renames --name-only -z "$base" "$sha")
 wait "$!"; ws=$?
 echo "paths$(qlist "${changed[@]}")"
 [ "$ws" = 0 ] && [ ${#changed[@]} = 1 ] && [ "${changed[0]}" = "$path" ] || fail paths
@@ -192,14 +195,19 @@ csha=$(g -C "$copy" rev-parse HEAD)
 echo "copy head $csha"
 [ "$csha" = "$sha" ] || fail copy-head
 
-cst=$(g -C "$copy" -c core.fsmonitor=false status --porcelain --untracked-files=no 2>&1) || cst="git status failed: $cst"
+cst=$(g -C "$copy" -c core.fsmonitor=false status --porcelain --ignore-submodules=none --untracked-files=no 2>&1) || cst="git status failed: $cst"
+pst=$(g -C "$copy" -c core.fsmonitor=false --literal-pathspecs status --porcelain --ignore-submodules=none --untracked-files=all --ignored -- "$path" 2>&1) || pst="git status failed: $pst"
+cst+=$pst
 mapfile -d '' -t lsv < <(g -C "$copy" ls-files -v -z)
 wait "$!" || cst+=" ls-files failed"
 hid=()
 for e in "${lsv[@]}"; do [[ $e = [[:lower:]S]\ * ]] && hid+=("${e:2}"); done
 [ ${#hid[@]} = 0 ] || cst+=" hidden:$(qlist "${hid[@]}")"
-mapfile -d '' -t cn < <(g -C "$copy" -c core.fsmonitor=false diff --no-renames --name-only -z HEAD)
-if [ -z "$cst" ]; then echo 'copy unchanged'; else echo "copy changed:$(qlist "${cn[@]}" "${hid[@]}")"; fi
+mapfile -d '' -t cn < <(g -C "$copy" -c core.fsmonitor=false diff --no-renames --name-only -z --ignore-submodules=none HEAD)
+pn=()
+[ -z "$pst" ] || pn=("$path")
+for e in "${cn[@]}"; do [ "$e" = "$path" ] && pn=(); done
+if [ -z "$cst" ]; then echo 'copy unchanged'; else echo "copy changed:$(qlist "${cn[@]}" "${pn[@]}" "${hid[@]}")"; fi
 [ -z "$cst" ] || fail copy-tree
 
 c=$copy

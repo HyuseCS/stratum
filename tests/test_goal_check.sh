@@ -122,7 +122,7 @@ check "T2 N14 added comment line" 'failed check && grep -q "FAIL added comment l
 
 note_case n15
 gp "printf 'x = 1\n' > f.py" f.py
-check "T2 N15 check rewrites a committed file" 'failed copy-tree'
+check "T2 N15 check rewrites a committed file" 'failed copy-tree && grep -qx "copy changed: f.py" <<<"$out"'
 
 note_case n16
 gp "git checkout -q $base" f.py
@@ -253,7 +253,7 @@ gp "printf 'x = 3\n' > f.py && git update-index --skip-worktree f.py && grep -q 
 check "T2 N27 skip-worktree hides a rewrite" 'failed copy-tree'
 
 fg="$tmp/fakegit4"; mkdir "$fg"
-printf '#!/usr/bin/env bash\ncase " $* " in *" diff --no-renames --name-only -z $FAKE_BASE "*) printf "f.py\\0"; exit 128 ;; esac\nexec %q "$@"\n' "$(command -v git)" > "$fg/git"; chmod +x "$fg/git"
+printf '#!/usr/bin/env bash\ncase " $* " in *" --no-renames --name-only -z $FAKE_BASE "*) printf "f.py\\0"; exit 128 ;; esac\nexec %q "$@"\n' "$(command -v git)" > "$fg/git"; chmod +x "$fg/git"
 new n28; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
 FAKE_BASE=$base PATH="$fg:$PATH" gp "grep -q 'x = 2' f.py" f.py
 check "T2 N28 paths list producer fails" 'failed paths && grep -qx "paths f.py" <<<"$out"'
@@ -278,6 +278,21 @@ check "T2 N31 interrupt cleans the copy" '[ "$rc" = 130 ] && [ -e "$tmp/n31.once
 new n32; mkdir "$r/sub"; printf 'x = 2\n' > "$r/sub/f.py"; cm "$r" two
 gp "grep -q 'x = 2' sub/f.py" sub//f.py
 check "T2 N32 pass refuses a // path" refused
+
+new n33; git init -q -b main "$tmp/n33sub"; git -C "$tmp/n33sub" -c user.name=t -c user.email=t@t commit -q --allow-empty -m s1
+git -C "$r" -c protocol.file.allow=always submodule -q add "$tmp/n33sub" sub; cm "$r" two; base=$(git -C "$r" rev-parse HEAD)
+git -C "$r/sub" -c user.name=t -c user.email=t@t commit -q --allow-empty -m s2
+printf 'x = 2\n' > "$r/f.py"; cm "$r" three; git -C "$r" config diff.ignoreSubmodules all
+gp "grep -q 'x = 2' f.py" f.py
+check "T2 N33 submodule move hidden by diff.ignoreSubmodules" 'failed paths'
+
+new n34; git -C "$r" rm -q t.txt; cm "$r" two
+gp "printf 'x\n' > t.txt && test -f t.txt" t.txt
+check "T2 N34 check writes the deleted path back" 'failed copy-tree && grep -qx "copy changed: t.txt" <<<"$out"'
+
+new n35; printf 't.txt\n' > "$r/.gitignore"; cm "$r" two; base=$(git -C "$r" rev-parse HEAD); git -C "$r" rm -q t.txt; cm "$r" three
+gp "printf 'x\n' > t.txt && test -f t.txt" t.txt
+check "T2 N35 check writes the deleted path back as an ignored file" 'failed copy-tree && grep -qx "copy changed: t.txt" <<<"$out"'
 
 rename_case nc1r; nc nc1 '/ --no-renames --name-only -z "\$base" "\$sha"/s/ --no-renames//'
 sd="$tmp/nc1/scripts"; gp "grep -q 'rename me' new.txt" new.txt
@@ -442,6 +457,15 @@ rows=(
 )
 t6 goal 3 grefused "${rows[@]}"
 
+git init -q -b main "$tmp/ub"
+gc6 "$tmp/ub" goal f.py "$gk" e
+check "T6 RG25 goal in a repo with no commit" '[ "$rc" = 2 ] && [ "$out" = "refused: HEAD has no commit" ]'
+
+new g7; mkdir -p "$r/scripts" "$tmp/cdp/scripts"; cp "$root/scripts/st-goal-check.sh" "$root/scripts/st-verify.sh" "$r/scripts/"
+cp7=$(printf 'bash %q pass ' "$(realpath "$r")/scripts/st-goal-check.sh")
+out=$( (cd "$r" && CDPATH="$tmp/cdp" bash scripts/st-goal-check.sh goal f.py "$gk" e) 2>&1); rc=$?
+check "T6 G7 exported CDPATH does not move the plugin folder" '[ "$rc" = 0 ] && [[ $out == *"\`$cp7"* ]]'
+
 gc "$v6" needs-user "$v6" q-1700000000-abcd "$qu"
 check "T6 U1 needs-user line" 'nu "$v6" "$qu"'
 
@@ -472,6 +496,9 @@ check "T6 RN7 root with a backtick" refused1
 
 gc6 "$v6" needs-user "$v6/plain" "$run" "$qu"
 check "T6 RN8 needs-user root is a plain folder inside a checkout" refused1
+
+gc6 "$v6" needs-user "$tmp/ub" "$run" "$qu"
+check "T6 RN9 needs-user root with no commit" '[ "$rc" = 2 ] && [ "$out" = "refused: root has no commit" ]'
 
 gc "$v6" ready edit "$v6" "$vb6" main f.py
 check "T6 R1a ready edit passes as is" '[ "$rc" = 0 ] && [ "$out" = "ready edit" ]'
@@ -574,5 +601,27 @@ check "T6 R10 a commit after a branch switch is refused" '[ "$rc" != 0 ] && [ "$
 new r8; printf 'more\n' >> "$r/old.txt"; git -C "$r" mv old.txt new.txt
 gc "$r" ready commit "$r" "$base" main new.txt
 check "T6 R8 ready commit fails on a staged rename onto the path" 'nr commit tree'
+
+new r11; printf 'x = 2\n' > "$r/f.py"; printf 'y\n' > "$r/t.txt"; git -C "$r" add t.txt; printf 'x\n' > "$r/t.txt"
+s11=$(git -C "$r" ls-files -s)
+gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R11 ready commit fails on a staged change the work tree hides" 'nr commit tree && [ "$(git -C "$r" ls-files -s)" = "$s11" ] && [ "$(git -C "$r" diff --cached --name-only)" = t.txt ]'
+
+new r12; printf 'x = 2\n' > "$r/f.py"; printf '{"a":1}\n' > "$r/.stratum/state.json"; git -C "$r" add .stratum/state.json
+s12=$(git -C "$r" ls-files -s)
+gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R12 ready commit fails on a staged .stratum/state.json" 'nr commit tree && [ "$(git -C "$r" ls-files -s)" = "$s12" ] && [ "$(git -C "$r" diff --cached --name-only)" = .stratum/state.json ]'
+
+new r13; printf 'x = 2\n' > "$r/f.py"; git -C "$r" add f.py; printf '{"a":1}\n' > "$r/.stratum/state.json"
+gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R13 ready commit passes with the staged edit and an unstaged .stratum/state.json" '[ "$rc" = 0 ] && [ "$out" = "ready commit" ]'
+
+new r14; git init -q -b main "$tmp/r14sub"; git -C "$tmp/r14sub" -c user.name=t -c user.email=t@t commit -q --allow-empty -m s1
+git -C "$r" -c protocol.file.allow=always submodule -q add "$tmp/r14sub" sub; cm "$r" two; base=$(git -C "$r" rev-parse HEAD)
+git -C "$r/sub" -c user.name=t -c user.email=t@t commit -q --allow-empty -m s2
+printf 'x = 2\n' > "$r/f.py"; git -C "$r" add sub; git -C "$r/sub" checkout -q HEAD~1; git -C "$r" config diff.ignoreSubmodules all
+s14=$(git -C "$r" ls-files -s)
+gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R14 ready commit fails on a staged submodule move hidden by diff.ignoreSubmodules" 'nr commit tree && [ "$(git -C "$r" ls-files -s)" = "$s14" ] && [ "$(git -C "$r" diff --cached --ignore-submodules=none --name-only)" = sub ]'
 
 exit $fail

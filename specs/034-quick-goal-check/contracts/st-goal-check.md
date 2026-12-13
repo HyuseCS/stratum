@@ -13,7 +13,7 @@ A wrong form name or a wrong argument count prints `usage: st-goal-check.sh goal
 
 ## Names
 
-- `here`: the folder of the script, `cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P`. `<plugin>` is its parent folder.
+- `here`: the folder of the script, `CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd -P`, so an exported CDPATH does not move it. `<plugin>` is its parent folder.
 - `root`: the pinned checkout folder. In `goal` it is the caller's top level, `realpath` of `git rev-parse --show-toplevel`.
 - `top`: the caller's top level, read the same way, before any `cd`.
 - `copy`: the temporary clone folder, `copy=$(mktemp -d)`.
@@ -43,7 +43,7 @@ A failed rule prints one line `refused: <reason>` and exits 2. No `QUICK PASS` a
 
 ## Tree rule (used by `goal`, `pass` and `ready edit`)
 
-Clean means: `git diff --cached --quiet` exits 0, `git diff --quiet` does not fail (exit 0 or 1), both `--name-only -z` lists exit 0, no name is staged, and every name in `git diff --name-only -z` is `.stratum/state.json`. Untracked files do not count.
+Clean means: `git diff --cached --quiet` exits 0, `git diff --quiet` does not fail (exit 0 or 1), both `--name-only -z` lists exit 0, no name is staged, and every name in `git diff --name-only -z` is `.stratum/state.json`. Each of these `git diff` calls passes `--ignore-submodules=none`. Untracked files do not count.
 
 ## `goal`
 
@@ -58,12 +58,12 @@ Each step prints its line, then checks. The first failed check ends the run. Ste
 | 1 | `root <top>` | `top` equals `realpath <root>`, else `root` |
 | 2 | `head <sha> branch <name or (detached)> base <base>` | `sha` = `git -C <root> rev-parse -q --verify 'HEAD^{commit}'`. Attached and the name is `<branch>`, else `branch`. `git merge-base --is-ancestor <base> <sha>` exits 0, else `base` |
 | 3 | `commits <n>` | `git rev-list --count <base>..<sha>` is 1, else `commits` |
-| 4 | `paths <each path, printf %q, space separated>` | the NUL list of `git -C "$root" -c core.quotePath=false --literal-pathspecs diff --no-renames --name-only -z "$base" "$sha"` (one line) is exactly `<path>`, and that `git diff` exits 0 (`wait "$!"` right after the read, the `paths` line still printed), else `paths` |
+| 4 | `paths <each path, printf %q, space separated>` | the NUL list of `git -C "$root" -c core.quotePath=false --literal-pathspecs diff --ignore-submodules=none --no-renames --name-only -z "$base" "$sha"` (one line) is exactly `<path>`, and that `git diff` exits 0 (`wait "$!"` right after the read, the `paths` line still printed), else `paths` |
 | 5 | `tree clean` or `tree dirty: <names>` | tree rule, else `tree` |
 | 6 | (none on success) | clone and detached checkout of `<sha>` exit 0, else `copy` |
 | 7 | the output of `st-verify.sh` (stdout and stderr), with each line that starts `QUICK ` indented by two spaces, then `PASS` on its own line when it exits 0 | `st-verify.sh` exits 0 (its own exit, not the exit of the print), else `check` |
 | 8 | `copy head <copy sha>` | `git -C "$copy" rev-parse HEAD` is `<sha>`, else `copy-head` |
-| 9 | `copy unchanged` or `copy changed: <names>` (the changed names, then the hidden ones) | `git -C "$copy" -c core.fsmonitor=false status --porcelain --untracked-files=no` succeeds and prints nothing, and no entry of `git -C "$copy" ls-files -v -z` has a lower-case tag (assume-unchanged) or the tag `S` (skip-worktree), and that `ls-files` exits 0, else `copy-tree` |
+| 9 | `copy unchanged` or `copy changed: <names>` (the changed names, then `<path>` when its own status is not empty and it is not already listed, then the hidden ones) | `git -C "$copy" -c core.fsmonitor=false status --porcelain --ignore-submodules=none --untracked-files=no` succeeds and prints nothing, `git -C "$copy" -c core.fsmonitor=false --literal-pathspecs status --porcelain --ignore-submodules=none --untracked-files=all --ignored -- "$path"` succeeds and prints nothing (the check did not write the pinned path back, ignored or not; other untracked files do not count), and no entry of `git -C "$copy" ls-files -v -z` has a lower-case tag (assume-unchanged) or the tag `S` (skip-worktree), and that `ls-files` exits 0, else `copy-tree` |
 | 10 | `copy removed` | cleanup ran and the copy folder no longer exists, else `copy-removed` (its fail line comes instead of `copy removed`) |
 | 11 | `after head <sha> branch <name or (detached)> tree clean` (or `tree dirty: <names>`) | HEAD of `<root>` is still `<sha>`, else `after-head`. Still on `<branch>`, else `after-branch`. Tree rule, else `after-tree` |
 | 12 | `QUICK PASS <run> <sha>` | exit 0 |
@@ -85,7 +85,7 @@ Reads `top`, HEAD and the branch of the caller, checks in this order and prints 
 | Stage | Checks, in order (name in the fail line) |
 |---|---|
 | `edit` | `root` (`top` equals `realpath <root>`, the same rule as `pass` step 1), `branch` (attached and on `<branch>`), `base` (HEAD is `<base>`), `path` (`<root>/<path>` is not a symlink and no parent folder of it is), `tree` (tree rule) |
-| `commit` | `root`, `branch`, `base` (HEAD is still `<base>`), `tree` (every name in `git diff --no-renames --name-only -z HEAD` is `<path>` or `.stratum/state.json`; a staged rename lists its source too) |
+| `commit` | `root`, `branch`, `base` (HEAD is still `<base>`), `tree` (every name in `git diff --no-renames --name-only -z --ignore-submodules=none HEAD` is `<path>` or `.stratum/state.json`, and every name in `git diff --cached --no-renames --ignore-submodules=none --name-only -z HEAD` is `<path>`: no staged change except the pinned path is allowed, and an unstaged `.stratum/state.json` is the only other change allowed; each list must exit 0; a staged rename lists its source too) |
 
 Success: `ready <stage>`, exit 0. Failure: `not ready <stage>: <check>`, exit 1. A bad argument form: exit 2 (input rules; the symlink rule of `<path>` is not an input rule here). An untracked or missing target is allowed in both stages.
 
