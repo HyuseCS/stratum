@@ -31,6 +31,7 @@ hits=$(for f in "${files[@]}"; do
   elif [ -d "$f" ]; then s=(2 0); ok=1
   elif [ -e "$f" ]; then git diff --no-ext-diff --no-textconv --no-color -a --src-prefix=a/ --dst-prefix=b/ --no-index -U0 -- /dev/null "$f" | LC_ALL=C tr -d '\000'; s=("${PIPESTATUS[@]}"); ok=1
   else continue; fi
+  [ "${s[1]}" != 141 ] || exit 3
   [ "${s[1]}" = 0 ] && [ "${s[0]}" -le $ok ] || { echo "FAIL git diff failed: $f" >&3; exit 3; }
 done | awk '/^\+\+\+ /{f=substr($0,7); next} (/^\+[ \t]*(\/\/|#[ \t]|\/\*|\*[ \t\/]|--[ \t]|<!--)/ || /^\+[ \t]*(#|\*|--)$/) && !/ponytail:/ {print f ": " $0}'; s=("${PIPESTATUS[@]}"); [ "${s[1]}" = 0 ] || exit 4; exit "${s[0]}")
 r=$?

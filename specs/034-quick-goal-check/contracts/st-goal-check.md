@@ -91,7 +91,7 @@ Success: `ready <stage>`, exit 0. Failure: `not ready <stage>: <check>`, exit 1.
 
 ## `needs-user`
 
-Prints `QUICK NEEDS USER <run> head <sha>: <question>` and exits 0. `<sha>` is `git -C <root> rev-parse HEAD`. `<question>` is printed as it was passed. It never refuses because the caller is in another folder or on another branch. It refuses (exit 2, one `refused:` line) when `<root>` has no commit. A question that holds `QUICK ` is allowed.
+Prints `QUICK NEEDS USER <run> head <sha>: <question>` and exits 0. `<sha>` is `git -C <root> rev-parse -q --verify 'HEAD^{commit}'`. `<question>` is printed as it was passed. It never refuses because the caller is in another folder or on another branch. It refuses (exit 2, one `refused:` line) when `<root>` has no commit. A question that holds `QUICK ` is allowed.
 
 ## Test anchors
 

@@ -159,6 +159,15 @@ check "V4b tr failure fails closed" '[ $rc = 1 ] && grep -qxF "FAIL git diff fai
 out=$(PATH="$tmp/fakeawk:$PATH" verify2 true b.txt); rc=$?
 check "V4c awk failure fails closed" '[ $rc = 1 ] && grep -qxF "FAIL comment scan failed" <<<"$out" && ! grep -q "^ok" <<<"$out"'
 
+proj6="$tmp/proj6"
+git init -q "$proj6"
+printf 'x\n' > "$proj6/big.txt"
+git -C "$proj6" add big.txt
+git -C "$proj6" -c user.name=t -c user.email=t@t commit -q -m first
+seq 1 20000 > "$proj6/big.txt"
+out=$(cd "$proj6" && PATH="$tmp/fakeawk:$PATH" bash "$root/scripts/st-verify.sh" true big.txt); rc=$?
+check "V4d awk failure on a large diff prints only the scan failure" '[ $rc = 1 ] && [ "$(grep -c "^FAIL" <<<"$out")" = 1 ] && grep -qxF "FAIL comment scan failed" <<<"$out" && ! grep -q "FAIL git diff failed" <<<"$out" && ! grep -q "^ok" <<<"$out"'
+
 mkdir -p "$tmp/proj2/newdir"
 printf '# note\n' > "$tmp/proj2/newdir/c.py"
 out=$(verify2 true newdir); rc=$?

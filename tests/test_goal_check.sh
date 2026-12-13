@@ -3,7 +3,7 @@ set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp=$(mktemp -d) && tmp=$(realpath "$tmp") || exit 1
 trap 'rm -rf "$tmp"' EXIT
-GIT_CEILING_DIRECTORIES=$(realpath "$tmp") || exit 1
+GIT_CEILING_DIRECTORIES=$tmp
 export GIT_CEILING_DIRECTORIES
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
