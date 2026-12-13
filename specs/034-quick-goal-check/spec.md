@@ -29,7 +29,7 @@ A Claude Code `/goal` judge sees only the conversation. Today a passing check pr
 
 ### User Story 2 - Attended Quick goal mode (Priority: P2)
 
-A user asks `/stratum:st-quick goal <edit>`. The orchestrator finds the one file and a real check for it, and prints one `/goal` line with every value pinned. The user pastes it. The run makes the edit, verifies it, asks the user at the normal commit prompt, commits, and runs the checker. The window between the `ready commit` check and git's own branch update is not closed (accepted limit, FR-013). Under a plugin-wide `commit: auto` there is no commit prompt, so goal mode needs `{"commit": "ask"}` in `.stratum/git-guard.json` of the checkout. The goal is met by the checker's receipt, or by a `QUICK NEEDS USER` line that asks the user one exact question when the run cannot finish. Plain `/stratum:st-quick <edit>` works as before.
+A user asks `/stratum:st-quick goal <edit>`. The orchestrator finds the one file and a real check for it, and prints one goal line with every value pinned. The user types `/goal ` by hand and pastes the line. The run makes the edit, verifies it, asks the user at the normal commit prompt, commits, and runs the checker. The window between the `ready commit` check and git's own branch update is not closed (accepted limit, FR-013). Under a plugin-wide `commit: auto` there is no commit prompt, so goal mode needs `{"commit": "ask"}` in `.stratum/git-guard.json` of the checkout. The goal is met by the checker's receipt, or by a `QUICK NEEDS USER` line that asks the user one exact question when the run cannot finish. Plain `/stratum:st-quick <edit>` works as before.
 
 **Why this priority**: It is the first real use of the receipt, run with the user watching, before any loop runs alone.
 
@@ -37,8 +37,8 @@ A user asks `/stratum:st-quick goal <edit>`. The orchestrator finds the one file
 
 **Acceptance Scenarios**:
 
-1. **Given** an edit with no real check for its file, **When** the user asks for goal mode, **Then** no `/goal` line is printed and the user is told: "Goal mode needs a check; run plain Quick."
-2. **Given** a printed `/goal` line, **When** the branch or checkout changed before the user pasted it, **Then** the run makes no edit and no commit and the goal is met by a `QUICK NEEDS USER` line.
+1. **Given** an edit with no real check for its file, **When** the user asks for goal mode, **Then** no goal line is printed and the user is told: "Goal mode needs a check; run plain Quick."
+2. **Given** a printed goal line, **When** the branch or checkout changed before the user pasted it, **Then** the run makes no edit and no commit and the goal is met by a `QUICK NEEDS USER` line.
 2a. **Given** a goal run that has made and verified its edit, **When** the branch changes before the commit, **Then** the run makes no commit, keeps the edit in place, and the goal is met by a `QUICK NEEDS USER` line (quickstart Goal 4).
 3. **Given** any failure that cannot be fixed at the same commit (FR-012) or any question for the user, **When** it happens in goal mode, **Then** the run makes no second commit and no amend, and ends with a `QUICK NEEDS USER` line that holds the exact question.
 4. **Given** a goal run, **When** it ends, **Then** `Phase: done` is said only after a `QUICK PASS` line.
@@ -62,7 +62,7 @@ Once, with the user present, a probe shows that the `/goal` judge does not accep
 ### Edge Cases
 
 - The check needs an installed folder that is not committed (for example `node_modules`): it fails in the fresh copy. A false FAIL, never a false PASS.
-- Accepted limit: a check that prints SKIP and exits 0 when a tool is missing passes. The user sees the pinned check in the `/goal` line before pasting it, and picks a check that fails when it cannot run.
+- Accepted limit: a check that prints SKIP and exits 0 when a tool is missing passes. The user sees the pinned check in the goal line before typing `/goal ` and pasting the line, and picks a check that fails when it cannot run.
 - Accepted limit: only `ST_ROOT` is cleared from the check's environment. A check that reads another outside path from its environment can still reach the user's checkout.
 - Accepted limit: asking for a goal line sets the phase and lane label to `quick`, even when it is refused or not pasted. While a Define phase waits for its `spec.md`, this stops the hook from recording the new feature folder, so do not ask for a goal line then.
 - A target file that was untracked when the goal line was made: it passes once committed.
@@ -85,10 +85,10 @@ Once, with the user present, a probe shows that the `/goal` judge does not accep
   - a base that is not 40 lower-case hex characters;
   - a run id that is not `q-<seconds since 1970>-<4 hex>`;
   - a branch that is not a valid branch name;
-  - a backtick in a path, check, branch or checkout folder, and in the goal-line form also in the plugin folder (each is a value of a command inside the `/goal` line);
+  - a backtick in a path, check, branch or checkout folder, and in the goal-line form also in the plugin folder (each is a value of a command inside the goal line);
   - an edit text with a newline.
 - **FR-006**: The goal-line form MUST pin the checkout folder, branch, base commit, run id, path and check, quote every command argument so that quotes and spaces survive, and refuse (exit 2) a caller outside a git checkout, a HEAD with no commit, a HEAD that is not a 40-character SHA-1 commit (a sha256 repository), a detached HEAD, a HEAD that is not on a local branch, any staged change, an unstaged tracked change other than `.stratum/state.json`, or a line over 4000 characters.
-- **FR-007**: The `/goal` line MUST:
+- **FR-007**: The goal line MUST:
   - be judged only on what the conversation shows after the goal was set;
   - be met only by (a) the exact receipt command and its receipt line after the last file edit and the last commit, or (b) a needs-user call with the same checkout folder and run id, whose printed question is the one passed to it;
   - say that the same text in an echo, a printf, other arguments or assistant text does not count;
@@ -124,7 +124,7 @@ Once, with the user present, a probe shows that the `/goal` judge does not accep
 
 ## Assumptions
 
-- Only the user (or a worker script) can set a `/goal`. The model cannot, so goal mode prints the line for the user to paste.
+- Only the user (or a worker script) can set a `/goal`. The model cannot, so goal mode prints the goal line, and the user types `/goal ` and pastes the line.
 - The `/goal` judge reads only the conversation (Claude Code docs, spec 027 research R0.1).
 - Claude Code is the only runtime for goal loops for now (decision D5).
 - STALLED and BUDGET lines, worker goals, review-fix loops and unattended loops with grants are out of scope. They come with later items of #160 (S-P2, S-P3 and S-P7 to S-P9).

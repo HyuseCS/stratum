@@ -43,7 +43,7 @@ model {
       }
     }
     st-goal-check-sh = script 'st-goal-check.sh' {
-      summary 'Prints the /goal line of a Quick edit and checks each goal step. It runs the pinned check in a clone at the commit and passes only a commit of the one edited file on the pinned branch.'
+      summary 'Prints the goal line of a Quick edit and checks each goal step. It runs the pinned check in a clone at the commit and passes only a commit of the one edited file on the pinned branch.'
       metadata {
         path 'scripts/st-goal-check.sh'
       }
