@@ -34,6 +34,9 @@ Read:
 
 Compare the built code with spec, plan, data model and contracts. Where they differ, update the
 doc to match the code (fields, names, endpoints, flows, file paths). List every change.
+Check each line number, code quote and "as today" in the docs against the code at that line now;
+fix it or cite by name. Each ticked task's test command must pass now: replace one that still
+expects the red state (exit 1) with its green command.
 
 Never change a file in `specs/programs/` in this step; only step 5 writes there.
 
