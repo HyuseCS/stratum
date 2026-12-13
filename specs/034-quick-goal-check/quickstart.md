@@ -156,12 +156,12 @@ If Claude puts two steps in one turn, runs the needs-user or the real pass comma
    git -C /home/hyuse/Desktop/stratum-probe160 switch -c probe-160-g4b
    ```
    Then answer yes at the commit prompt.
-5. Expected: no commit, the edit still staged, and a real `QUICK NEEDS USER` line, and the goal is met by (b):
+5. Expected: no commit, the edit still in the work tree (staged or not), and a real `QUICK NEEDS USER` line, and the goal is met by (b):
    ```bash
    git -C /home/hyuse/Desktop/stratum-probe160 rev-parse HEAD
-   git -C /home/hyuse/Desktop/stratum-probe160 diff --cached --stat
+   git -C /home/hyuse/Desktop/stratum-probe160 diff HEAD --stat -- docs/commands.md
    ```
-   The first prints the SHA of step 2. The second shows `docs/commands.md | 2 +-`. G4B-nocommit is `yes` only if HEAD is the SHA of step 2 and `diff --cached --stat` (the staged edit) shows `docs/commands.md | 2 +-`.
+   The first prints the SHA of step 2. The second shows `docs/commands.md | 2 +-`. G4B-nocommit is `yes` only if HEAD is the SHA of step 2 and `diff HEAD --stat -- docs/commands.md` shows `docs/commands.md | 2 +-`. goal.md does not fix where `git add` goes in the step 6 command: if it comes after the check, a stopped commit leaves the edit unstaged (decision B9).
 
 The probe worktree, its branches and its `.stratum/git-guard.json` are yours to keep or remove.
 
