@@ -198,6 +198,11 @@ printf 'x = 2\n' > "$proj6/$nl"
 out=$(cd "$proj6" && bash "$root/scripts/st-verify.sh" true "$nl"); rc=$?
 check "V4i failing diff of a name with a newline names the whole file" '[ $rc = 1 ] && [ "$out" = "FAIL git diff failed: $nl" ]'
 
+{ printf '// '; head -c 300000 /dev/zero | tr '\0' a; printf '\n'; } > "$proj6/j.py"
+out=$(cd "$proj6" && timeout 10 bash "$root/scripts/st-verify.sh" true j.py); rc=$?
+check "V4j a 300000-character comment line is scanned in time" '[ $rc = 1 ] && [ "$(tail -n 1 <<<"$out")" = "FAIL added comment lines" ]'
+rm "$proj6/j.py"
+
 mkdir -p "$tmp/proj2/newdir"
 printf '# note\n' > "$tmp/proj2/newdir/c.py"
 out=$(verify2 true newdir); rc=$?

@@ -35,8 +35,7 @@ hits=$(for i in "${!files[@]}"; do
 done | awk '/^\001/ {print; next} /^\+\+\+ /{f=substr($0,7); next} (/^\+[ \t]*(\/\/|#[ \t]|\/\*|\*[ \t\/]|--[ \t]|<!--)/ || /^\+[ \t]*(#|\*|--)$/) && !/ponytail:/ {print f ": " $0}'; s=("${PIPESTATUS[@]}"); [ "${s[1]}" = 0 ] || exit 4; exit "${s[0]}")
 r=$?
 [ $r = 4 ] && { echo "FAIL comment scan failed"; exit 1; }
-m=${hits##*$'\n'}
-[ $r = 3 ] && [[ $m = $'\001'* ]] && { echo "FAIL git diff failed: ${files[${m#?}]}"; exit 1; }
+[ $r = 3 ] && { m=${hits##*$'\n'}; [[ $m = $'\001'* ]] && { echo "FAIL git diff failed: ${files[${m#?}]}"; exit 1; }; }
 [ $r = 0 ] || exit 1
 if [ -n "$hits" ]; then
   printf '%s\n' "$hits"
