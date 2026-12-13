@@ -95,7 +95,7 @@ Runs after T004 (the script must exist), at the same time as Phases 7 and 8: it 
 
 ## Phase 10: Polish and cross-cutting
 
-- [ ] T011 SC-005 check of the touched files, not the full suite: run the tests that read a changed file, and the CI shell lint on every tracked shell file. No file changes. Test: `bash tests/test_goal_check.sh && bash tests/test_inspect.sh && bash tests/test_verify.sh && python3 tests/test_phase_hook.py && bash tests/test_on_demand.sh && bash tests/test_pin_unique.sh && bash tests/test_test_scope.sh && bash tests/test_lane_steps.sh && bash tests/test_triage_rules.sh && python3 tests/test_upstream_text_yaml.py && bash tests/test_harness_model.sh && bash tests/test_local_files.sh && python3 tests/test_model_hook.py && git ls-files -z '*.sh' | xargs -0 uvx --from shellcheck-py==0.11.0.1 shellcheck -S warning`.
+- [x] T011 SC-005 check of the touched files, not the full suite: run the tests that read a changed file, and the CI shell lint on every tracked shell file. No file changes. Test: `bash tests/test_goal_check.sh && bash tests/test_inspect.sh && bash tests/test_verify.sh && python3 tests/test_phase_hook.py && bash tests/test_on_demand.sh && bash tests/test_pin_unique.sh && bash tests/test_test_scope.sh && bash tests/test_lane_steps.sh && bash tests/test_triage_rules.sh && python3 tests/test_upstream_text_yaml.py && bash tests/test_harness_model.sh && bash tests/test_local_files.sh && python3 tests/test_model_hook.py && git ls-files -z '*.sh' | xargs -0 uvx --from shellcheck-py==0.11.0.1 shellcheck -S warning`.
 
 ---
 
