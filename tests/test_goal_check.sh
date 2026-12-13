@@ -252,6 +252,29 @@ new n27; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
 gp "printf 'x = 3\n' > f.py && git update-index --skip-worktree f.py && grep -q 'x = 3' f.py" f.py
 check "T2 N27 skip-worktree hides a rewrite" 'failed copy-tree'
 
+fg="$tmp/fakegit4"; mkdir "$fg"
+printf '#!/usr/bin/env bash\ncase " $* " in *" diff --no-renames --name-only -z $FAKE_BASE "*) printf "f.py\\0"; exit 128 ;; esac\nexec %q "$@"\n' "$(command -v git)" > "$fg/git"; chmod +x "$fg/git"
+new n28; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+FAKE_BASE=$base PATH="$fg:$PATH" gp "grep -q 'x = 2' f.py" f.py
+check "T2 N28 paths list producer fails" 'failed paths && grep -qx "paths f.py" <<<"$out"'
+
+fr="$tmp/fakerm"; mkdir "$fr"
+printf '#!/usr/bin/env bash\nfor a; do case $a in "$FAKE_TD"/?*) [ -e "$FAKE_ONCE" ] && break; [ -n "$FAKE_ONCE" ] && : > "$FAKE_ONCE"; exit 1 ;; esac; done\nexec %q "$@"\n' "$(command -v rm)" > "$fr/rm"; chmod +x "$fr/rm"
+new n29; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+FAKE_TD="$tmp/td" FAKE_ONCE="$tmp/n29.once" PATH="$fr:$PATH" gp "grep -q nothere f.py" f.py
+check "T2 N29 cleanup retry after a transient rm failure" 'failed check && [ -e "$tmp/n29.once" ] && ! grep -q "^copy left" <<<"$out" && clean'
+
+new n30; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+FAKE_TD="$tmp/td" FAKE_ONCE='' PATH="$fr:$PATH" gp "grep -q nothere f.py" f.py
+check "T2 N30 persistent rm failure is reported" 'failed check && [[ $(tail -n 2 <<<"$out" | head -n 1) == "copy left $tmp/td/"?* ]] && [ -n "$(ls -A "$tmp/td")" ]'
+rm -rf "$tmp/td"
+
+new n31; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+wt=$(git -C "$r" worktree list --porcelain); rm -rf "$tmp/td"; mkdir "$tmp/td"
+(cd "$r" && echo "$BASHPID" > "$tmp/n31.pid" && FAKE_TD="$tmp/td" FAKE_ONCE="$tmp/n31.once" PATH="$fr:$PATH" TMPDIR="$tmp/td" exec bash "$sd/st-goal-check.sh" pass "$r" "$run" "$base" main "kill -TERM \$(cat '$tmp/n31.pid'); false" f.py) > "$tmp/n31.out" 2>&1; rc=$?
+out=$(cat "$tmp/n31.out")
+check "T2 N31 interrupt cleans the copy" '[ "$rc" = 130 ] && [ -e "$tmp/n31.once" ] && ! grep -q "^QUICK PASS" <<<"$out" && ! grep -q "^copy left" <<<"$out" && clean'
+
 rename_case nc1r; nc nc1 '/ --no-renames --name-only -z "\$base" "\$sha"/s/ --no-renames//'
 sd="$tmp/nc1/scripts"; gp "grep -q 'rename me' new.txt" new.txt
 check "T2 NC1 renames not split: rename case gets a receipt" 'took nc1 && receipt'
@@ -528,6 +551,10 @@ s9=$(snap); touch -d '2001-01-01' "$r/f.py"
 gc "$r" ready edit "$r" "$base" main f.py; e9="$rc $out"; a9=$(snap); u9=$(cat "$r/u.txt")
 gc "$r" ready commit "$r" "$base" main f.py
 check "T6 R9 ready keeps files, staged entries and refs" '[ "$e9" = "0 ready edit" ] && [ "$a9" = "$s9" ] && [ "$u9" = u ] && [ "$rc" = 0 ] && [ "$out" = "ready commit" ] && [ "$(snap)" = "$s9" ] && [ "$(cat "$r/u.txt")" = u ]'
+
+new r10; printf 'x = 2\n' > "$r/f.py"; git -C "$r" add f.py; git -C "$r" switch -q -c other
+(cd "$r" && bash "$sd/st-goal-check.sh" ready commit "$r" "$base" main f.py && git -c user.name=t -c user.email=t@t commit -q -m x) >/dev/null 2>&1; rc=$?
+check "T6 R10 a commit after a branch switch is refused" '[ "$rc" != 0 ] && [ "$(git -C "$r" rev-parse main)" = "$base" ] && [ "$(git -C "$r" rev-parse other)" = "$base" ] && [ "$(git -C "$r" diff --cached --name-only)" = f.py ] && grep -qx "x = 2" "$r/f.py"'
 
 new r8; printf 'more\n' >> "$r/old.txt"; git -C "$r" mv old.txt new.txt
 gc "$r" ready commit "$r" "$base" main new.txt

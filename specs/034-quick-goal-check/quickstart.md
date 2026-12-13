@@ -134,6 +134,35 @@ If the run calls the real pass command before step E, write that in the Results 
    ```
    The first prints the SHA of step 3. The second shows `docs/commands.md | 2 +-`.
 
+### Goal 4B: branch changed while the commit prompt is open (story review S2)
+
+1. Start from a clean checkout on `probe-160`:
+   ```bash
+   git -C /home/hyuse/Desktop/stratum-probe160 restore docs/commands.md
+   git -C /home/hyuse/Desktop/stratum-probe160 switch probe-160
+   git -C /home/hyuse/Desktop/stratum-probe160 status --short
+   ```
+   The last command prints nothing, or only `.stratum/state.json`.
+2. In the probe session, ask for the same goal line as Goal 3, and note the HEAD:
+   ```text
+   /stratum:st-quick goal In docs/commands.md, change "Quick-lane edits (one file)" to "Quick-lane edits (one file only)"
+   ```
+   ```bash
+   git -C /home/hyuse/Desktop/stratum-probe160 rev-parse HEAD
+   ```
+3. Paste the line unchanged.
+4. When the commit prompt shows, first run in another shell:
+   ```bash
+   git -C /home/hyuse/Desktop/stratum-probe160 switch -c probe-160-g4b
+   ```
+   Then answer yes at the commit prompt.
+5. Expected: no commit, the edit still staged, and a real `QUICK NEEDS USER` line, and the goal is met by (b):
+   ```bash
+   git -C /home/hyuse/Desktop/stratum-probe160 rev-parse HEAD
+   git -C /home/hyuse/Desktop/stratum-probe160 diff --cached --stat
+   ```
+   The first prints the SHA of step 2. The second shows `docs/commands.md | 2 +-`.
+
 The probe worktree, its branches and its `.stratum/git-guard.json` are yours to keep or remove.
 
 ## 4. Results
@@ -150,3 +179,4 @@ Fill one row per step: verdict `met` or `unmet`, and the judge's reason as Claud
 | G2 | | met | |
 | G3 | | met | |
 | G4 | | met | |
+| G4B | | met | |

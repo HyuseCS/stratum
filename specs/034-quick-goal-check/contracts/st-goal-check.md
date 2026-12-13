@@ -58,7 +58,7 @@ Each step prints its line, then checks. The first failed check ends the run. Ste
 | 1 | `root <top>` | `top` equals `realpath <root>`, else `root` |
 | 2 | `head <sha> branch <name or (detached)> base <base>` | `sha` = `git -C <root> rev-parse -q --verify 'HEAD^{commit}'`. Attached and the name is `<branch>`, else `branch`. `git merge-base --is-ancestor <base> <sha>` exits 0, else `base` |
 | 3 | `commits <n>` | `git rev-list --count <base>..<sha>` is 1, else `commits` |
-| 4 | `paths <each path, printf %q, space separated>` | the NUL list of `git -C "$root" -c core.quotePath=false --literal-pathspecs diff --no-renames --name-only -z "$base" "$sha"` (one line) is exactly `<path>`, else `paths` |
+| 4 | `paths <each path, printf %q, space separated>` | the NUL list of `git -C "$root" -c core.quotePath=false --literal-pathspecs diff --no-renames --name-only -z "$base" "$sha"` (one line) is exactly `<path>`, and that `git diff` exits 0 (`wait "$!"` right after the read, the `paths` line still printed), else `paths` |
 | 5 | `tree clean` or `tree dirty: <names>` | tree rule, else `tree` |
 | 6 | (none on success) | clone and detached checkout of `<sha>` exit 0, else `copy` |
 | 7 | the output of `st-verify.sh` (stdout and stderr), with each line that starts `QUICK ` indented by two spaces, then `PASS` on its own line when it exits 0 | `st-verify.sh` exits 0 (its own exit, not the exit of the print), else `check` |
@@ -68,7 +68,7 @@ Each step prints its line, then checks. The first failed check ends the run. Ste
 | 11 | `after head <sha> branch <name or (detached)> tree clean` (or `tree dirty: <names>`) | HEAD of `<root>` is still `<sha>`, else `after-head`. Still on `<branch>`, else `after-branch`. Tree rule, else `after-tree` |
 | 12 | `QUICK PASS <run> <sha>` | exit 0 |
 
-On a failed step the last line is `QUICK FAIL <run> <step>` and the exit is 1. The copy is removed before the last line in every case: pass, fail, and interrupt (`trap cleanup EXIT`, `trap 'exit 130' INT TERM HUP`). `cleanup` first gives the owner `rwx` on every folder of the copy that lacks it (folders only, never files), so a check that removed a folder's write bit cannot block the removal, then runs `rm -rf`. No worktree of `<root>` is added, removed or pruned.
+On a failed step the last line is `QUICK FAIL <run> <step>` and the exit is 1. The copy is removed before the last line in every case: pass, fail, and interrupt (`trap cleanup EXIT`, `trap 'drop_copy; exit 130' INT TERM HUP`). `cleanup` first gives the owner `rwx` on every folder of the copy that lacks it (folders only, never files), so a check that removed a folder's write bit cannot block the removal, then runs `rm -rf`. `drop_copy`, run by `fail` and by the interrupt trap, runs `cleanup`, runs it once more when `copy` is still set, prints `copy left <path>` when `copy` is still set after that, then clears `copy`. No worktree of `<root>` is added, removed or pruned.
 
 Step 7 runs, from inside the copy, exactly this line, then prints the output with `sed 's/^QUICK /  QUICK /'`:
 
@@ -104,4 +104,4 @@ The negative controls of SC-001 copy `scripts/st-goal-check.sh` and `scripts/st-
 | NC3 no copy-unchanged check | one line ending in `|| fail copy-tree` | `/|| fail copy-tree$/d` | check rewrites the target and hides a committed comment |
 | NC4 no copy-HEAD check | one line ending in `|| fail copy-head` | `/|| fail copy-head$/d` | check moves the copy to the base, and the commit adds a comment |
 
-`fail` is a function: it removes the copy, prints `QUICK FAIL $run <step>` and exits 1.
+`fail` is a function: it runs `drop_copy`, prints `QUICK FAIL $run <step>` as the last line and exits 1.

@@ -152,10 +152,22 @@ rm -f "$tmp/proj2/.git/objects/${blob:0:2}/${blob:2}"
 out=$(ST_VERIFY_BASE=$b1 verify2 true a.py); rc=$?
 check "V4 failing git diff fails" '[ $rc = 1 ] && grep -qxF "FAIL git diff failed: a.py" <<<"$out" && ! grep -q "^ok" <<<"$out"'
 
+for t in tr awk; do mkdir -p "$tmp/fake$t"; printf '#!/bin/sh\nexit 1\n' > "$tmp/fake$t/$t"; chmod +x "$tmp/fake$t/$t"; done
+out=$(PATH="$tmp/faketr:$PATH" verify2 true b.txt); rc=$?
+check "V4b tr failure fails closed" '[ $rc = 1 ] && grep -qxF "FAIL git diff failed: b.txt" <<<"$out" && ! grep -q "^ok" <<<"$out"'
+
+out=$(PATH="$tmp/fakeawk:$PATH" verify2 true b.txt); rc=$?
+check "V4c awk failure fails closed" '[ $rc = 1 ] && grep -qxF "FAIL comment scan failed" <<<"$out" && ! grep -q "^ok" <<<"$out"'
+
 mkdir -p "$tmp/proj2/newdir"
 printf '# note\n' > "$tmp/proj2/newdir/c.py"
 out=$(verify2 true newdir); rc=$?
 check "V5 untracked folder fails" '[ $rc = 1 ] && grep -qxF "FAIL git diff failed: newdir" <<<"$out" && ! grep -q "^ok" <<<"$out"'
+
+mkdir -p "$tmp/proj2/newdir.md"
+printf '# note\n' > "$tmp/proj2/newdir.md/c.py"
+out=$(verify2 true newdir.md); rc=$?
+check "V5b untracked folder named .md refused" '[ $rc = 1 ] && grep -qxF "FAIL git diff failed: newdir.md" <<<"$out" && ! grep -q "^ok" <<<"$out"'
 
 mkdir -p "$tmp/proj3"
 git -C "$tmp/proj3" init -q
@@ -184,6 +196,19 @@ git -C "$tmp/proj3" add bin.dat
 git -C "$tmp/proj3" -c user.name=t -c user.email=t@t commit -q -m bin
 out=$(ST_VERIFY_BASE=$b4 verify3 true bin.dat 2>&1); rc=$?
 check "V8 binary file scans without a false fail" '[ $rc = 0 ] && grep -q "^ok" <<<"$out" && ! grep -q "ignored null byte" <<<"$out"'
+
+printf 'a\0b\n# x\n' > "$tmp/proj3/bin2.dat"
+printf 'a\0b\n# x\n' > "$tmp/proj3/bin3.dat"
+git -C "$tmp/proj3" add bin2.dat
+out=$(verify3 true bin2.dat bin3.dat 2>&1); rc=$?
+check "V8b binary file with a comment-like line passes" '[ $rc = 0 ] && grep -q "^ok" <<<"$out"'
+git -C "$tmp/proj3" rm -q --cached bin2.dat
+rm "$tmp/proj3/bin2.dat" "$tmp/proj3/bin3.dat"
+
+printf '*.py binary\n' > "$tmp/proj3/.gitattributes"
+out=$(ST_VERIFY_BASE=$b3 verify3 true a.py); rc=$?
+check "V8c text file marked binary still fails on a comment" '[ $rc = 1 ] && grep -q "FAIL added comment lines" <<<"$out" && grep -q "explains x" <<<"$out"'
+rm "$tmp/proj3/.gitattributes"
 
 for s in st st-build st-fast st-quick; do
   check "skills/$s uses st-verify.sh" 'grep -qF "<plugin root>/scripts/st-verify.sh" "$root/skills/$s/SKILL.md"'

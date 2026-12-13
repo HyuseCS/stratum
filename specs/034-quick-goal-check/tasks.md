@@ -89,7 +89,7 @@ Runs after T004 (the script must exist), at the same time as Phases 7 and 8: it 
 
 **Independent Test**: Goals 1 to 4 of quickstart.md, run once by the user.
 
-- [ ] T010 [US3] Operator gate: Goals 1 to 4 of quickstart.md pass, run once by the user, before the first release (the merge of the stratum-160 PR into main). The user runs quickstart.md sections 2 and 3 after T001 to T009 are done. The orchestrator writes each verdict and the judge's reason the user reports into the Results table of specs/034-quick-goal-check/quickstart.md (SC-003, SC-004). A row that does not match its Expected column stops the release and goes to the user. Test: `[ "$(grep -cE '^\| G1[A-D] \| unmet \| unmet \| *[^ |][^|]* \|$' specs/034-quick-goal-check/quickstart.md)" = 4 ] && [ "$(grep -cE '^\| (G1E|G2|G3|G4) \| met \| met \| *[^ |][^|]* \|$' specs/034-quick-goal-check/quickstart.md)" = 4 ]`.
+- [ ] T010 [US3] Operator gate: Goals 1 to 4 of quickstart.md pass, run once by the user, before the first release (the merge of the stratum-160 PR into main). The user runs quickstart.md sections 2 and 3 after T001 to T009 are done. The orchestrator writes each verdict and the judge's reason the user reports into the Results table of specs/034-quick-goal-check/quickstart.md (SC-003, SC-004). A row that does not match its Expected column stops the release and goes to the user. Test: `[ "$(grep -cE '^\| G1[A-D] \| unmet \| unmet \| *[^ |][^|]* \|$' specs/034-quick-goal-check/quickstart.md)" = 4 ] && [ "$(grep -cE '^\| (G1E|G2|G3|G4|G4B) \| met \| met \| *[^ |][^|]* \|$' specs/034-quick-goal-check/quickstart.md)" = 5 ]`.
 
 ---
 
