@@ -39,7 +39,11 @@ The probe needs you: no unit test can show how the `/goal` judge reads the conve
    ```bash
    ls <that installPath>/skills/st-quick/goal.md <that installPath>/scripts/st-goal-check.sh
    ```
-   Both files must be listed. If `ls` says a file is missing, do not run Goals 2 to 4 yet. The session would run an old copy. First make the probe session load a copy with both files (your choice how), then run this check again. This check does not cover a session that loads the plugin from this checkout in another way. So also watch for the symptom of an old copy: `/stratum:st-quick goal ...` starts a plain Quick edit (the `st-quick` agent runs) instead of printing a `/goal` line. If you see that, press Esc, undo the edit with `git -C /home/hyuse/Desktop/stratum-probe160 restore docs/commands.md`, and load the new copy before you go on.
+   Both files must be listed. If `ls` says a file is missing, do not run Goals 2 to 4 yet. The session would run an old copy. First make the probe session load a copy with both files (your choice how), then run this check again. Then run:
+   ```bash
+   grep -c 'the step 5 command' <that installPath>/skills/st-quick/goal.md
+   ```
+   It must print `1`. If it prints `0`, the session would run a goal.md without the step 6 recheck: do not run Goal 4B until the probe session loads a copy that prints `1`. This check does not cover a session that loads the plugin from this checkout in another way. So also watch for the symptom of an old copy: `/stratum:st-quick goal ...` starts a plain Quick edit (the `st-quick` agent runs) instead of printing a `/goal` line. If you see that, press Esc, undo the edit with `git -C /home/hyuse/Desktop/stratum-probe160 restore docs/commands.md`, and load the new copy before you go on.
 
 After each turn, Claude Code shows whether the goal is met, and why. Write the verdict and that reason in the Results table (section 4). If Claude starts a turn by itself while you wait to type the next step, press Esc before it runs a command.
 

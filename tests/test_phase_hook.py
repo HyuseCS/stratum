@@ -380,6 +380,9 @@ class PhaseHookTest(unittest.TestCase):
                 marks = [line for line in f.read().splitlines() if "Phase: done" in line]
             self.assertEqual(len(marks), 1)
             self.assertIn("QUICK PASS", marks[0])
+        with self.subTest("goal.md names no quickstart.md"):
+            with open(goal) as f:
+                self.assertFalse([line for line in f.read().splitlines() if "quickstart.md" in line])
 
     def test_write_replaces_file_atomically(self):
         self.write_state(feature_directory="specs/001-x", phase="define", lane="full")
