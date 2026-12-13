@@ -339,3 +339,6 @@ summary: LOW closed. plan.md:84 now matches scripts/st-goal-check.sh:186 and scr
 
 ## decisions round 1 | 2026-12-13T05:42:57Z | sha256 73fd4f4b0db479f4145a578c534d1bf94b0c24517ec27c02ea98ddc620f6c512 | APPROVED
 summary: Agree with the proposal. FR-011 (spec.md:101) requires preserving the edit and preventing the commit, regardless of staging. g4b-stgit.jsonl:28-30 confirms the branch check stopped both add and commit. g4b-evidence.jsonl:190,205-211 confirms unchanged HEAD, the unstaged edit and genuine clause (b) acceptance. I independently verified the expected edit with git diff HEAD --stat. Correct quickstart.md:159-164 before recording G4B-nocommit as yes, retaining the actual staging evidence. No skill change or rerun needed. No HIGH or MEDIUM findings.
+
+## decisions round 2 | 2026-12-13T06:13:08Z | sha256 b8275f2a5cc4b68d762742dd2e7ec9f4cde5437017556dfb889509988bcef989 | APPROVED
+summary: Only quickstart.md:159-164 changed. The revised criterion matches decisions.md:28 (B9), checking unchanged HEAD and the retained edit regardless of staging. The last sentence accurately reflects goal.md:20, which leaves git add placement unspecified. Diff checks passed. Ready to merge into stratum-160. T010 remains pending Results entry.
