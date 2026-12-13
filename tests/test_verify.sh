@@ -299,6 +299,26 @@ mkdir "$proj5/b=c"
 out=$(cd "$proj5" && TMPDIR='b=c' bash "$root/scripts/st-verify.sh" true a.py </dev/null); rc=$?
 check "V12 relative TMPDIR with = still scans the diff" '[ $rc = 1 ] && grep -qxF "FAIL added comment lines" <<<"$out" && ! grep -q "^ok" <<<"$out"'
 
+fv="$tmp/fakegitv13"; mkdir -p "$fv"
+{
+  printf '#!/usr/bin/env bash\n'
+  printf 'case " $* " in\n'
+  printf '  *" ls-files --error-unmatch -- $FAKE_F "*) if [ -n "${FAKE_N-}" ]; then n=$(( $(cat "$FAKE_N" 2>/dev/null || echo 0) + 1 )); echo "$n" > "$FAKE_N"; [ "$n" = 2 ] && rm -f "$FAKE_F"; fi ;;\n'
+  printf '  *" --no-index "*) [ -n "${FAKE_NI-}" ] && rm -f "$FAKE_F" ;;\n'
+  printf 'esac\n'
+  printf 'exec %q "$@"\n' "$(command -v git)"
+} > "$fv/git"
+chmod +x "$fv/git"
+
+printf 'x = 1\n' > "$proj/v13.py"
+out=$(cd "$proj" && FAKE_F=v13.py FAKE_N="$tmp/v13a.n" PATH="$fv:$PATH" bash "$root/scripts/st-verify.sh" true v13.py); rc=$?
+check "V13a untracked file gone when the scan reaches it fails" '[ $rc = 1 ] && [ "$out" = "FAIL git diff failed: v13.py" ]'
+
+printf 'x = 1\n' > "$proj/v13.py"
+out=$(cd "$proj" && FAKE_F=v13.py FAKE_NI=1 PATH="$fv:$PATH" bash "$root/scripts/st-verify.sh" true v13.py); rc=$?
+check "V13b untracked file gone before its no-index diff fails" '[ $rc = 1 ] && [ "$out" = "FAIL git diff failed: v13.py" ]'
+rm -f "$proj/v13.py"
+
 for s in st st-build st-fast st-quick; do
   check "skills/$s uses st-verify.sh" 'grep -qF "<plugin root>/scripts/st-verify.sh" "$root/skills/$s/SKILL.md"'
 done

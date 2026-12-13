@@ -186,7 +186,7 @@ tree_text "$t"
 copy=$(mktemp -d) || fail copy
 g clone -q --no-checkout "$root" "$copy" && g -C "$copy" checkout -q --detach "$sha" || fail copy
 
-vout=$(cd "$copy" && env -u ST_ROOT ST_VERIFY_BASE="$base" bash "$here/st-verify.sh" "$check" "$path" 2>&1); vrc=$?
+vout=$(CDPATH= cd "$copy" && env -u ST_ROOT ST_VERIFY_BASE="$base" bash "$here/st-verify.sh" "$check" "$path" 2>&1); vrc=$?
 printf '%s\n' "$vout" | sed 's/^QUICK /  QUICK /'
 [ "$vrc" = 0 ] || fail check
 echo PASS
@@ -204,6 +204,8 @@ hid=()
 for e in "${lsv[@]}"; do [[ $e = [[:lower:]S]\ * ]] && hid+=("${e:2}"); done
 [ ${#hid[@]} = 0 ] || cst+=" hidden:$(qlist "${hid[@]}")"
 mapfile -d '' -t cn < <(g -C "$copy" -c core.fsmonitor=false diff --no-renames --name-only -z --ignore-submodules=none HEAD)
+mapfile -d '' -t cc < <(g -C "$copy" -c core.fsmonitor=false diff --cached --no-renames --name-only -z --ignore-submodules=none HEAD)
+for e in "${cc[@]}"; do d=0; for x in "${cn[@]}"; do [ "$x" = "$e" ] && d=1; done; [ $d = 1 ] || cn+=("$e"); done
 pn=()
 [ -z "$pst" ] || pn=("$path")
 for e in "${cn[@]}"; do [ "$e" = "$path" ] && pn=(); done
