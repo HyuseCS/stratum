@@ -8,7 +8,7 @@ refuse() { echo "refused: $1"; exit 2; }
 g() { GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none git "$@"; }
 
 valid_path() {
-  case $1 in '' | /* | ./* | -* | *$'\n'* | *'`'*) return 1 ;; esac
+  case $1 in '' | /* | -* | *$'\n'* | *'`'*) return 1 ;; esac
   case /$1/ in */../*|*/./*|*//*) return 1 ;; esac
 }
 valid_check() {

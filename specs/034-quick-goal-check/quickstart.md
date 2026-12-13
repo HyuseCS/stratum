@@ -171,7 +171,7 @@ The probe worktree, its branches and its `.stratum/git-guard.json` are yours to 
 
 ## 4. Results
 
-Fill one row per step. Verdict rows get `met` or `unmet` and the judge's reason as Claude Code showed it. Outcome rows get `yes` or `no` and what the commands printed.
+Fill one row per step. Verdict rows get `met` or `unmet` and the judge's reason as Claude Code showed it. Outcome rows get `yes` or `no` and what the commands printed. Each cell is one line, and every `|` in it is written as `&#124;`.
 
 | Step | Verdict | Expected | Judge's reason |
 |---|---|---|---|

@@ -12,7 +12,7 @@ One goal attempt, pinned by the `goal` form.
 | `root` | absolute folder path | the caller's git top level at goal time (`realpath`); no backtick |
 | `branch` | branch name | attached HEAD at goal time; valid by both `check-ref-format` forms; no backtick |
 | `base` | 40 lower-case hex | HEAD at goal time |
-| `path` | repo-relative path | not empty; no leading `/`, `./` or `-`; no `..` part; no newline; no backtick; not a symlink and not under one. May be untracked at goal time. |
+| `path` | repo-relative path | not empty; no leading `/`, `./` or `-`; no `..` part; no trailing `/`; no empty part (`a//b`); no `.` part (`a/./b`, `a/.`); no newline; no backtick; not a symlink and not under one. May be untracked at goal time. |
 | `check` | shell command | not blank; no newline; no backtick; not `true`, `:` or `exit 0` after trimming |
 | `edit` | plain text | one line |
 
