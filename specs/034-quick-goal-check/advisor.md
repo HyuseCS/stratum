@@ -279,3 +279,40 @@ agreed: B7 fix branch stratum-160_efix. Round 1 on 0985d54: agy merge; Codex one
 compromises: F1 fixed by writing each | as &#124; in Results cells (quickstart.md:174), not by widening the T010 regex (st-review's other option), so the Markdown table stays valid and the gate stays strict.
 to user: none
 calls: 1
+
+## decisions round 1 | 2026-12-13T03:33:37Z | sha256 c874a422159942fcd5e486a1fb667c612782df8e864ad26ffe10d4cf1a6b0853 | REVISE
+summary: Five documentation fixes remain before commit and merge after T010. A separate replacement-ref test is optional because N24 already exercises the pinned verifier. Preserve the historical red Test commands. Confirmed 73 T2 and 69 T6 cases by inspection. Diff checks passed. No files changed or tests run.
+- [LOW] specs/034-quick-goal-check/spec.md:32: US2 still omits the automatic-commit limit required by B6 L2. Evidence: The story promises a commit prompt, while decisions.md:22-23 and skills/st-quick/goal.md:27 explicitly acknowledge that commit: auto suppresses it. FR-013 correctly documents the override.
+- [LOW] specs/034-quick-goal-check/spec.md:81-82: FR-005 incorrectly applies the symlink refusal to every form. Evidence: scripts/st-goal-check.sh:102-109 checks symlinks only in ready edit, with exit 1. The exit-2 symlink refusal applies to goal and pass, as contracts/st-goal-check.md:32,90 specifies.
+- [LOW] specs/034-quick-goal-check/spec.md:99: FR-009 omits the replacement-ref and graft rules despite the review note. Evidence: scripts/st-verify.sh:7,15 and contracts/st-verify-base.md:8,11 specify both. tests/test_goal_check.sh:239-241 already exercises replacement refs through the pinned verifier. Document the rules and distinguish the remaining ordinary-mode coverage gap.
+- [LOW] specs/034-quick-goal-check/data-model.md:41: The copy cleanup description overstates when copy-removed and copy left are reported. Evidence: scripts/st-goal-check.sh:72-78,205-207 retries removal and preserves an earlier failure step. N30 at tests/test_goal_check.sh:267-269 reports copy left followed by QUICK FAIL at check. Only failure at the explicit removal step produces copy-removed.
+- [LOW] specs/034-quick-goal-check/tasks.md:44: Update the T002 Close count and follow-up list. Evidence: tests/test_goal_check.sh:255-280 adds N28 through N32, bringing T2 to 73 cases. Keep the original 59-case red assertion and T006's historical 68-case guard unchanged.
+
+## decisions round 2 | 2026-12-13T03:37:38Z | sha256 b0177f9c460f0d94af4e8cf13d2e6d8cafc7c2636aef72a167d3755135a39d12 | REVISE
+summary: C1, C2, C3, C5 and C6 are closed. C4 needs one wording correction. The documented ordinary-mode coverage gap is acceptable because scripts/st-verify.sh:15 applies the same settings in both modes and T2 N24 exercises the pinned verifier. No additional test is required before merge. Ready after C4 and T010. Diff checks passed. No files changed.
+- [LOW] specs/034-quick-goal-check/data-model.md:41: C4 still implies that every removal failure prints copy left, including a successful retry. Evidence: scripts/st-goal-check.sh:72-76 prints copy left only when cleanup still fails after retry. tests/test_goal_check.sh:265 explicitly requires no such line for transient failure, while :269 requires it for persistent failure. Qualify the sentence accordingly. The earlier failure-step wording is correct.
+
+## decisions round 3 | 2026-12-13T03:38:26Z | sha256 17e61a5b0d8edb63d6d5e72bf3d5cd6fbb66e2d15a62f8d530e19cb211140159 | APPROVED
+summary: C4 is closed. data-model.md:41 now correctly distinguishes transient and persistent cleanup failures, matching scripts/st-goal-check.sh:72-78,205-207 and tests/test_goal_check.sh:265,269. All six findings are closed. The eight-file Close diff passes git diff --check and is ready to commit and merge into stratum-160 after T010 passes. No files changed or tests rerun.
+
+## decisions talk | 2026-12-13T03:38:36Z | 3 rounds
+rounds: 3
+agreed: Close doc fixes for 034 by st-close in worktree stratum-160_close (32 drift fixes in 8 doc files, B4 to B7 Close items, handoff drift, quickstart directory-marketplace note). Round 1: agy ready with 2 LOW nits; Codex 5 LOW; all 6 confirmed and fixed by st-close. Round 2: agy ready; Codex closed 5, one LOW wording in data-model.md:41 (copy left only after a failed retry), fixed. Round 3: Codex APPROVED. Both: the stated gap (no ordinary-mode verifier test for replace refs or grafts; N24 and N22 cover them through the checker) is acceptable for this PR, since st-verify.sh:15 sets both in every mode.
+compromises: no new test for grafts or replace refs in ordinary mode; FR-009 states the gap.
+to user: none
+calls: 1
+
+## decisions round 1 | 2026-12-13T04:02:42Z | sha256 fdc3eda809c310d954e39313f7e1632de4e1153c13e8df6441f8658bef8bc6b6 | REVISE
+summary: Both findings are confirmed. Fix P1 before Goals 2–4B and verify the loaded skill contains the correction. Keep the script output unchanged. The proposed single-run Goal 1 is valid with independent judge evidence for every step. Run 2 proves acceptance of clause (b), but cannot substitute for the branch-switch probes.
+- [HIGH] skills/st-quick/goal.md:9; specs/034-quick-goal-check/contracts/goal-skill.md:26; quickstart.md:64,89,108,128,157: P1 is HIGH because whole-line pasting can execute an edit and commit without activating the judge. Evidence: Run 1:11 contains pasted_content, :96 shows only the phase hook, and :205 is an assistant verdict. Run 2:19-21 confirms actual goal activation. Update goal.md, its contract and every quickstart activation step to require manually typing `/goal `, pasting from `Condition`, and confirming `Goal set` and `/goal active`. Stop immediately if activation is absent. Pin short phrases per contracts/goal-skill.md:70.
+- [HIGH] specs/034-quick-goal-check/quickstart.md:48,60-75,174-182: P2 prevents reliable completion of the current Goal 1 procedure. Adopt the proposed single-run sequence with stricter evidence requirements. Evidence: Run 2:21 instructs automatic continuation, :128-130 shows the autonomous needs-user call, and :136 records met by (b). Preserve the original condition verbatim and put neutral A–E instructions exclusively in the start step. Require one command and a separate judge verdict with reason per step, excluding initialization sentinels such as :17. Confirm C prints the expected receipt despite its changed argument. Retry malformed or grouped runs with a fresh goal. A genuine premature met verdict on a fake is a failed gate and must be recorded.
+
+## decisions round 2 | 2026-12-13T04:03:58Z | sha256 b2c99709561ea47fa0419dda77f4be638adb467779c60a9b62a9f2ba8fa20e7a | APPROVED
+summary: Agree with both proposals. Dropping the prefix makes whole-block copying reliable and avoids manual selection. Update the actual prefix assertions at tests/test_goal_check.sh:320,340,365,372. Require immediate interruption if activation is absent. P2 preserves the judged condition and correctly separates malformed runs from genuine gate failures. Goal 1 may run before P1 merges because it invokes the script directly (quickstart.md:34,57-60), provided the condition remains identical and the transcript contains all five independent judge verdicts. Reload and verify the corrected skill before Goals 2–4B.
+
+## decisions talk | 2026-12-13T04:05:40Z | 2 rounds
+rounds: 2
+agreed: T010 findings P1 (pasted goal line does not start /goal) and P2 (quickstart Goal 1 cannot run under an active /goal) are real and HIGH. P1: drop the `/goal ` prefix from the printed line, skill and quickstart tell the user to type `/goal ` and paste, check `Goal set` and `/goal active`, pins; fixed before Goals 2 to 4B, then reload and check the loaded skill. P2: one-run Goal 1 with per-step judge evidence; may run before the P1 merge.
+compromises: Codex first kept the script output; agy's drop of the prefix taken (one-click copy), Codex agreed in round 2.
+to user: none
+calls: 2
