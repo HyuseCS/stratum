@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -u
-root="$(cd "$(dirname "$0")/.." && pwd)"
+root="$(CDPATH= cd "$(dirname "$0")/.." && pwd)"
 tmp=$(mktemp -d) && tmp=$(realpath "$tmp") || exit 1
 trap 'rm -rf "$tmp"' EXIT
 GIT_CEILING_DIRECTORIES=$tmp
@@ -297,6 +297,14 @@ check "T2 N34 check writes the deleted path back" 'failed copy-tree && grep -qx 
 new n35; printf 't.txt\n' > "$r/.gitignore"; cm "$r" two; base=$(git -C "$r" rev-parse HEAD); git -C "$r" rm -q t.txt; cm "$r" three
 gp "printf 'x\n' > t.txt && test -f t.txt" t.txt
 check "T2 N35 check writes the deleted path back as an ignored file" 'failed copy-tree && grep -qx "copy changed: t.txt" <<<"$out"'
+
+new n36; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gp "printf 'y\n' > t.txt && git add t.txt && printf 'x\n' > t.txt && grep -q 'x = 2' f.py" f.py
+check "T2 N36 check stages a change and restores the work tree" 'failed copy-tree && grep -qx "copy changed: t.txt" <<<"$out"'
+
+new n37; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gp "printf 'y\n' > t.txt && git add t.txt && git update-index --assume-unchanged t.txt && grep -q 'x = 2' f.py" f.py
+check "T2 N37 staged and assume-unchanged file is named once" 'failed copy-tree && grep -qx "copy changed: t.txt" <<<"$out"'
 
 rename_case nc1r; nc nc1 '/ --no-renames --name-only -z "\$base" "\$sha"/s/ --no-renames//'
 sd="$tmp/nc1/scripts"; gp "grep -q 'rename me' new.txt" new.txt
