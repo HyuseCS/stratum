@@ -4,19 +4,19 @@ export const META = {
   artifactUrl: '',
   sourcePath: 'docs/harness/atlas/data.mjs',
   buildCmd: 't=$(mktemp -d) && cp ~/.claude/skills/system-atlas/assets/build.mjs ~/.claude/skills/system-atlas/assets/template.html docs/harness/atlas/data.mjs "$t" && node "$t/build.mjs" && cp "$t/atlas.html" "$t/SYSTEM.md" docs/harness/atlas/ && rm -rf "$t"',
-  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '111' }, { k: 'Lanes', v: '4' }],
+  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '112' }, { k: 'Lanes', v: '4' }],
   intro: `_**This file is generated from \`docs/harness/atlas/data.mjs\`.** The interactive atlas is built from the same data. The facts come from the LikeC4 model in \`docs/harness/model/\` and \`docs/harness/views/\`._`,
-  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 111 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.`,
+  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 112 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.`,
   costModel: [],
   deepDive: '',
   platformGives: 'Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.',
-  weOwn: 'The 48 skills, 17 agents, 17 hook files, 3 statusline files, 16 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.',
+  weOwn: 'The 48 skills, 17 agents, 17 hook files, 3 statusline files, 17 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.',
   filesystem: `skills/           48 skill folders, one SKILL.md each
 agents/           17 agent files
 hooks/            commands.json, hooks.json and 7 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
-scripts/          16 shell scripts
+scripts/          17 shell scripts
 procedures/       10 step files
 templates/        spec, plan, tasks, checklist, constitution, pr, models.json
 docs/harness/     the LikeC4 model and views, and this atlas`,
@@ -141,7 +141,7 @@ export const NODES = [
   { id: 'V', code: 'V', name: 'Verify and lock', short: 'VERIFY', group: 'check', gx: 16, gy: 4, w: 2, d: 2, h: 34, kind: 'job',
     one: 'Re-runs a test after an agent says it passed, and keeps shared runs to one at a time.',
     what: 'An agent can say "green" and be wrong. The verify script runs the test again and also fails when new code has explanation comments. The lock makes a second test run wait while the first one uses the shared test or Codex tab.',
-    how: '<code>scripts/st-verify.sh</code> prints one PASS or FAIL line. <code>scripts/st-lock.sh</code> makes a lock folder <code>.git/stratum-NAME.lock</code> in the git common folder. LikeC4 ids: <code>scripts.st-verify-sh</code>, <code>scripts.st-shell-writes-sh</code>, <code>scripts.st-lock-sh</code>, and the data <code>project.git-stratum-name-lock</code>.' },
+    how: '<code>scripts/st-verify.sh</code> prints one PASS or FAIL line. <code>scripts/st-lock.sh</code> makes a lock folder <code>.git/stratum-NAME.lock</code> in the git common folder. LikeC4 ids: <code>scripts.st-verify-sh</code>, <code>scripts.st-goal-check-sh</code>, <code>scripts.st-shell-writes-sh</code>, <code>scripts.st-lock-sh</code>, and the data <code>project.git-stratum-name-lock</code>.' },
 
   { id: 'X', code: 'X', name: 'Advisor script', short: 'ADVISOR POINT', group: 'check', gx: 12, gy: 0, w: 2, d: 2, h: 40, kind: 'box',
     one: 'Runs one advisor point: picks the reviewers, sends the review and records the verdict.',
