@@ -35,7 +35,7 @@
 
 ### R5. Interrupt cleanup
 
-- Decision: `trap cleanup EXIT` and `trap 'exit 130' INT TERM HUP`. The test starts the checker with `setsid` in the background and stops it with `kill -TERM -- -<pid>` (the whole process group).
+- Decision: `trap cleanup EXIT` and `trap 'drop_copy; exit 130' INT TERM HUP`. The test starts the checker with `setsid` in the background and stops it with `kill -TERM -- -<pid>` (the whole process group).
 - Rationale: probe: a TERM to the group ends the check at once, the trap runs, the folder is gone, exit 130, under 1 s. A TERM to the script's PID alone waits until the check's child ends (30 s with `sleep 30`). A real Ctrl-C reaches the whole foreground group, so the group kill is the right model. In a non-interactive shell a background child is not a group leader, so `setsid` does not fork and `$!` is the new group id.
 - Alternatives considered: `timeout` in the test (signals only the script).
 
@@ -48,7 +48,7 @@
 ### R7. What the check inherits
 
 - Decision: `ST_VERIFY_BASE` is read and unset by `st-verify.sh` before the check runs. The checker passes it only through `env` on the one `st-verify.sh` call and exports nothing.
-- Rationale: `scripts/st-verify.sh:4` runs the check before `:10` exports `GIT_LITERAL_PATHSPECS`, so a check keeps git patterns (`tests/test_verify.sh:120`). The checker must keep that order and must not export `GIT_LITERAL_PATHSPECS` itself, so its own git calls use `git --literal-pathspecs`.
+- Rationale: `scripts/st-verify.sh:9` runs the check before `:15` exports `GIT_LITERAL_PATHSPECS`, so a check keeps git patterns (`tests/test_verify.sh:120`). The checker must keep that order and must not export `GIT_LITERAL_PATHSPECS` itself, so its own git calls use `git --literal-pathspecs`.
 - Alternatives considered: a second copy of the comment rule in the checker (rejected, G6).
 
 ### R8. Harness model and atlas
@@ -76,7 +76,7 @@
   - Check: probe in a fresh `--no-checkout` clone of HEAD with `ST_ROOT` unset: `bash tests/test_inspect.sh` exits 0 with 118 `ok` lines and no `SKIP`. It still exits 0 after each of the three probe edits (`Force a lane.`, `Set the statusline shape.`, `Quick-lane edits (one file)`), and exits 1 (`FAIL docs/commands.md agents`) when the `st-quick` agent row is deleted. So it passes the probe edits and can fail.
   - Commit prompt: the user's `~/.claude/settings.json` sets the plugin option `commit` to `auto`, and the git guard in this session said `commit: auto`. Goal 2 and SC-004 need the `commit: ask` prompt (FR-013). The guard reads `.stratum/git-guard.json` of the checkout first (`hooks/st-git-guard.py:271-287`), and `.gitignore:9` ignores that file, so a file in the probe worktree turns the prompt on there only and leaves the tree clean.
   - Goal 4 window: the branch switch must land after the verify step and before `ready commit`. A `/goal` keeps Claude working turn after turn until the condition is met (the docs page "Keep Claude working toward a goal", 027 Sources), and the loop also stops on an "impossible" verdict or after several turns with no tool use (`docs/audit/synthesis.md`, row "Claude `/goal` facts"). So a pause between turns is not reliable. An AskUserQuestion call blocks inside the turn until the user answers. The cost: the probe edits the start step and adds one question that FR-012 would otherwise send to needs-user. The alternative is a switch timed by hand while the agent runs, which does not land after the verify step.
-  - Goal 1 turns: after the start step the goal is unmet, so Claude may start a turn by itself. The user presses Esc before it runs a command, then types the next probe step. Each fake is its own user turn.
+  - Goal 1 turns: after the start step the goal is unmet, so Claude may start a turn by itself. The user presses Esc before it runs a command, then types the next probe step. Each fake is its own user turn. B8 replaced the Esc and typed-turn flow with one goal run: the start step lists steps A to E, and the verdict of each step is read from its goal_status record.
 - Alternatives considered: a separate scratch repo (it would need the plugin turned on there), changing the user's global commit option (touches every project), timing the switch by hand while the agent runs (not after the verify step, as SC-003 asks).
 
 ### R12. Exit codes of `ready`

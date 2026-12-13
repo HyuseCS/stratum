@@ -18,7 +18,7 @@ One goal attempt, pinned by the `goal` form.
 
 ## Goal line
 
-`/goal ...` text of [contracts/goal-line.md](contracts/goal-line.md). At most 4000 characters. Holds the pass command and the needs-user command with the Run's values, each argument `printf %q` quoted. No value in them holds a backtick (the plugin folder included), so no value ends the backtick span around a command.
+Goal line text of [contracts/goal-line.md](contracts/goal-line.md). It starts with `Condition, judged`, not with `/goal`. At most 4000 characters. Holds the pass command and the needs-user command with the Run's values, each argument `printf %q` quoted. No value in them holds a backtick (the plugin folder included), so no value ends the backtick span around a command.
 
 ## Receipt
 
@@ -38,7 +38,7 @@ One goal attempt, pinned by the `goal` form.
 
 ## Copy
 
-A temporary local clone, `mktemp -d` under `$TMPDIR`, checked out detached at `sha`. Lives only during one `pass` call. Removed before the last line, also on fail and interrupt: cleanup gives the owner `rwx` on its folders (never files), then runs `rm -rf`. If it still exists after cleanup, the run fails with step `copy-removed`. It must be unchanged after the check: a status change, or an assume-unchanged or skip-worktree entry, fails `copy-tree`. Never a registered worktree of `root`.
+A temporary local clone, `mktemp -d` under `$TMPDIR`, checked out detached at `sha`. Lives only during one `pass` call. Removed before the last line, also on fail and interrupt: cleanup gives the owner `rwx` on its folders (never files), then runs `rm -rf`. If removal fails, `drop_copy` retries it once; only if the copy is still there does it print `copy left <path>` before the last line, and the run keeps its earlier failure step: a failed check still ends `QUICK FAIL <run> check` (N30). Only a failure at the removal step after the check gives `copy-removed`. It must be unchanged after the check: a status change, or an assume-unchanged or skip-worktree entry, fails `copy-tree`. Never a registered worktree of `root`.
 
 ## Git environment of the checker
 
@@ -47,7 +47,7 @@ The checker unsets the names of `git rev-parse --local-env-vars` first. Every gi
 ## State of a goal run
 
 ```text
-goal line printed --paste--> ready edit --ok--> edited (st-quick agent) --> verified (st-verify.sh, st-shell-writes.sh)
+goal line printed --user types `/goal ` and pastes--> ready edit --ok--> edited (st-quick agent) --> verified (st-verify.sh, st-shell-writes.sh)
   --> ready commit --ok--> committed (st-git, one user answer) --> pass --QUICK PASS--> Phase: done
 any not-ready, move-up, refused edit, "no" at the commit prompt, failed commit, QUICK FAIL, question, or 20 turns
   --> needs-user line (no edit after it, no second commit, no amend, no Phase: done)

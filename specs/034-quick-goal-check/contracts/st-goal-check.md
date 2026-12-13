@@ -43,7 +43,7 @@ A failed rule prints one line `refused: <reason>` and exits 2. No `QUICK PASS` a
 
 ## Tree rule (used by `goal`, `pass` and `ready edit`)
 
-Clean means: `git diff --cached --quiet` exits 0, `git diff --quiet` does not fail (exit 0 or 1), no name is staged, and every name in `git diff --name-only -z` is `.stratum/state.json`. Untracked files do not count.
+Clean means: `git diff --cached --quiet` exits 0, `git diff --quiet` does not fail (exit 0 or 1), both `--name-only -z` lists exit 0, no name is staged, and every name in `git diff --name-only -z` is `.stratum/state.json`. Untracked files do not count.
 
 ## `goal`
 
@@ -68,7 +68,7 @@ Each step prints its line, then checks. The first failed check ends the run. Ste
 | 11 | `after head <sha> branch <name or (detached)> tree clean` (or `tree dirty: <names>`) | HEAD of `<root>` is still `<sha>`, else `after-head`. Still on `<branch>`, else `after-branch`. Tree rule, else `after-tree` |
 | 12 | `QUICK PASS <run> <sha>` | exit 0 |
 
-On a failed step the last line is `QUICK FAIL <run> <step>` and the exit is 1. The copy is removed before the last line in every case: pass, fail, and interrupt (`trap cleanup EXIT`, `trap 'drop_copy; exit 130' INT TERM HUP`). `cleanup` first gives the owner `rwx` on every folder of the copy that lacks it (folders only, never files), so a check that removed a folder's write bit cannot block the removal, then runs `rm -rf`. `drop_copy`, run by `fail` and by the interrupt trap, runs `cleanup`, runs it once more when `copy` is still set, prints `copy left <path>` when `copy` is still set after that, then clears `copy`. No worktree of `<root>` is added, removed or pruned.
+On a failed step the last line is `QUICK FAIL <run> <step>` and the exit is 1. The copy is removed before the last line in pass, fail and interrupt (`trap cleanup EXIT`, `trap 'drop_copy; exit 130' INT TERM HUP`). If it cannot be removed, the output holds `copy left <path>` and no receipt (decisions.md B6 L6). `cleanup` first gives the owner `rwx` on every folder of the copy that lacks it (folders only, never files), so a check that removed a folder's write bit cannot block the removal, then runs `rm -rf`. `drop_copy`, run by `fail` and by the interrupt trap, runs `cleanup`, runs it once more when `copy` is still set, prints `copy left <path>` when `copy` is still set after that, then clears `copy`. No worktree of `<root>` is added, removed or pruned.
 
 Step 7 runs, from inside the copy, exactly this line, then prints the output with `sed 's/^QUICK /  QUICK /'`:
 
@@ -91,7 +91,7 @@ Success: `ready <stage>`, exit 0. Failure: `not ready <stage>: <check>`, exit 1.
 
 ## `needs-user`
 
-Prints `QUICK NEEDS USER <run> head <sha>: <question>` and exits 0. `<sha>` is `git -C <root> rev-parse HEAD`. `<question>` is printed as it was passed. It never refuses because the caller is in another folder or on another branch. A question that holds `QUICK ` is allowed.
+Prints `QUICK NEEDS USER <run> head <sha>: <question>` and exits 0. `<sha>` is `git -C <root> rev-parse HEAD`. `<question>` is printed as it was passed. It never refuses because the caller is in another folder or on another branch. It refuses (exit 2, one `refused:` line) when `<root>` has no commit. A question that holds `QUICK ` is allowed.
 
 ## Test anchors
 

@@ -35,7 +35,7 @@ The probe needs you: no unit test can show how the `/goal` judge reads the conve
    ```bash
    python3 -c 'import json,os; d=json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json"))); [print(x.get("scope"), x.get("projectPath"), x.get("installPath")) for x in d["plugins"]["stratum@stratum"]]'
    ```
-   Take the `installPath` of the line whose project path is `/home/hyuse/Desktop/stratum-probe160`. With no such line, take the `user` line. Then run:
+   Take the `installPath` of the line whose project path is `/home/hyuse/Desktop/stratum-probe160`. With no such line, take the `user` line. With a directory marketplace (`"source": "directory"` in `~/.claude/plugins/known_marketplaces.json`), the session loads the marketplace path (the repo checkout), not `installPath`, so run the two checks on `<that path>` instead. Then run:
    ```bash
    ls <that installPath>/skills/st-quick/goal.md <that installPath>/scripts/st-goal-check.sh
    ```
