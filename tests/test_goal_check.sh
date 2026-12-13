@@ -337,6 +337,10 @@ new g4; printf '{"a":1}\n' > "$r/.stratum/state.json"
 gc "$r" goal f.py "$gk" 'change x'
 check "T6 G4 unstaged .stratum/state.json allowed" '[ "$rc" = 0 ] && grep -q "^/goal" <<<"$out"'
 
+new g5; git -C "$r" tag main; gc "$r" goal f.py "$gk" 'change x'; grc=$rc
+pc=$(pcmd); printf 'x = 2\n' > "$r/f.py"; cm "$r" two; gr
+check "T6 G5 a tag named like the branch" 'gok "$gk" f.py'
+
 new rg1; printf 'y\n' > "$r/t.txt"; git -C "$r" add t.txt
 gc6 "$r" goal f.py "$gk" e
 check "T6 RG1 staged change" grefused
@@ -389,6 +393,10 @@ cp "$root/scripts/st-goal-check.sh" "$root/scripts/st-verify.sh" "$pq/scripts/"
 sd="$pq/scripts"; gc6 "$v6" goal f.py "$gk" e; sd="$root/scripts"
 check "T6 RG19 plugin folder with a backtick" grefused
 
+r="$tmp/rg20"; git init -q -b main --object-format=sha256 "$r"; printf 'x = 1\n' > "$r/f.py"; cm "$r" one
+gc6 "$r" goal f.py "$gk" e
+check "T6 RG20 sha256 repository refused" '[ "$(git -C "$r" rev-parse --show-object-format)" = sha256 ] && grefused'
+
 gc "$v6" needs-user "$v6" q-1700000000-abcd "$qu"
 check "T6 U1 needs-user line" 'nu "$v6" "$qu"'
 
@@ -406,7 +414,7 @@ rows=(
   RN4 'bad run' "$v6" q-1-xyz "$qu"
   RN6 'relative root' relative/path "$run" "$qu"
 )
-mkdir -p "$v6/relative/path"
+git init -q -b main "$v6/relative/path"
 t6 needs-user 3 refused1 "${rows[@]}"
 
 gc6 "$v6" needs-user "$tmp/nogit" "$run" "$qu"
@@ -415,6 +423,10 @@ check "T6 RN5 root not a git checkout" refused1
 new 'u`1'
 gc6 "$r" needs-user "$r" "$run" "$qu"
 check "T6 RN7 root with a backtick" refused1
+
+mkdir -p "$v6/plain"
+gc6 "$v6" needs-user "$v6/plain" "$run" "$qu"
+check "T6 RN8 needs-user root is a plain folder inside a checkout" refused1
 
 gc "$v6" ready edit "$v6" "$vb6" main f.py
 check "T6 R1a ready edit passes as is" '[ "$rc" = 0 ] && [ "$out" = "ready edit" ]'
@@ -458,6 +470,17 @@ new r2h; printf 'y\n' > "$r/t.txt"
 gc "$r" ready edit "$r" "$base" main f.py
 check "T6 R2h ready edit fails on an unstaged change to t.txt" 'nr edit tree'
 
+fk="$tmp/fakegit"; mkdir "$fk"
+printf '#!/usr/bin/env bash\ncase " $* " in *" $FAKE_FAIL "*) echo "fatal: fake" >&2; exit 128 ;; esac\nexec %q "$@"\n' "$(command -v git)" > "$fk/git"; chmod +x "$fk/git"
+
+new r2i
+FAKE_FAIL='diff --cached --name-only -z' PATH="$fk:$PATH" gc "$r" ready edit "$r" "$base" main f.py
+check "T6 R2i ready edit fails when the staged name list fails" 'nr edit tree'
+
+new r2j
+FAKE_FAIL='diff --name-only -z' PATH="$fk:$PATH" gc "$r" ready edit "$r" "$base" main f.py
+check "T6 R2j ready edit fails when the unstaged name list fails" 'nr edit tree'
+
 rows=(
   R3a 'stage build' build "$v6" "$vb6" main f.py
   R3b 'base abc' edit "$v6" abc main f.py
@@ -471,6 +494,9 @@ t6 ready 5 refused1 "${rows[@]}"
 new 'k`1'
 gc6 "$r" ready edit "$r" "$base" main f.py
 check "T6 R3g ready root with a backtick" refused1
+
+gc6 "$v6" ready edit "$v6/plain" "$vb6" main f.py
+check "T6 R3h ready root is a plain folder inside a checkout" refused1
 
 new r4; printf 'x = 2\n' > "$r/f.py"; printf '{"a":1}\n' > "$r/.stratum/state.json"
 gc "$r" ready commit "$r" "$base" main f.py
@@ -488,6 +514,12 @@ check "T6 R6 ready commit fails on another tracked change" 'nr commit tree'
 new r7; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
 gc "$r" ready commit "$r" "$base" main f.py
 check "T6 R7 ready commit fails after a commit" 'nr commit base'
+
+snap() { (cd "$r" && git ls-files -s && git ls-files -z | xargs -0 sha256sum && git show-ref --head); }
+new r9; s9=$(snap); touch -d '2001-01-01' "$r/f.py"
+gc "$r" ready edit "$r" "$base" main f.py; e9="$rc $out"
+gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R9 ready keeps files, staged entries and refs" '[ "$e9" = "0 ready edit" ] && [ "$rc" = 0 ] && [ "$out" = "ready commit" ] && [ "$(snap)" = "$s9" ]'
 
 new r8; printf 'more\n' >> "$r/old.txt"; git -C "$r" mv old.txt new.txt
 gc "$r" ready commit "$r" "$base" main new.txt

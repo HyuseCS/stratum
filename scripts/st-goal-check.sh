@@ -25,8 +25,10 @@ valid_branch() {
   g check-ref-format "refs/heads/$1" >/dev/null 2>&1 && g check-ref-format --branch "$1" >/dev/null 2>&1
 }
 valid_root() {
+  local t r
   case $1 in *'`'*) return 1 ;; /*) ;; *) return 1 ;; esac
-  [ -d "$1" ] && g -C "$1" rev-parse --show-toplevel >/dev/null 2>&1
+  [ -d "$1" ] && t=$(g -C "$1" rev-parse --show-toplevel 2>/dev/null) || return 1
+  t=$(realpath "$t" 2>/dev/null) && r=$(realpath "$1" 2>/dev/null) && [ -n "$t" ] && [ "$t" = "$r" ]
 }
 valid_stage() { [ "$1" = edit ] || [ "$1" = commit ]; }
 valid_edit() { case $1 in *$'\n'*) return 1 ;; esac; }
@@ -47,10 +49,12 @@ on_branch() { [ "$(g -C "$1" symbolic-ref -q HEAD)" = "refs/heads/$2" ]; }
 clean_tree() {
   local f
   dirty=()
-  while IFS= read -r -d '' f; do dirty+=("$f"); done < <(g -C "$1" diff --cached --name-only -z)
-  while IFS= read -r -d '' f; do [ "$f" = .stratum/state.json ] || dirty+=("$f"); done < <(g -C "$1" diff --name-only -z)
-  g -C "$1" diff --quiet
-  [ $? -le 1 ] && g -C "$1" diff --cached --quiet && [ ${#dirty[@]} -eq 0 ]
+  while IFS= read -r -d '' f; do dirty+=("$f"); done < <(g -C "$1" diff --cached --name-only -z 2>/dev/null)
+  wait "$!" || return 1
+  while IFS= read -r -d '' f; do [ "$f" = .stratum/state.json ] || dirty+=("$f"); done < <(g -C "$1" diff --name-only -z 2>/dev/null)
+  wait "$!" || return 1
+  g -C "$1" diff --quiet 2>/dev/null
+  [ $? -le 1 ] && g -C "$1" diff --cached --quiet 2>/dev/null && [ ${#dirty[@]} -eq 0 ]
 }
 
 qlist() { local f; for f; do printf ' %q' "$f"; done; }
@@ -92,7 +96,7 @@ ready() {
     no_link "$root" "$path" || nr path
     clean_tree "$root" || nr tree
   else
-    mapfile -d '' -t changed < <(g -C "$root" diff --no-renames --name-only -z HEAD)
+    mapfile -d '' -t changed < <(g -C "$root" diff --no-renames --name-only -z HEAD 2>/dev/null)
     wait "$!" || nr tree
     for f in "${changed[@]}"; do [ "$f" = "$path" ] || [ "$f" = .stratum/state.json ] || nr tree; done
   fi
@@ -100,7 +104,7 @@ ready() {
   exit 0
 }
 goal() {
-  local path=$1 check=$2 edit=$3 top root branch base hx run pass needs line
+  local path=$1 check=$2 edit=$3 top root ref branch base hx run pass needs line
   valid_path "$path" || refuse 'path is empty, absolute, starts with ./ or -, has a .. part, a newline or a backtick'
   valid_check "$check" || refuse 'check is blank, true, :, exit 0, or holds a newline or a backtick'
   valid_edit "$edit" || refuse 'edit holds a newline'
@@ -109,7 +113,9 @@ goal() {
   root=$(realpath "$top") || refuse 'not in a git checkout'
   valid_root "$root" || refuse 'root is not an absolute git checkout folder without a backtick'
   base=$(g rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null) || refuse 'HEAD has no commit'
-  branch=$(g symbolic-ref --short -q HEAD 2>/dev/null) || refuse 'HEAD is detached'
+  valid_base "$base" || refuse 'HEAD is not a 40-character SHA-1 commit'
+  ref=$(g symbolic-ref -q HEAD 2>/dev/null) || refuse 'HEAD is detached'
+  case $ref in refs/heads/*) branch=${ref#refs/heads/} ;; *) refuse 'HEAD is not on a local branch' ;; esac
   valid_branch "$branch" || refuse 'branch is not a valid branch name without a backtick'
   no_link "$root" "$path" || refuse 'path is or sits under a symlink'
   clean_tree "$root" || refuse 'staged change or unstaged tracked change other than .stratum/state.json'
