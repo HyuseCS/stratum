@@ -372,7 +372,7 @@ class PhaseHookTest(unittest.TestCase):
             for pin in ("Goal mode needs a check; run plain Quick.", "`commit: ask`", "not a needs-user question",
                         "no second commit and no amend", "command (b) of the goal text word for word",
                         "edit in place", "the step 5 command", "git's own branch update",
-                        "`.stratum/git-guard.json`"):
+                        "`.stratum/git-guard.json`", "type `/goal ` by hand", "`Goal set`", "`/goal active`"):
                 one_line(lines, pin)
         with self.subTest("goal.md says done once, with the receipt"):
             self.assertTrue(os.path.isfile(goal))

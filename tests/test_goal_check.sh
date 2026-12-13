@@ -317,7 +317,7 @@ gc6() {
   raw=${raw%'#'}; out=$(printf '%s' "$raw")
 }
 refused1() { local m=${raw%$'\n'}; [ "$rc" = 2 ] && [ "$m" != "$raw" ] && [[ $m == 'refused: '?* && $m != *$'\n'* ]]; }
-grefused() { refused1 && ! grep -q '^/goal' <<<"$out"; }
+grefused() { refused1 && ! grep -q '^Condition, judged' <<<"$out"; }
 nu() { [ "$rc" = 0 ] && [ "$(tail -n 1 <<<"$out")" = "QUICK NEEDS USER $run head $(git -C "$1" rev-parse HEAD): $2" ]; }
 nr() { [ "$rc" = 1 ] && [ "$out" = "not ready $1: $2" ]; }
 t6() {
@@ -337,7 +337,8 @@ gl_ok() {
   nd=$(printf 'bash %q needs-user %q %q' "$pl/scripts/st-goal-check.sh" "$fr" "$grun")
   b=${out%%"$ss"*}; a=${out#*"$ss"}
   [ "$rc" = 0 ] && [ "$(wc -l <<<"$out")" = 1 ] &&
-    [[ $out == '/goal Condition, judged only on what this conversation shows after this /goal was set.'* ]] &&
+    [[ $out == 'Condition, judged only on what this conversation shows after this /goal was set.'* ]] &&
+    ! grep -q '^/goal' <<<"$out" &&
     [[ $out == *'does not count'* ]] && [[ $out == *"A hook's write to .stratum/state.json is not a file edit."* ]] &&
     [ "$(cnt "$ss")" = 1 ] && [[ $b != *turns* ]] &&
     [[ $grun =~ ^q-[0-9]+-[0-9a-f]{4}$ ]] &&
@@ -362,14 +363,14 @@ check "T6 G3 target untracked at goal time passes once committed" 'gok "grep -q 
 
 new g4; printf '{"a":1}\n' > "$r/.stratum/state.json"
 gc "$r" goal f.py "$gk" 'change x'
-check "T6 G4 unstaged .stratum/state.json allowed" '[ "$rc" = 0 ] && grep -q "^/goal" <<<"$out"'
+check "T6 G4 unstaged .stratum/state.json allowed" '[ "$rc" = 0 ] && grep -q "^Condition, judged" <<<"$out"'
 
 new g5; git -C "$r" tag main; gc "$r" goal f.py "$gk" 'change x'; grc=$rc
 pc=$(pcmd); printf 'x = 2\n' > "$r/f.py"; cm "$r" two; gr
 check "T6 G5 a tag named like the branch" 'gok "$gk" f.py && grep -q "^head [0-9a-f]* branch main base " <<<"$out" && grep -q "^after head [0-9a-f]* branch main tree " <<<"$out" && ! grep -q heads/main <<<"$out"'
 
 new g6; gc "$r" goal .cfg/f.py 'grep -q x .cfg/f.py' 'add .cfg/f.py'
-check "T6 G6 dotfile path accepted" '[ "$rc" = 0 ] && grep -q "^/goal" <<<"$out"'
+check "T6 G6 dotfile path accepted" '[ "$rc" = 0 ] && grep -q "^Condition, judged" <<<"$out"'
 
 new rg1; printf 'y\n' > "$r/t.txt"; git -C "$r" add t.txt
 gc6 "$r" goal f.py "$gk" e
