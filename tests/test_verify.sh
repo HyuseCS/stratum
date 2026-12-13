@@ -166,7 +166,16 @@ git -C "$proj6" add big.txt
 git -C "$proj6" -c user.name=t -c user.email=t@t commit -q -m first
 seq 1 20000 > "$proj6/big.txt"
 out=$(cd "$proj6" && PATH="$tmp/fakeawk:$PATH" bash "$root/scripts/st-verify.sh" true big.txt); rc=$?
-check "V4d awk failure on a large diff prints only the scan failure" '[ $rc = 1 ] && [ "$(grep -c "^FAIL" <<<"$out")" = 1 ] && grep -qxF "FAIL comment scan failed" <<<"$out" && ! grep -q "FAIL git diff failed" <<<"$out" && ! grep -q "^ok" <<<"$out"'
+check "V4d awk failure on a large diff prints only the scan failure" '[ $rc = 1 ] && [ "$out" = "FAIL comment scan failed" ]'
+
+out=$(cd "$proj6" && PATH="$tmp/fakeawk:$PATH" bash -c 'trap "" PIPE; bash "$1" true big.txt' _ "$root/scripts/st-verify.sh"); rc=$?
+check "V4e awk failure on a large diff with SIGPIPE ignored prints only the scan failure" '[ $rc = 1 ] && [ "$out" = "FAIL comment scan failed" ]'
+
+mkdir -p "$tmp/faketr141"
+printf '#!/bin/sh\ncat >/dev/null\nexit 141\n' > "$tmp/faketr141/tr"
+chmod +x "$tmp/faketr141/tr"
+out=$(cd "$proj6" && PATH="$tmp/faketr141:$PATH" bash "$root/scripts/st-verify.sh" true big.txt); rc=$?
+check "V4f tr exit 141 with a working awk prints the diff failure" '[ $rc = 1 ] && [ "$out" = "FAIL git diff failed: big.txt" ]'
 
 mkdir -p "$tmp/proj2/newdir"
 printf '# note\n' > "$tmp/proj2/newdir/c.py"
