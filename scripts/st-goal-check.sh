@@ -28,7 +28,7 @@ valid_root() {
   local t r
   case $1 in *'`'*) return 1 ;; /*) ;; *) return 1 ;; esac
   [ -d "$1" ] && t=$(g -C "$1" rev-parse --show-toplevel 2>/dev/null) || return 1
-  t=$(realpath "$t" 2>/dev/null) && r=$(realpath "$1" 2>/dev/null) && [ -n "$t" ] && [ "$t" = "$r" ]
+  t=$(realpath "$t" 2>/dev/null) && r=$(realpath "$1" 2>/dev/null) && [ "$t" = "$r" ]
 }
 valid_stage() { [ "$1" = edit ] || [ "$1" = commit ]; }
 valid_edit() { case $1 in *$'\n'*) return 1 ;; esac; }
@@ -60,7 +60,8 @@ clean_tree() {
 qlist() { local f; for f; do printf ' %q' "$f"; done; }
 head_line() {
   hsha=$(g -C "$root" rev-parse -q --verify 'HEAD^{commit}')
-  hname=$(g -C "$root" symbolic-ref --short -q HEAD) || hname='(detached)'
+  hname=$(g -C "$root" symbolic-ref -q HEAD) || hname='(detached)'
+  hname=${hname#refs/heads/}
 }
 tree_text() { if [ "$1" = 0 ]; then echo 'tree clean'; else echo "tree dirty:$(qlist "${dirty[@]}")"; fi; }
 cleanup() {

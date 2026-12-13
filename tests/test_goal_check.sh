@@ -339,7 +339,7 @@ check "T6 G4 unstaged .stratum/state.json allowed" '[ "$rc" = 0 ] && grep -q "^/
 
 new g5; git -C "$r" tag main; gc "$r" goal f.py "$gk" 'change x'; grc=$rc
 pc=$(pcmd); printf 'x = 2\n' > "$r/f.py"; cm "$r" two; gr
-check "T6 G5 a tag named like the branch" 'gok "$gk" f.py'
+check "T6 G5 a tag named like the branch" 'gok "$gk" f.py && grep -q "^head [0-9a-f]* branch main base " <<<"$out" && grep -q "^after head [0-9a-f]* branch main tree " <<<"$out" && ! grep -q heads/main <<<"$out"'
 
 new rg1; printf 'y\n' > "$r/t.txt"; git -C "$r" add t.txt
 gc6 "$r" goal f.py "$gk" e
@@ -362,6 +362,7 @@ gc6 "$r" goal lnk/x.txt 'grep -q x lnk/x.txt' e
 check "T6 RG5 path under a symlinked folder" grefused
 
 new t6v; v6=$r; vb6=$base
+mkdir -p "$v6/plain"
 printf -v a4k '%4000s' ''; a4k=${a4k// /a}
 rows=(
   RG6 'path starts with -' -f.py "$gk" e
@@ -397,6 +398,12 @@ r="$tmp/rg20"; git init -q -b main --object-format=sha256 "$r"; printf 'x = 1\n'
 gc6 "$r" goal f.py "$gk" e
 check "T6 RG20 sha256 repository refused" '[ "$(git -C "$r" rev-parse --show-object-format)" = sha256 ] && grefused'
 
+new rg21; git -C "$r" update-ref refs/remotes/o/x HEAD
+git -C "$r" rev-parse -q --verify 'refs/remotes/o/x^{commit}' >/dev/null || exit 1
+git -C "$r" symbolic-ref HEAD refs/remotes/o/x
+gc6 "$r" goal f.py "$gk" e
+check "T6 RG21 HEAD not on a local branch" grefused
+
 gc "$v6" needs-user "$v6" q-1700000000-abcd "$qu"
 check "T6 U1 needs-user line" 'nu "$v6" "$qu"'
 
@@ -414,7 +421,8 @@ rows=(
   RN4 'bad run' "$v6" q-1-xyz "$qu"
   RN6 'relative root' relative/path "$run" "$qu"
 )
-git init -q -b main "$v6/relative/path"
+mk t6v/relative/path
+git -C "$v6/relative/path" rev-parse -q --verify HEAD >/dev/null || exit 1
 t6 needs-user 3 refused1 "${rows[@]}"
 
 gc6 "$v6" needs-user "$tmp/nogit" "$run" "$qu"
@@ -424,7 +432,6 @@ new 'u`1'
 gc6 "$r" needs-user "$r" "$run" "$qu"
 check "T6 RN7 root with a backtick" refused1
 
-mkdir -p "$v6/plain"
 gc6 "$v6" needs-user "$v6/plain" "$run" "$qu"
 check "T6 RN8 needs-user root is a plain folder inside a checkout" refused1
 
@@ -516,10 +523,11 @@ gc "$r" ready commit "$r" "$base" main f.py
 check "T6 R7 ready commit fails after a commit" 'nr commit base'
 
 snap() { (cd "$r" && git ls-files -s && git ls-files -z | xargs -0 sha256sum && git show-ref --head); }
-new r9; s9=$(snap); touch -d '2001-01-01' "$r/f.py"
-gc "$r" ready edit "$r" "$base" main f.py; e9="$rc $out"
+new r9; printf 'u\n' > "$r/u.txt"; printf '{"a":1}\n' > "$r/.stratum/state.json"
+s9=$(snap); touch -d '2001-01-01' "$r/f.py"
+gc "$r" ready edit "$r" "$base" main f.py; e9="$rc $out"; a9=$(snap); u9=$(cat "$r/u.txt")
 gc "$r" ready commit "$r" "$base" main f.py
-check "T6 R9 ready keeps files, staged entries and refs" '[ "$e9" = "0 ready edit" ] && [ "$rc" = 0 ] && [ "$out" = "ready commit" ] && [ "$(snap)" = "$s9" ]'
+check "T6 R9 ready keeps files, staged entries and refs" '[ "$e9" = "0 ready edit" ] && [ "$a9" = "$s9" ] && [ "$u9" = u ] && [ "$rc" = 0 ] && [ "$out" = "ready commit" ] && [ "$(snap)" = "$s9" ] && [ "$(cat "$r/u.txt")" = u ]'
 
 new r8; printf 'more\n' >> "$r/old.txt"; git -C "$r" mv old.txt new.txt
 gc "$r" ready commit "$r" "$base" main new.txt
