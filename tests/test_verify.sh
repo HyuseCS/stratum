@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
-tmp=$(mktemp -d)
+tmp=$(mktemp -d) && tmp=$(realpath "$tmp") || exit 1
 trap 'rm -rf "$tmp"' EXIT
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }

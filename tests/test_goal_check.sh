@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
-tmp=$(mktemp -d)
+tmp=$(mktemp -d) && tmp=$(realpath "$tmp") || exit 1
 trap 'rm -rf "$tmp"' EXIT
 GIT_CEILING_DIRECTORIES=$(realpath "$tmp") || exit 1
 export GIT_CEILING_DIRECTORIES
@@ -222,6 +222,10 @@ check "T2 P6 unwritable folder in the copy is removed" 'receipt && [ -z "$(ls -A
 new p7; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
 GIT_DIR="$r/.git" gc "$r" pass "$r" "$run" "$base" main "grep -q 'x = 2' f.py" f.py
 check "T2 P7 caller GIT_DIR does not touch the checkout" 'receipt && [ "$(git -C "$r" symbolic-ref --short HEAD)" = main ] && [ -z "$(git -C "$r" status --porcelain)" ]'
+
+new p8; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; mkdir "$r/b=c"
+out=$( (cd "$r" && TMPDIR='b=c' bash "$sd/st-goal-check.sh" pass "$r" "$run" "$base" main "grep -q 'x = 2' f.py" f.py) 2>&1); rc=$?
+check "T2 P8 relative TMPDIR holding = in the checkout" 'receipt && [ -z "$(ls -A "$r/b=c")" ]'
 
 two_case() { new "$1"; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; printf 'x = 3\n' > "$r/f.py"; cm "$r" three; }
 two_case n21; git -C "$r" replace --graft HEAD "$base"
@@ -499,6 +503,10 @@ check "T6 RN8 needs-user root is a plain folder inside a checkout" refused1
 
 gc6 "$v6" needs-user "$tmp/ub" "$run" "$qu"
 check "T6 RN9 needs-user root with no commit" '[ "$rc" = 2 ] && [ "$out" = "refused: root has no commit" ]'
+
+git init -q -b main "$tmp/ubh"; printf 'x\n' > "$tmp/ubh/HEAD"
+gc6 "$v6" needs-user "$tmp/ubh" "$run" "$qu"
+check "T6 RN10 needs-user root with no commit and a file named HEAD" '[ "$rc" = 2 ] && [ "$out" = "refused: root has no commit" ]'
 
 gc "$v6" ready edit "$v6" "$vb6" main f.py
 check "T6 R1a ready edit passes as is" '[ "$rc" = 0 ] && [ "$out" = "ready edit" ]'
