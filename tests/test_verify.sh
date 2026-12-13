@@ -210,6 +210,25 @@ out=$(ST_VERIFY_BASE=$b3 verify3 true a.py); rc=$?
 check "V8c text file marked binary still fails on a comment" '[ $rc = 1 ] && grep -q "FAIL added comment lines" <<<"$out" && grep -q "explains x" <<<"$out"'
 rm "$tmp/proj3/.gitattributes"
 
+printf 'x = 1\n# explains x\n# explains o\n' > "$tmp/proj3/a.py"
+git -C "$tmp/proj3" config color.diff always
+out=$(verify3 true a.py); rc=$?
+check "V6o color.diff does not hide a comment, no base" '[ $rc = 1 ] && grep -q "FAIL added comment lines" <<<"$out" && grep -q "explains o" <<<"$out"'
+git -C "$tmp/proj3" config --unset color.diff
+
+git -C "$tmp/proj3" config diff.external true
+out=$(verify3 true a.py); rc=$?
+check "V7o diff.external does not hide a comment, no base" '[ $rc = 1 ] && grep -q "FAIL added comment lines" <<<"$out" && grep -q "explains o" <<<"$out"'
+git -C "$tmp/proj3" config --unset diff.external
+
+printf '*.py diff=hide\n' > "$tmp/proj3/.gitattributes"
+git -C "$tmp/proj3" config diff.hide.textconv 'sed d'
+out=$(verify3 true a.py); rc=$?
+check "V9o textconv does not hide a comment, no base" '[ $rc = 1 ] && grep -q "FAIL added comment lines" <<<"$out" && grep -q "explains o" <<<"$out"'
+git -C "$tmp/proj3" config --unset diff.hide.textconv
+rm "$tmp/proj3/.gitattributes"
+printf 'x = 1\n# explains x\n' > "$tmp/proj3/a.py"
+
 for s in st st-build st-fast st-quick; do
   check "skills/$s uses st-verify.sh" 'grep -qF "<plugin root>/scripts/st-verify.sh" "$root/skills/$s/SKILL.md"'
 done

@@ -29,7 +29,7 @@ A failed rule prints one line `refused: <reason>` and exits 2. No `QUICK PASS` a
 
 | Argument | Refused when |
 |---|---|
-| `<path>` | empty; starts with `/`, `./` or `-`; has a `..` part (`..`, `../x`, `x/..`, `x/../y`); holds a newline; holds a backtick. In `goal` and `pass` also: `<root>/<path>` is a symlink, or any parent folder of it inside `<root>` is a symlink. |
+| `<path>` | empty; starts with `/`, `./` or `-`; has a `..` part (`..`, `../x`, `x/..`, `x/../y`); ends with `/`; has an empty part (`a//b`) or a `.` part (`a/./b`, `a/.`); holds a newline; holds a backtick. In `goal` and `pass` also: `<root>/<path>` is a symlink, or any parent folder of it inside `<root>` is a symlink. |
 | `<check>` | empty or only spaces and tabs; holds a newline; holds a backtick; or `true`, `:` or `exit 0` after trimming spaces and tabs |
 | `<base>` | not 40 lower-case hex characters |
 | `<run>` | not `q-<digits>-<4 lower-case hex>` |

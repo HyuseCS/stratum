@@ -275,6 +275,10 @@ wt=$(git -C "$r" worktree list --porcelain); rm -rf "$tmp/td"; mkdir "$tmp/td"
 out=$(cat "$tmp/n31.out")
 check "T2 N31 interrupt cleans the copy" '[ "$rc" = 130 ] && [ -e "$tmp/n31.once" ] && ! grep -q "^QUICK PASS" <<<"$out" && ! grep -q "^copy left" <<<"$out" && clean'
 
+new n32; mkdir "$r/sub"; printf 'x = 2\n' > "$r/sub/f.py"; cm "$r" two
+gp "grep -q 'x = 2' sub/f.py" sub//f.py
+check "T2 N32 pass refuses a // path" refused
+
 rename_case nc1r; nc nc1 '/ --no-renames --name-only -z "\$base" "\$sha"/s/ --no-renames//'
 sd="$tmp/nc1/scripts"; gp "grep -q 'rename me' new.txt" new.txt
 check "T2 NC1 renames not split: rename case gets a receipt" 'took nc1 && receipt'
@@ -364,6 +368,9 @@ new g5; git -C "$r" tag main; gc "$r" goal f.py "$gk" 'change x'; grc=$rc
 pc=$(pcmd); printf 'x = 2\n' > "$r/f.py"; cm "$r" two; gr
 check "T6 G5 a tag named like the branch" 'gok "$gk" f.py && grep -q "^head [0-9a-f]* branch main base " <<<"$out" && grep -q "^after head [0-9a-f]* branch main tree " <<<"$out" && ! grep -q heads/main <<<"$out"'
 
+new g6; gc "$r" goal .cfg/f.py 'grep -q x .cfg/f.py' 'add .cfg/f.py'
+check "T6 G6 dotfile path accepted" '[ "$rc" = 0 ] && grep -q "^/goal" <<<"$out"'
+
 new rg1; printf 'y\n' > "$r/t.txt"; git -C "$r" add t.txt
 gc6 "$r" goal f.py "$gk" e
 check "T6 RG1 staged change" grefused
@@ -426,6 +433,13 @@ git -C "$r" rev-parse -q --verify 'refs/remotes/o/x^{commit}' >/dev/null || exit
 git -C "$r" symbolic-ref HEAD refs/remotes/o/x
 gc6 "$r" goal f.py "$gk" e
 check "T6 RG21 HEAD not on a local branch" grefused
+
+rows=(
+  RG22 'path with //' sub//f.py "$gk" e
+  RG23 'path with a . part' sub/./f.py "$gk" e
+  RG24 'path ending in /' sub/ "$gk" e
+)
+t6 goal 3 grefused "${rows[@]}"
 
 gc "$v6" needs-user "$v6" q-1700000000-abcd "$qu"
 check "T6 U1 needs-user line" 'nu "$v6" "$qu"'
