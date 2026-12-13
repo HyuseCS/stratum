@@ -41,7 +41,7 @@ Needs-user: run command (b) of the goal text word for word, appending the exact 
 
 After 20 turns with no `QUICK PASS` line, ask through needs-user: "No receipt after 20 turns. Stop or go on?"
 
-Known limit: asking for a goal line sets the phase and lane to `quick`, also when it is refused or not pasted. Do not ask for one while a Define phase waits for its `spec.md`. The window between the step 6 check and git's own branch update is not closed. Under a plugin-wide `commit: auto` the commit goes with no prompt; for the prompt, put `{"commit": "ask"}` in `.stratum/git-guard.json` of the checkout, as quickstart.md step 2 does.
+Known limit: asking for a goal line sets the phase and lane to `quick`, also when it is refused or not pasted. Do not ask for one while a Define phase waits for its `spec.md`. The window between the step 6 check and git's own branch update is not closed. Under a plugin-wide `commit: auto` the commit goes with no prompt; for the prompt, put `{"commit": "ask"}` in `.stratum/git-guard.json` of the checkout.
 ````
 
 ## Pins in `tests/test_phase_hook.py`
