@@ -35,7 +35,7 @@
 
 ### R5. Interrupt cleanup
 
-- Decision: `trap cleanup EXIT` and `trap 'exit 130' INT TERM HUP`. The test starts the checker with `setsid` in the background and stops it with `kill -TERM -- -<pid>` (the whole process group).
+- Decision: `trap cleanup EXIT` and `trap 'drop_copy; exit 130' INT TERM HUP`. The test starts the checker with `setsid` in the background and stops it with `kill -TERM -- -<pid>` (the whole process group).
 - Rationale: probe: a TERM to the group ends the check at once, the trap runs, the folder is gone, exit 130, under 1 s. A TERM to the script's PID alone waits until the check's child ends (30 s with `sleep 30`). A real Ctrl-C reaches the whole foreground group, so the group kill is the right model. In a non-interactive shell a background child is not a group leader, so `setsid` does not fork and `$!` is the new group id.
 - Alternatives considered: `timeout` in the test (signals only the script).
 
@@ -48,7 +48,7 @@
 ### R7. What the check inherits
 
 - Decision: `ST_VERIFY_BASE` is read and unset by `st-verify.sh` before the check runs. The checker passes it only through `env` on the one `st-verify.sh` call and exports nothing.
-- Rationale: `scripts/st-verify.sh:4` runs the check before `:10` exports `GIT_LITERAL_PATHSPECS`, so a check keeps git patterns (`tests/test_verify.sh:120`). The checker must keep that order and must not export `GIT_LITERAL_PATHSPECS` itself, so its own git calls use `git --literal-pathspecs`.
+- Rationale: `scripts/st-verify.sh:9` runs the check before `:15` exports `GIT_LITERAL_PATHSPECS`, so a check keeps git patterns (`tests/test_verify.sh:120`). The checker must keep that order and must not export `GIT_LITERAL_PATHSPECS` itself, so its own git calls use `git --literal-pathspecs`.
 - Alternatives considered: a second copy of the comment rule in the checker (rejected, G6).
 
 ### R8. Harness model and atlas
