@@ -302,6 +302,10 @@ new n36; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
 gp "printf 'y\n' > t.txt && git add t.txt && printf 'x\n' > t.txt && grep -q 'x = 2' f.py" f.py
 check "T2 N36 check stages a change and restores the work tree" 'failed copy-tree && grep -qx "copy changed: t.txt" <<<"$out"'
 
+new n37; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gp "printf 'y\n' > t.txt && git add t.txt && git update-index --assume-unchanged t.txt && grep -q 'x = 2' f.py" f.py
+check "T2 N37 staged and assume-unchanged file is named once" 'failed copy-tree && grep -qx "copy changed: t.txt" <<<"$out"'
+
 rename_case nc1r; nc nc1 '/ --no-renames --name-only -z "\$base" "\$sha"/s/ --no-renames//'
 sd="$tmp/nc1/scripts"; gp "grep -q 'rename me' new.txt" new.txt
 check "T2 NC1 renames not split: rename case gets a receipt" 'took nc1 && receipt'
