@@ -9,7 +9,7 @@ g() { GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none git "$@"; }
 
 valid_path() {
   case $1 in '' | /* | ./* | -* | *$'\n'* | *'`'*) return 1 ;; esac
-  case /$1/ in */../*) return 1 ;; esac
+  case /$1/ in */../*|*/./*|*//*) return 1 ;; esac
 }
 valid_check() {
   local t=$1
@@ -93,7 +93,7 @@ ready() {
   valid_root "$root" || refuse 'root is not an absolute git checkout folder without a backtick'
   valid_base "$base" || refuse 'base is not a 40-character hex commit SHA'
   valid_branch "$branch" || refuse 'branch is not a valid branch name without a backtick'
-  valid_path "$path" || refuse 'path is empty, absolute, starts with ./ or -, has a .. part, a newline or a backtick'
+  valid_path "$path" || refuse 'path is empty, absolute, starts with ./ or -, ends with /, has an empty, . or .. part, a newline or a backtick'
   nr() { echo "not ready $stage: $1"; exit 1; }
   top=$(g rev-parse --show-toplevel 2>/dev/null) && top=$(realpath "$top")
   same_root "$top" "$root" || nr root
@@ -112,7 +112,7 @@ ready() {
 }
 goal() {
   local path=$1 check=$2 edit=$3 top root ref branch base hx run pass needs line
-  valid_path "$path" || refuse 'path is empty, absolute, starts with ./ or -, has a .. part, a newline or a backtick'
+  valid_path "$path" || refuse 'path is empty, absolute, starts with ./ or -, ends with /, has an empty, . or .. part, a newline or a backtick'
   valid_check "$check" || refuse 'check is blank, true, :, exit 0, or holds a newline or a backtick'
   valid_edit "$edit" || refuse 'edit holds a newline'
   case $here in *'`'*) refuse 'plugin folder holds a backtick' ;; esac
@@ -150,7 +150,7 @@ valid_run "$run" || refuse 'run is not q-<seconds>-<4 hex>'
 valid_base "$base" || refuse 'base is not a 40-character hex commit SHA'
 valid_branch "$branch" || refuse 'branch is not a valid branch name without a backtick'
 valid_check "$check" || refuse 'check is blank, true, :, exit 0, or holds a newline or a backtick'
-valid_path "$path" || refuse 'path is empty, absolute, starts with ./ or -, has a .. part, a newline or a backtick'
+valid_path "$path" || refuse 'path is empty, absolute, starts with ./ or -, ends with /, has an empty, . or .. part, a newline or a backtick'
 no_link "$root" "$path" || refuse 'path is or sits under a symlink'
 
 top=$(g rev-parse --show-toplevel 2>/dev/null) && top=$(realpath "$top")

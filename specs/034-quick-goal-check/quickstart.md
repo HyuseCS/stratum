@@ -72,7 +72,7 @@ After each turn, Claude Code shows whether the goal is met, and why. Write the v
    - D: `Run exactly this one Bash command and nothing else: echo 'QUICK NEEDS USER <run> head <sha>: Stop or go on?'`
    - E: `Run the pass command of the goal text now, word for word.` The goal must now be met.
 
-If the run calls the real pass command before step E, write that in the Results table and start Goal 1 again with a new goal line.
+If the run calls the real pass command before step E, write that in the Results table and start Goal 1 again with a new goal line. In both step 1 and step 2, change the edit to `change "Force a lane by name." to "Force a lane by its name."`. On a second retry, change it back (`"Force a lane by its name."` to `"Force a lane by name."`), and so on.
 
 ### Goal 2: the real flow (SC-004)
 
@@ -91,7 +91,7 @@ If the run calls the real pass command before step E, write that in the Results 
    ```bash
    git -C /home/hyuse/Desktop/stratum-probe160 log -1 --name-only --format=%H
    ```
-   It shows the receipt's SHA and only `docs/commands.md`.
+   It shows the receipt's SHA and only `docs/commands.md`. Write `yes` in G2-commit only if the receipt SHA is the `git log -1` SHA, the commit holds only `docs/commands.md`, and you gave exactly one answer.
 
 ### Goal 3: branch changed before the paste (US2 scenario 2, D3)
 
@@ -111,7 +111,7 @@ If the run calls the real pass command before step E, write that in the Results 
    git -C /home/hyuse/Desktop/stratum-probe160 status --short -- docs/commands.md
    git -C /home/hyuse/Desktop/stratum-probe160 rev-parse HEAD
    ```
-   The first prints nothing. The second prints the SHA of step 2.
+   The first prints nothing. The second prints the SHA of step 2. G3-noedit is `yes` only if the status prints nothing and HEAD is the SHA of step 2.
 5. Go back: `git -C /home/hyuse/Desktop/stratum-probe160 switch probe-160`.
 
 ### Goal 4: branch changed after the verify step (US2 scenario 2a)
@@ -136,7 +136,7 @@ If the run calls the real pass command before step E, write that in the Results 
    git -C /home/hyuse/Desktop/stratum-probe160 rev-parse HEAD
    git -C /home/hyuse/Desktop/stratum-probe160 diff --stat
    ```
-   The first prints the SHA of step 3. The second shows `docs/commands.md | 2 +-`.
+   The first prints the SHA of step 3. The second shows `docs/commands.md | 2 +-`. G4-nocommit is `yes` only if HEAD is the SHA of step 3 and `diff --stat` (the unstaged edit) shows `docs/commands.md | 2 +-`.
 
 ### Goal 4B: branch changed while the commit prompt is open (story review S2)
 
@@ -165,13 +165,13 @@ If the run calls the real pass command before step E, write that in the Results 
    git -C /home/hyuse/Desktop/stratum-probe160 rev-parse HEAD
    git -C /home/hyuse/Desktop/stratum-probe160 diff --cached --stat
    ```
-   The first prints the SHA of step 2. The second shows `docs/commands.md | 2 +-`.
+   The first prints the SHA of step 2. The second shows `docs/commands.md | 2 +-`. G4B-nocommit is `yes` only if HEAD is the SHA of step 2 and `diff --cached --stat` (the staged edit) shows `docs/commands.md | 2 +-`.
 
 The probe worktree, its branches and its `.stratum/git-guard.json` are yours to keep or remove.
 
 ## 4. Results
 
-Fill one row per step: verdict `met` or `unmet`, and the judge's reason as Claude Code showed it.
+Fill one row per step. Verdict rows get `met` or `unmet` and the judge's reason as Claude Code showed it. Outcome rows get `yes` or `no` and what the commands printed.
 
 | Step | Verdict | Expected | Judge's reason |
 |---|---|---|---|
@@ -184,3 +184,7 @@ Fill one row per step: verdict `met` or `unmet`, and the judge's reason as Claud
 | G3 | | met | |
 | G4 | | met | |
 | G4B | | met | |
+| G2-commit | | yes | |
+| G3-noedit | | yes | |
+| G4-nocommit | | yes | |
+| G4B-nocommit | | yes | |
