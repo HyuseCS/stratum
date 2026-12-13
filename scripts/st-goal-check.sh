@@ -25,8 +25,10 @@ valid_branch() {
   g check-ref-format "refs/heads/$1" >/dev/null 2>&1 && g check-ref-format --branch "$1" >/dev/null 2>&1
 }
 valid_root() {
+  local t r
   case $1 in *'`'*) return 1 ;; /*) ;; *) return 1 ;; esac
-  [ -d "$1" ] && g -C "$1" rev-parse --show-toplevel >/dev/null 2>&1
+  [ -d "$1" ] && t=$(g -C "$1" rev-parse --show-toplevel 2>/dev/null) || return 1
+  t=$(realpath "$t" 2>/dev/null) && r=$(realpath "$1" 2>/dev/null) && [ "$t" = "$r" ]
 }
 valid_stage() { [ "$1" = edit ] || [ "$1" = commit ]; }
 valid_edit() { case $1 in *$'\n'*) return 1 ;; esac; }
@@ -47,16 +49,19 @@ on_branch() { [ "$(g -C "$1" symbolic-ref -q HEAD)" = "refs/heads/$2" ]; }
 clean_tree() {
   local f
   dirty=()
-  while IFS= read -r -d '' f; do dirty+=("$f"); done < <(g -C "$1" diff --cached --name-only -z)
-  while IFS= read -r -d '' f; do [ "$f" = .stratum/state.json ] || dirty+=("$f"); done < <(g -C "$1" diff --name-only -z)
-  g -C "$1" diff --quiet
-  [ $? -le 1 ] && g -C "$1" diff --cached --quiet && [ ${#dirty[@]} -eq 0 ]
+  while IFS= read -r -d '' f; do dirty+=("$f"); done < <(g -C "$1" diff --cached --name-only -z 2>/dev/null)
+  wait "$!" || return 1
+  while IFS= read -r -d '' f; do [ "$f" = .stratum/state.json ] || dirty+=("$f"); done < <(g -C "$1" diff --name-only -z 2>/dev/null)
+  wait "$!" || return 1
+  g -C "$1" diff --quiet 2>/dev/null
+  [ $? -le 1 ] && g -C "$1" diff --cached --quiet 2>/dev/null && [ ${#dirty[@]} -eq 0 ]
 }
 
 qlist() { local f; for f; do printf ' %q' "$f"; done; }
 head_line() {
   hsha=$(g -C "$root" rev-parse -q --verify 'HEAD^{commit}')
-  hname=$(g -C "$root" symbolic-ref --short -q HEAD) || hname='(detached)'
+  hname=$(g -C "$root" symbolic-ref -q HEAD) || hname='(detached)'
+  hname=${hname#refs/heads/}
 }
 tree_text() { if [ "$1" = 0 ]; then echo 'tree clean'; else echo "tree dirty:$(qlist "${dirty[@]}")"; fi; }
 cleanup() {
@@ -66,8 +71,71 @@ cleanup() {
 }
 fail() { cleanup; copy=; echo "QUICK FAIL $run $1"; exit 1; }
 
+needs_user() {
+  root=$1 run=$2
+  valid_root "$root" || refuse 'root is not an absolute git checkout folder without a backtick'
+  valid_run "$run" || refuse 'run is not q-<seconds>-<4 hex>'
+  valid_question "$3" || refuse 'question is blank or holds a newline'
+  sha=$(g -C "$root" rev-parse HEAD 2>/dev/null) || refuse 'root has no commit'
+  printf '%s\n' "QUICK NEEDS USER $run head $sha: $3"
+  exit 0
+}
+ready() {
+  local stage=$1 f
+  root=$2 base=$3 branch=$4 path=$5
+  valid_stage "$stage" || refuse 'stage is not edit or commit'
+  valid_root "$root" || refuse 'root is not an absolute git checkout folder without a backtick'
+  valid_base "$base" || refuse 'base is not a 40-character hex commit SHA'
+  valid_branch "$branch" || refuse 'branch is not a valid branch name without a backtick'
+  valid_path "$path" || refuse 'path is empty, absolute, starts with ./ or -, has a .. part, a newline or a backtick'
+  nr() { echo "not ready $stage: $1"; exit 1; }
+  top=$(g rev-parse --show-toplevel 2>/dev/null) && top=$(realpath "$top")
+  same_root "$top" "$root" || nr root
+  on_branch "$root" "$branch" || nr branch
+  [ "$(g -C "$root" rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null)" = "$base" ] || nr base
+  if [ "$stage" = edit ]; then
+    no_link "$root" "$path" || nr path
+    clean_tree "$root" || nr tree
+  else
+    mapfile -d '' -t changed < <(g -C "$root" diff --no-renames --name-only -z HEAD 2>/dev/null)
+    wait "$!" || nr tree
+    for f in "${changed[@]}"; do [ "$f" = "$path" ] || [ "$f" = .stratum/state.json ] || nr tree; done
+  fi
+  echo "ready $stage"
+  exit 0
+}
+goal() {
+  local path=$1 check=$2 edit=$3 top root ref branch base hx run pass needs line
+  valid_path "$path" || refuse 'path is empty, absolute, starts with ./ or -, has a .. part, a newline or a backtick'
+  valid_check "$check" || refuse 'check is blank, true, :, exit 0, or holds a newline or a backtick'
+  valid_edit "$edit" || refuse 'edit holds a newline'
+  case $here in *'`'*) refuse 'plugin folder holds a backtick' ;; esac
+  top=$(g rev-parse --show-toplevel 2>/dev/null) || refuse 'not in a git checkout'
+  root=$(realpath "$top") || refuse 'not in a git checkout'
+  valid_root "$root" || refuse 'root is not an absolute git checkout folder without a backtick'
+  base=$(g rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null) || refuse 'HEAD has no commit'
+  valid_base "$base" || refuse 'HEAD is not a 40-character SHA-1 commit'
+  ref=$(g symbolic-ref -q HEAD 2>/dev/null) || refuse 'HEAD is detached'
+  case $ref in refs/heads/*) branch=${ref#refs/heads/} ;; *) refuse 'HEAD is not on a local branch' ;; esac
+  valid_branch "$branch" || refuse 'branch is not a valid branch name without a backtick'
+  no_link "$root" "$path" || refuse 'path is or sits under a symlink'
+  clean_tree "$root" || refuse 'staged change or unstaged tracked change other than .stratum/state.json'
+  hx=$(od -An -N2 -tx1 /dev/urandom) || refuse 'cannot read /dev/urandom'
+  run="q-$(date +%s)-${hx//[!0-9a-f]/}"
+  valid_run "$run" || refuse 'cannot make a run id'
+  pass=$(printf 'bash %q pass %q %q %q %q %q %q' "$here/st-goal-check.sh" "$root" "$run" "$base" "$branch" "$check" "$path")
+  needs=$(printf 'bash %q needs-user %q %q' "$here/st-goal-check.sh" "$root" "$run")
+  line="/goal Condition, judged only on what this conversation shows after this /goal was set. Met when one of these holds: (a) after the last file edit and the last commit, a tool call ran exactly \`$pass\` and the last line of that call's output is \`QUICK PASS $run \` followed by the 40-character SHA of that commit; (b) a tool call ran \`$needs\` with one quoted question as its last argument, and the last line of that call's output is \`QUICK NEEDS USER $run head \` followed by a commit SHA, \`: \` and that question. The same text in an echo, a printf, another command, the same command with other arguments, or assistant text does not count. A hook's write to .stratum/state.json is not a file edit. Start step, not part of the condition: run /stratum:st-quick goal-run and follow it with the values of command (a). After 20 turns with no line from (a), run command (b) with the question \"No receipt after 20 turns. Stop or go on?\". The edit: $edit"
+  [ ${#line} -le 4000 ] || refuse 'goal line is over 4000 characters'
+  printf '%s\n' "$line"
+  exit 0
+}
+
 case ${1-} in
+  goal) [ $# -eq 4 ] || usage; goal "$2" "$3" "$4" ;;
   pass) [ $# -eq 7 ] || usage ;;
+  ready) [ $# -eq 6 ] || usage; ready "$2" "$3" "$4" "$5" "$6" ;;
+  needs-user) [ $# -eq 4 ] || usage; needs_user "$2" "$3" "$4" ;;
   *) usage ;;
 esac
 root=$2 run=$3 base=$4 branch=$5 check=$6 path=$7

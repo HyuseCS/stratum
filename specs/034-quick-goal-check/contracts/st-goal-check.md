@@ -34,12 +34,12 @@ A failed rule prints one line `refused: <reason>` and exits 2. No `QUICK PASS` a
 | `<base>` | not 40 lower-case hex characters |
 | `<run>` | not `q-<digits>-<4 lower-case hex>` |
 | `<branch>` | holds a backtick, or `git check-ref-format "refs/heads/<branch>"` or `git check-ref-format --branch "<branch>"` exits non-zero (git allows a backtick) |
-| `<root>` | holds a backtick; not absolute, not a folder, or `git -C <root> rev-parse --show-toplevel` fails |
+| `<root>` | holds a backtick; not absolute, not a folder, or `git -C <root> rev-parse --show-toplevel` fails; or that top folder and `<root>`, each with symlinks resolved by `realpath`, differ (both `realpath` calls must succeed, so two empty strings never match) |
 | `<stage>` | not `edit` or `commit` |
 | `<edit>` | holds a newline |
 | `<question>` | empty or only spaces and tabs after trimming, or holds a newline |
 
-`goal` also refuses (exit 2): the caller is not in a git checkout; HEAD has no commit; HEAD is detached; the plugin folder, the root or the branch holds a backtick (a backtick ends the backtick span around a command in the goal line); any staged change; an unstaged tracked change other than `.stratum/state.json`; a goal line over 4000 characters.
+`goal` also refuses (exit 2): the caller is not in a git checkout; HEAD has no commit; HEAD is not a 40-character SHA-1 commit (a sha256 repository); HEAD is detached; HEAD is not on a local branch; the plugin folder, the root or the branch holds a backtick (a backtick ends the backtick span around a command in the goal line); any staged change; an unstaged tracked change other than `.stratum/state.json`; a goal line over 4000 characters.
 
 ## Tree rule (used by `goal`, `pass` and `ready edit`)
 
@@ -47,7 +47,7 @@ Clean means: `git diff --cached --quiet` exits 0, `git diff --quiet` does not fa
 
 ## `goal`
 
-Pins `root`, `branch` (`git symbolic-ref --short -q HEAD`), `base` (`git rev-parse --verify HEAD^{commit}`) and `run` (`q-$(date +%s)-` plus 4 hex from `od -An -N2 -tx1 /dev/urandom`). Prints exactly one line, the text of [goal-line.md](goal-line.md), and exits 0. The target path may be untracked or missing at goal time.
+Pins `root`, `branch` (`ref=$(git symbolic-ref -q HEAD)`, refused as detached when it prints nothing; a `ref` that starts with `refs/heads/` gives `branch=${ref#refs/heads/}`, any other is refused as not on a local branch; then the `<branch>` rule), `base` (`git rev-parse --verify HEAD^{commit}`) and `run` (`q-$(date +%s)-` plus 4 hex from `od -An -N2 -tx1 /dev/urandom`). Prints exactly one line, the text of [goal-line.md](goal-line.md), and exits 0. The target path may be untracked or missing at goal time.
 
 ## `pass`
 
@@ -80,7 +80,7 @@ It always runs, also when the commit deleted `<path>`. The script has no `export
 
 ## `ready`
 
-Reads `top`, HEAD and the branch of the caller, checks in this order, prints one line and changes no file.
+Reads `top`, HEAD and the branch of the caller, checks in this order and prints one line. It changes no work-tree file, no staged entry and no ref. Like `git status`, git may refresh the stat data in `.git/index`.
 
 | Stage | Checks, in order (name in the fail line) |
 |---|---|
