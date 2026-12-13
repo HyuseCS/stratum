@@ -329,3 +329,10 @@ summary: M1 and L1 are closed at quickstart.md:34,61,66,71. L2 correctly matches
 
 ## decisions round 3 | 2026-12-13T04:29:25Z | sha256 f3e594aedf603ba1bed487d8c0217e32d5af18bdb2af9bd878a1ce2701a96720 | APPROVED
 summary: LOW closed. tests/test_phase_hook.py:385 now performs the required existence assertion first, satisfying tasks.md:74. The worker's negative control confirms FAIL instead of ERROR. No remaining findings. The branch 06344e4..2319e50 passes git diff --check and is ready to merge into stratum-160. No files changed or tests rerun.
+
+## decisions round 1 | 2026-12-13T04:41:08Z | sha256 04a57e66c8308bbcc503f78e6f8043f3d607e88571ad492f22a4dac5fcc8e752 | REVISE
+summary: B8 wording matches the implementation. All 11 Test commands and checkboxes are unchanged. The old prefix and typed-turn descriptions remain only as superseded history in tasks.md:68-74, research.md:79 and the review records. One pre-existing LOW remains in a touched paragraph. Diff checks passed. No files changed or tests rerun.
+- [LOW] specs/034-quick-goal-check/plan.md:84: The plan incorrectly says the user-selected check runs with ST_VERIFY_BASE set. Evidence: scripts/st-goal-check.sh:186 supplies the variable to the verifier. scripts/st-verify.sh:6 unsets it before executing the check at line 9, as tests/test_verify.sh:141-142 verifies. Clarify that only the verifier receives the base setting.
+
+## decisions round 2 | 2026-12-13T04:44:40Z | sha256 7755ad9fae24125874c88e559494927d48eb94adfadfb1899f0233c3ad3f5b3c | APPROVED
+summary: LOW closed. plan.md:84 now matches scripts/st-goal-check.sh:186 and scripts/st-verify.sh:6-9. The verifier receives ST_VERIFY_BASE and unsets it before running the check. No remaining findings. The full diff 1d9c912..18f7281 passes git diff --check and is ready to merge into stratum-160. No files changed or tests rerun.
