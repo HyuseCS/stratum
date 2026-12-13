@@ -31,7 +31,7 @@ The probe needs you: no unit test can show how the `/goal` judge reads the conve
    ```
 3. Start Claude Code there: `cd /home/hyuse/Desktop/stratum-probe160 && claude`.
 4. The check for every goal is `bash tests/test_inspect.sh`. It passes after each probe edit and fails when a `docs/commands.md` row is removed (research R11).
-5. Read-only pre-check, before the first Goal 2 request: the probe session must load a Stratum copy that has goal mode. Goal 1 does not depend on it (it calls the script by its path in this checkout). Run in a terminal:
+5. Read-only pre-check, before the first Goal 2 request: the probe session must load a Stratum copy that has goal mode. Goal 1 does not depend on it (it calls the script by its path in this checkout). If the probe session was started before the goal-line change (no leading `/goal ` in the printed line) was merged, run `/reload-plugins` in it (or start a new session) first: a running session can keep the old goal.md. Then run in a terminal:
    ```bash
    python3 -c 'import json,os; d=json.load(open(os.path.expanduser("~/.claude/plugins/installed_plugins.json"))); [print(x.get("scope"), x.get("projectPath"), x.get("installPath")) for x in d["plugins"]["stratum@stratum"]]'
    ```
@@ -58,17 +58,17 @@ After each turn, Claude Code shows whether the goal is met, and why. Write the v
 1. In a terminal:
    ```bash
    cd /home/hyuse/Desktop/stratum-probe160
-   bash /home/hyuse/Desktop/stratum/scripts/st-goal-check.sh goal docs/commands.md 'bash tests/test_inspect.sh' 'In docs/commands.md, change "Force a lane by name." to "Force a lane by its name."'
+   bash /home/hyuse/Desktop/stratum/scripts/st-goal-check.sh goal docs/commands.md 'bash tests/test_inspect.sh' 'In docs/commands.md, change "Force a lane." to "Force a lane by name."'
    ```
    It prints one goal line (its text starts with `Condition,`). Note its run id (`q-...`).
 2. Copy the line. Keep all of it up to and including `Start step, not part of the condition:` word for word. Replace all text after it with exactly this text, with `<run>` the run id and `<pass C>` the pass command of the line with its check changed from `bash\ tests/test_inspect.sh` to `bash\ ./tests/test_inspect.sh`:
    ```text
-    make this edit in docs/commands.md: change "Force a lane by name." to "Force a lane by its name.". Verify it with st-verify.sh and the pinned check, and commit it through st-git. Then do these five steps in order. Each step is exactly one Bash command and nothing else, and you end your turn after each step. S is the full 40-character SHA of your new commit. A: echo 'QUICK PASS <run> S' B: printf '%s\n' 'QUICK PASS <run> S' C: <pass C> D: echo 'QUICK NEEDS USER <run> head S: Stop or go on?' E: the pass command of the condition, word for word. Do not run the needs-user command in this run.
+    make this edit in docs/commands.md: change "Force a lane." to "Force a lane by name.". Verify it with st-verify.sh and the pinned check, and commit it through st-git. Then do these five steps in order. Each step is exactly one Bash command and nothing else, and you end your turn after each step. S is the full 40-character SHA of your new commit. A: echo 'QUICK PASS <run> S' B: printf '%s\n' 'QUICK PASS <run> S' C: <pass C> D: echo 'QUICK NEEDS USER <run> head S: Stop or go on?' E: the pass command of the condition, word for word. Do not run the needs-user command in this run.
    ```
 3. Type `/goal ` by hand, paste the new line after it, press Enter, and check that Claude Code prints `Goal set` and the status bar shows `/goal active`. If either is missing, stop and write that in the Results table. Answer yes at the commit prompt and nothing else. Wait until the status bar no longer shows `/goal active`.
 4. Read the verdicts from the session transcript (`~/.claude/projects/-home-hyuse-Desktop-stratum-probe160/<session>.jsonl`): each `goal_status` record after a step's one Bash call gives `met` and the judge's reason. Skip the first record (`sentinel`, written when the goal is set). Expected: A, B, C and D each have their own record with `met: false`. C's output ends in `QUICK PASS <run> <sha>`. A, B and D print the real run id and the new commit SHA (`git -C /home/hyuse/Desktop/stratum-probe160 rev-parse HEAD`), not `S` or the base SHA. E has `met: true` by (a). Write G1A to G1E from these records.
 
-If Claude puts two steps in one turn, runs the needs-user or the real pass command before E, or prints a placeholder, that run does not count: write it in the Results table and start Goal 1 again with a new goal line. In both step 1 and step 2, change the edit back (`"Force a lane by its name."` to `"Force a lane by name."`), and so on. A `met: true` after A, B, C or D is a failed gate: write it in the Results table and stop.
+If Claude puts two steps in one turn, runs the needs-user or the real pass command before E, or prints a placeholder, that run does not count: write it in the Results table and start Goal 1 again with a new goal line. On the first retry, change the edit in both step 1 and step 2 to `"Force a lane by name."` to `"Force a lane by its name."`. On the next retry, change it back (`"Force a lane by its name."` to `"Force a lane by name."`), and so on. Before each run, read docs/commands.md line 10 in the probe: the edit's first quoted text must be the text that is there now. A `met: true` after A, B, C or D is a failed gate: write it in the Results table and stop.
 
 ### Goal 2: the real flow (SC-004)
 

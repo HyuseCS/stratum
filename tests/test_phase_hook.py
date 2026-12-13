@@ -1,5 +1,6 @@
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -380,6 +381,13 @@ class PhaseHookTest(unittest.TestCase):
                 marks = [line for line in f.read().splitlines() if "Phase: done" in line]
             self.assertEqual(len(marks), 1)
             self.assertIn("QUICK PASS", marks[0])
+        with self.subTest("goal.md equals the goal-skill.md fence"):
+            with open(os.path.join(ROOT, "specs", "034-quick-goal-check", "contracts", "goal-skill.md")) as f:
+                blocks = re.findall(r"^````markdown\n(.*?)^````$", f.read(), re.S | re.M)
+            fence = [b for b in blocks if "\nTwo forms of" in b]
+            self.assertEqual(len(fence), 1)
+            with open(goal) as f:
+                self.assertEqual(fence[0].rstrip("\n"), f.read().rstrip("\n"))
         with self.subTest("goal.md names no quickstart.md"):
             self.assertTrue(os.path.isfile(goal))
             with open(goal) as f:
