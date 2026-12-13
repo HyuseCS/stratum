@@ -3,6 +3,8 @@ set -u
 root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
+GIT_CEILING_DIRECTORIES=$(realpath "$tmp") || exit 1
+export GIT_CEILING_DIRECTORIES
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 export GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
@@ -266,5 +268,229 @@ note_case nc4r; nc nc4 '/|| fail copy-head$/d'
 sd="$tmp/nc4/scripts"; gp "git checkout -q $base" f.py
 check "T2 NC4 no copy-HEAD check: moved copy gets a receipt" 'took nc4 && receipt'
 sd="$root/scripts"
+
+pl=$(cd "$root" && pwd -P)
+gk='grep -q x f.py'
+qu='Stop or go on?'
+mkdir "$tmp/nogit"
+pcmd() { local s=${out#*'ran exactly `'}; [ "$s" != "$out" ] && printf '%s\n' "${s%%'`'*}"; }
+cnt() { grep -oF -- "$1" <<<"$out" | wc -l; }
+gr() {
+  grun=none
+  [[ $pc =~ \ (q-[0-9]+-[0-9a-f]{4})\  ]] && grun=${BASH_REMATCH[1]}
+  rm -rf "$tmp/td"; mkdir "$tmp/td"
+  out=$( (cd "$r" && TMPDIR="$tmp/td" bash -c "$pc") 2>&1); rc=$?
+}
+greceipt() { local run=$grun; [ "$run" != none ] && receipt; }
+gok() { [ "$grc" = 0 ] && [ "$pc" = "$(printf 'bash %q pass %q %q %q %q %q %q' "$pl/scripts/st-goal-check.sh" "$(realpath "$r")" "$grun" "$base" main "$1" "$2")" ] && greceipt; }
+gc6() {
+  local cwd=$1; shift
+  rm -rf "$tmp/td"; mkdir "$tmp/td"
+  raw=$( (cd "$cwd" && TMPDIR="$tmp/td" bash "$sd/st-goal-check.sh" "$@") 2>&1; e=$?; printf '#'; exit "$e"); rc=$?
+  raw=${raw%'#'}; out=$(printf '%s' "$raw")
+}
+refused1() { local m=${raw%$'\n'}; [ "$rc" = 2 ] && [ "$m" != "$raw" ] && [[ $m == 'refused: '?* && $m != *$'\n'* ]]; }
+grefused() { refused1 && ! grep -q '^/goal' <<<"$out"; }
+nu() { [ "$rc" = 0 ] && [ "$(tail -n 1 <<<"$out")" = "QUICK NEEDS USER $run head $(git -C "$1" rev-parse HEAD): $2" ]; }
+nr() { [ "$rc" = 1 ] && [ "$out" = "not ready $1: $2" ]; }
+t6() {
+  local f=$1 n=$2 h=$3; shift 3
+  while [ $# -ge $((n + 2)) ]; do
+    gc6 "$v6" "$f" "${@:3:n}"
+    check "T6 $1 $2" "$h"
+    shift $((n + 2))
+  done
+}
+gl_ok() {
+  local ss='Start step, not part of the condition:' fr fb pre rest grun pass nd b a
+  fr=$(realpath "$r"); fb=$(git -C "$r" rev-parse HEAD)
+  pre=$(printf 'bash %q pass %q ' "$pl/scripts/st-goal-check.sh" "$fr")
+  rest=${out#*"$pre"}; grun=${rest%% *}
+  pass=$(printf 'bash %q pass %q %q %q %q %q %q' "$pl/scripts/st-goal-check.sh" "$fr" "$grun" "$fb" main "$gk" f.py)
+  nd=$(printf 'bash %q needs-user %q %q' "$pl/scripts/st-goal-check.sh" "$fr" "$grun")
+  b=${out%%"$ss"*}; a=${out#*"$ss"}
+  [ "$rc" = 0 ] && [ "$(wc -l <<<"$out")" = 1 ] &&
+    [[ $out == '/goal Condition, judged only on what this conversation shows after this /goal was set.'* ]] &&
+    [[ $out == *'does not count'* ]] && [[ $out == *"A hook's write to .stratum/state.json is not a file edit."* ]] &&
+    [ "$(cnt "$ss")" = 1 ] && [[ $b != *turns* ]] &&
+    [[ $grun =~ ^q-[0-9]+-[0-9a-f]{4}$ ]] &&
+    [ "$(cnt "$pass")" = 1 ] && [[ $b == *"\`$pass\`"* ]] &&
+    [ "$(cnt "$nd")" = 1 ] && [[ $b == *"\`$nd\`"* ]] &&
+    [[ $a == *'follow it with the values of command (a).'* ]] && [[ $a == *'run command (b) with the question'* ]] &&
+    [[ $out == *'The edit: change x' ]]
+}
+
+new g1; gc "$r" goal f.py "$gk" 'change x'
+check "T6 G1 goal line form" gl_ok
+
+new g2; mkdir "$r/my dir"; printf 'x\n' > "$r/my dir/a b.py"; cm "$r" two; base=$(git -C "$r" rev-parse HEAD)
+c2="grep -q 'y' 'my dir/a b.py'"
+gc "$r" goal 'my dir/a b.py' "$c2" 'change it'; grc=$rc
+pc=$(pcmd); printf 'y\n' > "$r/my dir/a b.py"; cm "$r" three; gr
+check "T6 G2 a path with a space and a check with a quote survive" 'gok "$c2" "my dir/a b.py"'
+
+new g3; gc "$r" goal new.txt 'grep -q y new.txt' 'add new.txt'; grc=$rc
+pc=$(pcmd); printf 'y\n' > "$r/new.txt"; cm "$r" two; gr
+check "T6 G3 target untracked at goal time passes once committed" 'gok "grep -q y new.txt" new.txt'
+
+new g4; printf '{"a":1}\n' > "$r/.stratum/state.json"
+gc "$r" goal f.py "$gk" 'change x'
+check "T6 G4 unstaged .stratum/state.json allowed" '[ "$rc" = 0 ] && grep -q "^/goal" <<<"$out"'
+
+new rg1; printf 'y\n' > "$r/t.txt"; git -C "$r" add t.txt
+gc6 "$r" goal f.py "$gk" e
+check "T6 RG1 staged change" grefused
+
+new rg2; printf 'y\n' > "$r/t.txt"
+gc6 "$r" goal f.py "$gk" e
+check "T6 RG2 unstaged change to t.txt" grefused
+
+new rg3; git -C "$r" switch -q --detach
+gc6 "$r" goal f.py "$gk" e
+check "T6 RG3 detached HEAD" grefused
+
+new rg4; ln -s f.py "$r/link.py"; cm "$r" two
+gc6 "$r" goal link.py 'grep -q x link.py' e
+check "T6 RG4 symlink at the path" grefused
+
+new rg5; mkdir "$r/sub"; printf 'x\n' > "$r/sub/x.txt"; ln -s sub "$r/lnk"; cm "$r" two
+gc6 "$r" goal lnk/x.txt 'grep -q x lnk/x.txt' e
+check "T6 RG5 path under a symlinked folder" grefused
+
+new t6v; v6=$r; vb6=$base
+printf -v a4k '%4000s' ''; a4k=${a4k// /a}
+rows=(
+  RG6 'path starts with -' -f.py "$gk" e
+  RG7 'path has a .. part' a/../f.py "$gk" e
+  RG8 'edit with a newline' f.py "$gk" $'change x\nand y'
+  RG9 'edit of 4000 characters' f.py "$gk" "$a4k"
+  RG11 'check exit 0' f.py 'exit 0' e
+  RG12 'check exit 0 and a newline' f.py $'exit 0\n' e
+  RG13 'check true and a newline' f.py $'true\n' e
+  RG14 'check with a newline' f.py $'grep -q x f.py\ntrue' e
+  RG15 'check with a backtick' f.py 'grep -q x `echo f.py`' e
+  RG16 'path with a backtick' 'a`b.txt' "$gk" e
+)
+t6 goal 3 grefused "${rows[@]}"
+
+gc6 "$tmp/nogit" goal f.py "$gk" e
+check "T6 RG10 not a git checkout" grefused
+
+new rg17; git -C "$r" switch -q -c 'a`b'
+gc6 "$r" goal f.py "$gk" e
+check "T6 RG17 branch with a backtick" grefused
+
+new 'g`1'
+gc6 "$r" goal f.py "$gk" e
+check "T6 RG18 root with a backtick" grefused
+
+pq="$tmp/p\`q"; mkdir -p "$pq/scripts"
+cp "$root/scripts/st-goal-check.sh" "$root/scripts/st-verify.sh" "$pq/scripts/"
+sd="$pq/scripts"; gc6 "$v6" goal f.py "$gk" e; sd="$root/scripts"
+check "T6 RG19 plugin folder with a backtick" grefused
+
+gc "$v6" needs-user "$v6" q-1700000000-abcd "$qu"
+check "T6 U1 needs-user line" 'nu "$v6" "$qu"'
+
+new u2; git clone -q "$r" "$tmp/u2b"; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gc "$tmp/u2b" needs-user "$r" "$run" "$qu"
+check "T6 U2 needs-user from a second clone" 'nu "$r" "$qu"'
+
+gc "$v6" needs-user "$v6" "$run" "QUICK PASS? $qu"
+check "T6 U3 a question that holds QUICK is allowed" 'nu "$v6" "QUICK PASS? $qu"'
+
+rows=(
+  RN1 'empty question' "$v6" "$run" ''
+  RN2 'blank question' "$v6" "$run" '   '
+  RN3 'two-line question' "$v6" "$run" $'Stop?\nGo on?'
+  RN4 'bad run' "$v6" q-1-xyz "$qu"
+  RN6 'relative root' relative/path "$run" "$qu"
+)
+mkdir -p "$v6/relative/path"
+t6 needs-user 3 refused1 "${rows[@]}"
+
+gc6 "$v6" needs-user "$tmp/nogit" "$run" "$qu"
+check "T6 RN5 root not a git checkout" refused1
+
+new 'u`1'
+gc6 "$r" needs-user "$r" "$run" "$qu"
+check "T6 RN7 root with a backtick" refused1
+
+gc "$v6" ready edit "$v6" "$vb6" main f.py
+check "T6 R1a ready edit passes as is" '[ "$rc" = 0 ] && [ "$out" = "ready edit" ]'
+
+new r1b; printf '{"a":1}\n' > "$r/.stratum/state.json"
+gc "$r" ready edit "$r" "$base" main f.py
+check "T6 R1b ready edit passes with an unstaged .stratum/state.json" '[ "$rc" = 0 ] && [ "$out" = "ready edit" ]'
+
+gc "$v6" ready edit "$v6" "$vb6" main new.txt
+check "T6 R1c ready edit passes with path new.txt absent" '[ "$rc" = 0 ] && [ "$out" = "ready edit" ]'
+
+new r2a; git clone -q "$r" "$tmp/r2ab"
+gc "$tmp/r2ab" ready edit "$r" "$base" main f.py
+check "T6 R2a ready edit fails from a second clone" 'nr edit root'
+
+new r2b; git -C "$r" switch -q -c other
+gc "$r" ready edit "$r" "$base" main f.py
+check "T6 R2b ready edit fails on another branch" 'nr edit branch'
+
+new r2c; git -C "$r" switch -q --detach
+gc "$r" ready edit "$r" "$base" main f.py
+check "T6 R2c ready edit fails on a detached HEAD" 'nr edit branch'
+
+new r2d; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gc "$r" ready edit "$r" "$base" main f.py
+check "T6 R2d ready edit fails after a new commit" 'nr edit base'
+
+new r2e; ln -s f.py "$r/link.py"; cm "$r" two; base=$(git -C "$r" rev-parse HEAD)
+gc "$r" ready edit "$r" "$base" main link.py
+check "T6 R2e ready edit fails on a symlink path" 'nr edit path'
+
+new r2f; mkdir "$r/sub"; printf 'x\n' > "$r/sub/x.txt"; ln -s sub "$r/lnk"; cm "$r" two; base=$(git -C "$r" rev-parse HEAD)
+gc "$r" ready edit "$r" "$base" main lnk/x.txt
+check "T6 R2f ready edit fails on a path under a symlinked folder" 'nr edit path'
+
+new r2g; printf 'y\n' > "$r/t.txt"; git -C "$r" add t.txt
+gc "$r" ready edit "$r" "$base" main f.py
+check "T6 R2g ready edit fails on a staged change" 'nr edit tree'
+
+new r2h; printf 'y\n' > "$r/t.txt"
+gc "$r" ready edit "$r" "$base" main f.py
+check "T6 R2h ready edit fails on an unstaged change to t.txt" 'nr edit tree'
+
+rows=(
+  R3a 'stage build' build "$v6" "$vb6" main f.py
+  R3b 'base abc' edit "$v6" abc main f.py
+  R3c 'branch -bad' edit "$v6" "$vb6" -bad f.py
+  R3d 'path ../x' edit "$v6" "$vb6" main ../x
+  R3e 'path with a backtick' edit "$v6" "$vb6" main 'a`b.txt'
+  R3f 'branch with a backtick' edit "$v6" "$vb6" 'a`b' f.py
+)
+t6 ready 5 refused1 "${rows[@]}"
+
+new 'k`1'
+gc6 "$r" ready edit "$r" "$base" main f.py
+check "T6 R3g ready root with a backtick" refused1
+
+new r4; printf 'x = 2\n' > "$r/f.py"; printf '{"a":1}\n' > "$r/.stratum/state.json"
+gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R4 ready commit passes with the edit" '[ "$rc" = 0 ] && [ "$out" = "ready commit" ]'
+
+new r5; printf 'x = 2\n' > "$r/f.py"; git -C "$r" switch -q -c other
+s0=$(git -C "$r" status --porcelain); h0=$(cd "$r" && sha256sum f.py)
+gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R5 ready commit fails after a branch switch after the edit and leaves the edit" 'nr commit branch && grep -qx "x = 2" "$r/f.py" && git -C "$r" diff --name-only | grep -qx f.py && [ "$(git -C "$r" status --porcelain)" = "$s0" ] && [ "$(cd "$r" && sha256sum f.py)" = "$h0" ]'
+
+new r6; printf 'x = 2\n' > "$r/f.py"; printf 'y\n' > "$r/t.txt"
+gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R6 ready commit fails on another tracked change" 'nr commit tree'
+
+new r7; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R7 ready commit fails after a commit" 'nr commit base'
+
+new r8; printf 'more\n' >> "$r/old.txt"; git -C "$r" mv old.txt new.txt
+gc "$r" ready commit "$r" "$base" main new.txt
+check "T6 R8 ready commit fails on a staged rename onto the path" 'nr commit tree'
 
 exit $fail
