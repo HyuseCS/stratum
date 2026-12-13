@@ -82,7 +82,7 @@ needs_user() {
   valid_root "$root" || refuse 'root is not an absolute git checkout folder without a backtick'
   valid_run "$run" || refuse 'run is not q-<seconds>-<4 hex>'
   valid_question "$3" || refuse 'question is blank or holds a newline'
-  sha=$(g -C "$root" rev-parse HEAD 2>/dev/null) || refuse 'root has no commit'
+  sha=$(g -C "$root" rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null) || refuse 'root has no commit'
   printf '%s\n' "QUICK NEEDS USER $run head $sha: $3"
   exit 0
 }
