@@ -265,3 +265,17 @@ agreed: End-of-Build review of 8495d9b..fd1ece8. agy: no finding, ready for T010
 compromises: Codex refinements taken: E1 also updates the three refusal messages; E2 adds a G3 outcome row and requires each outcome ID exactly once, keeping G4 (unstaged edit) and G4B (staged edit) apart; E3 changes both edit texts on a retry and alternates the two wordings; E4 adds ordinary-mode tests (no base) for the behaviors FR-009 will claim.
 to user: none
 calls: 4
+
+## decisions round 1 | 2026-12-13T02:52:36Z | sha256 7eede0967d945ba4a8c23ac0cd8fa25e096cfe556df89fa23687943de37fd5c0 | REVISE
+summary: E1 yes (scripts/st-goal-check.sh:10-12,96,115,153, tests/test_goal_check.sh:278-280,371-372,437-442). E2 implements all four outcomes and individual ID checks, with one evidence-format gap below. E3 yes (quickstart.md:75). E4 tests yes (tests/test_verify.sh:213-230). E5 yes (tasks.md:98). No runtime regression found. Fix the T010 evidence format before merging. Read-only review, suites not rerun.
+- [MEDIUM] specs/034-quick-goal-check/quickstart.md:139,168,174,189-190, specs/034-quick-goal-check/tasks.md:92: T010 rejects the actual diff-stat evidence requested for G4 and G4B. Evidence: Both steps require output containing `docs/commands.md | 2 +-`, and the Results instructions request what the commands printed. The T010 regex excludes every pipe inside the evidence cell. An in-memory grep check rejected both literal and Markdown-escaped pipes and accepted `&#124;`. Specify single-line evidence with pipes encoded as `&#124;`, and check a realistically filled table.
+
+## decisions round 2 | 2026-12-13T03:05:31Z | sha256 a035e4a67721ce2873eeb24e97e218874da0d0d00185e539a6cacc9d40460757 | APPROVED
+summary: MEDIUM closed. quickstart.md:174 matches tasks.md:92, and the regex accepts encoded pipes while rejecting raw pipes. F2 is correct at data-model.md:15 and contracts/st-goal-check.md:32. F3 is correct at scripts/st-goal-check.sh:10-12. The remaining pattern rejects ./f.py and accepts .cfg/f.py, consistent with tests/test_goal_check.sh:159,371-372. No new findings across 9a49779..0a1c844. Ready to merge into stratum-160. Diff checks passed. Full tests were not rerun during this read-only review.
+
+## decisions talk | 2026-12-13T03:07:53Z | 2 rounds
+rounds: 2
+agreed: B7 fix branch stratum-160_efix. Round 1 on 0985d54: agy merge; Codex one MEDIUM (T010 cell regex refuses the pipe in the diff-stat evidence), confirmed by the orchestrator and by st-review F1; agy agreed it is real and agreed the fix. st-review LOWs F2 (data-model.md:15 path row) and F3 (dead ./* case) confirmed. Round 2 on 0a1c844: all fixed; Codex APPROVED, agy merge, st-review clean. Merged as 8b2443a.
+compromises: F1 fixed by writing each | as &#124; in Results cells (quickstart.md:174), not by widening the T010 regex (st-review's other option), so the Markdown table stays valid and the gate stays strict.
+to user: none
+calls: 1
