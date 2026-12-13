@@ -1,12 +1,12 @@
 # Quick goal mode
 
-Two forms of `/stratum:st-quick`: `goal <edit>` prints a `/goal` line for the user, and `goal-run` runs that goal. Plugin root is two levels up from this file's folder. `<checker>` below means `bash <plugin root>/scripts/st-goal-check.sh`. Quote each script or output file path you build yourself as one shell word.
+Two forms of `/stratum:st-quick`: `goal <edit>` prints a goal line for the user, and `goal-run` runs that goal. Plugin root is two levels up from this file's folder. `<checker>` below means `bash <plugin root>/scripts/st-goal-check.sh`. Quote each script or output file path you build yourself as one shell word.
 
 ## goal <edit>
 
 1. Find the one file the edit needs and a real check for it, read-only: a test that covers the file (by name or by import), else the project's lint or type check on that file. Make no edit.
-2. No real check: say "Goal mode needs a check; run plain Quick." and stop. Print no `/goal` line.
-3. From the project root run `<checker> goal <path> <check> <edit>`, each argument quoted for the shell. Exit 2: show its line and stop. Exit 0: show its line in a code block, tell the user to paste it to start the run, and stop.
+2. No real check: say "Goal mode needs a check; run plain Quick." and stop. Print no goal line.
+3. From the project root run `<checker> goal <path> <check> <edit>`, each argument quoted for the shell. Exit 2: show its line and stop. Exit 0: show its line in one code block, and tell the user: type `/goal ` by hand, paste the whole block after it and press Enter; the goal runs only when Claude Code prints `Goal set` and the status bar shows `/goal active`; if either is missing, stop and do not edit. Then stop.
 
 ## goal-run
 
