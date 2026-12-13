@@ -236,3 +236,10 @@ agreed: Story fix 8fadcbe recheck: Codex, agy and st-review all say every fix (S
 compromises: L5 (Codex and agy): the quickstart preflight checks the loaded plugin copy at its install path, with exactly one match of the step 5 command text, and goes into the L3 worker now (agy), because the T010 live run comes before Close.
 to user: none
 calls: 4
+
+## decisions round 1 | 2026-12-13T02:30:19Z | sha256 d7dab0f4f67bf65ff26b910e73b7f228ae66488eddf25a27acd6e8a625f98fde | REVISE
+summary: L3 yes. goal.md exactly matches contracts/goal-skill.md:18-44, the quickstart reference is gone, and the guard pin remains at goal.md:27. L5 yes. quickstart.md:38-46 checks the selected installPath and requires exactly 1. No runtime regression found. One LOW test correction before merge. Read-only review, tests not rerun.
+- [LOW] tests/test_phase_hook.py:360-362,368-370,377-385, specs/034-quick-goal-check/tasks.md:74: The new sub-test omits the required file-existence assertion. Evidence: If goal.md is missing, the new open call raises FileNotFoundError and produces ERROR. T007 explicitly requires every sub-test reading goal.md to produce an assertion FAIL instead. Add self.assertTrue(os.path.isfile(goal)) before opening it, as the three preceding sub-tests do.
+
+## decisions round 2 | 2026-12-13T02:33:07Z | sha256 2fe97b9e5133d06f47195937998cab13a9340fbd94568a8b17bea176a9dea271 | APPROVED
+summary: The LOW is closed. tests/test_phase_hook.py:383-386 now checks file existence before opening goal.md, satisfying T007 (tasks.md:74). L3 and L5 remain correct. The skill exactly matches contracts/goal-skill.md:18-44, and quickstart.md:38-46 requires exactly one match in the selected plugin copy. The full diff passes git diff --check. No new findings. Ready to merge into stratum-160. Read-only review, tests not rerun.
