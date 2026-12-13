@@ -69,7 +69,13 @@ cleanup() {
   find "$copy" -type d ! -perm -u+rwx -exec chmod u+rwx {} \; 2>/dev/null
   rm -rf "$copy" 2>/dev/null && copy=
 }
-fail() { cleanup; copy=; echo "QUICK FAIL $run $1"; exit 1; }
+drop_copy() {
+  cleanup
+  [ -z "$copy" ] || cleanup
+  [ -z "$copy" ] || echo "copy left $copy"
+  copy=
+}
+fail() { drop_copy; echo "QUICK FAIL $run $1"; exit 1; }
 
 needs_user() {
   root=$1 run=$2
@@ -150,7 +156,7 @@ no_link "$root" "$path" || refuse 'path is or sits under a symlink'
 top=$(g rev-parse --show-toplevel 2>/dev/null) && top=$(realpath "$top")
 copy=
 trap cleanup EXIT
-trap 'exit 130' INT TERM HUP
+trap 'drop_copy; exit 130' INT TERM HUP
 
 echo "root $top"
 same_root "$top" "$root" || fail root
@@ -166,8 +172,9 @@ echo "commits $n"
 [ "$n" = 1 ] || fail commits
 
 mapfile -d '' -t changed < <(g -C "$root" -c core.quotePath=false --literal-pathspecs diff --no-renames --name-only -z "$base" "$sha")
+wait "$!"; ws=$?
 echo "paths$(qlist "${changed[@]}")"
-[ ${#changed[@]} = 1 ] && [ "${changed[0]}" = "$path" ] || fail paths
+[ "$ws" = 0 ] && [ ${#changed[@]} = 1 ] && [ "${changed[0]}" = "$path" ] || fail paths
 
 clean_tree "$root"; t=$?
 tree_text "$t"
