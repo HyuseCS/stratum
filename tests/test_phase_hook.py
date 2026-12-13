@@ -381,6 +381,7 @@ class PhaseHookTest(unittest.TestCase):
             self.assertEqual(len(marks), 1)
             self.assertIn("QUICK PASS", marks[0])
         with self.subTest("goal.md names no quickstart.md"):
+            self.assertTrue(os.path.isfile(goal))
             with open(goal) as f:
                 self.assertFalse([line for line in f.read().splitlines() if "quickstart.md" in line])
 
