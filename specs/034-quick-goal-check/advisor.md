@@ -316,3 +316,16 @@ agreed: T010 findings P1 (pasted goal line does not start /goal) and P2 (quickst
 compromises: Codex first kept the script output; agy's drop of the prefix taken (one-click copy), Codex agreed in round 2.
 to user: none
 calls: 2
+
+## decisions round 1 | 2026-12-13T04:19:35Z | sha256 238b1646d263188be6acdd455086f5b3da25740eda3fe02ece137f09a19e3629 | REVISE
+summary: The seven-file diff follows PFIX.md. Byte comparison confirms only the leading `/goal ` was removed and the skill matches its contract fence exactly. All five activation steps are correct. Goal 1 follows the requested design, but its starting edit needs correction. Diff checks passed. Tests were not rerun.
+- [MEDIUM] specs/034-quick-goal-check/quickstart.md:61,66,71: Goal 1 requests an edit whose source text is absent from both a fresh checkout and the current probe. Evidence: docs/commands.md:10 at 2bfb57d says `Force a lane.` The current probe's docs/commands.md:10 says `Force a lane by its name.` Both quickstart steps assume `Force a lane by name.` Select the edit from the actual starting text and keep both steps synchronized on every retry.
+- [LOW] specs/034-quick-goal-check/quickstart.md:34,48-50: The setup should explicitly reload an existing probe session after P1 merges. Evidence: decisions.md:25 requires reloading before Goal 2. The new grep checks the file on disk and mentions reloading only when its count is zero. An already-running session can still hold the earlier skill instructions.
+- [LOW] specs/034-quick-goal-check/data-model.md:21,50; research.md:79; tasks.md:72,74; spec.md:87,126: The Close drift list is incomplete. Evidence: data-model.md:21,50 still describes prefixed output and paste-only activation. research.md:79 still instructs Esc and separate user turns. tasks.md:72 retains the old literal prefix and refusal assertions, and :74 retains the old pin count. spec.md:87,126 also merit alignment. Preserve historical Test commands.
+
+## decisions round 2 | 2026-12-13T04:25:36Z | sha256 bf191b5fd79deba670c4f2aca96c02304cb6805edf7518c4a69418d78124ebe2 | REVISE
+summary: M1 and L1 are closed at quickstart.md:34,61,66,71. L2 correctly matches the single contract fence and detects content drift. One LOW test fix remains before merge. Diff checks passed. No files changed.
+- [LOW] tests/test_phase_hook.py:384-390: The new fence comparison omits T007's required file-existence assertion. Evidence: tasks.md:74 requires every subtest reading goal.md to assert os.path.isfile(goal) first, so a missing file produces FAIL instead of ERROR. The new subtest opens goal directly at line 389. Add the same assertion used at lines 362,370,379 and 392.
+
+## decisions round 3 | 2026-12-13T04:29:25Z | sha256 f3e594aedf603ba1bed487d8c0217e32d5af18bdb2af9bd878a1ce2701a96720 | APPROVED
+summary: LOW closed. tests/test_phase_hook.py:385 now performs the required existence assertion first, satisfying tasks.md:74. The worker's negative control confirms FAIL instead of ERROR. No remaining findings. The branch 06344e4..2319e50 passes git diff --check and is ready to merge into stratum-160. No files changed or tests rerun.
