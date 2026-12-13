@@ -34,7 +34,7 @@ for f in "${files[@]}"; do
   else continue; fi
   [ $r -le $ok ] || { echo "FAIL git diff failed: $f"; exit 1; }
 done
-hits=$(awk '/^\+\+\+ /{f=substr($0,7); next} (/^\+[ \t]*(\/\/|#[ \t]|\/\*|\*[ \t\/]|--[ \t]|<!--)/ || /^\+[ \t]*(#|\*|--)$/) && !/ponytail:/ {print f ": " $0}' "$tf") || { echo "FAIL comment scan failed"; exit 1; }
+hits=$(awk '/^\+\+\+ /{f=substr($0,7); next} (/^\+[ \t]*(\/\/|#[ \t]|\/\*|\*[ \t\/]|--[ \t]|<!--)/ || /^\+[ \t]*(#|\*|--)$/) && !/ponytail:/ {print f ": " $0}' < "$tf") || { echo "FAIL comment scan failed"; exit 1; }
 if [ -n "$hits" ]; then
   printf '%s\n' "$hits"
   echo "FAIL added comment lines"

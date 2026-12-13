@@ -245,6 +245,16 @@ printf 'x = 2\n' > "$proj4/a.py"
 out=$(cd "$proj4" && bash "$root/scripts/st-verify.sh" true big.bin a.py); rc=$?
 check "V11 unstaged deletion of a 2 MiB binary and an edit: ok, exit 0" '[ $rc = 0 ] && grep -q "^ok" <<<"$out"'
 
+proj5="$tmp/proj5"
+git init -q "$proj5"
+printf 'x = 1\n' > "$proj5/a.py"
+git -C "$proj5" add a.py
+git -C "$proj5" -c user.name=t -c user.email=t@t commit -q -m first
+printf 'x = 1\n# explains x\n' > "$proj5/a.py"
+mkdir "$proj5/b=c"
+out=$(cd "$proj5" && TMPDIR='b=c' bash "$root/scripts/st-verify.sh" true a.py </dev/null); rc=$?
+check "V12 relative TMPDIR with = still scans the diff" '[ $rc = 1 ] && grep -qxF "FAIL added comment lines" <<<"$out" && ! grep -q "^ok" <<<"$out"'
+
 for s in st st-build st-fast st-quick; do
   check "skills/$s uses st-verify.sh" 'grep -qF "<plugin root>/scripts/st-verify.sh" "$root/skills/$s/SKILL.md"'
 done

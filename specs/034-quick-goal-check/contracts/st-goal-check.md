@@ -13,7 +13,7 @@ A wrong form name or a wrong argument count prints `usage: st-goal-check.sh goal
 
 ## Names
 
-- `here`: the folder of the script, `cd "$(dirname "${BASH_SOURCE[0]}")" && pwd -P`. `<plugin>` is its parent folder.
+- `here`: the folder of the script, `CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd -P`, so an exported CDPATH does not move it. `<plugin>` is its parent folder.
 - `root`: the pinned checkout folder. In `goal` it is the caller's top level, `realpath` of `git rev-parse --show-toplevel`.
 - `top`: the caller's top level, read the same way, before any `cd`.
 - `copy`: the temporary clone folder, `copy=$(mktemp -d)`.
@@ -63,7 +63,7 @@ Each step prints its line, then checks. The first failed check ends the run. Ste
 | 6 | (none on success) | clone and detached checkout of `<sha>` exit 0, else `copy` |
 | 7 | the output of `st-verify.sh` (stdout and stderr), with each line that starts `QUICK ` indented by two spaces, then `PASS` on its own line when it exits 0 | `st-verify.sh` exits 0 (its own exit, not the exit of the print), else `check` |
 | 8 | `copy head <copy sha>` | `git -C "$copy" rev-parse HEAD` is `<sha>`, else `copy-head` |
-| 9 | `copy unchanged` or `copy changed: <names>` (the changed names, then the hidden ones) | `git -C "$copy" -c core.fsmonitor=false status --porcelain --ignore-submodules=none --untracked-files=no` succeeds and prints nothing, `git -C "$copy" -c core.fsmonitor=false --literal-pathspecs status --porcelain --ignore-submodules=none --untracked-files=all --ignored -- "$path"` succeeds and prints nothing (the check did not write the pinned path back, ignored or not; other untracked files do not count), and no entry of `git -C "$copy" ls-files -v -z` has a lower-case tag (assume-unchanged) or the tag `S` (skip-worktree), and that `ls-files` exits 0, else `copy-tree` |
+| 9 | `copy unchanged` or `copy changed: <names>` (the changed names, then `<path>` when its own status is not empty and it is not already listed, then the hidden ones) | `git -C "$copy" -c core.fsmonitor=false status --porcelain --ignore-submodules=none --untracked-files=no` succeeds and prints nothing, `git -C "$copy" -c core.fsmonitor=false --literal-pathspecs status --porcelain --ignore-submodules=none --untracked-files=all --ignored -- "$path"` succeeds and prints nothing (the check did not write the pinned path back, ignored or not; other untracked files do not count), and no entry of `git -C "$copy" ls-files -v -z` has a lower-case tag (assume-unchanged) or the tag `S` (skip-worktree), and that `ls-files` exits 0, else `copy-tree` |
 | 10 | `copy removed` | cleanup ran and the copy folder no longer exists, else `copy-removed` (its fail line comes instead of `copy removed`) |
 | 11 | `after head <sha> branch <name or (detached)> tree clean` (or `tree dirty: <names>`) | HEAD of `<root>` is still `<sha>`, else `after-head`. Still on `<branch>`, else `after-branch`. Tree rule, else `after-tree` |
 | 12 | `QUICK PASS <run> <sha>` | exit 0 |

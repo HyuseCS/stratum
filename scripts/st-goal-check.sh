@@ -204,7 +204,10 @@ hid=()
 for e in "${lsv[@]}"; do [[ $e = [[:lower:]S]\ * ]] && hid+=("${e:2}"); done
 [ ${#hid[@]} = 0 ] || cst+=" hidden:$(qlist "${hid[@]}")"
 mapfile -d '' -t cn < <(g -C "$copy" -c core.fsmonitor=false diff --no-renames --name-only -z --ignore-submodules=none HEAD)
-if [ -z "$cst" ]; then echo 'copy unchanged'; else echo "copy changed:$(qlist "${cn[@]}" "${hid[@]}")"; fi
+pn=()
+[ -z "$pst" ] || pn=("$path")
+for e in "${cn[@]}"; do [ "$e" = "$path" ] && pn=(); done
+if [ -z "$cst" ]; then echo 'copy unchanged'; else echo "copy changed:$(qlist "${cn[@]}" "${pn[@]}" "${hid[@]}")"; fi
 [ -z "$cst" ] || fail copy-tree
 
 c=$copy

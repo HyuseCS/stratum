@@ -122,7 +122,7 @@ check "T2 N14 added comment line" 'failed check && grep -q "FAIL added comment l
 
 note_case n15
 gp "printf 'x = 1\n' > f.py" f.py
-check "T2 N15 check rewrites a committed file" 'failed copy-tree'
+check "T2 N15 check rewrites a committed file" 'failed copy-tree && grep -qx "copy changed: f.py" <<<"$out"'
 
 note_case n16
 gp "git checkout -q $base" f.py
@@ -288,11 +288,11 @@ check "T2 N33 submodule move hidden by diff.ignoreSubmodules" 'failed paths'
 
 new n34; git -C "$r" rm -q t.txt; cm "$r" two
 gp "printf 'x\n' > t.txt && test -f t.txt" t.txt
-check "T2 N34 check writes the deleted path back" 'failed copy-tree'
+check "T2 N34 check writes the deleted path back" 'failed copy-tree && grep -qx "copy changed: t.txt" <<<"$out"'
 
 new n35; printf 't.txt\n' > "$r/.gitignore"; cm "$r" two; base=$(git -C "$r" rev-parse HEAD); git -C "$r" rm -q t.txt; cm "$r" three
 gp "printf 'x\n' > t.txt && test -f t.txt" t.txt
-check "T2 N35 check writes the deleted path back as an ignored file" 'failed copy-tree'
+check "T2 N35 check writes the deleted path back as an ignored file" 'failed copy-tree && grep -qx "copy changed: t.txt" <<<"$out"'
 
 rename_case nc1r; nc nc1 '/ --no-renames --name-only -z "\$base" "\$sha"/s/ --no-renames//'
 sd="$tmp/nc1/scripts"; gp "grep -q 'rename me' new.txt" new.txt
@@ -615,5 +615,13 @@ check "T6 R12 ready commit fails on a staged .stratum/state.json" 'nr commit tre
 new r13; printf 'x = 2\n' > "$r/f.py"; git -C "$r" add f.py; printf '{"a":1}\n' > "$r/.stratum/state.json"
 gc "$r" ready commit "$r" "$base" main f.py
 check "T6 R13 ready commit passes with the staged edit and an unstaged .stratum/state.json" '[ "$rc" = 0 ] && [ "$out" = "ready commit" ]'
+
+new r14; git init -q -b main "$tmp/r14sub"; git -C "$tmp/r14sub" -c user.name=t -c user.email=t@t commit -q --allow-empty -m s1
+git -C "$r" -c protocol.file.allow=always submodule -q add "$tmp/r14sub" sub; cm "$r" two; base=$(git -C "$r" rev-parse HEAD)
+git -C "$r/sub" -c user.name=t -c user.email=t@t commit -q --allow-empty -m s2
+printf 'x = 2\n' > "$r/f.py"; git -C "$r" add sub; git -C "$r/sub" checkout -q HEAD~1; git -C "$r" config diff.ignoreSubmodules all
+s14=$(git -C "$r" ls-files -s)
+gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R14 ready commit fails on a staged submodule move hidden by diff.ignoreSubmodules" 'nr commit tree && [ "$(git -C "$r" ls-files -s)" = "$s14" ] && [ "$(git -C "$r" diff --cached --ignore-submodules=none --name-only)" = sub ]'
 
 exit $fail
