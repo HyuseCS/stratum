@@ -16,3 +16,10 @@ agreed: keep the four test/build task pairs (st-plan step 3; Codex withdrew its 
 compromises: none needed
 to user: none
 calls: 1
+
+## plan | 2026-12-14T15:32:55Z | sha256 7747a9db27a7e678ba1657591063ab77fe7577bcd70b22df3cdcae081d7d4d7a | REVISE
+summary: Keep the test/build pairs. One small change to T006 would simplify the models hook’s combined denial and warning response.
+- [LOW] specs/035-goal-loop-batch1/tasks.md:108: In T006, extract the capped problem-text formatter from `deny()` and use it for both the denial reason and `systemMessage`. Assemble both fields before printing the JSON response once. Evidence: `hooks/st-models.py:33` currently truncates the problem list, joins its lines and immediately prints the denial. Contract C4 now requires a response that can contain two independently capped lists with different closing sentences. A shared formatter lets each field keep its own wording while implementing the ten-line rule once.
+
+## plan | 2026-12-14T15:35:23Z | /advisor
+summary: /advisor pass, no HIGH or MEDIUM: take the Codex LOW shared formatter in T006 builder prompt only; recheck second Inspect findings before the gate; full suite at base before T001

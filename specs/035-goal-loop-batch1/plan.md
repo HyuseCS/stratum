@@ -130,15 +130,11 @@ None.
 
 ## Validate
 
-Date: 2026-12-14. Verdict: BLOCKED
+Date: 2026-12-14. Verdict: PASS
 
 | Check | Verdict | Findings |
 |-------|---------|----------|
 | 1. Setup and dependencies | PASS | none: git 2.56.1 (`--literal-pathspecs ls-tree` prints `120000` for a symlink parent, `worktree list --porcelain` prints a path with a space and `$` raw), jq 1.8.2, Python 3.14.10, bash 5.3.20, node 24.14.1, Claude Code 2.1.337 (`Warning message shown to the user` is in `/opt/claude-code/bin/claude`); no new dependency |
-| 2. Test coverage per requirement | FAIL | F1 |
-| 3. Breaking changes | PASS | none: the Breaking changes section covers S-P2, S-P4 and S-P5, the two hook callers are fixed in T008 (G12), and the doc drift is on the G8 list |
-| 4. Security and privacy | CONCERN | F2 |
-
-F1. tasks.md:38 The T001 red set is wrong. `tests/test_st_worker.sh:1445` runs `nc NC6 h1`, and `nc` (tests/test_st_worker.sh:1005-1015) runs `h1` on the real script and checks "NC6 real script is green". With the T001 test edits and the base script, the file prints `FAIL H1 claude argv ...`, `FAIL H1 brief facts` and `FAIL NC6 real script is green` (run on a scratch copy). The pipeline gives `H1 NC6`, so `grep -qx 'H1'` fails and the worker stops by the tasks' own rule. The T002 build on the same copy makes all 1183 rows green, NC6 included. -> Change the set to `grep -qx 'H1 NC6'` and name NC6 in "Red at base". st-plan.
-
-F2. tasks.md:81 The overlap match says `grep -qxF` with no `--`. `chkowns` does not refuse a path that starts with `-`, and `grep -qxF "-x.py"` exits 2 (probe), so the match fails and the overlap is missed: the check fails open for that path. -> Write `grep -qxF -- "$p"` in T004. st-plan.
+| 2. Test coverage per requirement | PASS | none: the T001 red set is `H1 NC6` (tasks.md:38), the set a scratch run of the T001 edits printed |
+| 3. Breaking changes | PASS | none: the Breaking changes section covers S-P2, S-P4 and S-P5, the two hook callers are fixed in T008 (G12), G14 only adds a `systemMessage` to the deny, and the doc drift is on the G8 list |
+| 4. Security and privacy | PASS | none: the overlap match is `grep -qxF -- "$p"` (tasks.md:81) |
