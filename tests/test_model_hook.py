@@ -281,6 +281,21 @@ class ModelHookTest(unittest.TestCase):
         self.assertEqual(updated["model"], "haiku")
         self.assertEqual(updated["prompt"], "p")
 
+    def test_check_error_denies(self):
+        self.write_models('{"st-close": {"model": "haiku"}}')
+        spec = importlib.util.spec_from_file_location("st_models", HOOK)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.problems = unittest.mock.Mock(side_effect=RuntimeError("boom"))
+        payload = json.dumps({"cwd": self.proj, "tool_name": "Agent", "tool_input": self.call()})
+        out = io.StringIO()
+        stdin = io.TextIOWrapper(io.BytesIO(payload.encode("utf-8")), encoding="utf-8")
+        with unittest.mock.patch("sys.stdin", stdin), contextlib.redirect_stdout(out):
+            mod.main()
+        hso = json.loads(out.getvalue())["hookSpecificOutput"]
+        self.assertEqual(hso["permissionDecision"], "deny")
+        self.assertIn("cannot be checked: boom", hso["permissionDecisionReason"])
+
     def test_hook_registered(self):
         with open(os.path.join(ROOT, "hooks", "commands.json")) as f:
             entries = json.load(f)["hooks"]["PreToolUse"]

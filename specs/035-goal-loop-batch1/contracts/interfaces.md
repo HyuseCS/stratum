@@ -93,7 +93,7 @@ Deny for the called agent's own entry while other entries also have problems (G1
 `skills/st-status/SKILL.md` step 7: the line `(read-only) and quote the reason it prints. Stratum agents will not start until it is fixed.` becomes:
 
 ```text
-   (read-only) and quote the deny reason or the `systemMessage` warning it prints. Bad JSON or a top level that is not an
+   (read-only) and quote the deny reason and the `systemMessage` warning it prints. Bad JSON or a top level that is not an
    object stops every Stratum agent start. A bad entry stops only its own agent's start; for any other agent it shows a warning.
 ```
 
