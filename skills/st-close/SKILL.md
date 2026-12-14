@@ -49,7 +49,9 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
    Remove a dropped lesson from `.stratum/lessons.md` at once, and
    a kept lesson once its rule is in the target file. Every other lesson stays in it.
 6. **Shortcuts.** `st-close` reports the rows from `scripts/st-shortcuts.sh`. Show each row.
-   For each, the user picks fix now or keep.
+   A row is routine when its marker text names its limit and, after a comma, when to upgrade
+   (`ponytail: <the limit>, <when to upgrade>`). Show a routine row as one report line, with no question.
+   For each other row, the user picks fix now or keep.
    - Fix now: the `st-build` agent (`stratum:st-build`) fixes it, then verify with
      `bash <plugin root>/scripts/st-verify.sh '<test command>' <files touched>`. Then the `st-git`
      agent (`stratum:st-git`) commits the files the fix touched, with exact paths.
