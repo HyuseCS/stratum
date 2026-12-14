@@ -26,3 +26,6 @@ summary: /advisor pass, no HIGH or MEDIUM: take the Codex LOW shared formatter i
 
 ## decisions | 2026-12-14T16:12:25Z | /advisor
 summary: /advisor pass on US3 US4 decisions: all 7 hold; Open line adds G14 deny+systemMessage display unchecked live and st-worker bad model only warns
+
+## decisions | 2026-12-14T23:44:07Z | /advisor
+summary: US1+US2 decisions pass; MEDIUM: C6 lacks the one-at-a-time sentence (fix at Close); check trailing-slash Owns refusal against folder Owns use

@@ -350,7 +350,7 @@ chkowns() {
   mapfile -t O < <(owns)
   [ ${#O[@]} != 0 ] || fail "The task has no Owns: paths. Autonomous mode needs them."
   for p in "${O[@]}"; do
-    [[ $p != *[*?[]* && $p != /* && $p != \~* && $p != ./* && /$p/ != */../* && /$p/ != *//* && /$p/ != */./* ]] || fail "Owns path $p must be repo-relative, with no glob."
+    [[ $p != *[*?[]* && $p != /* && $p != \~* && $p != ./* && /$p/ != */../* && $p != *//* && /$p/ != */./* ]] || fail "Owns path $p must be repo-relative, with no glob."
     case /${p,,}/ in */.git/* | */.stratum/* | */.claude/* | */.githooks/* | */.husky/*) fail "Owns path $p names a protected folder." ;; esac
     q=$p
     while [[ $q == */* ]]; do

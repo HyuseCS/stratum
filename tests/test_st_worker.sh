@@ -1502,12 +1502,16 @@ check "B4 owns holds the backticked Owns paths, one per line" '[ "$(cat "$lw/.st
 fresh; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-none.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
 check "B5 no Owns line: exit 1, the line, no herdr call" '[ $rc = 1 ] && [ "$out" = "The task has no Owns: paths. Autonomous mode needs them." ] && [ ! -s "$tmp/calls" ]'
-for bad in 'src/*.py' 'src/a?.py' 'src/[ab].py' '/abs/a.py' '~/a.py' './src/a.py' 'src/../a.py' '../a.py' 'src//a.py' 'src/./a.py' 'src/'; do
+for bad in 'src/*.py' 'src/a?.py' 'src/[ab].py' '/abs/a.py' '~/a.py' './src/a.py' 'src/../a.py' '../a.py' 'src//a.py' 'src/./a.py'; do
   printf 'TASK BODY\nOwns: `%s`.\n' "$bad" > "$tmp/task-bad.md"
   fresh; autoset "$sid"
   CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-bad.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
   check "B7 Owns $bad: exit 1, the line, no herdr call" '[ $rc = 1 ] && [ "$out" = "Owns path $bad must be repo-relative, with no glob." ] && [ ! -s "$tmp/calls" ]'
 done
+printf 'TASK BODY\nOwns: `src/`.\n' > "$tmp/task-bad.md"
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-bad.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
+check "B7c Owns folder src/ with a trailing slash: exit 0, owns is src/" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "src/" ]'
 printf 'TASK BODY\nOwns: `apps/crm/a.ts`.\n' > "$tmp/task-bad.md"
 fresh; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-bad.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
