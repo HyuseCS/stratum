@@ -29,6 +29,7 @@ Each prints one line on stderr through `fail`, exit 1, before anything is made.
 | Kept (FR-008) | `Owns path <p> must be repo-relative, with no glob.` (unchanged) |
 | Deny list (FR-005), any letter case (G13) | `Owns path <p> names a protected folder.` |
 | Symlink parent, commit or worktree (FR-006) | `Owns path <p>: a parent folder is a symlink.` |
+| Base commit cannot be read | `Owns path <p>: cannot read the base commit.` |
 | Overlap (FR-007) | `Owns path <p> is owned by <worker>.` |
 | Worktree list of a machine cannot be read (`<machine>` is `local` or the saved machine label) | `Cannot list the worktrees on <machine>.` |
 | Owns file of a row cannot be read | `Cannot read the Owns list of <worker>.` |

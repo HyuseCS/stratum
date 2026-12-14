@@ -346,17 +346,18 @@ rec() { [ -z "${record+x}" ] || { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +
 render() { python3 "$(cd "$(dirname "$0")/.." && pwd)/hooks/st-approve.py" --render "$1"; }
 owns() { awk 'f && (/^[[:space:]]*$/ || /^[[:space:]]*- \[/) { exit } !f && /Owns:/ { f = 1; sub(/.*Owns:/, "") } f { if (sub(/Test:.*/, "")) { print; exit } print }' "$task" | grep -o '`[^`]*`' | tr -d '`' || true; }
 chkowns() {
-  local p q l x
+  local p q l
   mapfile -t O < <(owns)
   [ ${#O[@]} != 0 ] || fail "The task has no Owns: paths. Autonomous mode needs them."
   for p in "${O[@]}"; do
-    [[ $p != *[*?[]* && $p != /* && $p != \~* && $p != ./* && /$p/ != */../* ]] || fail "Owns path $p must be repo-relative, with no glob."
+    [[ $p != *[*?[]* && $p != /* && $p != \~* && $p != ./* && /$p/ != */../* && /$p/ != *//* && /$p/ != */./* ]] || fail "Owns path $p must be repo-relative, with no glob."
     case /${p,,}/ in */.git/* | */.stratum/* | */.claude/* | */.githooks/* | */.husky/*) fail "Owns path $p names a protected folder." ;; esac
-    x=() q=$p
-    while [[ $q == */* ]]; do q=${q%/*}; x+=("$q"); done
-    [ ${#x[@]} != 0 ] || continue
-    l=$(git --literal-pathspecs ls-tree --full-tree "$sha" -- "${x[@]}") || fail "Owns path $p: cannot read the base commit."
-    ! grep -q '^120000 ' <<<"$l" || fail "Owns path $p: a parent folder is a symlink."
+    q=$p
+    while [[ $q == */* ]]; do
+      q=${q%/*}
+      l=$(git --literal-pathspecs ls-tree --full-tree "$sha" -- "$q" 2>/dev/null) || fail "Owns path $p: cannot read the base commit."
+      ! grep -q '^120000 ' <<<"$l" || fail "Owns path $p: a parent folder is a symlink."
+    done
   done
 }
 chklinks() {
@@ -469,7 +470,7 @@ start)
         printf -v x %q "$wp/.stratum/approve/owns"
         rx "[ ! -f $x ] || cat -- $x" >"$t" && o=$(<"$t")
       else
-        o=$([ ! -f "$wp/.stratum/approve/owns" ] || cat -- "$wp/.stratum/approve/owns")
+        o=$([ ! -f "$wp/.stratum/approve/owns" ] || cat -- "$wp/.stratum/approve/owns" 2>/dev/null)
       fi || fail "Cannot read the Owns list of ${R[i]}."
       for p in "${O[@]}"; do ! grep -qxF -- "$p" <<<"$o" || fail "Owns path $p is owned by ${R[i]}."; done
     done
