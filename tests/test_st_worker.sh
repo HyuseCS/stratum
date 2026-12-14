@@ -222,7 +222,7 @@ cat > "$tmp/bin/claude" <<'EOF'
 #!/usr/bin/env bash
 T=$STUB_T
 printf '%s\n' "$@" > "$T/claude_args"
-bp=$(sed -E 's/.*; read (.*) first and follow it$/\1/' <<<"$2")
+bp=$(sed -E 's/.*[;:] read (.*) first and follow it\.?$/\1/' <<<"$2")
 printf '%s\n' "$bp" > "$T/brief.path"
 printf '%s\n' "$PWD" > "$T/claude_pwd"
 cp "$bp" "$T/brief.copy" 2>/dev/null
@@ -1222,12 +1222,12 @@ h1() {
   run bash "$1" headless T004 --task "$task" --test "$testcmd"
   local bp turns cost hp
   bp=$(cat "$tmp/brief.path" 2>/dev/null); turns=$(sed -n 1p "$tmp/claude_nums" 2>/dev/null); cost=$(sed -n 2p "$tmp/claude_nums" 2>/dev/null)
-  hp="/goal \`$testcmd\` exits 0 and the change is left uncommitted; read $bp first and follow it"
+  hp="/goal Condition, judged only on what this conversation shows after this /goal was set: a Bash call of exactly \`$testcmd\` exits 0 and its output ends in a line \`PASS\`, and the change is left uncommitted. Start step, not part of the condition: read $bp first and follow it."
   check "H1 exit 0" '[ $rc = 0 ]'
   check "H1 claude argv is exactly the contract flags, in order" '[ "$(cat "$tmp/claude_args" 2>/dev/null)" = "$(printf "%s\n" -p "$hp" --output-format json --max-turns 30 -n worker-t004 --tools Read,Edit,Write,Glob,Grep,Bash --allowedTools Read Edit Write Glob Grep "Bash($testcmd)" --permission-mode dontAsk --permission-prompts none --strict-mcp-config)" ]'
   check "H1 brief file is outside the repo" '[ -n "$bp" ] && [ "$(dirname "$bp")" != "$repo" ] && [[ "$bp" != "$repo"/* ]] && [[ "$bp" == /* ]]'
   check "H1 brief heading and task text" 'grep -qxF "# Brief: worker-t004 (headless)" "$tmp/brief.copy" && grep -qxF "## Task T004" "$tmp/brief.copy" && grep -qxF "TASK BODY $(rnd)" "$tmp/brief.copy"'
-  check "H1 brief facts" 'grep -qxF -- "- Test command: \`$testcmd\`" "$tmp/brief.copy" && grep -qxF -- "- Work in this folder. Leave the change uncommitted: never commit, never push." "$tmp/brief.copy" && grep -qxF -- "- Run the test command exactly as written, as one Bash call." "$tmp/brief.copy" && grep -qxF -- "- You cannot ask questions. If you need a decision, stop and say in your last reply what is missing." "$tmp/brief.copy"'
+  check "H1 brief facts" 'grep -qxF -- "- Test command: \`$testcmd\`" "$tmp/brief.copy" && grep -qxF -- "- Work in this folder. Leave the change uncommitted: never commit, never push." "$tmp/brief.copy" && grep -qxF -- "- Run the test command exactly as written, as one Bash call." "$tmp/brief.copy" && grep -qxF -- "- You cannot ask questions. If you need a decision, stop and say in your last reply what is missing." "$tmp/brief.copy" && grep -qxF -- "- The goal needs the output of the test command to end in a line \`PASS\`." "$tmp/brief.copy"'
   check "H1 headless line" 'hasline "headless\tworker-t004\tsuccess\t%s\t%s" "$turns" "$cost"'
   check "H1 result: line then the stub result text" '[ "$(grep -xF -A1 "result:" <<<"$out" | tail -n1)" = "HEADLESS $(rnd)" ]'
   check "H1 no herdr call" '[ ! -s "$tmp/calls" ]'
