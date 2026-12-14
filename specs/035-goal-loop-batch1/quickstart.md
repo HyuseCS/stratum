@@ -34,17 +34,19 @@ Gate: these three checks gate the first release (the version bump after merge), 
 
 ### 4.1 Headless goal probes (S-P2), task T012
 
+Where the transcript is: `st-worker.sh headless` runs `claude -p` with `--output-format json` and without `--no-session-persistence`, so Claude Code saves the session as `~/.claude/projects/<checkout path with each / as ->/<session id>.jsonl` (for this checkout, `~/.claude/projects/-home-hyuse-Desktop-stratum-160/`). The script prints no session id, so take the newest `*.jsonl` in that folder that was written after the probe started (`ls -t`), and read its Bash tool call and tool result. Do not add `--output-format stream-json`: that changes the argv that H1 pins (contract C1).
+
 Probe A, a script that prints `PASS`:
 
 1. On a clean checkout of the merged branch, write a task file `/tmp/probe-task.md` with the body `Add the line "probe" to the end of tests/fixtures-probe.txt.` (any one-file edit) and the line ``Owns: `tests/fixtures-probe.txt`.``
 2. Write `/tmp/probe-test.sh`, a test script that prints its own last line `PASS` on success: it runs `bash tests/test_shortcuts.sh >/dev/null`, then `grep -qx probe tests/fixtures-probe.txt`, then `echo PASS`, and stops on the first failure (`set -e`). The test command passed to `headless` is the plain script call, with no `&& echo PASS` in it (G1).
 3. Run `bash scripts/st-worker.sh headless P1 --task /tmp/probe-task.md --test 'bash /tmp/probe-test.sh'`.
-4. Expected: exit 0, a line `headless	worker-p1	success	<turns>	<cost>`, and the transcript shows the Bash call `bash /tmp/probe-test.sh` with `PASS` as its last output line. Then discard the probe edit.
+4. Expected: exit 0, a line `headless	worker-p1	success	<turns>	<cost>`, and the session file shows the Bash call `bash /tmp/probe-test.sh` with `PASS` as the last line of its tool result. Then discard the probe edit.
 
 Probe B, the `<cmd> && echo PASS` form (contract C6: not proven to pass the exact `Bash(<test>)` allow rule):
 
 5. On the same clean checkout, run `bash scripts/st-worker.sh headless P2 --task /tmp/probe-task.md --test 'bash tests/test_shortcuts.sh >/dev/null && echo PASS'`.
-6. Expected: one of two outcomes, and the orchestrator writes down which. Pass: exit 0, a `success` line, and the transcript shows that exact Bash call with `PASS` as its last output line. Or refused: the Bash call is denied in `dontAsk` mode, and the run ends with no `PASS` line. Then discard the probe edit. If probe B passes, the C6 sentence about this form can be dropped in a later change.
+6. Expected: one of two outcomes, and the orchestrator writes down which. Pass: exit 0, a `success` line, and the session file shows that exact Bash call with `PASS` as the last line of its tool result. Or refused: the session file shows the Bash call denied in `dontAsk` mode, and the run ends with no `PASS` line. Then discard the probe edit. If probe B passes, the C6 sentence about this form can be dropped in a later change.
 
 ### 4.2 Models hook warning is shown (S-P5), task T013
 

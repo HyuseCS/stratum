@@ -23,6 +23,6 @@ No new file, field or format. The rules below change on data that exists today.
 
 ## `.stratum/models.json`
 
-- Deny (FR-009): bad JSON, a top level that is not an object, or a problem in the entry whose key is the called agent's name (after `stratum:`).
+- Deny (FR-009): bad JSON, a top level that is not an object, or a problem in the entry whose key is the called agent's name (after `stratum:`). When other keys also have problems, the deny carries them as a `systemMessage` (G14).
 - Warn (FR-010): a problem in any other key, an unknown agent name included. The call goes on with the called agent's entry applied.
 - `{}`: no output.

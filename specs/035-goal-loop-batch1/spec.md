@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Issue #160, batch 1: S-P2 headless goal split with a visible PASS line, S-P4 Owns paths in a new folder with a deny list and a roster overlap check, S-P5 models hook warns on a bad entry for another agent, S-P6 routine Close shortcuts become a report line." Decisions: `decisions.md` G1 to G13.
+**Input**: User description: "Issue #160, batch 1: S-P2 headless goal split with a visible PASS line, S-P4 Owns paths in a new folder with a deny list and a roster overlap check, S-P5 models hook warns on a bad entry for another agent, S-P6 routine Close shortcuts become a report line." Decisions: `decisions.md` G1 to G14.
 
 ## User Scenarios & Testing *(mandatory)*
 

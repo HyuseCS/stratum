@@ -57,7 +57,13 @@ Warn, with no entry (or an empty entry) for the called agent:
 {"systemMessage": "<path>: <problems>\nThe call goes on. Fix the file."}
 ```
 
-`<problems>` is the problem lines joined with `\n`, at most 10, then `... and <n> more.`, as `deny()` builds them today. No problem and no entry: no output.
+Deny for the called agent's own entry while other entries also have problems (G14): the reason holds only the called agent's problems, and the other problems go in a top-level `systemMessage` of the same JSON object, so a caller that checks as `stratum:st-inspect` sees them all:
+
+```json
+{"systemMessage": "<path>: <other problems>\nFix the file.", "hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "<path>: <own problems>\nFix the file, then run the step again."}}
+```
+
+`<problems>` is the problem lines joined with `\n`, at most 10, then `... and <n> more.`, as `deny()` builds them today. Each text has its own cap. No problem and no entry: no output.
 
 ## C5. Close step 6 (S-P6)
 

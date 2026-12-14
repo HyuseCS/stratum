@@ -2,7 +2,7 @@
 
 **Branch**: `stratum-160` | **Date**: 2026-12-14 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `specs/035-goal-loop-batch1/spec.md`, decisions G1 to G13 in [decisions.md](decisions.md)
+**Input**: Feature specification from `specs/035-goal-loop-batch1/spec.md`, decisions G1 to G14 in [decisions.md](decisions.md)
 
 ## Summary
 
@@ -63,7 +63,7 @@ Exact strings: [contracts/interfaces.md](contracts/interfaces.md). Research: [re
 
 ### S-P5 models hook (US3, FR-009, FR-010)
 
-- `hooks/st-models.py` `main()`: deny when the top level is not an object (as today), else run `problems()` on `{called key: entry}` and on the other keys. Own problems: `deny()`. Other problems: `systemMessage` as C4, next to `hookSpecificOutput` when the entry applies, alone otherwise. Keep the 10-line cap for both texts. Keep the `cannot be checked` deny on an exception.
+- `hooks/st-models.py` `main()`: deny when the top level is not an object (as today), else run `problems()` on `{called key: entry}` and on the other keys. Own problems: `deny()`, with the other keys' problems as a `systemMessage` in the same JSON object when there are any (G14). Other problems: `systemMessage` as C4, next to `hookSpecificOutput` when the entry applies, alone otherwise. Keep the 10-line cap for both texts. Keep the `cannot be checked` deny on an exception.
 - `README.md` Model overrides: the C6 sentence, pinned in `test_docs_cover_feature`.
 - Hook callers (G12, research R8): `skills/st-model/SKILL.md` step 6 and `skills/st-status/SKILL.md` step 7 run the hook as `stratum:st-inspect` and read only a deny. They get the C7 text, so they show a `systemMessage` warning too. Pins go first in `tests/test_model_files.sh`. Both skill files are outside the brief's Owns: the orchestrator approves that commit (T008).
 
@@ -134,23 +134,11 @@ Date: 2026-12-14. Verdict: BLOCKED
 
 | Check | Verdict | Findings |
 |-------|---------|----------|
-| 1. Setup and dependencies | PASS | none: git 2.56.1, jq 1.8.2, Python 3.14.10, Claude Code 2.1.337 (`Warning message shown to the user` is in `/opt/claude-code/bin/claude`), bash 5.3.20, node 24.14.1; no new dependency |
-| 2. Test coverage per requirement | FAIL | F1, F2, F6, F7 |
-| 3. Breaking changes | CONCERN | F4, F5 |
-| 4. Security and privacy | CONCERN | F3, F8 |
+| 1. Setup and dependencies | PASS | none: git 2.56.1 (`--literal-pathspecs ls-tree` prints `120000` for a symlink parent, `worktree list --porcelain` prints a path with a space and `$` raw), jq 1.8.2, Python 3.14.10, bash 5.3.20, node 24.14.1, Claude Code 2.1.337 (`Warning message shown to the user` is in `/opt/claude-code/bin/claude`); no new dependency |
+| 2. Test coverage per requirement | FAIL | F1 |
+| 3. Breaking changes | PASS | none: the Breaking changes section covers S-P2, S-P4 and S-P5, the two hook callers are fixed in T008 (G12), and the doc drift is on the G8 list |
+| 4. Security and privacy | CONCERN | F2 |
 
-F1. tasks.md:38, :69, :106, :119 The 9 new skill pins (W50 to W53, the 2 positive T007 rows, the 3 T009 rows) are prose over 5 words, logged as kind `pin`. `tests/test_pin_unique.sh` fails each one with "over 5 words" (probe of its `check()` on these rows), so T011 cannot print `PASS` (SC-001). No per-task `Test:` runs that file. -> Use pins of 5 words or fewer that sit on one line of the file, or log them as kind `long`. Add `bash tests/test_pin_unique.sh` to the green Test of T002, T004, T008 and T010. Do not log the T007 "old line gone" row (a logged absent phrase fails with "on 0 lines"). st-plan.
+F1. tasks.md:38 The T001 red set is wrong. `tests/test_st_worker.sh:1445` runs `nc NC6 h1`, and `nc` (tests/test_st_worker.sh:1005-1015) runs `h1` on the real script and checks "NC6 real script is green". With the T001 test edits and the base script, the file prints `FAIL H1 claude argv ...`, `FAIL H1 brief facts` and `FAIL NC6 real script is green` (run on a scratch copy). The pipeline gives `H1 NC6`, so `grep -qx 'H1'` fails and the worker stops by the tasks' own rule. The T002 build on the same copy makes all 1183 rows green, NC6 included. -> Change the set to `grep -qx 'H1 NC6'` and name NC6 in "Red at base". st-plan.
 
-F2. tasks.md:54, :71-72 B9c `.github/x` is red at base: the fixture base commit holds only `.stratum/state.json`, `src/keep` and `tests/keep` (tests/test_st_worker.sh:260-261), and base `chkowns` refuses a folder not in that commit (scripts/st-worker.sh:355). T003 lists B9c as a guard and leaves it out of the red set, so the T003 red check fails and the worker stops by the tasks' own rule. -> Add B9c to the set: `ADP100 ADP99 B10 B11 B14 B15 B16 B17 B8 B9 B9c FU11 FU12`, and move B9c from Guard to Red. st-plan.
-
-F3. tasks.md:56-64, plan.md:77 No row puts a space or a shell character in the roster branch field or in a listed worktree path. The `printf %q` rule for the overlap `rx` strings has no test that can fail. T004 also does not say that the branch match is an exact string compare (not a regex). -> Add a row whose other-worker worktree folder has a space and a `;` and whose roster branch has a shell character, and assert the owned-by line and no side effect. Say "exact string compare" in T004. st-plan.
-
-F4. skills/st-worker/SKILL.md:69, contracts/interfaces.md:10 After S-P2, a headless run whose test command prints no last line `PASS` can no longer meet its goal. Step 2 of the skill takes the task's test command, and most tasks name commands that print `ok` rows. G1 and G11 decide this, but the plan has no breaking-change note. -> Add a breaking-change line to Security notes or Summary, and name it on the Open line of result.md. st-plan.
-
-F5. docs/harness/model/hooks.c4:194 The hook edge says "model and effort for the Agent call, or a deny with the file errors". After S-P5 the hook also warns. The G8 list does not name this file. -> Add `docs/harness/model/hooks.c4:194` to the Out of scope (G8) list. st-plan.
-
-F6. tasks.md:56-64, spec.md:74 Two cases have no row: a roster row whose worktree exists but has no owns file (edge case "owns file is missing"), and `Cannot list the worktrees on local.` (B17 covers only `laptop`). -> Add one row each. st-plan.
-
-F7. tests/test_model_files.sh:38 The row "repo models.json passes the hook" asserts only `! grep -q deny`. After S-P5 a bad entry for another agent prints a `systemMessage` and no deny, so this row stays green on a bad repo file. -> In T007, add `! grep -q systemMessage` to that row. st-plan.
-
-F8. tasks.md:74, decisions.md:8 The deny list is case-sensitive (G4). The removed folder-in-base rule refused `.Claude/x` (no `.Claude` in the commit); the new rules accept it. On a case-insensitive file system (macOS default), that path writes `.claude/x`, and `hooks/st-approve.py` `edit_ok` also matches exact case. -> User decision: keep G4 (record it as a known limit), or match the five names case-blind in `chkowns`.
+F2. tasks.md:81 The overlap match says `grep -qxF` with no `--`. `chkowns` does not refuse a path that starts with `-`, and `grep -qxF "-x.py"` exits 2 (probe), so the match fails and the overlap is missed: the check fails open for that path. -> Write `grep -qxF -- "$p"` in T004. st-plan.
