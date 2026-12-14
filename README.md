@@ -274,8 +274,10 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   `st-close`, `st-git`, `st-test` on haiku with effort xhigh.
   `st-inspect` and `st-review` have no entry and keep the plugin default.
   `st-design`, `st-impeccable`, `st-monitor`, `st-ponytail-audit`, `st-ponytail-debt`, `st-research` and `st-triage` have no entry either. A hook applies
-  the file each time a Stratum agent starts, so the next start picks up an edit. A bad file blocks every
-  Stratum agent start with a message that names the problem. Only Stratum agents are affected.
+  the file each time a Stratum agent starts, so the next start picks up an edit. Bad JSON, a top level
+  that is not an object, or a bad entry for the agent that starts blocks that start with a message that
+  names the problem. A bad entry for another agent only shows a warning, and the start goes on.
+  Only Stratum agents are affected.
   `CLAUDE_CODE_EFFORT_LEVEL` beats the file's effort.
   The per-call `effort` needs Claude Code 2.1.292 or later. On an older client, remove the
   `effort` keys from the file.

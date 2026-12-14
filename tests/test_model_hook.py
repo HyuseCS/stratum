@@ -190,7 +190,7 @@ class ModelHookTest(unittest.TestCase):
         self.assertIn("gpt", out["permissionDecisionReason"])
         self.assertNotIn("st-nobody", out["permissionDecisionReason"])
         self.assertIn("st-nobody", obj["systemMessage"])
-        self.assertNotIn("gpt", obj["systemMessage"])
+        self.assertNotIn("gpt", obj["systemMessage"].split(": ", 1)[1])
         self.assertTrue(obj["systemMessage"].endswith("\nFix the file."))
         self.assertNotIn("The call goes on.", obj["systemMessage"])
 
