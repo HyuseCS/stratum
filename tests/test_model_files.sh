@@ -35,7 +35,7 @@ check "st-init keeps st-status steps 4 and 5" 'has "$init" "/stratum:st-status\`
 check ".gitignore ignores models.json" 'grep -qx ".stratum/models.json" "$root/.gitignore"'
 
 if [ -e "$root/.stratum/models.json" ]; then
-  check "repo models.json passes the hook" 'out=$(cd "$root" && echo "{\"tool_input\":{\"subagent_type\":\"stratum:st-inspect\"}}" | python3 "$root/hooks/st-models.py") && ! grep -q deny <<<"$out"'
+  check "repo models.json passes the hook" 'out=$(cd "$root" && echo "{\"tool_input\":{\"subagent_type\":\"stratum:st-inspect\"}}" | python3 "$root/hooks/st-models.py") && ! grep -q deny <<<"$out" && ! grep -q systemMessage <<<"$out"'
 else
   echo "skip repo .stratum/models.json absent"
 fi
@@ -59,5 +59,8 @@ check "st-status step 4 is Tools" 'log "$ss" "4. **Tools:**"; grep -q "^4\. \*\*
 check "st-status has step 7" 'grep -q "^7\. " "$ss"'
 check "st-status runs the hook" 'has "$ss" "hooks/st-models.py"'
 check "st-status step 7 names models.json" 'log "$ss" ".stratum/models.json"; sed -n "/^7\. /,\$p" "$ss" | grep -qF ".stratum/models.json"'
+check "st-model step 6 shows a warning" 'log "$sm" "a \`systemMessage\` warning, show it"; sed -n "/^6\. /,/^## /p" "$sm" | grep -qF "a \`systemMessage\` warning, show it"'
+check "st-status step 7 own entry only" 'log "$ss" "stops only its own agent'\''s"; sed -n "/^7\. /,\$p" "$ss" | grep -qF "stops only its own agent'\''s"'
+check "st-status step 7 old line gone" '! sed -n "/^7\. /,\$p" "$ss" | grep -qF "Stratum agents will not start until it is fixed."'
 
 exit $fail
