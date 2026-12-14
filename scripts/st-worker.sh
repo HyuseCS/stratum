@@ -346,13 +346,25 @@ rec() { [ -z "${record+x}" ] || { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +
 render() { python3 "$(cd "$(dirname "$0")/.." && pwd)/hooks/st-approve.py" --render "$1"; }
 owns() { awk 'f && (/^[[:space:]]*$/ || /^[[:space:]]*- \[/) { exit } !f && /Owns:/ { f = 1; sub(/.*Owns:/, "") } f { if (sub(/Test:.*/, "")) { print; exit } print }' "$task" | grep -o '`[^`]*`' | tr -d '`' || true; }
 chkowns() {
-  local p d
+  local p q l x
   mapfile -t O < <(owns)
   [ ${#O[@]} != 0 ] || fail "The task has no Owns: paths. Autonomous mode needs them."
   for p in "${O[@]}"; do
     [[ $p != *[*?[]* && $p != /* && $p != \~* && $p != ./* && /$p/ != */../* ]] || fail "Owns path $p must be repo-relative, with no glob."
-    d=$(dirname -- "$p")
-    [ "$d" = . ] || git cat-file -e "$sha:$d" 2>/dev/null || fail "Owns path $p: folder $d is not in the base commit."
+    case /${p,,}/ in */.git/* | */.stratum/* | */.claude/* | */.githooks/* | */.husky/*) fail "Owns path $p names a protected folder." ;; esac
+    x=() q=$p
+    while [[ $q == */* ]]; do q=${q%/*}; x+=("$q"); done
+    [ ${#x[@]} != 0 ] || continue
+    l=$(git --literal-pathspecs ls-tree --full-tree "$sha" -- "${x[@]}") || fail "Owns path $p: cannot read the base commit."
+    ! grep -q '^120000 ' <<<"$l" || fail "Owns path $p: a parent folder is a symlink."
+  done
+}
+chklinks() {
+  local p q w x
+  for p in "${O[@]}"; do
+    w= q=$p
+    while [[ $q == */* ]]; do q=${q%/*}; printf -v x %q "$WT/$q"; w+=" && [ ! -L $x ]"; done
+    [ -z "$w" ] || rx "${w# && }" || fail "Owns path $p: a parent folder is a symlink."
   done
 }
 reqid() {
@@ -434,6 +446,34 @@ start)
   [ "${HERDR_ENV:-}" != 1 ] || [ -z "${HERDR_WORKSPACE_ID:-}" ] || L=$(herdr workspace list 2>/dev/null | jq -r --arg w "$HERDR_WORKSPACE_ID" 'first(.result.workspaces[] | select(.workspace_id == $w) | .label | strings) // empty' 2>/dev/null) || L=
   [ -n "$L" ] || L=$(basename "$repo")
   L="$L / $id${W:+: $W}"
+  if [ -n "$auto" ]; then
+    unset wr wl
+    for ((i = 0; i < ${#R[@]}; i += 4)); do
+      [ "${R[i]}" != "$N" ] || continue
+      if [ "${R[i+1]}" = "${m:-local}" ]; then
+        [ -n "${wr+x}" ] || { printf -v x %q "$repo"; rx "git -C $x worktree list --porcelain" >"$t" || fail "Cannot list the worktrees on ${m:-local}."; wr=$(<"$t"); }
+        w=$wr
+      elif [ "${R[i+1]}" = local ]; then
+        [ -n "${wl+x}" ] || wl=$(git -C "$MAIN" worktree list --porcelain 2>/dev/null) || fail "Cannot list the worktrees on local."
+        w=$wl
+      else
+        continue # ponytail: rows on a third machine are not checked, read them over that machine's ssh if two machines share Owns paths
+      fi
+      wp= c=
+      while IFS= read -r l; do
+        [[ $l != 'worktree '* ]] || c=${l#worktree }
+        [ "$l" != "branch refs/heads/${R[i+2]}" ] || { wp=$c; break; }
+      done <<<"$w"
+      [ -n "$wp" ] || continue
+      if [ "${R[i+1]}" = "${m:-local}" ]; then
+        printf -v x %q "$wp/.stratum/approve/owns"
+        rx "[ ! -f $x ] || cat -- $x" >"$t" && o=$(<"$t")
+      else
+        o=$([ ! -f "$wp/.stratum/approve/owns" ] || cat -- "$wp/.stratum/approve/owns")
+      fi || fail "Cannot read the Owns list of ${R[i]}."
+      for p in "${O[@]}"; do ! grep -qxF -- "$p" <<<"$o" || fail "Owns path $p is owned by ${R[i]}."; done
+    done
+  fi
   [ -z "$auto" ] || [ -z "$m" ] || autoentry
   quote "$repo"
   qr=$Q
@@ -551,6 +591,7 @@ adopt)
   quote "$WT"
   L="for p in $Q/.stratum $Q/.stratum/worker $Q/.stratum/git-guard.json $Q/.stratum/approve $Q/.stratum/approve/owns $Q/.stratum/approve/session; do [ ! -L \"\$p\" ] || { echo \"\$p is a symlink. Adopt refused.\" >&2; exit 3; }; done"
   rx "$L" || fail "$(head -1 "$e")"
+  [ -z "$auto" ] || chklinks
   rx "[ ! -e $Q/result.md ] && [ ! -L $Q/result.md ]" || fail "$WT holds a result.md. Move it out of the worktree, then run adopt again. Adopt refused."
   rx "[ ! -e $Q/.stratum/worker ] || head -n 1 -- $Q/.stratum/worker" >"$t" || fail "$WT/.stratum/worker cannot be read. Adopt refused."
   o=$(head -n 1 "$t")
@@ -629,6 +670,7 @@ followup)
     [ -n "${CLAUDE_CODE_SESSION_ID:-}" ] && [ "$(rx "head -n 1 -- $Q/.stratum/approve/session")" = "$CLAUDE_CODE_SESSION_ID" ] || fail "Worker $N is not in this autonomous run."
     sha=$(git rev-parse -q --verify "refs/heads/$BR" || git rev-parse HEAD)
     chkowns
+    chklinks
   fi
   r=$(($(rx "ls -A -- $Q" | grep -c '^result-round[0-9]*\.md$' || :) + 2))
   {

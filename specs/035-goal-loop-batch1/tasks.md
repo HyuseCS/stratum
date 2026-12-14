@@ -48,7 +48,7 @@ None.
 
 **Independent Test**: B7 to B17, B9c, B9u, B11b to B11d, FU8, FU11, FU12, ADP27, ADP99, ADP100 in `tests/test_st_worker.sh`.
 
-- [ ] T003 [US2] Write the S-P4 tests in `tests/test_st_worker.sh`, next to B7/B8, FU8 and ADP27. Keep B7, FU8 and ADP27 as they are (FR-008). Lines are contract C3. B8 to B13 and B11b to B11d run as B4 does (`fresh; autoset "$sid"`, then `CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start ... --autonomous`). ADP99 and ADP100 run as ADP27 does (`CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task <file>`).
+- [X] T003 [US2] Write the S-P4 tests in `tests/test_st_worker.sh`, next to B7/B8, FU8 and ADP27. Keep B7, FU8 and ADP27 as they are (FR-008). Lines are contract C3. B8 to B13 and B11b to B11d run as B4 does (`fresh; autoset "$sid"`, then `CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start ... --autonomous`). ADP99 and ADP100 run as ADP27 does (`CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task <file>`).
   - B8 (flip, FR-004): `Owns: apps/crm/a.ts` with `--autonomous`: exit 0 and `$lw/.stratum/approve/owns` is `apps/crm/a.ts`. Keep the second B8 row (no `--autonomous`, exit 0).
   - B9 (FR-005): one row each for `.git/config`, `src/.stratum/x`, `.claude`, `.githooks/pre-commit`, `.husky/h`: exit 1, `$out` is `Owns path <p> names a protected folder.`, `[ ! -s "$tmp/calls" ]`.
   - B9u (FR-005, any letter case, G13): one row each for `.Claude/x` and `src/.GIT/x`: exit 1, the protected line, no herdr call.
@@ -73,7 +73,7 @@ None.
   - Each row label starts with its case ID and a space. Grep that each new ID is unused first (B9 to B17, B9c, B9u, B11b, B11c, B11d, FU11, FU12, ADP99, ADP100 are free today).
   - Red at base: B8, B9, B9c (`.github/x`), B9u, B10, B11, B11d, B14, B15, B16, B17, FU11, FU12, ADP99, ADP100, W51, W52, W53. Guard: B7, B11b, B11c, B12, B13, FU8, ADP27 and every other row.
   - Test (red, before T004): `bash tests/test_st_worker.sh | grep '^FAIL ' | cut -d' ' -f2 | LC_ALL=C sort -u | paste -sd' ' | grep -qx 'ADP100 ADP99 B10 B11 B11d B14 B15 B16 B17 B8 B9 B9c B9u FU11 FU12' && bash tests/test_worker_rules.sh | grep '^FAIL ' | cut -d' ' -f2 | LC_ALL=C sort -u | paste -sd' ' | grep -qx 'W51 W52 W53'`. Green, in T004's commit: `bash tests/test_st_worker.sh && bash tests/test_worker_rules.sh`.
-- [ ] T004 [US2] Build S-P4 in `scripts/st-worker.sh` and `skills/st-worker/SKILL.md`.
+- [X] T004 [US2] Build S-P4 in `scripts/st-worker.sh` and `skills/st-worker/SKILL.md`.
   - `chkowns`: keep the glob/absolute/`~`/`./`/`..` line. Remove the `git cat-file -e "$sha:$d"` line. Then per path, in this order: refuse when `/$p/`, matched without letter case (for example on `${p,,}`), holds `/.git/`, `/.stratum/`, `/.claude/`, `/.githooks/` or `/.husky/` (G13); build the parent prefixes and refuse when `git --literal-pathspecs ls-tree "$sha" -- <prefixes>` prints a line that starts with `120000 ` (research R1). `chkowns` does not look at the worktree.
   - New small function `chklinks` (G9, research R2): over the `O` that `chkowns` already parsed, for each path with a parent, one `rx` that refuses when a parent prefix under `$WT` is a symlink, with the C3 symlink line. Quote with `printf %q` into locals. Never call `quote()`: `followup` needs the `Q` from `find_worker`.
   - `adopt`: keep the first `chkowns`, and add `[ -z "$auto" ] || chklinks` right after the line `rx "$L" || fail "$(head -1 "$e")"` (research R3).
