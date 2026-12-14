@@ -134,6 +134,10 @@ check "agents/st-close.md names scripts/st-shortcuts.sh" 'has "$root/agents/st-c
 check "skills/st-close names scripts/st-shortcuts.sh" 'has "$root/skills/st-close/SKILL.md" "scripts/st-shortcuts.sh"'
 check "skills/st-close has --diff-filter=A" 'has "$root/skills/st-close/SKILL.md" "--diff-filter=A"'
 check "skills/st-close has fix now or keep" 'has "$root/skills/st-close/SKILL.md" "fix now or keep"'
+step6has() { log "$root/skills/st-close/SKILL.md" "$1"; sed -n '/^6\. \*\*Shortcuts\.\*\*/,/^7\. /p' "$root/skills/st-close/SKILL.md" | grep -qF -- "$1"; }
+check "skills/st-close step 6 routine rule" 'step6has "A row is routine"'
+check "skills/st-close step 6 routine report line" 'step6has "as one report line"'
+check "skills/st-close step 6 other rows vote" 'step6has "For each other row"'
 check "skills/st-fast has git rev-parse HEAD" 'has "$root/skills/st-fast/SKILL.md" "git rev-parse HEAD"'
 
 exit $fail
