@@ -6,7 +6,7 @@ No new file, field or format. The rules below change on data that exists today.
 
 - Source: the backticked paths on the task's `Owns:` line (`owns()` in `scripts/st-worker.sh`).
 - Kept rules (FR-008): no glob (`*`, `?`, `[`), not absolute, no leading `~`, no leading `./`, no `..` part.
-- New rule (FR-005): no path part equal to `.git`, `.stratum`, `.claude`, `.githooks` or `.husky`. Exact, case-sensitive names, as `edit_ok` in `hooks/st-approve.py`. `.github`, `.gitignore` and `.gitkeep` pass.
+- New rule (FR-005): no path part equal to `.git`, `.stratum`, `.claude`, `.githooks` or `.husky`, matched without letter case (G13): `.Claude/x` and `src/.GIT/x` are refused. `.github`, `.gitignore` and `.gitkeep` pass. `edit_ok` in `hooks/st-approve.py` stays exact-case (outside the brief's Owns, for the Open line).
 - New rule (FR-006): no parent prefix with mode `120000` in the checked commit, and no parent prefix that is a symlink in the worktree when the worktree exists (`adopt` second check, `followup`).
 - Dropped rule (FR-004): the parent folder no longer has to be in the base commit.
 - Check order per path: in `chkowns`, kept rules, deny list, commit symlink. Then, where a worktree exists, `chklinks`: worktree symlink. The first rule that fails prints its line.

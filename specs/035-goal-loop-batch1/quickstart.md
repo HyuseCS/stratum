@@ -6,12 +6,13 @@ Run from the worktree root (`/home/hyuse/Desktop/stratum-160`). Exact strings ar
 
 | Part | Command | Expected |
 |------|---------|----------|
-| S-P2, S-P4 | `bash tests/test_st_worker.sh` | exit 0, no `FAIL` line; H1, M5, M6, B7 to B17, B9c, B11b, FU8, FU11, FU12, ADP27, ADP99, ADP100 print `ok` |
+| S-P2, S-P4 | `bash tests/test_st_worker.sh` | exit 0, no `FAIL` line; H1, M5, M6, B7 to B17, B9c, B9u, B11b to B11d, FU8, FU11, FU12, ADP27, ADP99, ADP100 print `ok` |
 | S-P2, S-P4 skill pins | `bash tests/test_worker_rules.sh` | exit 0; W50 to W53 print `ok` |
 | S-P2, S-P4 other skill readers | `bash tests/test_lane_steps.sh && bash tests/test_state.sh && bash tests/test_on_demand.sh` | exit 0 |
 | S-P5 | `python3 tests/test_model_hook.py` | exit 0, `OK` |
 | S-P5 hook callers | `bash tests/test_model_files.sh` | exit 0; the st-model step 6 and st-status step 7 rows print `ok` |
 | S-P6 | `bash tests/test_shortcuts.sh` | exit 0; the step 6 rows print `ok` |
+| All new skill pins | `bash tests/test_pin_unique.sh` | exit 0; each new pin is 5 words or fewer and on one line (contract C8) |
 
 ## 2. Full suite (worker, last task)
 

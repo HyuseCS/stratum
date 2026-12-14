@@ -27,7 +27,7 @@ Each prints one line on stderr through `fail`, exit 1, before anything is made.
 | Rule | Line |
 |------|------|
 | Kept (FR-008) | `Owns path <p> must be repo-relative, with no glob.` (unchanged) |
-| Deny list (FR-005) | `Owns path <p> names a protected folder.` |
+| Deny list (FR-005), any letter case (G13) | `Owns path <p> names a protected folder.` |
 | Symlink parent, commit or worktree (FR-006) | `Owns path <p>: a parent folder is a symlink.` |
 | Overlap (FR-007) | `Owns path <p> is owned by <worker>.` |
 | Worktree list of a machine cannot be read (`<machine>` is `local` or the saved machine label) | `Cannot list the worktrees on <machine>.` |
@@ -73,7 +73,7 @@ Warn, with no entry (or an empty entry) for the called agent:
 ## C6. Doc lines
 
 - `skills/st-worker/SKILL.md`, Headless paragraph, new last sentences: ``The headless goal is met only when the test command's output ends in a line `PASS`: give a test command that prints that line on success, for example a script whose last line is `echo PASS`. The form `<cmd> && echo PASS` is not proven to pass the exact `Bash(<test>)` allow rule of the headless run.``
-- `skills/st-worker/SKILL.md`, the `--autonomous` stop paragraph, whole new text: ``With `--autonomous`, `start` stops before it makes anything when the task has no `Owns:` paths, or a path has a glob, is not repo-relative, has a part `.git`, `.stratum`, `.claude`, `.githooks` or `.husky`, has a parent folder that is a symlink in the base commit, or is in the `.stratum/approve/owns` of another live worker of the roster on this machine or the new worker's machine. A path in a folder that the base commit does not have is fine. `adopt` and `followup` check the same path rules, and also refuse a parent folder that is a symlink in the worktree. Write exact repo-relative paths in the task's `Owns:` line and run `start` again.``
+- `skills/st-worker/SKILL.md`, the `--autonomous` stop paragraph, whole new text: ``With `--autonomous`, `start` stops before it makes anything when the task has no `Owns:` paths, or a path has a glob, is not repo-relative, has a part `.git`, `.stratum`, `.claude`, `.githooks` or `.husky` in any letter case, has a parent folder that is a symlink in the base commit, or is in the `.stratum/approve/owns` of another live worker of the roster on this machine or the new worker's machine (found by its branch in `git worktree list`). A path in a new folder is fine. `adopt` and `followup` check the same path rules, and also refuse a parent folder that is a symlink in the worktree. Write exact repo-relative paths in the task's `Owns:` line and run `start` again.``
 - `README.md`, Model overrides (keep `A bad entry for another agent only shows a warning` on one line): replace `A bad file blocks every Stratum agent start with a message that names the problem.` with ``Bad JSON, a top level that is not an object, or a bad entry for the agent that starts blocks that start with a message that names the problem. A bad entry for another agent only shows a warning, and the start goes on.``
 
 ## C7. Hook callers (S-P5, G12)
@@ -91,4 +91,20 @@ Warn, with no entry (or an empty entry) for the called agent:
    object stops every Stratum agent start. A bad entry stops only its own agent's start; for any other agent it shows a warning.
 ```
 
-Pins (`tests/test_model_files.sh`, one line each, read in the step's range): ``If it prints a `systemMessage` warning, show it too`` (st-model step 6), `A bad entry stops only its own agent's start` (st-status step 7), and no `Stratum agents will not start until it is fixed.` in st-status step 7.
+Pins (`tests/test_model_files.sh`, 5 words or fewer, each on exactly one line of its file, read in the step's range): ``a `systemMessage` warning, show it`` (st-model step 6), `stops only its own agent's` (st-status step 7), and, not logged, no `Stratum agents will not start until it is fixed.` in st-status step 7.
+
+## C8. Pins (all new skill pins)
+
+Each is 5 words or fewer and on exactly one line of its file, so `tests/test_pin_unique.sh` passes.
+
+| ID or row | File | Pin |
+|-----------|------|-----|
+| W50 | `skills/st-worker/SKILL.md` | ``ends in a line `PASS` `` |
+| W51 | `skills/st-worker/SKILL.md` | `in any letter case` |
+| W52 | `skills/st-worker/SKILL.md` | `another live worker` |
+| W53 | `skills/st-worker/SKILL.md` | `new folder is fine` |
+| st-close step 6 routine rule | `skills/st-close/SKILL.md` | `A row is routine` |
+| st-close step 6 routine report line | `skills/st-close/SKILL.md` | `as one report line` |
+| st-close step 6 other rows vote | `skills/st-close/SKILL.md` | `For each other row` |
+| st-model step 6 shows a warning | `skills/st-model/SKILL.md` | ``a `systemMessage` warning, show it`` |
+| st-status step 7 own entry only | `skills/st-status/SKILL.md` | `stops only its own agent's` |

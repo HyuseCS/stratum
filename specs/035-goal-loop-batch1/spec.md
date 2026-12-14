@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Issue #160, batch 1: S-P2 headless goal split with a visible PASS line, S-P4 Owns paths in a new folder with a deny list and a roster overlap check, S-P5 models hook warns on a bad entry for another agent, S-P6 routine Close shortcuts become a report line." Decisions: `decisions.md` G1 to G8.
+**Input**: User description: "Issue #160, batch 1: S-P2 headless goal split with a visible PASS line, S-P4 Owns paths in a new folder with a deny list and a roster overlap check, S-P5 models hook warns on a bad entry for another agent, S-P6 routine Close shortcuts become a report line." Decisions: `decisions.md` G1 to G13.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -83,13 +83,14 @@ At Close, a shortcut marker that names its limit and when to upgrade is reported
 - **FR-002**: The headless condition MUST need a Bash call of the exact test command that exits 0 with output ending in a line `PASS`, and the change left uncommitted.
 - **FR-003**: Headless MUST keep the 540 s bound and the 30-turn cap.
 - **FR-004**: `chkowns` MUST accept an Owns path whose folder is not in the base commit.
-- **FR-005**: `chkowns` MUST refuse a path with a part `.git`, `.stratum`, `.claude`, `.githooks` or `.husky`.
-- **FR-006**: `chkowns` MUST refuse a path whose parent is a symlink in the checked commit, and in the worktree when it exists.
+- **FR-005**: `chkowns` MUST refuse a path with a part `.git`, `.stratum`, `.claude`, `.githooks` or `.husky`, in any letter case (G13).
+- **FR-006**: `chkowns` MUST refuse a path whose parent is a symlink in the checked commit, and `chklinks` MUST refuse one whose parent is a symlink in the worktree when it exists (`adopt`, `followup`).
 - **FR-007**: `start --autonomous` MUST refuse an Owns path that another live roster worker owns, before it makes anything.
 - **FR-008**: The old glob, absolute, `~`, `./` and `..` refusals MUST stay.
 - **FR-009**: The models hook MUST deny on bad JSON, a non-object top level, or a bad entry for the called agent.
 - **FR-010**: The models hook MUST let the call go on, with the called agent's entry applied, when only other entries are bad, and MUST show a warning naming them.
 - **FR-011**: Close step 6 MUST report a routine shortcut row as one line with no question, and MUST still ask fix now or keep for every other row.
+- **FR-012**: `skills/st-model/SKILL.md` step 6 and `skills/st-status/SKILL.md` step 7, which run the models hook as a file check, MUST show its `systemMessage` warning too, and st-status MUST say that a bad entry stops only its own agent's start (G12).
 
 ## Success Criteria *(mandatory)*
 
