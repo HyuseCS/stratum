@@ -1057,11 +1057,11 @@ headless)
     printf '%s\n\n' "# Brief: $N (headless)" "## Task $id"
     cat -- "$task"
     printf '\n%s\n\n' '## Facts'
-    printf '%s\n' "- Test command: \`$test\`" "- Model: ${model:-default}" '- Work in this folder. Leave the change uncommitted: never commit, never push.' '- Run the test command exactly as written, as one Bash call.' '- You cannot ask questions. If you need a decision, stop and say in your last reply what is missing.'
+    printf '%s\n' "- Test command: \`$test\`" "- Model: ${model:-default}" '- Work in this folder. Leave the change uncommitted: never commit, never push.' '- Run the test command exactly as written, as one Bash call.' '- The goal needs the output of the test command to end in a line `PASS`.' '- You cannot ask questions. If you need a decision, stop and say in your last reply what is missing.'
   } >"$t"
   cd "$top"
   [ -z "$(git status --porcelain -- . ':(exclude).stratum/state.json')" ] || fail "Working tree is not clean."
-  HP="/goal \`$test\` exits 0 and the change is left uncommitted; read $t first and follow it"
+  HP="/goal Condition, judged only on what this conversation shows after this /goal was set: a Bash call of exactly \`$test\` exits 0 and its output ends in a line \`PASS\`, and the change is left uncommitted. Start step, not part of the condition: read $t first and follow it."
   bound=540 # ponytail: fixed 540 s bound to stay under the Bash tool's 600 s cap, raise it if the cap moves
   turns=30 # ponytail: fixed 30-turn cap per headless run, raise it if quickstart section 5 measures goal runs that need more
   rc=0
