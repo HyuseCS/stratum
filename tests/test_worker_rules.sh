@@ -79,6 +79,9 @@ W47|skills/st-worker/SKILL.md|is never a small decision
 W48|skills/st-worker/SKILL.md|with no code change
 W49|skills/st-worker/SKILL.md|A request that names headless
 W50|skills/st-worker/SKILL.md|ends in a line `PASS`
+W51|skills/st-worker/SKILL.md|in any letter case
+W52|skills/st-worker/SKILL.md|another live worker
+W53|skills/st-worker/SKILL.md|new folder is fine
 W24|skills/st/SKILL.md|asks the user, not you
 W24a|skills/st/SKILL.md|a subagent was denied
 W30|skills/st/SKILL.md|put the `model` and `effort`

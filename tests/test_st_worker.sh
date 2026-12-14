@@ -157,6 +157,7 @@ cat > "$tmp/bin/git" <<'EOF'
 #!/usr/bin/env bash
 T=$STUB_T
 if [ "$1" = fetch ]; then ( IFS=$'\t'; printf 'ENV=%s\t%s\n' "${GIT_SSH_COMMAND:-}" "$*" >> "$T/gitlog" ); exit 0; fi
+if [ "${STUB_GIT_FAIL:-}" = list ] && [ "$3" = worktree ] && [ "$4" = list ]; then echo 'fatal: stub list refused' >&2; exit 128; fi
 if [ "$1" = -C ] && [ "$3" = worktree ] && [ "$4" = add ] && [ "$5" = -q ] && [ "$6" = -b ]; then
   ( IFS=$'\t'; printf '%s\n' "$*" >> "$T/gitlog" )
   printf 'worktree add\n' >> "$T/order"
@@ -1509,9 +1510,87 @@ done
 printf 'TASK BODY\nOwns: `apps/crm/a.ts`.\n' > "$tmp/task-bad.md"
 fresh; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-bad.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
-check "B8 Owns folder not in the base commit: exit 1, the line, no herdr call" '[ $rc = 1 ] && [ "$out" = "Owns path apps/crm/a.ts: folder apps/crm is not in the base commit." ] && [ ! -s "$tmp/calls" ]'
+check "B8 Owns folder not in the base commit: exit 0, owns is apps/crm/a.ts" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "apps/crm/a.ts" ]'
 fresh; CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-bad.md" --test "$testcmd" --lane "$lane" --roster "$roster"
 check "B8 without --autonomous the Owns list is not checked: exit 0" '[ $rc = 0 ]'
+for bad in .git/config src/.stratum/x .claude .githooks/pre-commit .husky/h; do
+  printf 'TASK BODY\nOwns: `%s`.\n' "$bad" > "$tmp/task-bad.md"
+  fresh; autoset "$sid"
+  CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-bad.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
+  check "B9 Owns $bad names a protected folder: exit 1, the line, no herdr call" '[ $rc = 1 ] && [ "$out" = "Owns path $bad names a protected folder." ] && [ ! -s "$tmp/calls" ]'
+done
+for bad in .Claude/x src/.GIT/x; do
+  printf 'TASK BODY\nOwns: `%s`.\n' "$bad" > "$tmp/task-bad.md"
+  fresh; autoset "$sid"
+  CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-bad.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
+  check "B9u Owns $bad names a protected folder in any letter case: exit 1, the line, no herdr call" '[ $rc = 1 ] && [ "$out" = "Owns path $bad names a protected folder." ] && [ ! -s "$tmp/calls" ]'
+done
+for okp in .github/x src/.gitkeep; do
+  printf 'TASK BODY\nOwns: `%s`.\n' "$okp" > "$tmp/task-bad.md"
+  fresh; autoset "$sid"
+  CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-bad.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
+  check "B9c Owns $okp is not a protected folder: exit 0, owns is $okp" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "$okp" ]'
+done
+ln -s src "$repo/lnk"
+git -C "$repo" add lnk
+git -C "$repo" -c user.name=t -c user.email=t@t commit -q -m link
+for bad in lnk/a.py lnk/sub/a.py; do
+  printf 'TASK BODY\nOwns: `%s`.\n' "$bad" > "$tmp/task-bad.md"
+  fresh; autoset "$sid"
+  CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-bad.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
+  check "B10 Owns $bad under a symlink folder: exit 1, the line, no herdr call" '[ $rc = 1 ] && [ "$out" = "Owns path $bad: a parent folder is a symlink." ] && [ ! -s "$tmp/calls" ]'
+done
+git -C "$repo" reset -q --hard "$sha"
+lwp="$tmp/else where \$x-t005"
+lwt() { git -C "$repo" worktree add -q "$lwp" -b worker-t005 && { [ $# = 0 ] || { mkdir -p "$lwp/.stratum/approve" && printf '%s\n' "$1" > "$lwp/.stratum/approve/owns"; }; }; }
+lwtrm() { git -C "$repo" worktree remove --force "$lwp"; git -C "$repo" branch -q -D worker-t005; }
+fresh; autoset "$sid"; lwt src/a.py
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+check "B11 a worktree of worker-t005 owns src/a.py: exit 1, the owned-by line, no workspace, no worker folder" '[ $rc = 1 ] && [ "$out" = "Owns path src/a.py is owned by worker-t005." ] && [ "$(cnt "^workspace\tcreate\t")" = 0 ] && [ ! -e "$lw" ]'
+lwtrm
+fresh; autoset "$sid"; lwt
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+check "B11c a worktree of worker-t005 with no owns file does not block: exit 0, owns is the task's" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "$(printf "src/a.py\ntests/t.sh")" ]'
+lwtrm
+fresh; autoset "$sid"; lwt src/a.py
+STUB_GIT_FAIL=list CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+check "B11d the local worktree list fails: exit 1, the cannot-list line, no worker folder" '[ $rc = 1 ] && [ "$out" = "Cannot list the worktrees on local." ] && [ ! -e "$lw" ]'
+lwtrm
+fresh; autoset "$sid"; mkdir -p "$tmp/worker-t005/.stratum/approve"; printf 'src/a.py\n' > "$tmp/worker-t005/.stratum/approve/owns"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+check "B11b a folder named by the branch is not a worktree: exit 0, owns is the task's" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "$(printf "src/a.py\ntests/t.sh")" ]'
+rm -rf "$tmp/worker-t005"
+fresh; autoset "$sid"; lwt src/a.pyx
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
+check "B12 a path that starts like an owned path is free: exit 0, owns is the task's" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "$(printf "src/a.py\ntests/t.sh")" ]'
+lwtrm
+fresh; autoset "$sid"; lwt src/a.py
+printf 'worker-t004\tlocal\trepo-t004\tT004\nworker-t005\tdesk\tworker-t005\tT005\n' > "$tmp/roster-desk"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-owns.md" --test "$testcmd" --lane "$lane" --roster "$tmp/roster-desk" --autonomous
+check "B13 a worker on a third machine is not read: exit 0, owns is the task's" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "$(printf "src/a.py\ntests/t.sh")" ]'
+lwtrm
+rwp="$tmp/else where \$y-r5"
+bsetup() {
+  ax; autoset "$sid"
+  git -C "$rrepo" init -q
+  git -C "$rrepo" -c user.name=t -c user.email=t@t commit -q --allow-empty -m first
+  git -C "$rrepo" worktree add -q "$rwp" -b rrepo-t005
+  mkdir -p "$rwp/.stratum/approve"; printf 'src/a.py\n' > "$rwp/.stratum/approve/owns"
+  printf 'worker-t004\tlaptop\trrepo-t004\tT004\t%s\nworker-t005\tlaptop\trrepo-t005\tT005\n' "$rrepo" > "$aroster"
+}
+ax; autoset "$sid"; lwt src/a.py
+axrun
+check "B14 saved machine, a local worktree of worker-t005 owns src/a.py: exit 1, the owned-by line, no autonomous entry, no worker folder on the machine" '[ $rc = 1 ] && [ "$out" = "Owns path src/a.py is owned by worker-t005." ] && [ ! -e "$rrepo/.stratum/autonomous" ] && [ ! -e "$rw" ]'
+lwtrm
+bsetup; axrun
+check "B15 saved machine, a worktree of worker-t005 on the machine owns src/a.py: exit 1, the owned-by line, no autonomous entry, no worker folder on the machine" '[ $rc = 1 ] && [ "$out" = "Owns path src/a.py is owned by worker-t005." ] && [ ! -e "$rrepo/.stratum/autonomous" ] && [ ! -e "$rw" ]'
+rm -rf "$rwp"
+bsetup; STUB_SSH_RC=3 STUB_SSH_ON=approve/owns axrun
+check "B16 saved machine, the Owns list of worker-t005 cannot be read: exit 1, the cannot-read line, no autonomous entry, no worker folder on the machine" '[ $rc = 1 ] && [ "$out" = "Cannot read the Owns list of worker-t005." ] && [ ! -e "$rrepo/.stratum/autonomous" ] && [ ! -e "$rw" ]'
+rm -rf "$rwp"
+bsetup; STUB_SSH_RC=3 STUB_SSH_ON='worktree list' axrun
+check "B17 saved machine, the worktree list of laptop fails: exit 1, the cannot-list line, no autonomous entry, no worker folder on the machine" '[ $rc = 1 ] && [ "$out" = "Cannot list the worktrees on laptop." ] && [ ! -e "$rrepo/.stratum/autonomous" ] && [ ! -e "$rw" ]'
+rm -rf "$rwp"
 urlh() { printf 'https://stub.example/a.git\nssh://git@stub.example%s.git\n' "$1" | sha256sum | cut -c1-64; }
 printf '{"push":"auto","force_push":"deny","pane":"wX:p9","url":"%s"}\n' "$(urlh /copied)" > "$repo/.stratum/git-guard.json"
 fresh; run bash "$script" start "${sargs[@]}"
@@ -2417,6 +2496,12 @@ check "FU7 another session's run: exit 1, refused, owns and result unchanged" '[
 mk; states done; printf 'R\n' > "$lw/result.md"; apd; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"; printf 'Fix it.\nOwns: `src/*.py`.\n' > "$tmp/round-bad.md"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" followup T004 --task "$tmp/round-bad.md" --test "$testcmd"
 check "FU8 a bad round Owns path: exit 1, the line, result kept" '[ $rc = 1 ] && [ "$out" = "Owns path src/*.py must be repo-relative, with no glob." ] && [ -e "$lw/result.md" ] && never 0 0'
+mk; states done; printf 'R\n' > "$lw/result.md"; apd; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"; ln -s "$tmp" "$lw/lnk"; printf 'Fix it.\nOwns: `lnk/a.py`.\n' > "$tmp/round-link.md"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" followup T004 --task "$tmp/round-link.md" --test "$testcmd"
+check "FU11 a round path under a symlink folder: exit 1, the symlink line, result kept, never 0 0" '[ $rc = 1 ] && [ "$out" = "Owns path lnk/a.py: a parent folder is a symlink." ] && [ -e "$lw/result.md" ] && never 0 0'
+mk; states done; printf 'R\n' > "$lw/result.md"; apd; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"; printf 'Fix it.\nOwns: `.claude/settings.json`.\n' > "$tmp/round-claude.md"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" followup T004 --task "$tmp/round-claude.md" --test "$testcmd"
+check "FU12 a round path in a protected folder: exit 1, the protected line, result kept, never 0 0" '[ $rc = 1 ] && [ "$out" = "Owns path .claude/settings.json names a protected folder." ] && [ -e "$lw/result.md" ] && never 0 0'
 rfresh; xsetup; STUB_SSH_EXEC=1 rrun bash "$script" start "${rxargs[@]}"
 states done working; printf 'REMOTE R1\n' > "$rw/result.md"; reset
 STUB_SSH_EXEC=1 rrun bash "$script" followup T004 --task "$round" --test "$testcmd" --machine laptop
@@ -3134,6 +3219,14 @@ printf 'TASK BODY\nOwns: `../x`.\n' > "$tmp/task-dotdot.md"
 adoptset; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/task-dotdot.md"
 adoptrej "ADP27 A8 Owns path ../x: exit 1, the chkowns line, no herdr call" 1 "Owns path ../x must be repo-relative, with no glob."
+printf 'TASK BODY\nOwns: `.husky/h`.\n' > "$tmp/task-husky.md"
+adoptset; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/task-husky.md"
+adoptrej "ADP99 A8 Owns path .husky/h: exit 1, the protected line, no herdr call" 1 "Owns path .husky/h names a protected folder."
+printf 'TASK BODY\nOwns: `lnk/a.py`.\n' > "$tmp/task-link.md"
+adoptset; autoset "$sid"; ln -s "$tmp" "$lw/lnk"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/task-link.md"
+adoptfail "ADP100 A8 Owns path lnk/a.py under a symlink folder: exit 1, the symlink line, no rename" 1 "Owns path lnk/a.py: a parent folder is a symlink."
 
 adoptset; adoptjq agents.json 'map(select(.pane_id != "wA:p1"))'; arun
 adoptfail "ADP28 A9 no agent on the pane: exit 1, the no-agent line, no rename" 1 "Pane wA:p1 has no Claude agent. Adopt refused."

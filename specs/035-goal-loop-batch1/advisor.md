@@ -23,3 +23,6 @@ summary: Keep the test/build pairs. One small change to T006 would simplify the 
 
 ## plan | 2026-12-14T15:35:23Z | /advisor
 summary: /advisor pass, no HIGH or MEDIUM: take the Codex LOW shared formatter in T006 builder prompt only; recheck second Inspect findings before the gate; full suite at base before T001
+
+## decisions | 2026-12-14T16:12:25Z | /advisor
+summary: /advisor pass on US3 US4 decisions: all 7 hold; Open line adds G14 deny+systemMessage display unchecked live and st-worker bad model only warns
