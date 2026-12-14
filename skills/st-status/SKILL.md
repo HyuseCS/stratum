@@ -42,4 +42,5 @@ block. Change nothing.
    `.stratum/models.json` and change with `/stratum:st-model` or by editing the file. No file or no
    entries: say every agent uses the plugin defaults. A bad file: say so and quote the problem.
    To find the problem, run from the project root `echo '{"tool_input":{"subagent_type":"stratum:st-inspect"}}' | python3 <plugin root>/hooks/st-models.py`
-   (read-only) and quote the reason it prints. Stratum agents will not start until it is fixed.
+   (read-only) and quote the deny reason or the `systemMessage` warning it prints. Bad JSON or a top level that is not an
+   object stops every Stratum agent start. A bad entry stops only its own agent's start; for any other agent it shows a warning.
