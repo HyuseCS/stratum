@@ -1,0 +1,94 @@
+# Contracts: 035 goal loop batch 1
+
+Exact strings. Tests pin them. `<test>`, `<brief>`, `<p>`, `<worker>`, `<path>` are filled in at run time.
+
+## C1. Headless prompt (S-P2, FR-001 to FR-003)
+
+`scripts/st-worker.sh` `headless` sets `HP` to one line:
+
+```text
+/goal Condition, judged only on what this conversation shows after this /goal was set: a Bash call of exactly `<test>` exits 0 and its output ends in a line `PASS`, and the change is left uncommitted. Start step, not part of the condition: read <brief> first and follow it.
+```
+
+`claude -p` argv, `timeout -k 10 540` and `--max-turns 30` stay as they are.
+
+## C2. Headless brief fact (S-P2)
+
+A new line in the `## Facts` list of the headless brief, right after `- Run the test command exactly as written, as one Bash call.`:
+
+```text
+- The goal needs the output of the test command to end in a line `PASS`.
+```
+
+## C3. Owns refusal lines (S-P4)
+
+Each prints one line on stderr through `fail`, exit 1, before anything is made.
+
+| Rule | Line |
+|------|------|
+| Kept (FR-008) | `Owns path <p> must be repo-relative, with no glob.` (unchanged) |
+| Deny list (FR-005) | `Owns path <p> names a protected folder.` |
+| Symlink parent, commit or worktree (FR-006) | `Owns path <p>: a parent folder is a symlink.` |
+| Overlap (FR-007) | `Owns path <p> is owned by <worker>.` |
+| Worktree list of a machine cannot be read (`<machine>` is `local` or the saved machine label) | `Cannot list the worktrees on <machine>.` |
+| Owns file of a row cannot be read | `Cannot read the Owns list of <worker>.` |
+
+The deny-list and base-commit symlink lines come from `chkowns`. The worktree symlink line comes from `chklinks` (`adopt` after its folder checks, `followup`). The owned-by and the two cannot lines come from the `start` overlap loop.
+
+The line `Owns path <p>: folder <d> is not in the base commit.` is removed (FR-004).
+
+## C4. Models hook output (S-P5)
+
+Deny (unchanged shape):
+
+```json
+{"hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "<path>: <problems>\nFix the file, then run the step again."}}
+```
+
+Warn, with an entry for the called agent:
+
+```json
+{"systemMessage": "<path>: <problems>\nThe call goes on. Fix the file.", "hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": {...}}}
+```
+
+Warn, with no entry (or an empty entry) for the called agent:
+
+```json
+{"systemMessage": "<path>: <problems>\nThe call goes on. Fix the file."}
+```
+
+`<problems>` is the problem lines joined with `\n`, at most 10, then `... and <n> more.`, as `deny()` builds them today. No problem and no entry: no output.
+
+## C5. Close step 6 (S-P6)
+
+`skills/st-close/SKILL.md` step 6 opens with these lines. The rest of the step (Fix now, Keep) stays.
+
+```text
+6. **Shortcuts.** `st-close` reports the rows from `scripts/st-shortcuts.sh`. Show each row.
+   A row is routine when its marker text names its limit and, after a comma, when to upgrade
+   (`ponytail: <the limit>, <when to upgrade>`). Show a routine row as one report line, with no question.
+   For each other row, the user picks fix now or keep.
+```
+
+## C6. Doc lines
+
+- `skills/st-worker/SKILL.md`, Headless paragraph, new last sentences: ``The headless goal is met only when the test command's output ends in a line `PASS`: give a test command that prints that line on success, for example a script whose last line is `echo PASS`. The form `<cmd> && echo PASS` is not proven to pass the exact `Bash(<test>)` allow rule of the headless run.``
+- `skills/st-worker/SKILL.md`, the `--autonomous` stop paragraph, whole new text: ``With `--autonomous`, `start` stops before it makes anything when the task has no `Owns:` paths, or a path has a glob, is not repo-relative, has a part `.git`, `.stratum`, `.claude`, `.githooks` or `.husky`, has a parent folder that is a symlink in the base commit, or is in the `.stratum/approve/owns` of another live worker of the roster on this machine or the new worker's machine. A path in a folder that the base commit does not have is fine. `adopt` and `followup` check the same path rules, and also refuse a parent folder that is a symlink in the worktree. Write exact repo-relative paths in the task's `Owns:` line and run `start` again.``
+- `README.md`, Model overrides (keep `A bad entry for another agent only shows a warning` on one line): replace `A bad file blocks every Stratum agent start with a message that names the problem.` with ``Bad JSON, a top level that is not an object, or a bad entry for the agent that starts blocks that start with a message that names the problem. A bad entry for another agent only shows a warning, and the start goes on.``
+
+## C7. Hook callers (S-P5, G12)
+
+`skills/st-model/SKILL.md` step 6: a new line right after the line that starts `If it prints a deny`. The line `Applies on the next start. A worker that already started keeps its copy.` stays.
+
+```text
+   If it prints a `systemMessage` warning, show it too: an agent whose own entry it names will not start until that entry is fixed.
+```
+
+`skills/st-status/SKILL.md` step 7: the line `(read-only) and quote the reason it prints. Stratum agents will not start until it is fixed.` becomes:
+
+```text
+   (read-only) and quote the deny reason or the `systemMessage` warning it prints. Bad JSON or a top level that is not an
+   object stops every Stratum agent start. A bad entry stops only its own agent's start; for any other agent it shows a warning.
+```
+
+Pins (`tests/test_model_files.sh`, one line each, read in the step's range): ``If it prints a `systemMessage` warning, show it too`` (st-model step 6), `A bad entry stops only its own agent's start` (st-status step 7), and no `Stratum agents will not start until it is fixed.` in st-status step 7.

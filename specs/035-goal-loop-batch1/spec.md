@@ -102,5 +102,8 @@ At Close, a shortcut marker that names its limit and when to upgrade is reported
 ## Assumptions
 
 - The live headless `/goal` probe, the live check that the S-P5 warning shows to the user, and a live Close run are done by the orchestrator (brief rule).
-- Headless test commands print `PASS` on success, as this project's test command does.
+- Headless test commands print `PASS` on success. This project's own full test command has `*`, which `headless` refuses, so a headless run here needs a test command or script that prints `PASS` itself.
 - `DESIGN.md` and `skills/st-fast/SKILL.md` drift is for the orchestrator (G8).
+- Known limit: `adopt` and `followup` add Owns paths with no overlap check. FR-007 names `start` only.
+- Known limit: a roster row on a third machine (neither `local` nor the new worker's machine) is skipped by the overlap check (G5).
+- Known limit: the overlap check finds another worker's worktree, an adopted one included, by its branch in `git worktree list` (G10). A worker whose worktree is not on its roster branch is not seen.
