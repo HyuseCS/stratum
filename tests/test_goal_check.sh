@@ -640,7 +640,7 @@ s14=$(git -C "$r" ls-files -s)
 gc "$r" ready commit "$r" "$base" main f.py
 check "T6 R14 ready commit fails on a staged submodule move hidden by diff.ignoreSubmodules" 'nr commit tree && [ "$(git -C "$r" ls-files -s)" = "$s14" ] && [ "$(git -C "$r" diff --cached --ignore-submodules=none --name-only)" = sub ]'
 
-rrun=r-1700000000-abcd
+rrun='r-1700000000-abcd'
 rh() { { git -C "$1" diff --no-ext-diff --no-color "$2" HEAD --; [ -z "${3-}" ] || cat "$1/$3"; } | sha256sum | cut -c1-64; }
 rrec() {
   local f=$1 v=$2 h=$3 l; shift 3
