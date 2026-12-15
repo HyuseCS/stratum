@@ -128,7 +128,7 @@ None.
 
 ## Phase 7: Polish
 
-- [ ] T011 Run the brief's full test command once, as one Bash call with a 600000 ms timeout, after T002, T004, T006, T008 and T010 are committed (SC-001). The orchestrator asked for this one full-suite task. Test: `f=0; for t in tests/*.sh; do bash "$t" </dev/null >/dev/null 2>&1 || { echo "FAILED $t"; f=1; }; done; for t in tests/*.py; do python3 "$t" </dev/null >/dev/null 2>&1 || { echo "FAILED $t"; f=1; }; done; for t in tests/*.mjs; do node "$t" </dev/null >/dev/null 2>&1 || { echo "FAILED $t"; f=1; }; done; [ $f = 0 ] && echo PASS`.
+- [x] T011 Run the brief's full test command once, as one Bash call with a 600000 ms timeout, after T002, T004, T006, T008 and T010 are committed (SC-001). The orchestrator asked for this one full-suite task. Test: `f=0; for t in tests/*.sh; do bash "$t" </dev/null >/dev/null 2>&1 || { echo "FAILED $t"; f=1; }; done; for t in tests/*.py; do python3 "$t" </dev/null >/dev/null 2>&1 || { echo "FAILED $t"; f=1; }; done; for t in tests/*.mjs; do node "$t" </dev/null >/dev/null 2>&1 || { echo "FAILED $t"; f=1; }; done; [ $f = 0 ] && echo PASS`.
 
 ---
 
@@ -138,7 +138,8 @@ Gate: T012, T013 and T014 gate the first release (the version bump after merge),
 
 These three are orchestrator gates, not `[P]` build tasks, so they have no `Owns:`. Each uses its own scratch files (`/tmp/probe-task.md` and `/tmp/probe-test.sh`, `/tmp/st035-hook/`, `/tmp/st035-close/`).
 
-- [ ] T012 Live headless `/goal` probes (S-P2), quickstart.md 4.1: probe A with a script that prints `PASS`, probe B with the `<cmd> && echo PASS` form. Test: `bash scripts/st-worker.sh headless P1 --task /tmp/probe-task.md --test 'bash /tmp/probe-test.sh'`, then `bash scripts/st-worker.sh headless P2 --task /tmp/probe-task.md --test 'bash tests/test_shortcuts.sh >/dev/null && echo PASS'`.
+- [x] T012 Live headless `/goal` probes (S-P2), quickstart.md 4.1: probe A with a script that prints `PASS`, probe B with the `<cmd> && echo PASS` form. Test: `bash scripts/st-worker.sh headless P1 --task /tmp/probe-task.md --test 'bash /tmp/probe-test.sh'`, then `bash scripts/st-worker.sh headless P2 --task /tmp/probe-task.md --test 'bash tests/test_shortcuts.sh >/dev/null && echo PASS'`.
+  Result (2026-12-15, a clean clone of main at 5b1c637, scratch files in the orchestrator scratchpad): probe A passed; the session file shows the exact Bash call of the test script with the tool result `PASS`, the edit was left uncommitted, HEAD did not move. Probe B passed: exit 0, `headless worker-p2 success 6 0.139481345`, and the session file shows the exact Bash call `bash tests/test_shortcuts.sh >/dev/null && echo PASS` allowed in `dontAsk` mode with the tool result `PASS`. So the C6 sentence that this form is not proven can be dropped in a later change.
 - [ ] T013 Live check that the S-P5 warning shows to the user, quickstart.md 4.2. Test: manual, quickstart.md 4.2 steps 1 to 4 (the warning names `st-nobody`, then the own-entry start is denied).
 - [ ] T014 Live Close run with one routine and one other shortcut row, quickstart.md 4.3. Test: manual, quickstart.md 4.3 steps 1 to 3 (one report line, one fix now or keep question).
 
