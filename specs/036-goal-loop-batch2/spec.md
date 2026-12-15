@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Issue #160, batch 2: S-P3 stall and budget stop for pane workers, S-P7 review-fix goal with a REVIEW PASS receipt, the owns() parse fix, and a scratch-repo allow rule in the git guard." Decisions: `decisions.md` G1 to G18.
+**Input**: User description: "Issue #160, batch 2: S-P3 stall and budget stop for pane workers, S-P7 review-fix goal with a REVIEW PASS receipt, the owns() parse fix, and a scratch-repo allow rule in the git guard." Decisions: `decisions.md` G1 to G19.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -82,7 +82,7 @@ A session that makes a scratch repo in its own scratchpad to probe git can commi
 5. **Given** a repo in the scratchpad, **When** `git push` runs there, **Then** it asks.
 6. **Given** a worktree of an outside repo placed in the scratchpad, or a repo in another session's scratchpad, **When** a commit runs there, **Then** it asks.
 7. **Given** a scratch repo, **When** a commit with an AI attribution line or `--no-verify` runs, **Then** it is still denied.
-8. **Given** a scratch repo, **When** the command also holds a `cd`, a `GIT_` word, a segment that is not git, a target that does not resolve, a substitution, a `-c` or `--config-env`, or an assignment word before `git`, or the hook input has no `cwd`, **Then** it keeps the normal decision (G17, G18).
+8. **Given** a scratch repo, **When** the command is not exactly `git -C <dir> <local subcommand> <args...>` in each segment, or holds a character outside the G19 set (such as `$`, `{`, `~`, a glob or a backslash), or a target does not resolve, or the hook input has no `cwd`, or `GIT_DIR`, `GIT_WORK_TREE` or `GIT_COMMON_DIR` is set, or `hooks/st-approve.py` did not load, **Then** it keeps the normal decision (G19).
 
 ### Edge Cases
 
@@ -105,7 +105,7 @@ A session that makes a scratch repo in its own scratchpad to probe git can commi
 - **FR-007**: `st-goal-check.sh review-goal` MUST print one goal line with the rounds rule, the exact `review` command and the `needs-user` command (G10).
 - **FR-008**: `skills/st-build/SKILL.md` MUST hold the review-fix goal steps (G11).
 - **FR-009**: `owns()` MUST start the list only on a line that starts with `Owns:` after optional white space (G1).
-- **FR-010**: The git guard MUST give no ask for a git command whose every target repo is in the calling session's scratchpad by G12 to G14, G17 and G18, and MUST keep every deny. A command the guard cannot parse is not lifted (G18).
+- **FR-010**: The git guard MUST give no ask for a git command whose every target repo is in the calling session's scratchpad by G12, G13, G14 and G19 (only the form `git -C <dir> <local subcommand> <args...>`), and MUST keep every deny. A command the guard cannot parse is not lifted (G18).
 - **FR-011**: The scratch rule MUST NOT cover a repo outside the scratchpad, a symlink out of it, a worktree of an outside repo, another session's scratchpad, or a command that reaches a remote.
 
 ## Success Criteria *(mandatory)*
@@ -122,5 +122,5 @@ A session that makes a scratch repo in its own scratchpad to probe git can commi
 - `scripts/st-advisor.sh` and `hooks/st-approve.py` are not changed. The monitor's `wait --deadline` call passes the current monitor command rule of `hooks/st-approve.py` as is.
 - Known limit: the review receipt proves the record file, not that Codex ran; a session can edit the file by hand (G9).
 - Known limit: the scratchpad name follows Claude Code 2.1.337. A later naming only turns the rule off (G12).
-- Known limit: the scratch rule does not stop a crafted repo (a command with a substitution is never lifted, G18). It also does not judge git's own hooks, `rebase -x` or a partial-clone fetch. The guard is a guard against mistakes, and `bash -c "..."` already gets no decision today (G17 C).
+- Known limit: the scratch rule does not stop a crafted repo (a command with `$`, a backtick or a brace is never lifted, G19). It also does not judge git's own hooks, `rebase -x` or a partial-clone fetch. The guard is a guard against mistakes, and `bash -c "..."` already gets no decision today (G17 C).
 - Known limit: a false stall (a worker that waits on its own subagent with a still pane) costs one report to the user (G6).

@@ -47,7 +47,14 @@ Expected: the OL rows pass. A prose `Owns:` line above the real line gives only 
 python3 tests/test_git_guard.py
 ```
 
-Expected: `OK`. The `test_scratch_*` cases build a fake temp root, so the session's real scratchpad is never touched. A commit in a scratch repo gives no decision. An outside repo, a symlink out, a worktree of an outside repo, another session's scratchpad, a push, or a missing `session_id` asks. A command with a `cd` (also in `( )`, after `false &&` or in a pipe), a `GIT_` word, an `eval`, a segment that is not git, a substitution, a `-c` or `--config-env`, an assignment word before `git`, or a target that does not resolve also asks. So does a hook input with no `cwd`, and any line the guard cannot parse (G17, G18). An attribution line or `--no-verify` is still denied.
+Expected: `OK`. The `test_scratch_*` cases build a fake temp root, so the session's real scratchpad is never touched. `git -C <scratch repo> commit` gives no decision. An outside repo, a symlink out, a worktree of an outside repo, another session's scratchpad, a push, or a missing `session_id` asks. These also ask (G18, G19):
+- any segment that is not exactly `git -C <dir> <local subcommand> <args...>`, such as the form without `-C`, a `cd`, `eval`, `true &&`, an assignment word, `--git-dir`, `--exec-path`, `--config-env`, `-c` or brace options;
+- any `$`, `{`, `~`, glob or backslash in the text;
+- a target that does not resolve, or a hook input with no `cwd`;
+- a `GIT_DIR` in the hook environment, or a guard that could not load `hooks/st-approve.py`;
+- any line the guard cannot parse.
+
+An attribution line or `--no-verify` is still denied.
 
 ## 5. Docs (G16)
 
@@ -64,5 +71,5 @@ Operator check D3 (G7), gates the first release of this batch: in a live Claude 
 ## 7. Open-line items
 
 - `docs/harness/model/skills-core.c4:122` names only the goal, ready, pass and needs-user forms of `st-goal-check.sh`. It is outside Owns and stays as it is (Inspect F16).
-- The full test command of SC-001 in `spec.md` runs after the merge.
+- The worker that builds this batch runs the full test command of SC-001 in `spec.md` before it writes its result file, not after the merge.
 - The brief's clause "including a command the guard cannot parse" is not built: a line the guard cannot parse always keeps its normal decision (G18).
