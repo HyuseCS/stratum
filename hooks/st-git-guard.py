@@ -45,6 +45,10 @@ MERGE = re.compile(r"Merge (branch|pull request|remote-tracking branch) .*|Rever
 ATTRIBUTION = re.compile(r"(?im)^[^\w\n]*(co-authored-by:|generated (with|by) \[?(claude|anthropic)\b)")
 CO_AUTHOR = re.compile(r"(?i)\s*co-authored-by\s*[:=]")
 NO_AI = "the message has an AI attribution line (Co-Authored-By or Generated with)"
+LOCAL = {"add", "commit", "reset", "checkout", "switch", "restore", "clean", "branch", "tag", "stash", "rm", "mv"}
+SCRATCH_WORD = r"[A-Za-z0-9._/=:@,+%-]+"
+FORM = re.compile(rf"git -C ({SCRATCH_WORD}) ({'|'.join(sorted(LOCAL))})"
+                  rf"(?: (?:{SCRATCH_WORD}|'[A-Za-z0-9._/=:@,+% -]+'))*")
 try:
     _spec = importlib.util.spec_from_file_location(
         "st_approve", os.path.join(os.path.dirname(os.path.realpath(__file__)), "st-approve.py"))
@@ -258,6 +262,53 @@ def resolve(base, target, fix=os.path.realpath):
     if base is None or not target or target.startswith("-") or any(c in target for c in "$`*?["):
         return None
     return fix(os.path.join(base, os.path.expanduser(target)))
+
+
+def scratchpad(session):
+    if not isinstance(session, str) or not session:
+        return None
+    # ponytail: scratchpad path follows Claude Code 2.1.337, a new naming turns the rule off, update the path when it moves
+    root = os.path.realpath(os.environ.get("CLAUDE_CODE_TMPDIR") or os.environ.get("TMPDIR") or "/tmp")
+    q = str(int.from_bytes(hashlib.sha256(session.lower().encode()).digest()[:8], "big") % 10**12).zfill(12)
+    scratch = os.path.join(root, f"claude-{os.getuid()}", "s", q, "scratchpad")
+    if os.path.isdir(scratch) and os.path.realpath(scratch) == scratch and os.stat(scratch).st_uid == os.getuid():
+        return scratch
+    return None
+
+
+def covered(d, scratch):
+    if d is None:
+        return False
+    paths = [git(["rev-parse", "--show-toplevel"], d),
+             git(["rev-parse", "--path-format=absolute", "--git-common-dir"], d)]
+    return all(paths) and all(os.path.commonpath([os.path.realpath(p), scratch]) == scratch for p in paths)
+
+
+def scratch_lift(command, cwd, session):
+    try:
+        m = FORM.fullmatch(command)
+        if not m or any(k.startswith("GIT_") for k in os.environ) or not isinstance(cwd, str) or not cwd:
+            return False
+        scratch = scratchpad(session)
+        p = m[1]
+        parts = p.split("/")
+        if scratch is None or not p.startswith("/") or "//" in p or "." in parts or ".." in parts:
+            return False
+        top = git(["rev-parse", "--show-toplevel"], p)
+        if not top or not p == os.path.realpath(p) == os.path.realpath(top):
+            return False
+        gd = p + "/.git"
+        if git(["rev-parse", "--absolute-git-dir"], p) != gd \
+                or git(["rev-parse", "--path-format=absolute", "--git-common-dir"], p) != gd \
+                or not os.path.isdir(gd) or os.path.islink(gd):
+            return False
+        errors = []
+        for base, dirs, files in os.walk(gd, onerror=errors.append, followlinks=False):
+            if any(os.path.islink(os.path.join(base, n)) for n in dirs + files):
+                return False
+        return not errors and covered(resolve(cwd, p), scratch)
+    except Exception:
+        return False
 
 
 def stratum_dir(cwd):
@@ -520,6 +571,7 @@ def main():
         return bool(parsed and re.fullmatch(r"[a-z][a-z0-9-]*", parsed[0]))
 
     joined = JOIN.sub(r"\1", command)
+    parsed = True
     try:
         for text in dict.fromkeys((command, joined)):
             here, left = cwd, False
@@ -527,6 +579,7 @@ def main():
             for seg in segs:
                 check(seg, only=len(segs) == 1 and seg == shlex.split(text))
     except ValueError:
+        parsed = False
         decision, reasons, here, left = None, [], cwd, False
         lines, bodies, clean, runs, quiet = command.split("\n"), [], True, False, set()
         for n, line in enumerate(lines):
@@ -577,6 +630,9 @@ def main():
                         "Every git command asks until it loads.")
     elif commit and unjudgeable(command):
         decision, reasons = "deny", [FORM_DENY]
+    if decision == "ask" and parsed and unjudgeable is not None \
+            and scratch_lift(command, data.get("cwd"), data.get("session_id")):
+        decision = None
     if decision:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
