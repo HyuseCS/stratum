@@ -125,13 +125,21 @@ class GitGuardTest(unittest.TestCase):
     def set_mode(self, mode, key="commit"):
         self.options = {**self.options, f"CLAUDE_PLUGIN_OPTION_{key.upper()}": mode}
 
-    def run_guard(self, command, guard=GUARD):
-        env = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_PLUGIN_OPTION_")}
-        env.update(self.options)
-        payload = json.dumps({"tool_name": "Bash", "cwd": self.repo,
-                              "tool_input": {"command": command}})
-        r = subprocess.run([sys.executable, guard], input=payload, env=env,
-                           capture_output=True, text=True)
+    def run_guard(self, command, guard=GUARD, cwd=None, session=None, env=None, no_cwd=False, proc_cwd=None):
+        environ = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_PLUGIN_OPTION_")}
+        environ.update(self.options)
+        for key, value in (env or {}).items():
+            if value is None:
+                environ.pop(key, None)
+            else:
+                environ[key] = value
+        payload = {"tool_name": "Bash", "cwd": cwd or self.repo, "tool_input": {"command": command}}
+        if no_cwd:
+            del payload["cwd"]
+        if session is not None:
+            payload["session_id"] = session
+        r = subprocess.run([sys.executable, guard], input=json.dumps(payload), env=environ,
+                           capture_output=True, text=True, cwd=proc_cwd)
         self.assertEqual(r.returncode, 0, r.stderr)
         if not r.stdout.strip():
             return None, ""
@@ -865,6 +873,344 @@ class GitGuardTest(unittest.TestCase):
         self.assertEqual(self.run_guard("git commit -m 'fix: x' -m '--no-veri'"), (None, ""))
         self.set_mode("deny", "discard")
         self.assertEqual(self.run_guard("git checkout -- --force"), (None, ""))
+
+    SCRATCH_SID = "1d683a19-7e48-4e95-9275-8618e1bdaf4b"
+
+    def git_here(self, *args):
+        subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@t", *args], check=True,
+                       capture_output=True, env=git_env(self.tmp.name))
+
+    def scratch_home(self, session_dir="227096066002"):
+        root = os.path.realpath(os.path.join(self.tmp.name, "t"))
+        return root, os.path.join(root, f"claude-{os.getuid()}", "s", session_dir, "scratchpad")
+
+    def scratch_repo(self, folder):
+        os.makedirs(folder)
+        self.git_here("init", "-q", "-b", "main", folder)
+        self.git_here("-C", folder, "commit", "-q", "--allow-empty", "-m", "i")
+        return folder
+
+    def scratch_fixture(self):
+        root, scratch = self.scratch_home()
+        return root, scratch, self.scratch_repo(os.path.join(scratch, "r"))
+
+    def outside_repo(self):
+        o = self.scratch_repo(os.path.join(self.tmp.name, "o"))
+        os.makedirs(os.path.join(o, "inner"))
+        return o
+
+    def scratch_run(self, command, root, env=None, **keys):
+        keys.setdefault("session", self.SCRATCH_SID)
+        unset = {k: None for k in os.environ if k.startswith("GIT_")}
+        return self.run_guard(command, env={"CLAUDE_CODE_TMPDIR": root, **unset, **(env or {})}, **keys)
+
+    def test_scratch_commit_dash_c(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} commit -m 'fix: x'", root), (None, ""))
+
+    def test_scratch_cwd_form_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run("git commit -m 'fix: x'", root, cwd=r)[0], "ask")
+
+    def test_scratch_unparsed_line_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run("git commit -m 'fix: x' && echo it's", root, cwd=r)[0], "ask")
+
+    def test_scratch_two_lines_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run("git commit -m 'fix: x'\necho it's", root, cwd=r)[0], "ask")
+
+    def test_scratch_non_git_segment_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"true && git -C {r} commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_substitution_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.set_mode("ask", "reset_hard")
+        self.assertEqual(self.scratch_run(f'git -C {r} reset --hard "$(true)"', root)[0], "ask")
+
+    def test_scratch_config_flag_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} -c core.fsmonitor=x commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_assignment_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"PATH=/x git -C {r} commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_no_cwd_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} commit -m 'fix: x'", root, no_cwd=True, proc_cwd=r)[0],
+                         "ask")
+
+    def test_scratch_brace_options_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        p = os.path.join(self.repo, "sub")
+        self.set_mode("ask", "reset_hard")
+        cmd = "git -C " + r + " -{-git-dir=" + p + "/.git,-work-tree=" + p + "} reset --hard"
+        self.assertEqual(self.scratch_run(cmd, root)[0], "ask")
+
+    def test_scratch_namespace_brace_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        p = os.path.join(self.repo, "sub")
+        cmd = "git -C " + r + " --namespace {x,-C," + p + ",push,origin,main,--repo} rebase"
+        self.assertEqual(self.scratch_run(cmd, root)[0], "ask")
+
+    def test_scratch_exec_path_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} --exec-path={scratch} commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_config_env_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} --config-env=x=Y commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_git_dir_covered_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} --git-dir={r}/.git commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_ansi_quote_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertIsNotNone(self.scratch_run(f"git -C {r} commit $'--no-verify' -m 'fix: x'", root)[0])
+
+    def test_scratch_dollar_subject_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f'git -C {r} commit -m "fix: cost $5"', root)[0], "ask")
+
+    def test_scratch_load_error_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        loose = os.path.join(self.tmp.name, "loose")
+        os.makedirs(loose)
+        shutil.copy(GUARD, loose)
+        guard = os.path.join(loose, os.path.basename(GUARD))
+        self.assertEqual(self.scratch_run(f"git -C {r} commit -m 'fix: x'", root, guard=guard)[0], "ask")
+
+    def test_scratch_git_dir_env_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} commit -m 'fix: x'", root, env={"GIT_DIR": r + "/.git"})[0],
+                         "ask")
+
+    def test_scratch_two_commands_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} add f && git -C {r} commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_symlink_branch_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        p = os.path.join(self.repo, "sub")
+        os.makedirs(os.path.join(r, "d"))
+        open(os.path.join(r, "d", "f"), "w").close()
+        self.git_here("-C", r, "add", "d")
+        self.git_here("-C", r, "commit", "-q", "-m", "d")
+        self.git_here("-C", r, "checkout", "-q", "-b", "b")
+        self.git_here("-C", r, "rm", "-rq", "d")
+        os.symlink(p, os.path.join(r, "d"))
+        self.git_here("-C", r, "add", "d")
+        self.git_here("-C", r, "commit", "-q", "-m", "link")
+        self.git_here("-C", r, "checkout", "-q", "main")
+        self.set_mode("ask", "reset_hard")
+        self.assertEqual(self.scratch_run(f"git -C {r} checkout -q b && git -C {r}/d reset --hard", root)[0], "ask")
+
+    def test_scratch_newline_in_dir_asks(self):
+        root, scratch, _ = self.scratch_fixture()
+        self.scratch_repo(os.path.join(scratch, "x ; "))
+        os.symlink(os.path.join(self.repo, "sub"), os.path.join(scratch, "x\n"))
+        self.set_mode("ask", "reset_hard")
+        cmd = "git -C '" + os.path.join(scratch, "x\n") + "' reset --hard"
+        self.assertEqual(self.scratch_run(cmd, root)[0], "ask")
+
+    def test_scratch_paren_group_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        for cmd in (f"git -C {r} commit -m 'fix: x' x(|)git",
+                    f"git -C {r} commit -m 'fix: x' x(git -C {r} status|)git -C {r} status -n"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNotNone(self.scratch_run(cmd, root)[0], cmd)
+
+    def test_scratch_relative_dir_asks(self):
+        root, scratch, _ = self.scratch_fixture()
+        self.assertEqual(self.scratch_run("git -C r commit -m 'fix: x'", root, cwd=scratch)[0], "ask")
+
+    def test_scratch_dotdot_asks(self):
+        root, scratch, _ = self.scratch_fixture()
+        o = self.outside_repo()
+        r3 = self.scratch_repo(os.path.join(scratch, "r3"))
+        os.symlink(os.path.join(o, "inner"), os.path.join(r3, "d"))
+        self.set_mode("ask", "reset_hard")
+        self.assertEqual(self.scratch_run(f"git -C {r3}/d/.. reset --hard", root)[0], "ask")
+
+    def test_scratch_subfolder_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        os.makedirs(os.path.join(r, "sub"))
+        open(os.path.join(r, "sub", "f"), "w").close()
+        self.assertEqual(self.scratch_run(f"git -C {r}/sub commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_self_symlink_asks(self):
+        root, scratch, _ = self.scratch_fixture()
+        r4 = self.scratch_repo(os.path.join(scratch, "r4"))
+        os.symlink(r4, os.path.join(r4, "self"))
+        self.git_here("-C", r4, "add", "self")
+        self.git_here("-C", r4, "commit", "-q", "-m", "link")
+        self.assertEqual(self.scratch_run(f"git -C {r4}/self commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_git_symlink_asks(self):
+        root, scratch, _ = self.scratch_fixture()
+        o = self.outside_repo()
+        r5 = self.scratch_repo(os.path.join(scratch, "r5"))
+        shutil.rmtree(os.path.join(r5, ".git", "refs", "heads"))
+        os.symlink(os.path.join(o, ".git", "refs", "heads"), os.path.join(r5, ".git", "refs", "heads"))
+        self.set_mode("ask", "branch_delete")
+        self.set_mode("ask", "reset_hard")
+        self.assertEqual(self.scratch_run(f"git -C {r5} branch -D x", root)[0], "ask")
+        self.assertEqual(self.scratch_run(f"git -C {r5} reset --hard", root)[0], "ask")
+
+    def test_scratch_gitfile_asks(self):
+        root, scratch, _ = self.scratch_fixture()
+        g = os.path.join(scratch, "g")
+        self.git_here("init", "-q", "--separate-git-dir", os.path.join(scratch, "gd"), g)
+        self.assertEqual(self.scratch_run(f"git -C {g} commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_quoted_pipe_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} commit -q -m 'fix: a | b'", root)[0], "ask")
+        self.assertEqual(self.scratch_run(f"git -C {r} commit -m 'fix(scope): x'", root)[0], "ask")
+
+    def test_scratch_punct_quote_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        for cmd in (f"git -C {r} commit '|' --no-verify -m 'fix: x'", f"git -C {r} commit '' --no-verify -m 'fix: x'"):
+            with self.subTest(cmd=cmd):
+                self.assertIsNotNone(self.scratch_run(cmd, root)[0], cmd)
+
+    def test_scratch_rebase_exec_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} rebase -x 'true' main", root)[0], "ask")
+        self.assertIsNotNone(self.scratch_run(f"git -C {r} merge -s ours main", root)[0])
+
+    def test_scratch_git_env_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} commit -m 'fix: x'", root,
+                                          env={"GIT_CONFIG_PARAMETERS": "'core.fsmonitor=x'"})[0], "ask")
+        with self.subTest(env="GIT_EDITOR"):
+            self.assertEqual(self.scratch_run(f"git -C {r} commit -m 'fix: x'", root,
+                                              env={"GIT_EDITOR": "true"})[0], "ask")
+
+    def test_scratch_unparsed_with_dash_c_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} commit -m 'fix: x' && echo it's", root, cwd=r)[0], "ask")
+
+    def test_scratch_unparsed_with_cd_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"cd {r} && git commit -m 'fix: x' && echo it's", root)[0], "ask")
+
+    def test_scratch_unparsed_lists_ask(self):
+        root, scratch, r = self.scratch_fixture()
+        for cmd in ('git config --global a.b "$(echo "c")"', "git worktree remove x; echo it's",
+                    'git -c alias.x=status x "$(echo "c")"'):
+            with self.subTest(cmd=cmd):
+                self.assertIsNotNone(self.scratch_run(cmd, root, cwd=r)[0], cmd)
+
+    def test_scratch_subshell_cd_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.set_mode("ask", "reset_hard")
+        self.assertEqual(self.scratch_run(f"(cd {r}); git reset --hard", root)[0], "ask")
+
+    def test_scratch_false_cd_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"false && cd {r}; git commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_pipe_cd_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"cd {r} | true; git commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_export_git_env_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        p = os.path.join(self.repo, "sub")
+        self.set_mode("ask", "clean")
+        self.assertEqual(self.scratch_run(f"export GIT_WORK_TREE={p}; git -C {r} clean -fdx", root)[0], "ask")
+
+    def test_scratch_unresolved_target_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        p = os.path.join(self.repo, "sub")
+        self.set_mode("ask", "reset_hard")
+        self.assertEqual(self.scratch_run(f'R={p}; git -C "$R" reset --hard', root, cwd=r)[0], "ask")
+
+    def test_scratch_eval_cd_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        p = os.path.join(self.repo, "sub")
+        self.assertEqual(self.scratch_run(f"eval 'cd {p}'; git commit -m 'fix: x'", root, cwd=r)[0], "ask")
+
+    def test_scratch_outside_repo_asks(self):
+        root, scratch, _ = self.scratch_fixture()
+        p = os.path.join(self.repo, "sub")
+        self.assertEqual(self.scratch_run(f"git -C {p} commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_symlink_out_asks(self):
+        root, scratch, _ = self.scratch_fixture()
+        os.symlink(os.path.join(self.repo, "sub"), os.path.join(scratch, "link"))
+        self.assertEqual(self.scratch_run(f"git -C {scratch}/link commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_push_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        for cmd in (f"git -C {r} push", f"git -C {r} fetch origin main:main"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.scratch_run(cmd, root)[0], "ask", cmd)
+
+    def test_scratch_outside_worktree_asks(self):
+        root, scratch, _ = self.scratch_fixture()
+        sub = os.path.join(self.repo, "sub")
+        self.git_here("-C", sub, "commit", "-q", "-m", "i")
+        self.git_here("-C", sub, "worktree", "add", "-q", os.path.join(scratch, "wt"), "-b", "w")
+        self.assertEqual(self.scratch_run(f"git -C {scratch}/wt commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_other_session_asks(self):
+        root, scratch, _ = self.scratch_fixture()
+        _, other_scratch = self.scratch_home("000000000001")
+        other = self.scratch_repo(os.path.join(other_scratch, "r"))
+        self.assertEqual(self.scratch_run(f"git -C {other} commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_denies_stay(self):
+        root, scratch, r = self.scratch_fixture()
+        self.set_mode("auto")
+        for cmd in (f"git -C {r} commit -m 'fix: x' -m 'Co-Authored-By: a <a@b.c>'",
+                    f"git -C {r} commit --no-verify -m 'fix: x'", f"git -C {r} add -A"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.scratch_run(cmd, root)[0], "deny", cmd)
+
+    def test_scratch_no_session_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} commit -m 'fix: x'", root, session=None)[0], "ask")
+
+    def test_scratch_missing_folder_asks(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} commit -m 'fix: x'", root,
+                                          session="00000000-0000-0000-0000-000000000000")[0], "ask")
+
+    def test_scratch_folder_symlink_asks(self):
+        root, scratch = self.scratch_home()
+        real = os.path.join(root, "real")
+        r = self.scratch_repo(os.path.join(real, "r"))
+        os.makedirs(os.path.dirname(scratch))
+        os.symlink(real, scratch)
+        self.assertEqual(self.scratch_run(f"git -C {scratch}/r commit -m 'fix: x'", root)[0], "ask")
+        self.assertEqual(self.scratch_run(f"git -C {r} commit -m 'fix: x'", root)[0], "ask")
+
+    def test_scratch_tmpdir_fallback(self):
+        root, scratch, r = self.scratch_fixture()
+        self.assertEqual(self.scratch_run(f"git -C {r} commit -m 'fix: x'", root,
+                                          env={"CLAUDE_CODE_TMPDIR": None, "TMPDIR": root}), (None, ""))
+
+    def test_scratch_local_asks_lifted(self):
+        root, scratch, r = self.scratch_fixture()
+        for key in ("reset_hard", "discard", "clean", "branch_delete"):
+            self.set_mode("ask", key)
+        for cmd in (f"git -C {r} reset --hard", f"git -C {r} checkout .", f"git -C {r} clean -f",
+                    f"git -C {r} branch -D x", f"git -C {r} restore ."):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.scratch_run(cmd, root), (None, ""), cmd)
+
+    def test_scratch_other_asks_stay(self):
+        root, scratch, r = self.scratch_fixture()
+        for cmd in (f"git -C {r} -c alias.x=status x", f"git --git-dir={r}/.git commit -m 'fix: x'",
+                    f"GIT_DIR={r}/.git git commit -m 'fix: x'", f"env -C {r} git commit -m 'fix: x'",
+                    f"git -C {r} worktree remove x"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.scratch_run(cmd, root)[0], "ask", cmd)
 
 
 class CommentBorderTest(unittest.TestCase):

@@ -131,18 +131,22 @@ In the goal run, follow the goal line:
 
 ## C8 Git guard scratch rule (US4, FR-010, FR-011)
 
-This contract follows G19 and G20. G19 replaces the lists of barred words in G17 A and G18 with one exact allowed form, and G20 narrows it. G18 still holds: a command that the guard cannot parse (the `ValueError` fallback path) is never lifted.
+This contract follows G21 and G22. G21 replaces the multi-segment form of G19 and G20 with one command in one strict text pattern, and G22 narrows it. What stays from earlier decisions (G22 item 5): G12, G14 (with its list narrowed by G22 item 2), the G17 A rule that only an `ask` is lifted and every deny stays, and the G18 rule that a command the guard cannot parse (the `ValueError` fallback path) is never lifted.
 
-- `LOCAL` = `add`, `commit`, `rebase`, `reset`, `clean`, `checkout`, `restore`, `switch`, `branch`, `update-ref`, `merge`, `cherry-pick`, `revert`, `am`, `tag`, `stash`, `rm`, `mv`, `status`, `log`, `diff`, `show`, `rev-parse`.
-- `ALLOWED` = the regex `[A-Za-z0-9 _./:=@%+,'"()\-;&|]*`, which must match the whole text. It has no newline (G20 item 2).
+- `LOCAL` = `add`, `commit`, `reset`, `checkout`, `switch`, `restore`, `clean`, `branch`, `tag`, `stash`, `rm`, `mv` (G22 item 2). `rebase`, `merge`, `cherry-pick`, `revert`, `am` and every other subcommand are never lifted.
+- `WORD` = `[A-Za-z0-9._/=:@,+%-]+`. `ARG` = `WORD` or `'[A-Za-z0-9._/=:@,+% -]+'` (a single-quoted word that is not empty and holds only the `WORD` characters plus a space, G22 item 1).
+- `FORM` = `git -C (WORD) (<one LOCAL word>)` followed by zero or more of `" " ARG`. It must match the whole raw `command` text (`re.fullmatch`). So the text is one command, single spaces separate the words, and there is no `;`, `&`, `|`, `(`, `)`, `$`, backtick, `\`, `"`, `{`, `}`, `~`, `*`, `?`, `[`, `]`, `<`, `>`, `#`, `!` or newline, also inside single quotes. `-m 'fix(scope): x'` does not match, so it asks. With no backslash and no newline, the `joined` text is the same text.
 - The rule judges only when all of these hold. Else nothing is lifted.
   1. The command parses with no `ValueError`.
   2. `hooks/st-approve.py` loaded (`unjudgeable` is not None). `_approve.SUBSTITUTION` is not used.
-  3. The hook process environment has none of `GIT_DIR`, `GIT_WORK_TREE` or `GIT_COMMON_DIR` set.
+  3. No environment variable whose name starts with `GIT_` is set in the hook process environment (G22 item 3). This is the hook's environment, not the Bash shell's: the Bash tool sets `GIT_EDITOR=true` in the shell, and the live hook process does not have it (read from `/proc`).
   4. The hook input has a `cwd` key (never `os.getcwd()`) and a `session_id`, and the scratchpad is on (E4).
-  5. Both the `command` text and the `joined` text match `ALLOWED` in full. So there is no newline, `$`, `{`, `}`, `~`, `*`, `?`, `[`, `]`, backslash, backtick, `#`, `!`, `<` or `>`. Also, no token from `segments()` of either text is `(` or `)`, so a parenthesis outside quotes fails and `-m 'fix(scope): x'` passes (G20 item 3).
-  6. Every segment from `segments()` of both texts is exactly: `seg[0] == "git"` (no path, no prefix word, no assignment, no `WRAP` word, no `command`, `builtin` or `exec`). Then one or more pairs of the word `-C` and a folder word. Then the subcommand word, which is in `LOCAL`. Nothing else may stand between `git` and the subcommand: no `-c`, `--config-env`, `--git-dir`, `--work-tree`, `--namespace`, `--exec-path`, `-p`, glued `-C<dir>` or any other global option. The form without `-C` fails.
-  7. Every segment has the same list of `-C` values, and each value starts with `/` (G20 item 1). The given path `p = os.path.join(*<the -C values>)` must satisfy `os.path.normpath(p) == os.path.realpath(p) == os.path.realpath(<--show-toplevel of p>)`. So `p` is exactly its repo's top folder with no symlink in it, and a later segment cannot reach a folder that an earlier segment made into a symlink. The target is `resolve(cwd, p)`, with `cwd` the hook input's `cwd`. It is not `None`, and it is covered (E4).
+  5. The raw `command` text matches `FORM` in full. `p` is the first group.
+  6. `p` starts with `/`, holds no `//`, and no `/`-part of it is `.` or `..`. `p == os.path.realpath(p) == os.path.realpath(<git -C p rev-parse --show-toplevel>)`. So `p` is exactly its repo's top folder, with no symlink in its path.
+  7. `git -C p rev-parse --absolute-git-dir` and `git -C p rev-parse --path-format=absolute --git-common-dir` both print exactly `p + "/.git"`. `p/.git` is a real folder: `os.path.isdir` is true and `os.path.islink` is false, so it is not a symlink and not a gitfile. `os.walk(p + "/.git", followlinks=False)` finds no entry in any `dirnames` or `filenames` for which `os.path.islink` is true.
+  8. The target `resolve(cwd, p)`, with `cwd` the hook input's `cwd`, is not `None`, and it is covered (E4).
+- Safety checks (G22 item 4): the no `.`, `..` or `//` part check of item 6 and the `None` check of item 8 stay, but no row tests either one alone. The realpath check of item 6 and the coverage check of item 8 also catch each such case.
+- Known limits (G21 item 4): the repo's own config and hooks (G20 item 4), and a parallel Bash call that swaps a folder between the hook and git. Both need a deliberate act. Also, a `GIT_DIR` or `GIT_WORK_TREE` set only in the Bash shell (a profile export or a SessionStart env file) is not seen, because item 3 reads the hook's environment (pass 7 F2).
 - Lift: when the rule holds and the decision is `ask`, the guard prints nothing. A `deny` (from `judge`, from the commit form check, or from the attribution check) is never changed.
 - The scratchpad is off (E4) when the hook input has no `session_id`. Then the guard decides as today.
 - A `ponytail:` marker sits at the scratchpad path code: `ponytail: scratchpad path follows Claude Code 2.1.337, a new naming turns the rule off, update the path when it moves`.
@@ -152,5 +156,5 @@ This contract follows G19 and G20. G19 replaces the lists of barred words in G17
 Append one line to the **Git guard** paragraph, right after the line that starts `  A project with the empty, committed file \`.stratum/commit-standard\``:
 
 ```text
-  Git in the session's own scratchpad runs with no prompt in one form: `git -C <repo in the session's scratchpad> <local command>` (such as `add`, `commit`, `reset`, `rebase` or `checkout`), where `<repo>` is the absolute path of the repo's top folder, the same in every part of the command, the repo's top folder and git folder both sit in `<temp folder>/claude-<uid>/s/<12 digits>/scratchpad`, and the command is one line with no `$`, `{`, `~`, glob, backslash or bare parenthesis. Any other form asks as before, and every block stays.
+  Git in the session's own scratchpad runs with no prompt in one form: one git command `git -C <repo> <command> <words>`, where `<command>` is `add`, `commit`, `reset`, `checkout`, `switch`, `restore`, `clean`, `branch`, `tag`, `stash`, `rm` or `mv`, `<repo>` is the absolute path of the repo's top folder in `<temp folder>/claude-<uid>/s/<12 digits>/scratchpad`, its git folder is a plain `.git` folder there, and each word is a plain word or a single-quoted word with only letters, digits, spaces and `._/=:@,+%-`. Any other form asks as before, and every block stays.
 ```
