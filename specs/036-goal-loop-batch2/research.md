@@ -43,7 +43,7 @@
 
 ### R7 `review-goal` base
 
-- Decision: `<base>` may be any commit name that does not start with `-`. `review-goal` resolves it to the 40-character SHA and refuses when it is not an ancestor of HEAD. It also refuses a base equal to HEAD (`base is HEAD: nothing to review`); `st-advisor.sh` skips that base with no record. The goal line uses that SHA in both the review point and the `review` command.
+- Decision: `<base>` may be any commit name that does not start with `-`. `review-goal` resolves it to the 40-character SHA and refuses when it is not an ancestor of HEAD. It also refuses a base with no diff to HEAD, the advisor's own `git diff --quiet` test (`base is HEAD: nothing to review`); `st-advisor.sh` skips that base with no record. The goal line uses that SHA in both the review point and the `review` command.
 - Rationale: if `main` moves during the run, the record hash and the checker's hash stay on the same base.
 
 ### R8 Guard: one git command in one strict pattern (G21, G22)

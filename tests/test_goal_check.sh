@@ -867,6 +867,10 @@ check "T7 RW4 plan ../x" refused1
 new rw4g; gc6 "$r" review-goal "$base"
 check "T7 RW4g base is HEAD" '[ "$rc" = 2 ] && [ "$out" = "refused: base is HEAD: nothing to review" ]'
 
+new rw4h; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; printf 'x = 1\n' > "$r/f.py"; cm "$r" three
+gc6 "$r" review-goal "$base"
+check "T7 RW4h base with an empty diff to HEAD" '[ "$rc" = 2 ] && [ "$out" = "refused: base is HEAD: nothing to review" ]'
+
 new rw5; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; printf '{"mode": "codex"}\n' > "$r/.stratum/advisor.json"
 mkdir "$tmp/cx5a"
 cat > "$tmp/cx5a/codex" <<'STUB'

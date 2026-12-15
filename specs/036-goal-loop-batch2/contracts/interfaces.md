@@ -72,7 +72,7 @@ Refusals (exit 2, one line `refused: <text>`, no `REVIEW ` line):
 | review-goal | base | `base is not a commit` (starts with `-`, or does not resolve with `rev-parse -q --verify '<base>^{commit}'`) |
 | review-goal | ancestor | `base is not an ancestor of HEAD` |
 | review-goal | plan file | `plan is not a regular file or sits under a symlink` |
-| review-goal | base is HEAD | `base is HEAD: nothing to review` (st-advisor.sh skips and writes no record) |
+| review-goal | a base with no diff to HEAD | `base is HEAD: nothing to review` (st-advisor.sh skips and writes no record) |
 | review-goal | long line | `goal line is over 4000 characters` |
 
 `review` output, one line per step, and it stops at the first failed step:

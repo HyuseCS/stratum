@@ -98,7 +98,7 @@ A session that makes a scratch repo in its own scratchpad to probe git can commi
 - A bad `--deadline` (not digits) is a usage error.
 - A stall count file that is a symlink or holds junk counts as no count.
 - A review record file that is a symlink gives no receipt.
-- `review-goal` with a base equal to HEAD is refused (`base is HEAD: nothing to review`).
+- `review-goal` with a base that has no diff to HEAD (equal to HEAD, or reverted back to it) is refused (`base is HEAD: nothing to review`).
 - No `session_id` in the hook input, or no scratchpad folder: the scratch rule does not apply.
 
 ## Requirements *(mandatory)*

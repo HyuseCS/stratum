@@ -145,7 +145,7 @@ review_goal() {
   bsha=$(g rev-parse -q --verify "$base^{commit}" 2>/dev/null) && valid_base "$bsha" || refuse 'base is not a commit'
   g merge-base --is-ancestor "$bsha" HEAD 2>/dev/null || refuse 'base is not an ancestor of HEAD'
   [ $# = 1 ] || { no_link "$root" "$plan" && [ -f "$root/$plan" ]; } || refuse 'plan is not a regular file or sits under a symlink'
-  [ "$bsha" != "$(g rev-parse -q --verify 'HEAD^{commit}')" ] || refuse 'base is HEAD: nothing to review'
+  ! g diff --quiet "$bsha" HEAD -- || refuse 'base is HEAD: nothing to review'
   hx=$(od -An -N2 -tx1 /dev/urandom) || refuse 'cannot read /dev/urandom'
   run="r-$(date +%s)-${hx//[!0-9a-f]/}"
   valid_run "$run" r || refuse 'cannot make a run id'

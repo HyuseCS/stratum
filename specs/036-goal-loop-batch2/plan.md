@@ -85,7 +85,9 @@ None.
 
 ## Validate
 
-Date: 2026-12-15. Verdict: BLOCKED
+Date: 2026-12-15. Verdict: PASS
+
+Closed after pass 7: F1 (High), F2, F5 and F6 are fixed in a1a7a20 (the scratch rows strip every `GIT_` variable and check `GIT_EDITOR=true`, G19 item 2 and the known limits name shell-only variables, G22 and R8 say "take no program from the command text", and `local_asks_lifted` uses `restore .`). T010 built the rule in e018bf1 with `tests/test_git_guard.py` green. The pass 7 record below was BLOCKED.
 
 | Check | Verdict | Findings |
 |-------|---------|----------|
