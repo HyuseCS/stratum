@@ -113,6 +113,16 @@ class ModelHookTest(unittest.TestCase):
         self.assertIn("Fix the file, then run the step again.", reason)
         return reason
 
+    def warn(self, text, tool_input=None):
+        self.write_models(text)
+        obj = json.loads(self.run_hook(tool_input or self.call()))
+        self.assertIn("systemMessage", obj)
+        msg = obj["systemMessage"]
+        self.assertIn("models.json", msg)
+        self.assertTrue(msg.endswith("The call goes on. Fix the file."), msg)
+        self.assertNotIn("permissionDecision", obj.get("hookSpecificOutput", {}))
+        return msg, obj
+
     def test_deny_unreadable(self):
         r = self.deny("{not json")
         self.assertIn("cannot be read", r)
@@ -121,17 +131,18 @@ class ModelHookTest(unittest.TestCase):
     def test_deny_not_object(self):
         self.assertIn("must be a JSON object", self.deny("[1]"))
 
-    def test_deny_unknown_agent(self):
-        r = self.deny('{"st-nope": {"model": "haiku"}}')
-        self.assertIn("st-nope", r)
+    def test_warn_unknown_agent(self):
+        msg, obj = self.warn('{"st-nope": {"model": "haiku"}}')
+        self.assertIn("st-nope", msg)
         for a in AGENT_NAMES:
-            self.assertIn(a, r)
+            self.assertIn(a, msg)
+        self.assertNotIn("hookSpecificOutput", obj)
 
     def test_st_worker_key_allowed(self):
         self.write_models('{"st-worker": {"model": "sonnet"}}')
         self.assertNotIn("deny", self.run_hook(self.call(subagent_type="stratum:st-git")))
-        r = self.deny('{"st-nobody": {"model": "sonnet"}}', self.call(subagent_type="stratum:st-git"))
-        self.assertIn("st-nobody", r)
+        msg, _ = self.warn('{"st-nobody": {"model": "sonnet"}}', self.call(subagent_type="stratum:st-git"))
+        self.assertIn("st-nobody", msg)
 
     def test_st_design_key_allowed(self):
         self.write_models('{"st-design": {"model": "opus"}}')
@@ -154,31 +165,50 @@ class ModelHookTest(unittest.TestCase):
         for w in ("gpt", "st-close", "sonnet", "opus", "haiku", "fable"):
             self.assertIn(w, r)
 
-    def test_deny_st_worker_unknown_model(self):
-        r = self.deny('{"st-worker": {"model": "x"}}')
-        self.assertIn("st-worker", r)
-        self.assertIn("Allowed: sonnet, opus, haiku, fable.", r)
+    def test_warn_st_worker_unknown_model(self):
+        msg, _ = self.warn('{"st-worker": {"model": "x"}}')
+        self.assertIn("st-worker", msg)
+        self.assertIn("Allowed: sonnet, opus, haiku, fable.", msg)
 
     def test_deny_unknown_effort(self):
         r = self.deny('{"st-close": {"effort": "ultra"}}')
         for w in ("ultra", "st-close", "low", "medium", "high", "xhigh", "max"):
             self.assertIn(w, r)
 
-    def test_deny_checks_whole_file_for_other_agent(self):
-        r = self.deny('{"st-git": {"model": "gpt"}, "st-close": {"model": "haiku"}}')
-        self.assertIn("gpt", r)
+    def test_warn_other_agent_bad_entry(self):
+        text = '{"st-git": {"model": "gpt"}, "st-close": {"model": "haiku"}}'
+        msg, obj = self.warn(text)
+        self.assertIn("gpt", msg)
+        self.assertEqual(obj["hookSpecificOutput"]["updatedInput"]["model"], "haiku")
+        self.assertIn("gpt", self.deny(text, self.call(subagent_type="stratum:st-git")))
 
-    def test_deny_one_line_per_problem(self):
-        r = self.deny('{"st-a": {}, "st-b": {}}')
-        self.assertIn("st-a", r)
-        self.assertIn("st-b", r)
-        lines = r.split("\n")
+    def test_deny_own_entry_with_other_bad(self):
+        self.write_models('{"st-close": {"model": "gpt"}, "st-nobody": {}}')
+        obj = json.loads(self.run_hook(self.call()))
+        out = obj["hookSpecificOutput"]
+        self.assertEqual(out["permissionDecision"], "deny")
+        self.assertIn("gpt", out["permissionDecisionReason"])
+        self.assertNotIn("st-nobody", out["permissionDecisionReason"])
+        self.assertIn("st-nobody", obj["systemMessage"])
+        self.assertNotIn("gpt", obj["systemMessage"].split(": ", 1)[1])
+        self.assertTrue(obj["systemMessage"].endswith("\nFix the file."))
+        self.assertNotIn("The call goes on.", obj["systemMessage"])
+
+    def test_empty_object_silent(self):
+        self.write_models("{}")
+        self.assertEqual(self.run_hook(self.call()).strip(), "")
+
+    def test_warn_one_line_per_problem(self):
+        msg, _ = self.warn('{"st-a": {}, "st-b": {}}')
+        self.assertIn("st-a", msg)
+        self.assertIn("st-b", msg)
+        lines = msg.split("\n")
         self.assertEqual(len(lines), 3)
 
-    def test_deny_many_problems_capped(self):
-        r = self.deny(json.dumps({"st-x%d" % i: {} for i in range(500)}))
-        self.assertLess(len(r), 3000)
-        self.assertIn("and 490 more", r)
+    def test_warn_many_problems_capped(self):
+        msg, _ = self.warn(json.dumps({"st-x%d" % i: {} for i in range(500)}))
+        self.assertLess(len(msg), 3000)
+        self.assertIn("and 490 more", msg)
 
     def test_deny_long_value_cut(self):
         r = self.deny('{"st-close": {"model": "%s"}}' % ("x" * 500))
@@ -198,10 +228,10 @@ class ModelHookTest(unittest.TestCase):
         r = self.deny('{"st-close": {"prompt": "x"}}')
         self.assertIn("prompt", r)
 
-    def test_deny_long_agent_name_cut(self):
-        r = self.deny('{"%s": {}}' % ("a" * 500))
-        self.assertLess(len(r), 600)
-        self.assertNotIn("a" * 500, r)
+    def test_warn_long_agent_name_cut(self):
+        msg, _ = self.warn('{"%s": {}}' % ("a" * 500))
+        self.assertLess(len(msg), 600)
+        self.assertNotIn("a" * 500, msg)
 
     def test_deny_ignores_non_stratum_agent(self):
         self.write_models("{bad")
@@ -251,6 +281,21 @@ class ModelHookTest(unittest.TestCase):
         self.assertEqual(updated["model"], "haiku")
         self.assertEqual(updated["prompt"], "p")
 
+    def test_check_error_denies(self):
+        self.write_models('{"st-close": {"model": "haiku"}}')
+        spec = importlib.util.spec_from_file_location("st_models", HOOK)
+        mod = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(mod)
+        mod.problems = unittest.mock.Mock(side_effect=RuntimeError("boom"))
+        payload = json.dumps({"cwd": self.proj, "tool_name": "Agent", "tool_input": self.call()})
+        out = io.StringIO()
+        stdin = io.TextIOWrapper(io.BytesIO(payload.encode("utf-8")), encoding="utf-8")
+        with unittest.mock.patch("sys.stdin", stdin), contextlib.redirect_stdout(out):
+            mod.main()
+        hso = json.loads(out.getvalue())["hookSpecificOutput"]
+        self.assertEqual(hso["permissionDecision"], "deny")
+        self.assertIn("cannot be checked: boom", hso["permissionDecisionReason"])
+
     def test_hook_registered(self):
         with open(os.path.join(ROOT, "hooks", "commands.json")) as f:
             entries = json.load(f)["hooks"]["PreToolUse"]
@@ -276,7 +321,8 @@ class ModelHookTest(unittest.TestCase):
             readme = f.read()
         for s in (".stratum/models.json", "templates/models.json", "st-model",
                   "CLAUDE_CODE_EFFORT_LEVEL", "2.1.292",
-                  "python3 tests/test_model_hook.py", "bash tests/test_model_files.sh"):
+                  "python3 tests/test_model_hook.py", "bash tests/test_model_files.sh",
+                  "A bad entry for another agent only shows a warning"):
             self.assertIn(s, readme, s)
         for name in (*mod.AGENTS, *mod.MODELS, *mod.EFFORTS):
             self.assertIn("`%s`" % name, readme, name)

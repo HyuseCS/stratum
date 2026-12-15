@@ -30,14 +30,20 @@ def problems(models):
     return out
 
 
-def deny(path, found):
+def text(path, found, end):
     if len(found) > 10:
         found = found[:10] + [f"... and {len(found) - 10} more."]
-    print(json.dumps({"hookSpecificOutput": {
+    return f"{path}: " + "\n".join(found) + end
+
+
+def deny(path, found, message=None):
+    out = {"systemMessage": message} if message else {}
+    out["hookSpecificOutput"] = {
         "hookEventName": "PreToolUse",
         "permissionDecision": "deny",
-        "permissionDecisionReason": f"{path}: " + "\n".join(found) + "\nFix the file, then run the step again.",
-    }}))
+        "permissionDecisionReason": text(path, found, "\nFix the file, then run the step again."),
+    }
+    print(json.dumps(out))
 
 
 def main():
@@ -60,20 +66,26 @@ def main():
         return
     except Exception as e:
         return deny(path, [f"cannot be read: {e}"])
+    if not isinstance(models, dict):
+        return deny(path, problems(models))
+    name = agent[len("stratum:"):]
     try:
-        found = problems(models)
+        own = problems({k: v for k, v in models.items() if k == name})
+        other = problems({k: v for k, v in models.items() if k != name})
     except Exception as e:
-        found = [f"cannot be checked: {e}"]
-    if found:
-        return deny(path, found)
-    entry = models.get(agent[len("stratum:"):])
-    if not entry:
-        return
-    updated = dict(tool_input)
-    for key in ("model", "effort"):
-        if key in entry:
-            updated[key] = entry[key]
-    print(json.dumps({"hookSpecificOutput": {"hookEventName": "PreToolUse", "updatedInput": updated}}))
+        own, other = [f"cannot be checked: {e}"], []
+    if own:
+        return deny(path, own, other and text(path, other, "\nFix the file."))
+    out = {"systemMessage": text(path, other, "\nThe call goes on. Fix the file.")} if other else {}
+    entry = models.get(name)
+    if entry:
+        updated = dict(tool_input)
+        for key in ("model", "effort"):
+            if key in entry:
+                updated[key] = entry[key]
+        out["hookSpecificOutput"] = {"hookEventName": "PreToolUse", "updatedInput": updated}
+    if out:
+        print(json.dumps(out))
 
 
 if __name__ == "__main__":

@@ -36,6 +36,7 @@ named means `default`.
 5. Write the file.
 6. From the project root, run `echo '{"tool_input":{"subagent_type":"stratum:st-inspect"}}' | python3 <plugin root>/hooks/st-models.py`.
    If it prints a deny, show its reason instead of "Applies on the next start." and the worker sentence below.
+   If it prints a `systemMessage` warning, show it too: an agent whose own entry it names will not start until that entry is fixed.
    If step 3 copied the template, say so and list its entries. Then reply in one line:
    `<agent>: model <model or "default (<frontmatter model>)">, effort <effort or "default">.
    Applies on the next start. A worker that already started keeps its copy.` The frontmatter model is the `model:` line in
