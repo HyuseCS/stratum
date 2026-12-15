@@ -140,8 +140,10 @@ These three are orchestrator gates, not `[P]` build tasks, so they have no `Owns
 
 - [x] T012 Live headless `/goal` probes (S-P2), quickstart.md 4.1: probe A with a script that prints `PASS`, probe B with the `<cmd> && echo PASS` form. Test: `bash scripts/st-worker.sh headless P1 --task /tmp/probe-task.md --test 'bash /tmp/probe-test.sh'`, then `bash scripts/st-worker.sh headless P2 --task /tmp/probe-task.md --test 'bash tests/test_shortcuts.sh >/dev/null && echo PASS'`.
   Result (2026-12-15, a clean clone of main at 5b1c637, scratch files in the orchestrator scratchpad): probe A passed; the session file shows the exact Bash call of the test script with the tool result `PASS`, the edit was left uncommitted, HEAD did not move. Probe B passed: exit 0, `headless worker-p2 success 6 0.139481345`, and the session file shows the exact Bash call `bash tests/test_shortcuts.sh >/dev/null && echo PASS` allowed in `dontAsk` mode with the tool result `PASS`. So the C6 sentence that this form is not proven can be dropped in a later change.
-- [ ] T013 Live check that the S-P5 warning shows to the user, quickstart.md 4.2. Test: manual, quickstart.md 4.2 steps 1 to 4 (the warning names `st-nobody`, then the own-entry start is denied).
-- [ ] T014 Live Close run with one routine and one other shortcut row, quickstart.md 4.3. Test: manual, quickstart.md 4.3 steps 1 to 3 (one report line, one fix now or keep question).
+- [x] T013 Live check that the S-P5 warning shows to the user, quickstart.md 4.2. Test: manual, quickstart.md 4.2 steps 1 to 4 (the warning names `st-nobody`, then the own-entry start is denied).
+  Result (2026-12-15, user session on main at 5b1c637, scratch repo in the orchestrator scratchpad): the st-git agent started and the session showed `PreToolUse:Agent says: ... unknown agent "st-nobody" ... The call goes on. Fix the file.` With `{"st-git": {"model": "x"}}` the start was refused with `unknown model "x" for "st-git" ... Fix the file, then run the step again.`
+- [x] T014 Live Close run with one routine and one other shortcut row, quickstart.md 4.3. Test: manual, quickstart.md 4.3 steps 1 to 3 (one report line, one fix now or keep question).
+  Result (2026-12-15, user session on main at 5b1c637, scratch repo in the orchestrator scratchpad): `/stratum:st-close` asked one question, fix now or keep, for `b.py:1` only. The report listed `a.py:1 is routine: "global lock, use a row lock if writes contend"` as one line with no question.
 
 ---
 
