@@ -2,7 +2,7 @@
 
 ## Sources
 
-- `spec.md` and `decisions.md` (G1 to G16) of this feature.
+- `spec.md` and `decisions.md` (G1 to G18) of this feature.
 - Code read now: `scripts/st-worker.sh` (`owns()` at line 347, `wait` at lines 690 to 735, `beat()`, `rx()`, `paneread()`, `screen()`, `st()`), `scripts/st-goal-check.sh` (226 lines), `scripts/st-advisor.sh` (record path at lines 131 to 135, hash at line 193, record writer near line 283), `hooks/st-git-guard.py` (`parse_git`, `judge`, `main`), `hooks/st-approve.py` (`monitor_folder_of`, `MONITOR_SUBS`, `MONITOR_CHARS`).
 - Tests read now: `tests/test_st_worker.sh` (herdr, ssh and git stubs, B4 to B6, QB1, QB2, QM4), `tests/test_worker_rules.sh` (M, K, W rows and the M6 report lines), `tests/test_pin_unique.sh`, `tests/test_goal_check.sh` (`gc`, `gc6`, `refused1`), `tests/test_git_guard.py` (`run_guard`).
 - Checked live: `claude --version` is 2.1.337, `git --version` is 2.56.1, and the G12 formula gives `227096066002` for session `1d683a19-7e48-4e95-9275-8618e1bdaf4b`. That folder exists as `/tmp/claude-1000/s/227096066002/scratchpad`, mode 700, owned by the user.
@@ -48,9 +48,9 @@
 
 ### R8 Guard: the G17 rule (replaces the first reading of G15)
 
-- Decision: follow G17. A parsed command is lifted only when it holds git segments only, no `GIT_`, no `cd`, `pushd`, `popd` or `chdir` word, and every target resolves and is covered. A line that the guard cannot parse is lifted only under the G17 B text rule, with the session `cwd` covered. The rule is judged once for the whole command. When it holds and the decision is `ask`, the guard prints nothing. A deny is never touched. The hook process's own `os.getcwd()` is never used, because Claude Code may run hooks from another folder than the Bash tool's `cwd`.
+- Decision: follow G17 part A with G18. A parsed command is lifted only when all of these hold: it holds git segments only, with no wrapper and no assignment word before `git`; it has no `GIT_`, no `cd`, `pushd`, `popd` or `chdir` word, and no substitution; no segment has `-c` or `--config-env`; and every target resolves and is covered. The hook input must also have a `cwd`. A line that the guard cannot parse is never lifted (G18 drops G17 part B). Inspect pass 2 (F1 to F3) showed that every narrow text rule either lifted a deny or was easy to get around. B would also almost never apply, because the Bash tool does not keep a cwd outside the working folders. The rule is judged once for the whole command. When it holds and the decision is `ask`, the guard prints nothing. A deny is never touched. The hook process's own `os.getcwd()` is never used, because Claude Code may run hooks from another folder than the Bash tool's `cwd`.
 - Rationale (Inspect F1 to F5): `check()` moves `here` on every `cd` segment, also on a `cd` in `( )`, after `false &&` or in a pipe, so a parsed `cd` cannot be trusted. An exported `GIT_WORK_TREE` redirects git (a probe confirmed this). `resolve()` gives `None` for `-C "$R"`. zsh `chdir`, `popd`, `eval` and `source` move the shell where the parser cannot see it. The fallback needs the local-list check word by word, else `git config --global ...` or `git worktree remove` in an unparsable line would be lifted.
-- Known limits (G17 C): a target swapped inside `$( )` or a crafted repo (F6), and git's own hooks, `rebase -x` and a partial-clone fetch (F7).
+- Known limits (G17 C): a crafted repo (F6; a substitution is never lifted after G18), and git's own hooks, `rebase -x` and a partial-clone fetch (F7).
 
 ### R9 Docs (G16)
 

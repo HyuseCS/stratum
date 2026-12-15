@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Issue #160, batch 2: S-P3 stall and budget stop for pane workers, S-P7 review-fix goal with a REVIEW PASS receipt, the owns() parse fix, and a scratch-repo allow rule in the git guard." Decisions: `decisions.md` G1 to G16.
+**Input**: User description: "Issue #160, batch 2: S-P3 stall and budget stop for pane workers, S-P7 review-fix goal with a REVIEW PASS receipt, the owns() parse fix, and a scratch-repo allow rule in the git guard." Decisions: `decisions.md` G1 to G18.
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -76,13 +76,13 @@ A session that makes a scratch repo in its own scratchpad to probe git can commi
 **Acceptance Scenarios**:
 
 1. **Given** a repo under the session's scratchpad, **When** `git -C <repo> commit -m x` runs under `commit: ask`, **Then** the guard gives no decision.
-2. **Given** the same repo, **When** a one-line command the guard cannot parse runs `git commit` there from the scratchpad cwd, **Then** the guard gives no decision (G17 B).
+2. **Given** the same repo, **When** a one-line command the guard cannot parse runs `git commit` there from the scratchpad cwd, **Then** it still asks: a line the guard cannot parse is never lifted (G18).
 3. **Given** a repo outside the scratchpad, **When** the same commit runs, **Then** it asks.
 4. **Given** a symlink in the scratchpad that points to a repo outside, **When** a commit runs through it, **Then** it asks.
 5. **Given** a repo in the scratchpad, **When** `git push` runs there, **Then** it asks.
 6. **Given** a worktree of an outside repo placed in the scratchpad, or a repo in another session's scratchpad, **When** a commit runs there, **Then** it asks.
 7. **Given** a scratch repo, **When** a commit with an AI attribution line or `--no-verify` runs, **Then** it is still denied.
-8. **Given** a scratch repo, **When** the command also holds a `cd`, a `GIT_` word, a segment that is not git, a target that does not resolve, or more than one line that the guard cannot parse, **Then** it keeps the normal decision (G17).
+8. **Given** a scratch repo, **When** the command also holds a `cd`, a `GIT_` word, a segment that is not git, a target that does not resolve, a substitution, a `-c` or `--config-env`, or an assignment word before `git`, or the hook input has no `cwd`, **Then** it keeps the normal decision (G17, G18).
 
 ### Edge Cases
 
@@ -105,7 +105,7 @@ A session that makes a scratch repo in its own scratchpad to probe git can commi
 - **FR-007**: `st-goal-check.sh review-goal` MUST print one goal line with the rounds rule, the exact `review` command and the `needs-user` command (G10).
 - **FR-008**: `skills/st-build/SKILL.md` MUST hold the review-fix goal steps (G11).
 - **FR-009**: `owns()` MUST start the list only on a line that starts with `Owns:` after optional white space (G1).
-- **FR-010**: The git guard MUST give no ask for a git command whose every target repo is in the calling session's scratchpad by G12 to G14 and G17, and MUST keep every deny.
+- **FR-010**: The git guard MUST give no ask for a git command whose every target repo is in the calling session's scratchpad by G12 to G14, G17 and G18, and MUST keep every deny. A command the guard cannot parse is not lifted (G18).
 - **FR-011**: The scratch rule MUST NOT cover a repo outside the scratchpad, a symlink out of it, a worktree of an outside repo, another session's scratchpad, or a command that reaches a remote.
 
 ## Success Criteria *(mandatory)*
@@ -122,5 +122,5 @@ A session that makes a scratch repo in its own scratchpad to probe git can commi
 - `scripts/st-advisor.sh` and `hooks/st-approve.py` are not changed. The monitor's `wait --deadline` call passes the current monitor command rule of `hooks/st-approve.py` as is.
 - Known limit: the review receipt proves the record file, not that Codex ran; a session can edit the file by hand (G9).
 - Known limit: the scratchpad name follows Claude Code 2.1.337. A later naming only turns the rule off (G12).
-- Known limit: the scratch rule does not stop a command that swaps the target inside `$( )`, or a crafted repo. It also does not judge git's own hooks, `rebase -x` or a partial-clone fetch. The guard is a guard against mistakes, and `bash -c "..."` already gets no decision today (G17 C).
+- Known limit: the scratch rule does not stop a crafted repo (a command with a substitution is never lifted, G18). It also does not judge git's own hooks, `rebase -x` or a partial-clone fetch. The guard is a guard against mistakes, and `bash -c "..."` already gets no decision today (G17 C).
 - Known limit: a false stall (a worker that waits on its own subagent with a still pane) costs one report to the user (G6).

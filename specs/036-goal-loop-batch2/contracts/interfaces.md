@@ -130,23 +130,16 @@ In the goal run, follow the goal line:
 
 ## C8 Git guard scratch rule (US4, FR-010, FR-011)
 
-This contract follows G17, which replaces G15 and narrows G13 and G14.
+This contract follows G17 part A and G18. G17 replaces G15 and narrows G13 and G14. G18 drops G17 part B, so a command that the guard cannot parse (the `ValueError` fallback path) is never lifted.
 
 - `LOCAL` = `add`, `commit`, `rebase`, `reset`, `clean`, `checkout`, `restore`, `switch`, `branch`, `update-ref`, `merge`, `cherry-pick`, `revert`, `am`, `tag`, `stash`, `rm`, `mv`, `status`, `log`, `diff`, `show`, `rev-parse`. `init` is not in the list, because it never asks.
 - A whole word is a match of `(?<![\w-])<word>(?![\w-])` in the raw command text.
-- Parsed rule (G17 A, the command parses with no `ValueError`). All of these must hold:
-  1. Every segment that `check()` sees is a git segment: `parse_git` returns a result, and no `WRAP` word (`env`, `nice`, `nohup`, `time`) stands before `git`. A `cd` or `pushd` segment, or any other program, fails the rule.
-  2. The raw text has no `GIT_` anywhere, and no whole word `cd`, `pushd`, `popd` or `chdir`.
+- Rule (G17 A with G18). The command parses with no `ValueError`, the hook input has a `cwd` (the rule never uses `os.getcwd()`), and all of these hold:
+  1. Every segment that `check()` sees is a git segment: `parse_git` returns a result, and no `WRAP` word (`env`, `nice`, `nohup`, `time`) and no assignment word (`X=...`) stands before `git`. A `cd` or `pushd` segment, `true`, or any other program fails the rule.
+  2. The raw text has no `GIT_` anywhere, no whole word `cd`, `pushd`, `popd` or `chdir`, and no match of the `SUBSTITUTION` pattern of `hooks/st-approve.py` (`` `|\$\(|\$\{[\s|]|[<>]\( ``). That file is read only, never changed; copy the pattern, or use the loaded `_approve.SUBSTITUTION`.
   3. Every git segment's target resolves. The target is `resolve(here, cdir)` when `-C` is given, else `here`. A `None` (for example `-C "$R"`) is not covered. The rule never falls back to `cwd` or to the hook's own folder.
   4. Each target is covered (E4).
-  5. Each subcommand is in `LOCAL`. `parse_git` found no `--git-dir` or `--work-tree`, no `-c` key starts with `alias.`, and the segment has no `--config-env` word.
-- Unparsed rule (G17 B, the `ValueError` fallback path). All of these must hold:
-  1. The command has no newline.
-  2. The hook input's `cwd` is covered (E4).
-  3. There is at least one `GIT_WORD` match, and each `GIT_WORD` match is followed by white space and a `LOCAL` word that ends at white space or at the end of the text.
-  4. No whole word from `cd`, `pushd`, `popd`, `chdir`, `eval`, `source`, `exec`, `export`, `alias`, `function`, `env`, `bash`, `sh`, `zsh`, `xargs`, `config`, `worktree`.
-  5. None of the substrings `GIT_`, `-C`, `--git-dir`, `--work-tree` or `--config-env`, and no whole word `-c`.
-  6. No `.` as a command word: no match of `(^|[;&|(]\s*)\.\s`.
+  5. Each subcommand is in `LOCAL`. `parse_git` found no `--git-dir` or `--work-tree`, and the segment has no `-c` and no `--config-env` (any key).
 - Lift: the rule is judged once for the whole command. When it holds and the decision is `ask`, the guard prints nothing. A `deny` (from `judge`, from the commit form check, or from the attribution check) is never changed. When `hooks/st-approve.py` did not load (the load-error ask), nothing is lifted.
 - The scratchpad is off (E4) when the hook input has no `session_id`. Then the guard decides as today.
 - A `ponytail:` marker sits at the scratchpad path code: `ponytail: scratchpad path follows Claude Code 2.1.337, a new naming turns the rule off, update the path when it moves`.
@@ -156,5 +149,5 @@ This contract follows G17, which replaces G15 and narrows G13 and G14.
 Append one line to the **Git guard** paragraph, right after the line that starts `  A project with the empty, committed file \`.stratum/commit-standard\``:
 
 ```text
-  Git in the session's own scratchpad asks nothing it would ask elsewhere: a local command (`add`, `commit`, `reset`, `rebase`, `checkout` and the like) on a repo whose top folder and git folder both sit in `<temp folder>/claude-<uid>/s/<12 digits>/scratchpad` runs with no prompt. Every block stays, and a push, fetch, clone, worktree or alias there asks as before.
+  Git in the session's own scratchpad has one form that runs with no prompt: `git -C <repo in the session's scratchpad> <local command>` (or the same command run with that repo as the folder) (such as `add`, `commit`, `reset`, `rebase` or `checkout`), where the repo's top folder and git folder both sit in `<temp folder>/claude-<uid>/s/<12 digits>/scratchpad`. Any other form asks as before, and every block stays.
 ```

@@ -48,6 +48,7 @@ Worked example, fresh start, still pane and tree: call 1 leaves `d 1` (exit 3), 
 - `q = str(int.from_bytes(sha256(session_id.lower().encode()).digest()[:8], "big") % 10**12).zfill(12)`.
 - `scratch = <root>/claude-<uid>/s/<q>/scratchpad`, with `<uid>` from `os.getuid()`.
 - On only when: `session_id` is a non-empty string, `scratch` is a folder, `os.path.realpath(scratch) == scratch` (no symlink anywhere in the path), and its owner is `os.getuid()`.
+- The rule is off when the hook input has no `cwd`. It never uses `os.getcwd()` (G18).
 - A target `d` that does not resolve (`None`) is never covered. The check never falls back to `cwd` or to the hook's own folder (G17 A3).
 - Covered folder `d`: `git rev-parse --show-toplevel` and `git rev-parse --path-format=absolute --git-common-dir`, run in `d`, both give a path. After realpath, both are `scratch` or inside it (`os.path.commonpath`).
 - Pinned pair: session `1d683a19-7e48-4e95-9275-8618e1bdaf4b` gives `q = 227096066002`.
