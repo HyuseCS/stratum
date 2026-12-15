@@ -159,9 +159,10 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
    user decides, each with a target file and the reason: repo constitution, app constitution, or
    app ordinance. On the user's keep, the main session writes the rule there.
    Changes to the constitution or the harness are proposed, never applied by the agent.
-4. Shortcuts: `scripts/st-shortcuts.sh` lists the `ponytail:` markers the feature's diff adds. The
-   user picks fix now (st-build, st-verify, st-git commit) or keep (no record: st-ponytail-debt
-   finds the marker).
+4. Shortcuts: `scripts/st-shortcuts.sh` lists the `ponytail:` markers the feature's diff adds. A
+   routine marker (it names its limit and, after a comma, when to upgrade) is one report line. For
+   each other marker the user picks fix now (st-build, st-verify, st-git commit) or keep (no record:
+   st-ponytail-debt finds the marker).
 
 ### Fast lane
 
@@ -275,7 +276,8 @@ dependency.
     optional `model` and `effort`.
   - It sets only `model` and `effort` on the call. Other agents and other fields are untouched.
     No file or no entry keeps the plugin default.
-  - A bad file (bad JSON, unknown agent, key, model, or effort) denies the start with a message.
+  - Bad JSON, a top level that is not an object, or a bad entry for the called agent denies the
+    start with a message. A bad entry for another agent only warns, and the call goes on.
   - `st-model` edits the file. `st-status` shows the overrides.
 - **D20. Phase (`st-phase`).** A UserPromptSubmit hook, a PreToolUse hook on `Skill` and `Agent`,
   a PostToolUse hook and a Stop hook, `hooks/st-phase.py`:
@@ -330,4 +332,4 @@ dependency.
   `[<agent name>]`.
 - **D24. Background agents.** st-impeccable (audit only), st-review, st-ponytail-audit and st-ponytail-debt each have a read-only agent of the same name (no Edit or Write tool). The session-start rule starts it when the user asks for the skill in the background, compares git rev-parse HEAD and git status --porcelain --untracked-files=all before and after, and says any other skill runs only in the main session. The agents' tool lists are the real guard (the ponytail agents cannot write; st-impeccable and st-review only have Bash, since st-review runs tests), and the git check is their backup that cannot see edits to files that were already changed.
 
-- **D25. Shortcut list (`scripts/st-shortcuts.sh`).** Close lists the `ponytail:` markers that the feature's diff adds, as `file:line: text`. The base is `main` on a branch, the parent of the first commit that added spec.md on `main`, or the HEAD noted at Fast step 1. The user picks fix now or keep. Kept markers need no record, because `st-ponytail-debt` finds them. When HEAD has no commits after the base, the script prints `No commits after <base>.`
+- **D25. Shortcut list (`scripts/st-shortcuts.sh`).** Close lists the `ponytail:` markers that the feature's diff adds, as `file:line: text`. The base is `main` on a branch, the parent of the first commit that added spec.md on `main`, or the HEAD noted at Fast step 1. A routine marker (`ponytail: <the limit>, <when to upgrade>`) is one report line; for each other marker the user picks fix now or keep. Kept markers need no record, because `st-ponytail-debt` finds them. When HEAD has no commits after the base, the script prints `No commits after <base>.`

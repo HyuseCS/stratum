@@ -747,8 +747,9 @@ mode`" .-> Hooks.Ponytail_runtime_js
   Hooks.St_approve_py -. "`deny for locked paths, allow after an ok 
 answer`" .-> Claude
   Hooks.St_git_guard_py -. "`ask or deny decision with the reason`" .-> Claude
-  Hooks.St_models_py -. "`model and effort for the Agent call, or 
-a deny with the file errors`" .-> Claude
+  Hooks.St_models_py -. "`model and effort for the Agent call, a 
+deny with the file errors, or a warning 
+for another agent`" .-> Claude
   Hooks.St_phase_py -. "`reply label and out-of-order phase 
 warning`" .-> Claude
   Hooks.St_session_start_sh -. "`communication rules, session handoff, 

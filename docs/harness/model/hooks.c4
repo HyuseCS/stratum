@@ -191,7 +191,7 @@ model {
   hooks.st-handoff-facts-sh -[writes]-> stratum.handoff-md 'facts block: phase, lane, tasks, branch, last commits, uncommitted files'
 
   hooks.st-models-py -[reads]-> stratum.models-json 'model and effort per agent'
-  hooks.st-models-py -[passes]-> claude 'model and effort for the Agent call, or a deny with the file errors'
+  hooks.st-models-py -[passes]-> claude 'model and effort for the Agent call, a deny with the file errors, or a warning for another agent'
 
   hooks.st-phase-py -[reads]-> stratum.state-json 'phase, lane, feature directory, skill and define_before'
   hooks.st-phase-py -[reads]-> project.specs 'spec folder names before and after a Define'

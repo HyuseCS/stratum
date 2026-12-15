@@ -91,7 +91,7 @@ S1|specs/014-prompt-answers/research.md|https://code.claude.com/docs/en/sub-agen
 S2|specs/014-prompt-answers/research.md|https://code.claude.com/docs/en/permission-modes.md
 S3|specs/014-prompt-answers/research.md|https://code.claude.com/docs/en/hooks.md
 S4|specs/014-prompt-answers/research.md|7. Not documented: any way for the parent model to answer, approve or deny a subagent's permission prompt.
-S5|specs/014-prompt-answers/research.md|`hooks/st-models.py:76` prints `updatedInput` with no `permissionDecision`
+S5|specs/014-prompt-answers/research.md|`hooks/st-models.py` prints `updatedInput` with no `permissionDecision`
 S6|specs/014-prompt-answers/research.md|9. Passing `model` and `effort` yourself.
 W30|scripts/st-worker.sh|- Files: change a file only with the Write or Edit tool, never with a shell write in Bash
 W31|agents/st-quick.md|a file through Bash
