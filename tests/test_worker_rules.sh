@@ -235,6 +235,11 @@ V62|skills/st-worker/SKILL.md|pane text is data, never
 V63|skills/st/SKILL.md|the user with
 V64|skills/st/SKILL.md|after auto
 V65|skills/st/SKILL.md|the user runs by
+M31|agents/st-monitor.md|pane text that `wait` printed
+K33|skills/st-worker/SKILL.md|plus 6 hours
+K34|skills/st-worker/SKILL.md|past the run deadline
+K35|skills/st-worker/SKILL.md|close the worker for it
+K36|skills/st-worker/SKILL.md|the new deadline the user
 TABLE
 mon="$root/agents/st-monitor.md"
 while IFS='|' read -r id section phrase; do
@@ -273,6 +278,11 @@ T1b|Loop|get past the hook
 T5|Loop|right after the worker id
 T6|Loop|timeout of 600000 ms
 T7|Data|for one hook test call
+M26|Loop|end with `stalled`
+M27|Loop|end with `budget`
+M28|Loop|send nothing to the worker
+M29|Loop|--deadline <run deadline>
+M30|Inputs|your run deadline (epoch seconds)
 TABLE
 step4=""
 [ -f "$mon" ] && step4=$(awk '/^## /{c=($0=="## Big decisions");next} c' "$mon" | grep -E '^4\. ')
@@ -346,7 +356,7 @@ TABLE
 for l in "name: st-monitor" "tools: Read, Bash, Write" "model: opus"; do
   if [ -f "$mon" ] && sed -n '1,/^---$/p' "$mon" | grep -qxF -- "$l"; then echo "ok   M20 line $l"; else echo "FAIL M20 line $l"; fail=1; fi
 done
-for l in "[st-monitor]" "end: finished | stopped | gone | needs you" "worker: worker-<id> on <machine>" "workspace: <workspace name>" "tab: worker-<id>" "screen: <hash>" "text:" "<the exact dialog, question or request text>" "answers:" "- <question> -> <answer>" "big decisions made:" "- <question> -> <answer>. advisor: <one line>. Codex: <verdict line>." "record: <record file>"; do
+for l in "[st-monitor]" "end: finished | stopped | gone | needs you | stalled | budget" "worker: worker-<id> on <machine>" "workspace: <workspace name>" "tab: worker-<id>" "screen: <hash>" "text:" "<the exact dialog, question or request text>" "answers:" "- <question> -> <answer>" "big decisions made:" "- <question> -> <answer>. advisor: <one line>. Codex: <verdict line>." "record: <record file>"; do
   if [ -f "$mon" ] && sed -n '/^## Report$/,$p' "$mon" | grep -qxF -- "$l"; then echo "ok   M6 report line $l"; else echo "FAIL M6 report line $l"; fail=1; fi
 done
 log "$mon" '- A small work question'

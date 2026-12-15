@@ -70,13 +70,13 @@ None.
   - Keep `bound=540`, `resume`, `slice` and their `ponytail:` comments. Add no other comment.
   - Before commit: the NC rows still pass, and no new line matches an NC `sed` pattern.
   - Test: `bash tests/test_st_worker.sh`.
-- [ ] T003 [P] [US1] Write the FR-004 and FR-005 pins in `tests/test_worker_rules.sh`.
+- [X] T003 [P] [US1] Write the FR-004 and FR-005 pins in `tests/test_worker_rules.sh`.
   - In the M6 report line list, replace `"end: finished | stopped | gone | needs you"` with `"end: finished | stopped | gone | needs you | stalled | budget"`.
   - In the section table (the rows `M4|Always up|...`), add `M26|Loop|end with \`stalled\``, `M27|Loop|end with \`budget\``, `M28|Loop|send nothing to the worker`, `M29|Loop|--deadline <run deadline>`, `M30|Inputs|your run deadline (epoch seconds)`.
   - In the file table (the rows `M1|skills/st-worker/SKILL.md|...`), add `M31|agents/st-monitor.md|pane text that \`wait\` printed`, `K33|skills/st-worker/SKILL.md|plus 6 hours`, `K34|skills/st-worker/SKILL.md|past the run deadline`, `K35|skills/st-worker/SKILL.md|close the worker for it`, `K36|skills/st-worker/SKILL.md|the new deadline the user`.
   - Red at base: M6 report line `end: finished | stopped | gone | needs you | stalled | budget`, M26 to M31, K33 to K36. Guard: every other row, M7 included.
   - Owns: `tests/test_worker_rules.sh`. Test: `bash tests/test_worker_rules.sh`. Red before T004, with the set `K33 K34 K35 K36 M26 M27 M28 M29 M30 M31 M6`.
-- [ ] T004 [US1] Edit `agents/st-monitor.md` with contract C3 D1 to D6, and `skills/st-worker/SKILL.md` with contract C4 S1 and S2. Keep each sentence that an `items` row reads in one piece (K15, M2, M5, M8a, T1a and the others). Test: `bash tests/test_worker_rules.sh && bash tests/test_pin_unique.sh test_worker_rules.sh && bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_state.sh`.
+- [X] T004 [US1] Edit `agents/st-monitor.md` with contract C3 D1 to D6, and `skills/st-worker/SKILL.md` with contract C4 S1 and S2. Keep each sentence that an `items` row reads in one piece (K15, M2, M5, M8a, T1a and the others). Test: `bash tests/test_worker_rules.sh && bash tests/test_pin_unique.sh test_worker_rules.sh && bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_state.sh`.
 
 **Checkpoint**: US1 green on its own.
 
