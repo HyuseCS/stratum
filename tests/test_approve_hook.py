@@ -614,7 +614,8 @@ class ApproveHookTest(unittest.TestCase):
 
     def test_agent_config_files_are_not_sent(self):
         for path in [".claude/settings.json", ".mcp.json", "CLAUDE.md", "AGENTS.md",
-                     ".githooks/pre-commit", ".husky/pre-commit"]:
+                     ".githooks/pre-commit", ".husky/pre-commit", ".GIT/config", ".Stratum/x",
+                     ".Claude/settings.json", ".GitHooks/pre-commit", ".HUSKY/pre-commit"]:
             with self.subTest(path=path):
                 self.assertSilent(self.ask("Edit", {"file_path": path, "old_string": "a", "new_string": "b"}))
         for command in ["echo x > .claude/settings.json", "cd .claude && echo x > settings.local.json",

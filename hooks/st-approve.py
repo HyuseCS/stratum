@@ -153,7 +153,7 @@ def edit_ok(root, cwd, path):
             return False
         parts = p[len(root) + 1:].split(os.sep)
         name = parts[-1]
-        if any(part in (".git", ".stratum", ".claude", ".githooks", ".husky") for part in parts):
+        if any(part.lower() in (".git", ".stratum", ".claude", ".githooks", ".husky") for part in parts):
             return False
         if any(fnmatch.fnmatchcase(part, pat) for part in parts for pat in SECRET_NAMES) \
                 or any(w in part.lower() for part in parts for w in ("secret", "credential")):
