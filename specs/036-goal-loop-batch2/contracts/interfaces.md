@@ -35,7 +35,7 @@ Order in `wait`: `find_worker`, then the budget check, then (with `--beat`) the 
 
 ## C3 `agents/st-monitor.md` text (US1, FR-004)
 
-- D1, Inputs: `your beat file and your folder, your model,` becomes `your beat file and your folder, your run deadline (epoch seconds), your model,`.
+- D1, Inputs: `your beat file and your folder, your model,` becomes `your beat file and your folder, your run deadline (epoch seconds), your model,`. The same paragraph also says that a continue message's new run deadline replaces yours.
 - D2, Loop rule line: ``and `--beat <beat file>` on every `wait`.`` becomes ``and `--beat <beat file> --deadline <run deadline>` on every `wait`.``
 - D3, Loop step 2: ``2. Run `bash <plugin root>/scripts/st-worker.sh wait <id> --beat <beat file>`.`` becomes ``2. Run `bash <plugin root>/scripts/st-worker.sh wait <id> --beat <beat file> --deadline <run deadline>`.``
 - D4, end of Loop step 4, on the same line: `` `state stalled`: end with `stalled`. `state budget`: end with `budget`. For both, send nothing to the worker.``
@@ -46,7 +46,7 @@ Order in `wait`: `find_worker`, then the budget check, then (with `--beat`) the 
 
 - S1, step 6, the line that starts `Start one \`stratum:st-monitor\``: after ``its beat file `<folder>/beat` and its folder `<folder>`,`` insert `` its run deadline (epoch seconds: the worker's `start` time plus 6 hours, unless the user names another budget; for a worker that step 12 finds, its first monitor's start time plus 6 hours),``
 - S2, step 6, the line that holds `` `finished`: go to step 7.``: after ``"`stopped` or `gone`: as `stopped` below."`` add, on the same line: `` `stalled` (pane and worktree still for 3 bounds) or `budget` (past the run deadline): show the user the workspace, the tab and the report's pane text. Never stop or close the worker for it. When the user says it still works (for example it waits on its own subagent), continue the same monitor with SendMessage; after `budget`, give it the new deadline the user names.``
-- S3 (US3), the paragraph that starts ``With `--autonomous`, `start` stops before it makes anything``: add at its end, on the same line: `` Owns paths count only on a line that starts with `Owns:` (white space before it is fine). A tasks.md task line with `Owns:` inside it gives no paths: copy the paths to a line of their own.``
+- S3 (US3), the paragraph that starts ``With `--autonomous`, `start` stops before it makes anything``: add at its end, on the same line: `` Owns paths count only on a line that starts with `Owns:` (white space before it is fine). A tasks.md task line with `Owns:` inside it gives no paths: copy the paths to a line of their own.`` The step 8 `followup` line of the same file follows the same rule: one `Owns:` line for all fix files.
 
 ## C5 `st-goal-check.sh` forms (US2)
 
@@ -54,7 +54,7 @@ Order in `wait`: `find_worker`, then the budget check, then (with `--beat`) the 
 - `review <root> <run> <base> [<plan>]`: argument count 4 or 5, else usage (exit 2).
 - `review-goal <base> [<plan>]`: argument count 2 or 3, else usage (exit 2).
 - `needs-user <root> <run> <question>`: a `q-` run prints the `QUICK NEEDS USER` line as today. An `r-` run prints `REVIEW NEEDS USER <run> head <sha>: <question>`, exit 0. The run refusal becomes `refused: run is not q- or r-<seconds>-<4 hex>`.
-- Review run id: `^r-[0-9]+-[0-9a-f]{4}$`, made as `r-$(date +%s)-<4 hex from /dev/urandom>`.
+- Review run id: `^r-[0-9]+-[0-9a-f]{4}$`, made as `r-$(date +%s)-<4 hex from /dev/urandom>`. `review-goal` also refuses with the `review` root text, `cannot read /dev/urandom`, or `cannot make a run id`.
 
 Refusals (exit 2, one line `refused: <text>`, no `REVIEW ` line):
 
@@ -136,7 +136,7 @@ This contract follows G21 and G22. G21 replaces the multi-segment form of G19 an
 - `LOCAL` = `add`, `commit`, `reset`, `checkout`, `switch`, `restore`, `clean`, `branch`, `tag`, `stash`, `rm`, `mv` (G22 item 2). `rebase`, `merge`, `cherry-pick`, `revert`, `am` and every other subcommand are never lifted.
 - `WORD` = `[A-Za-z0-9._/=:@,+%-]+`. `ARG` = `WORD` or `'[A-Za-z0-9._/=:@,+% -]+'` (a single-quoted word that is not empty and holds only the `WORD` characters plus a space, G22 item 1).
 - `FORM` = `git -C (WORD) (<one LOCAL word>)` followed by zero or more of `" " ARG`. It must match the whole raw `command` text (`re.fullmatch`). So the text is one command, single spaces separate the words, and there is no `;`, `&`, `|`, `(`, `)`, `$`, backtick, `\`, `"`, `{`, `}`, `~`, `*`, `?`, `[`, `]`, `<`, `>`, `#`, `!` or newline, also inside single quotes. `-m 'fix(scope): x'` does not match, so it asks. With no backslash and no newline, the `joined` text is the same text.
-- The rule judges only when all of these hold. Else nothing is lifted.
+- The rule judges only when all of these hold. Else nothing is lifted, and an exception or a walk error in item 7 gives no lift.
   1. The command parses with no `ValueError`.
   2. `hooks/st-approve.py` loaded (`unjudgeable` is not None). `_approve.SUBSTITUTION` is not used.
   3. No environment variable whose name starts with `GIT_` is set in the hook process environment (G22 item 3). This is the hook's environment, not the Bash shell's: the Bash tool sets `GIT_EDITOR=true` in the shell, and the live hook process does not have it (read from `/proc`).
@@ -145,7 +145,7 @@ This contract follows G21 and G22. G21 replaces the multi-segment form of G19 an
   6. `p` starts with `/`, holds no `//`, and no `/`-part of it is `.` or `..`. `p == os.path.realpath(p) == os.path.realpath(<git -C p rev-parse --show-toplevel>)`. So `p` is exactly its repo's top folder, with no symlink in its path.
   7. `git -C p rev-parse --absolute-git-dir` and `git -C p rev-parse --path-format=absolute --git-common-dir` both print exactly `p + "/.git"`. `p/.git` is a real folder: `os.path.isdir` is true and `os.path.islink` is false, so it is not a symlink and not a gitfile. `os.walk(p + "/.git", followlinks=False)` finds no entry in any `dirnames` or `filenames` for which `os.path.islink` is true.
   8. The target `resolve(cwd, p)`, with `cwd` the hook input's `cwd`, is not `None`, and it is covered (E4).
-- Safety checks (G22 item 4): the no `.`, `..` or `//` part check of item 6 and the `None` check of item 8 stay, but no row tests either one alone. The realpath check of item 6 and the coverage check of item 8 also catch each such case.
+- Safety checks (G22 item 4): the no `.`, `..` or `//` part check of item 6 and the `None` check of item 8 stay, but no row tests either one alone. Items 6 and 7 overlap: item 7's exact `p + "/.git"` compare fails for every `p` that item 6 rejects, so both stay as safety checks. The realpath check of item 6 and the coverage check of item 8 also catch each such case.
 - Known limits (G21 item 4): the repo's own config and hooks (G20 item 4), and a parallel Bash call that swaps a folder between the hook and git. Both need a deliberate act. Also, a `GIT_DIR` or `GIT_WORK_TREE` set only in the Bash shell (a profile export or a SessionStart env file) is not seen, because item 3 reads the hook's environment (pass 7 F2).
 - Lift: when the rule holds and the decision is `ask`, the guard prints nothing. A `deny` (from `judge`, from the commit form check, or from the attribution check) is never changed.
 - The scratchpad is off (E4) when the hook input has no `session_id`. Then the guard decides as today.

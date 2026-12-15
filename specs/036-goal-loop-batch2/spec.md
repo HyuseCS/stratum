@@ -98,13 +98,14 @@ A session that makes a scratch repo in its own scratchpad to probe git can commi
 - A bad `--deadline` (not digits) is a usage error.
 - A stall count file that is a symlink or holds junk counts as no count.
 - A review record file that is a symlink gives no receipt.
+- `review-goal` with a base equal to HEAD is refused (`base is HEAD: nothing to review`).
 - No `session_id` in the hook input, or no scratchpad folder: the scratch rule does not apply.
 
 ## Requirements *(mandatory)*
 
 ### Functional Requirements
 
-- **FR-001**: `wait` MUST print `progress <digest>` when it stops at the bound; the digest covers the normalized pane text and the worktree HEAD, status and diff (G3).
+- **FR-001**: `wait` MUST print `progress <digest>` when it stops at the bound; the digest covers the normalized pane text and the worktree HEAD, status, diff and the content of each untracked file (G3).
 - **FR-002**: With `--beat`, `wait` MUST print `state stalled` and exit 8 after 3 unchanged bounds in a row, and reset the count (G4).
 - **FR-003**: `wait --deadline <epoch>` MUST print `state budget` and exit 9 when the clock is at or past it, before any herdr wait, and MUST end a bound at the deadline (G5).
 - **FR-004**: `agents/st-monitor.md` MUST map `state stalled` and `state budget` to the ends `stalled` and `budget`, and pass `--deadline` on every `wait`.
@@ -126,9 +127,10 @@ A session that makes a scratch repo in its own scratchpad to probe git can commi
 
 ## Assumptions
 
-- The live D3 probe (an echoed `STALLED` or `BUDGET` line does not end a `/goal`) needs a live session and goes to the orchestrator (G7).
+- The live D3 probe (T012: an echoed `STALLED` or `BUDGET` line does not end a `/goal`) needs a live session. It is deferred to the orchestrator (G7). Close does not run it, and it gates the first release.
 - `scripts/st-advisor.sh` and `hooks/st-approve.py` are not changed. The monitor's `wait --deadline` call passes the current monitor command rule of `hooks/st-approve.py` as is.
 - Known limit: the review receipt proves the record file, not that Codex ran; a session can edit the file by hand (G9).
 - Known limit: the scratchpad name follows Claude Code 2.1.337. A later naming only turns the rule off (G12).
 - Known limit: the scratch rule does not judge a crafted repo, meaning the repo's own config and hooks: `core.hooksPath`, the hooks folder, and repo-config aliases or filters (G20). `rebase` is not lifted (G22). It also does not judge a partial-clone fetch, or a parallel Bash call that swaps a folder between the hook and git (G21). Each needs a deliberate act. The rule reads the hook's environment, not the Bash shell's, so a `GIT_DIR` or `GIT_WORK_TREE` set only in the shell (a profile export or a SessionStart env file) is not seen. The guard is a guard against mistakes, and `bash -c "..."` already gets no decision today (G17 C).
 - Known limit: a false stall (a worker that waits on its own subagent with a still pane) costs one report to the user (G6).
+- Known limit: the digest reads the content of every untracked file at each bound, so a very large untracked tree makes a bound slow and can lengthen a `wait` past its bound (research R5).

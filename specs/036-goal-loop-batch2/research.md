@@ -3,7 +3,7 @@
 ## Sources
 
 - `spec.md` and `decisions.md` (G1 to G22) of this feature.
-- Code read now: `scripts/st-worker.sh` (`owns()` at line 347, `wait` at lines 690 to 735, `beat()`, `rx()`, `paneread()`, `screen()`, `st()`), `scripts/st-goal-check.sh` (226 lines), `scripts/st-advisor.sh` (record path at lines 131 to 135, hash at line 193, record writer near line 283), `hooks/st-git-guard.py` (`parse_git`, `judge`, `main`), `hooks/st-approve.py` (`monitor_folder_of`, `MONITOR_SUBS`, `MONITOR_CHARS`).
+- Code read now: `scripts/st-worker.sh` (`owns()`, `wait`, `beat()`, `rx()`, `paneread()`, `screen()`, `st()`), `scripts/st-goal-check.sh` (`review`, `review_goal`), `scripts/st-advisor.sh` (record path, hash and record writer), `hooks/st-git-guard.py` (`parse_git`, `judge`, `main`), `hooks/st-approve.py` (`monitor_folder_of`, `MONITOR_SUBS`, `MONITOR_CHARS`).
 - Tests read now: `tests/test_st_worker.sh` (herdr, ssh and git stubs, B4 to B6, QB1, QB2, QM4), `tests/test_worker_rules.sh` (M, K, W rows and the M6 report lines), `tests/test_pin_unique.sh`, `tests/test_goal_check.sh` (`gc`, `gc6`, `refused1`), `tests/test_git_guard.py` (`run_guard`).
 - Checked live: `claude --version` is 2.1.337, `git --version` is 2.56.1, and the G12 formula gives `227096066002` for session `1d683a19-7e48-4e95-9275-8618e1bdaf4b`. That folder exists as `/tmp/claude-1000/s/227096066002/scratchpad`, mode 700, owned by the user.
 
@@ -33,8 +33,8 @@
 
 ### R5 Worktree read for the digest
 
-- Decision: one `rx` call: `git --no-optional-locks -C <Q> rev-parse HEAD; git --no-optional-locks -C <Q> status --porcelain --untracked-files=all; git --no-optional-locks -C <Q> diff HEAD | git hash-object --stdin`, with `|| :` after it. The saved machine needs no `sha256sum`, because the final 16-hex digest is computed locally (Inspect F11). A failed read gives the text it printed (often empty) and never stops `wait`. The one exception is the ssh exit 255 that `rsh` already stops on.
-- Rationale: `git status` refreshes the index and can take `index.lock` while the worker commits. `--no-optional-locks` stops that. The test worktree is a plain folder, because the git stub only runs `mkdir` for `worktree add`. So a failed read must still give a digest.
+- Decision: one `rx` call: `git --no-optional-locks -C <Q> rev-parse HEAD; git --no-optional-locks -C <Q> status --porcelain --untracked-files=all; git --no-optional-locks -C <Q> diff HEAD | git hash-object --stdin`, with `|| :` after it. The untracked-file hashes (`git --no-optional-locks ls-files -o --exclude-standard -z | xargs -0 -r sha256sum --`, run in `<Q>` after the three reads) are part of the same `rx` call. The final 16-hex digest is computed locally (Inspect F11). The untracked hashes run on the worktree's machine, so a saved machine needs `sha256sum`, and without it an untracked file adds nothing to the digest. A failed read gives the text it printed (often empty) and never stops `wait`. The one exception is the ssh exit 255 that `rsh` already stops on.
+- Rationale: `git status` refreshes the index and can take `index.lock` while the worker commits. `--no-optional-locks` stops that. Known limit: every untracked file is read at each bound, so a very large untracked tree makes a bound slow and can lengthen a `wait` past its bound. The untracked read is needed because a new file that the worker writes must change the digest (fix 665669a). The test worktree is a plain folder, because the git stub only runs `mkdir` for `worktree add`. So a failed read must still give a digest.
 
 ### R6 Review record (G8, G9)
 
@@ -43,7 +43,7 @@
 
 ### R7 `review-goal` base
 
-- Decision: `<base>` may be any commit name that does not start with `-`. `review-goal` resolves it to the 40-character SHA and refuses when it is not an ancestor of HEAD. The goal line uses that SHA in both the review point and the `review` command.
+- Decision: `<base>` may be any commit name that does not start with `-`. `review-goal` resolves it to the 40-character SHA and refuses when it is not an ancestor of HEAD. It also refuses a base equal to HEAD (`base is HEAD: nothing to review`); `st-advisor.sh` skips that base with no record. The goal line uses that SHA in both the review point and the `review` command.
 - Rationale: if `main` moves during the run, the record hash and the checker's hash stay on the same base.
 
 ### R8 Guard: one git command in one strict pattern (G21, G22)

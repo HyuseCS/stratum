@@ -32,14 +32,14 @@ Worked example, fresh start, still pane and tree: call 1 leaves `d 1` (exit 3), 
 
 - `digest = first 16 hex of sha256( N + "\n" + W + "\n" )`, with `printf '%s\n' "$N" "$W" | sha256sum`.
 - `N`, the normalized pane text: the `paneread` text (empty when the read fails), with escape codes removed by the same `sed` as `screen()`, every line that holds `esc to interrupt` removed, and every digit `0-9` removed.
-- `W`, the worktree state: the output of one `rx` call (research R5): HEAD, `status --porcelain --untracked-files=all`, and `diff HEAD | git hash-object --stdin`, each with `git --no-optional-locks -C <Q>`. The saved machine needs no `sha256sum`: the final 16-hex digest is computed locally. A failed read gives what it printed.
+- `W`, the worktree state: the output of one `rx` call (research R5): HEAD, `status --porcelain --untracked-files=all`, and `diff HEAD | git hash-object --stdin`, each with `git --no-optional-locks -C <Q>`. Then, in `<Q>`, `git --no-optional-locks ls-files -o --exclude-standard -z` (untracked files that are not ignored) piped to `xargs -0 -r sha256sum --`, which gives the content hash of each untracked file. The final 16-hex digest is computed locally. The `sha256sum` runs on the worktree's machine, so a saved machine needs it there. Its errors are dropped (`2>/dev/null`), so a machine without it adds no untracked content. A failed read gives what it printed.
 
 ## E3 Review record (US2, G8, G9; written by `scripts/st-advisor.sh`, read only)
 
 - Path: `<main>/.stratum/advisor/branch/<slug>.md` (research R6).
 - Header line: `## review | <UTC time> | sha256 <64 hex> | <verdict>`. `<verdict>` is `APPROVED`, `REVISE`, `BLOCKED` or `BLOCKED, user continued`.
 - Body: `summary: ...`, then finding lines `- [<CRITICAL|HIGH|MEDIUM|LOW>] <location>: <claim> Evidence: <evidence>`, up to the next line that starts with `## `.
-- Hash: sha256 of `git diff --no-ext-diff --no-color <base> HEAD --`, followed by the bytes of `<plan>` when one is given.
+- Hash: sha256 of `git diff --no-ext-diff --no-color <base> <head> --`, followed by the bytes of `<plan>` when one is given. `st-goal-check.sh review` passes the full SHA of HEAD as `<head>`. `st-advisor.sh` passes `HEAD`, which is the same commit.
 - The newest record is the last header in the file. Pass rule: the newest record's hash equals the current hash, and its verdict is `APPROVED`, or `REVISE` where no body line starts with `- ` other than `- [MEDIUM] ` and `- [LOW] `.
 
 ## E4 Session scratchpad (US4, G12, G13)
