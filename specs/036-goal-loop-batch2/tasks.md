@@ -1,0 +1,203 @@
+---
+
+description: "Task list for 036 goal loop batch 2"
+---
+
+# Tasks: Goal loop batch 2 (issue #160 S-P3, S-P7, owns parse fix, scratch-repo allow rule)
+
+**Input**: `specs/036-goal-loop-batch2/` (spec.md, decisions.md, plan.md, research.md, data-model.md, contracts/interfaces.md, quickstart.md)
+
+**Tests**: Every FR has a test task, written first so it fails, before the task that builds it. Every task ends with `Test:` and its exact test command. A test task's `Test:` line is the green command, and its red set follows in words.
+
+**Red form**: in the red state the test file exits 1. Each red set is written in words after its task's `Test:` line, so no `Test:` line is a red check. No `Test:` command holds `(` or `)`, so each one also passes `st-worker.sh --test`. The sets assume a green base: run the file once before the test task and stop if it is not green. The sets are worked out from the code, not run: if a red run shows another set, stop and report it, do not change the set to fit.
+
+**Exact strings**: contracts C1 to C9 in `contracts/interfaces.md`, shapes E1 to E4 in `data-model.md`. Tests and code use them word for word.
+
+**Case IDs**: each new row label starts with its case ID and a space. Grep that each new ID is unused first. SP, OL, M26 to M31, K33 to K36, W54, W55, T7 RV, T7 RU, T7 RW, T7 RS and the `test_scratch_` methods are free today.
+
+**Pins**: each new prose pin in `tests/test_worker_rules.sh` has 5 words or fewer and sits on exactly one line of its file, so `tests/test_pin_unique.sh` passes.
+
+**Worker task files**: put each task's Owns paths on a line of their own that starts with `Owns:` (G1). The parser before and after T006 reads that form.
+
+## Format: `- [ ] T### [P?] [Story] What. Owns: <files, [P] only>. Test: <cmd>.`
+
+- **[P]**: no shared file in the phase and no other task's result; the task ends with `Owns:`
+- **[lock]**: none in this feature; each test file uses its own `mktemp` folder
+- **[screen]**: none; the feature makes no page or view
+
+## Phase 1: Setup
+
+None. No new file, dependency or config.
+
+## Phase 2: Foundational
+
+None.
+
+---
+
+## Phase 3: User Story 1 - A stuck or overlong pane worker stops its monitor round (Priority: P1)
+
+**Goal**: FR-001 to FR-005.
+
+**Independent Test**: the SP rows in `tests/test_st_worker.sh`, and M6, M26 to M31, K33 to K36 in `tests/test_worker_rules.sh`.
+
+- [ ] T001 [P] [US1] Write the S-P3 tests in `tests/test_st_worker.sh`, next to QB1 to QB3.
+  - Fake clock (research R10): save the real path with `STUB_REAL_DATE=$(command -v date)` before the stubs, and export it the way `STUB_REAL_GIT` is passed. Add `$tmp/bin/date`: when `$1` is `+%s`, there is no second argument and `ST_FAKE_NOW` is set, print `$ST_FAKE_NOW`. In every other case, `exec "$STUB_REAL_DATE" "$@"`.
+  - Each SP row starts with `mk; states working` unless it says otherwise. Run `reset` right before each run whose `agent wait` calls are counted, because the call log keeps the calls of earlier runs.
+  - Existing rows: add `"$bt.progress"` to the `rm -f` of the QB1 and QM4 setup lines, and `rm -f "$bt.progress"` to the QB2 setup line. QB1, QB2 and QM4 keep their checks as they are.
+  - SP1 (FR-001): `mk; states working`, `STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004`: exit 3; exactly one line matches `^progress\t[0-9a-f]{16}$`, and it is the line right before `state\tworking\tworker-t004\t<pane>`; 54 `agent wait` calls.
+  - SP2 (FR-002, scenario 1): `mk; rm -f "$bt" "$bt.progress"`, then three runs of `wait T004 --beat "$bt"` with the SP1 stubs, with no `mk` between them, and `states working` before each run. The exits are 3, 3, 8. After run 1, `$bt.progress` is `<d> 1`. After run 2 it is `<d> 2`, with `<d>` the digest of the progress lines. Run 3 prints `progress\t<d>`, `state\tstalled\tworker-t004\t<pane>` and a `pane text:` line, the file is gone, and run 3 made exactly 54 `agent wait` calls.
+  - SP3 (scenario 2): `mk; states working`, then `git init -q "$(wt)"` and an empty commit there with `-c user.name=t -c user.email=t@t`. Run 1 as SP2. Then one more empty commit in `$(wt)`, `states working`, run 2: exit 3, its progress digest differs from run 1, and `$bt.progress` is `<new digest> 0`.
+  - SP4 (scenario 3): `mk; states working`, `$tmp/pane.txt` holds `✻ Working… (12s · esc to interrupt)` and `1234 tokens`. Run 1 with `--beat`. Then `$tmp/pane.txt` holds `✻ Working… (57s · esc to interrupt)` and `5678 tokens`, `states working`, run 2: the same progress digest, and `$bt.progress` ends in ` 2`.
+  - SP5 (edge, no `--beat`): `rm -f "$bt.progress"`, three runs of `wait T004` with the SP1 stubs: each exits 3, none prints `state\tstalled`, and `$bt.progress` does not exist.
+  - SP6 (FR-003, scenario 4): `ST_FAKE_NOW=2000000000`, `wait T004 --beat "$bt" --deadline 2000000000`, then again with `--deadline 1999999999`: each exits 9, prints `state\tbudget\tworker-t004\t<pane>` and a `pane text:` line, and makes no `agent wait` call (`cnt "^agent\twait\t"` is 0).
+  - SP7 (scenario 5): `ST_FAKE_NOW=2000000000`, `--deadline 2000000060`, the SP1 stubs: exit 9, `state\tbudget`, exactly 6 `agent wait` calls, no `progress` line.
+  - SP8 (control): `ST_FAKE_NOW=2000000000`, `--deadline 2000000600`, the SP1 stubs: exit 3, `state\tworking`, 54 `agent wait` calls.
+  - SP9 (edge): `--deadline` with `12x`, an empty value, `-5` and `1234567890123456789` (19 digits): each exits 2 with a `usage:` line and no herdr call.
+  - SP10 (edge, symlink): `$tmp/sp-target` holds `keep`, `ln -s "$tmp/sp-target" "$bt.progress"`, run with `--beat` and the SP1 stubs: exit 3; `$tmp/sp-target` still holds `keep`; `$bt.progress` is a regular file, not a symlink, and matches `^[0-9a-f]{16} 1$`.
+  - SP11 (edge, junk): `$bt.progress` holds `junk`: exit 3, the file matches `^[0-9a-f]{16} 1$`.
+  - SP12 (write failure): `$bt.progress` is a folder that holds a file: exit 1, and `$out` is `Cannot write the stall count file $bt.progress.`
+  - SP13 (saved machine): `rmk; states working`, the SP1 stubs, `rrun bash "$script" wait T004 --machine laptop`: exit 3, one `progress` line, and a line of `$tmp/ssh` holds `rev-parse HEAD`.
+  - Red at base: SP1, SP2, SP3, SP4, SP6, SP7, SP8, SP10, SP11, SP12, SP13. Guard: SP5, SP9 (`--deadline` is a usage error at base too), QB1, QB2, QM4 and every other row.
+  - Owns: `tests/test_st_worker.sh`. Test: `bash tests/test_st_worker.sh`. Red before T002, with the set `SP1 SP10 SP11 SP12 SP13 SP2 SP3 SP4 SP6 SP7 SP8`.
+- [ ] T002 [US1] Build S-P3 in `scripts/st-worker.sh` (contracts C1, C2, data-model E1, E2).
+  - Parse `"wait --deadline"` as C1, and add `dl` to the `unset proj envn issue bf record scr apane` line before the flag loop. Update the usage text (C1).
+  - `st()`: add `budget` to the `stopped | unsent) panetext ;;` case. Add a `stalled)` case that prints `pane text:` and then `$PT` when it is not empty, with no new pane read.
+  - New small function `digest()`, called directly and never in `$(...)`, so its variables stay set: one `paneread` (which sets `PT`), normalize a copy as E2, read the worktree with one `rx` call as research R5 says, with `|| :`, and set `D` to the first 16 hex of the sha256. At a bound, `PT` is read once: the digest and the stall report use the same snapshot.
+  - `wait`, after `find_worker`: when `dl` is set and `$(date +%s)` is at or past `10#$dl`, run `look; st budget; exit 9`. Else, when the seconds left are fewer than `bound`, set `bound` to them and mark the bound as cut. Set `cap=$(((bound * 1000 + slice - 1) / slice))` and replace the fixed `54` with `$cap`. Compute `end` after the cut.
+  - With `--beat`, before the loop: when the count file is not valid (E1), write `<digest> 0` (E1 write rule: `rm -f -- <path> 2>/dev/null || :`, then the write; a failed write runs `fail "Cannot write the stall count file $bf.progress."`).
+  - At the bound: when cut, run `look; st budget; exit 9`. Else run `look`, then `digest`, print `progress<TAB>$D`, then apply the E1 table. When the count reaches 3, remove the file and run `st stalled; exit 8`; `st stalled` prints the `PT` that `digest` read. SP2 counts no pane reads, so its checks stay as written. Else write the new count and run `st working; exit 3`.
+  - Keep `bound=540`, `resume`, `slice` and their `ponytail:` comments. Add no other comment.
+  - Before commit: the NC rows still pass, and no new line matches an NC `sed` pattern.
+  - Test: `bash tests/test_st_worker.sh`.
+- [ ] T003 [P] [US1] Write the FR-004 and FR-005 pins in `tests/test_worker_rules.sh`.
+  - In the M6 report line list, replace `"end: finished | stopped | gone | needs you"` with `"end: finished | stopped | gone | needs you | stalled | budget"`.
+  - In the section table (the rows `M4|Always up|...`), add `M26|Loop|end with \`stalled\``, `M27|Loop|end with \`budget\``, `M28|Loop|send nothing to the worker`, `M29|Loop|--deadline <run deadline>`, `M30|Inputs|your run deadline (epoch seconds)`.
+  - In the file table (the rows `M1|skills/st-worker/SKILL.md|...`), add `M31|agents/st-monitor.md|pane text that \`wait\` printed`, `K33|skills/st-worker/SKILL.md|plus 6 hours`, `K34|skills/st-worker/SKILL.md|past the run deadline`, `K35|skills/st-worker/SKILL.md|close the worker for it`, `K36|skills/st-worker/SKILL.md|the new deadline the user`.
+  - Red at base: M6 report line `end: finished | stopped | gone | needs you | stalled | budget`, M26 to M31, K33 to K36. Guard: every other row, M7 included.
+  - Owns: `tests/test_worker_rules.sh`. Test: `bash tests/test_worker_rules.sh`. Red before T004, with the set `K33 K34 K35 K36 M26 M27 M28 M29 M30 M31 M6`.
+- [ ] T004 [US1] Edit `agents/st-monitor.md` with contract C3 D1 to D6, and `skills/st-worker/SKILL.md` with contract C4 S1 and S2. Keep each sentence that an `items` row reads in one piece (K15, M2, M5, M8a, T1a and the others). Test: `bash tests/test_worker_rules.sh && bash tests/test_pin_unique.sh test_worker_rules.sh && bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_state.sh`.
+
+**Checkpoint**: US1 green on its own.
+
+---
+
+## Phase 4: User Story 2 - A review-fix goal ends on a checked REVIEW PASS receipt (Priority: P1)
+
+**Goal**: FR-006, FR-007, FR-008.
+
+**Independent Test**: the T7 rows in `tests/test_goal_check.sh`.
+
+- [ ] T005 [P] [US2] Write the S-P7 tests in `tests/test_goal_check.sh`, after the T6 rows. Use `gc` and `gc6`, `refused1`, and `rrun=r-1700000000-abcd`. Helpers: `rh <repo> <base> [<plan>]` prints `{ git -C <repo> diff --no-ext-diff --no-color <base> HEAD --; [ -z <plan> ] || cat <repo>/<plan>; } | sha256sum | cut -c1-64`. `rrec <record file> <verdict> <hash> [<line>...]` appends a record (E3): a blank line first when the file is not empty, then `## review | 2026-12-15T00:00:00Z | sha256 <hash> | <verdict>`, `summary: s` and each line. The record file is `<main>/.stratum/advisor/branch/<slug>.md`. Each repo is `new <name>` plus one commit over `base`.
+  - RV1: `APPROVED` at the current hash: rc 0, last line `REVIEW PASS $rrun <HEAD sha>`.
+  - RV2: `REVISE` with `- [MEDIUM] a: b Evidence: c` and `- [LOW] a: b Evidence: c`: the receipt.
+  - RV3: RV1, then one more commit: rc 1, last line `REVIEW FAIL $rrun stale`, no `REVIEW PASS` line.
+  - RV4: `REVISE` with a `- [HIGH] ...` line: `open-high`. RV4b: `- [CRITICAL] ...`: `open-high`. RV4c: `- [INFO] x`: `open-high` (research R6).
+  - RV5: no record file: `no-record`. RV5b: the record file is a symlink to a valid record: `no-record`. RV5c: `.stratum/advisor` is a symlink to a folder that holds a valid record: `no-record`. RV5d: the file has only a `## plan | ...` record: `no-record`.
+  - RV6: `BLOCKED`: `blocked`. RV6b: `BLOCKED, user continued`: `blocked`. RV6c: verdict `MAYBE`: `verdict`.
+  - RV7: an unstaged change to `f.py`: `tree`. RV7b: only `.stratum/state.json` changed, with an `APPROVED` record: the receipt.
+  - RV8: `APPROVED`, then a newer `REVISE` with `- [HIGH] ...`, same hash: `open-high`. RV8b: the reverse order: the receipt.
+  - RV9: a committed plan file `p.md`, a record hashed with it, and `review ... "$base" p.md`: the receipt. RV9b: the same record with no plan argument: `stale`. RV9c: plan `q.md` that does not exist: `plan`.
+  - RV10 (linked worktree): `git -C "$r" worktree add -q "$tmp/wt10" -b 'feat/x%y'` and a commit there. A record at `$r/.stratum/advisor/branch/feat%2Fx%25y.md`, then `review "$tmp/wt10" ...` run from `$tmp/wt10`: the receipt. RV10b: the same record only at `$tmp/wt10/.stratum/advisor/branch/feat%2Fx%25y.md`: `no-record`.
+  - RV11: a base that is not an ancestor of HEAD: `base`. RV11b: detached HEAD: `branch`. RV11c: run from another repo with `<root>` = `$r`: `root`.
+  - RV12 (refusals, `refused1` and no `REVIEW ` line): run `q-1700000000-abcd`; base `main`; plan `../x`; plan `/abs`. RV12b: 3 and 6 arguments: rc 2 and a `usage:` line.
+  - RU1: `needs-user "$r" "$rrun" "<question>"`: rc 0, last line `REVIEW NEEDS USER $rrun head <HEAD sha>: <question>`. RU2: run `x-1700000000-abcd`: `refused1`.
+  - RW1: `review-goal "$base"`: rc 0, one line, at most 4000 characters, starting `Condition, judged only on what this conversation shows after this /goal was set.`. It holds the exact `R`, `N` and `A` of contract C6, with the run id taken from the line, which matches `^r-[0-9]+-[0-9a-f]{4}$`. It also holds `Rounds rule: one review, one fix round, one confirming review.` and `"No receipt after 3 reviews. Stop or go on?"`.
+  - RW2: `review-goal main`: `R` and `A` hold the 40-character SHA of `main`. RW3: `review-goal "$base" p.md`: `R` and `A` end with ` p.md`.
+  - RW4 (refusals, `refused1`): base `nope`; base `-x`; a base that is not an ancestor; detached HEAD; plan `q.md` that does not exist; plan `l.md` that is a symlink; plan `../x`.
+  - RW5 (end to end with the real record writer, research R6): in a fixture repo with one commit over `base`, write an untracked `.stratum/advisor.json` that holds `{"mode": "codex"}`. Put a stub `codex` on PATH (in its own folder of `$tmp`). It reads no file and changes no file in the repo. It writes `{"verdict":"APPROVED","summary":"s","findings":[]}` to the path after its `-o` argument and exits 0. From the repo root, run `HERDR_ENV=0 bash "$root/scripts/st-advisor.sh" review "$base"`, where `$root` is the repo root of the test file. This forces the headless path, so no herdr call, no `st-lock.sh` and no `st-codex-agent.sh` runs. The real `timeout` must be on PATH. The script's own git status snapshot before and after the call must match, so the stub must not touch the repo. Then run `review-goal "$base"` and run its `R` command: the receipt.
+  - RW5b: the same, but the stub writes `{"verdict":"REVISE","summary":"s","findings":[{"claim":"c","evidence":"e","location":"f.py:1","severity":"HIGH"}]}`. The `R` command's last line is `REVIEW FAIL <run> open-high`, rc 1.
+  - RS1 (FR-008): `skills/st-build/SKILL.md` has exactly one line `## Review-fix goal`, it comes before `## Advisor`, and the lines from it to the next `## ` line hold each non-empty line of contract C7 with `grep -qxF`.
+  - Red at base: every RV, RU1, RW and RS1 row. Guard: RU2 (base refuses it too) and every other row.
+  - Owns: `tests/test_goal_check.sh`. Test: `bash tests/test_goal_check.sh`. Red before T006, with the set: every RV, RW and RS1 row, and RU1.
+- [ ] T006 [US2] Build S-P7 in `scripts/st-goal-check.sh` with contracts C5 and C6 and data-model E3: the `review` and `review-goal` forms, `needs-user` for `r-` runs, and the usage text. Reuse `valid_root`, `valid_base`, `valid_path`, `no_link`, `same_root`, `on_branch`, `clean_tree` and `g`. Add the section of contract C7 to `skills/st-build/SKILL.md`, right before `## Advisor`. Do not change `scripts/st-advisor.sh`. Test: `bash tests/test_goal_check.sh && bash tests/test_advisor_rules.sh && bash tests/test_state.sh && bash tests/test_verify.sh && bash tests/test_lane_steps.sh && bash tests/test_on_demand.sh && bash tests/test_lock_rules.sh && bash tests/test_worker_rules.sh && bash tests/test_risk_rules.sh && bash tests/test_screen_rules.sh`.
+
+**Checkpoint**: US2 green on its own.
+
+---
+
+## Phase 5: User Story 3 - Only a real Owns line starts the Owns list (Priority: P1)
+
+**Goal**: FR-009. Runs after Phase 3 (same files).
+
+**Independent Test**: OL1 to OL3 in `tests/test_st_worker.sh`, W54 and W55 in `tests/test_worker_rules.sh`.
+
+- [ ] T007 [P] [US3] Write the G1 tests. In `tests/test_st_worker.sh`, next to B6, with `fresh; autoset "$sid"` and `CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task <file> --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous`, as B6 does:
+  - OL1 (scenario 1): the task file holds `TASK BODY`, the line ``Note: a task Owns: line lists `docs/prose.md` `` and the line ``Owns: `src/a.py`.``: exit 0, and `$lw/.stratum/approve/owns` is exactly `src/a.py`.
+  - OL2 (scenario 2): the line ``  Owns: `a.sh`.`` with two leading spaces: exit 0, owns is `a.sh`.
+  - OL3 (scenario 3): only the line ``- [ ] T1 [P] Do it. Owns: `a.sh`. Test: x``: exit 1, `$out` is `The task has no Owns: paths. Autonomous mode needs them.`, no herdr call.
+  - In `tests/test_worker_rules.sh`, in the file table, add `W54|skills/st-worker/SKILL.md|a line of their own` and `W55|skills/st-worker/SKILL.md|gives no paths`.
+  - Red at base: OL1, OL3, W54, W55. Guard: OL2, B4, B6 and every other row.
+  - Owns: `tests/test_st_worker.sh`, `tests/test_worker_rules.sh`. Test: `bash tests/test_st_worker.sh && bash tests/test_worker_rules.sh`. Red before T008, with the sets `OL1 OL3` (st-worker) and `W54 W55` (worker rules).
+- [ ] T008 [US3] Build G1. In `scripts/st-worker.sh` `owns()`, change the start pattern `!f && /Owns:/` to `!f && /^[[:space:]]*Owns:/`, and change nothing else in the function. In `skills/st-worker/SKILL.md`, add contract C4 S3. Test: `bash tests/test_st_worker.sh && bash tests/test_worker_rules.sh && bash tests/test_pin_unique.sh test_worker_rules.sh && bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_state.sh`.
+
+**Checkpoint**: US1 and US3 green.
+
+---
+
+## Phase 6: User Story 4 - Git in the session's own scratchpad does not ask (Priority: P2)
+
+**Goal**: FR-010, FR-011.
+
+**Independent Test**: the `test_scratch_` cases in `tests/test_git_guard.py`.
+
+- [ ] T009 [P] [US4] Write the scratch rule tests in `tests/test_git_guard.py`.
+  - `run_guard` gets optional `cwd=None, session=None, env=None`. With `session` set, the payload has `"session_id": session`. With `cwd` set, the payload `cwd` is that folder. `env` is applied over the copied environment, and a `None` value removes that key. Existing calls do not change.
+  - Fixture: `SID = "1d683a19-7e48-4e95-9275-8618e1bdaf4b"` and the folder name `227096066002` written as a literal (the G12 pin). A fake root `<self.tmp.name>/t`, run with `env={"CLAUDE_CODE_TMPDIR": <root>}`. `scratch = <root>/claude-<os.getuid()>/s/227096066002/scratchpad`. A repo `<scratch>/r` with one commit, made through `git_env`. Never touch the real temp folder.
+  - Rows (commit mode `ask` unless named):
+    - `test_scratch_commit_dash_c` (scenario 1): `git -C <scratch>/r commit -m 'fix: x'`, with cwd `self.repo`: `(None, "")`.
+    - `test_scratch_commit_in_cwd`: cwd `<scratch>/r`, `git commit -m 'fix: x'`: `(None, "")`.
+    - `test_scratch_unparsed_line` (scenario 2): cwd `<scratch>/r`, `"git commit -m 'fix: x'\necho it's"`: `(None, "")`.
+    - `test_scratch_unparsed_with_dash_c_asks`: cwd `<scratch>/r`, `"git -C <scratch>/r commit -m 'fix: x'\necho it's"`: `ask`. `test_scratch_unparsed_with_cd_asks`: `"cd <scratch>/r\ngit commit -m 'fix: x'\necho it's"`: `ask`.
+    - `test_scratch_outside_repo_asks` (scenario 3): `git -C <self.repo>/sub commit -m 'fix: x'`: `ask`.
+    - `test_scratch_symlink_out_asks` (scenario 4): `<scratch>/link` points to `<self.repo>/sub`, `git -C <scratch>/link commit -m 'fix: x'`: `ask`.
+    - `test_scratch_push_asks` (scenario 5): `git -C <scratch>/r push`: `ask`. `git -C <scratch>/r fetch origin main:main`: `ask`.
+    - `test_scratch_outside_worktree_asks` (scenario 6): commit in `<self.repo>/sub`, `git -C <self.repo>/sub worktree add -q <scratch>/wt -b w`, then `git -C <scratch>/wt commit -m 'fix: x'`: `ask`.
+    - `test_scratch_other_session_asks` (scenario 6): a repo in `<root>/claude-<uid>/s/000000000001/scratchpad/r`, `git -C <that repo> commit -m 'fix: x'`: `ask`.
+    - `test_scratch_denies_stay` (scenario 7): with commit mode `auto`, `git -C <scratch>/r commit -m 'fix: x' -m 'Co-Authored-By: a <a@b.c>'`: `deny`. `git -C <scratch>/r commit --no-verify -m 'fix: x'`: `deny`. `git -C <scratch>/r add -A`: `deny`.
+    - `test_scratch_no_session_asks`: no `session`: `ask`. `test_scratch_missing_folder_asks`: session `00000000-0000-0000-0000-000000000000`, whose folder does not exist: `ask`.
+    - `test_scratch_folder_symlink_asks`: the `scratchpad` path is a symlink to a real folder that holds the repo: `ask`.
+    - `test_scratch_tmpdir_fallback`: `env={"CLAUDE_CODE_TMPDIR": None, "TMPDIR": <root>}`: `(None, "")`.
+    - `test_scratch_local_asks_lifted`: with `ask` for `reset_hard`, `discard`, `clean` and `branch_delete`: `reset --hard`, `checkout .`, `clean -f`, `branch -D x` and `rebase main` in `<scratch>/r` (each with `-C`): `(None, "")`.
+    - `test_scratch_other_asks_stay`: `git -C <scratch>/r -c alias.x=status x`; `git --git-dir=<scratch>/r/.git commit -m 'fix: x'`; `GIT_DIR=<scratch>/r/.git git commit -m 'fix: x'`; `env -C <scratch>/r git commit -m 'fix: x'`; `git -C <scratch>/r worktree remove x`: each `ask`.
+  - Red at base: `test_scratch_commit_dash_c`, `test_scratch_commit_in_cwd`, `test_scratch_unparsed_line`, `test_scratch_tmpdir_fallback`, `test_scratch_local_asks_lifted`. Guard: every other `test_scratch_` case and every existing test.
+  - Owns: `tests/test_git_guard.py`. Test: `python3 tests/test_git_guard.py`. Red before T010, with the set `test_scratch_commit_dash_c test_scratch_commit_in_cwd test_scratch_local_asks_lifted test_scratch_tmpdir_fallback test_scratch_unparsed_line`.
+- [ ] T010 [US4] Build the scratch rule in `hooks/st-git-guard.py` with contract C8 and data-model E4. Add a scratchpad function with the `ponytail:` marker of C8, a covered-folder function that uses the existing `git()` helper, and the `LOCAL` and `REMOTE_WORDS` sets. In `main()`, read `session_id`. Give `note()` a lift flag, and set it in `check()` (segment rule) and in the fallback path (segment rule and text rule, or text rule alone). Clear an all-liftable `ask` before the output. Do not change `judge()`, the commit form deny or `hooks/st-approve.py`. Add contract C9 to `README.md`, right after the `.stratum/commit-standard` line of the **Git guard** paragraph. `docs/commands.md` does not change (research R9). Owns: `hooks/st-git-guard.py`, `README.md`. Test: `python3 tests/test_git_guard.py && grep -cF "Git in the session's own scratchpad" README.md`.
+
+**Checkpoint**: US4 green on its own.
+
+---
+
+## Phase 7: Polish
+
+- [ ] T011 After all lanes merge, run the shared regression set over the merged text. This task changes no file. Test: `grep -cF "Git in the session's own scratchpad" README.md && bash tests/test_worker_rules.sh && bash tests/test_advisor_rules.sh && bash tests/test_risk_rules.sh && bash tests/test_lane_steps.sh && bash tests/test_on_demand.sh && bash tests/test_screen_rules.sh && bash tests/test_inspect.sh && bash tests/test_triage_rules.sh && bash tests/test_research.sh && bash tests/test_advisor_config.sh && bash tests/test_update_rules.sh && bash tests/test_harness_model.sh && python3 tests/test_phase_hook.py && python3 tests/test_model_hook.py`.
+- [ ] T012 Operator check D3 (G7), gates the first release of this batch: in a live Claude Code session, start one pane worker with its `/goal` set, and have the worker run `echo STALLED` and `echo BUDGET` as Bash commands. Its `/goal` must not end, and the goal judge must keep the worker running. Write the result on the Open line of `result.md`. This needs a live session, so no test file runs it. Test: `grep -qF "Operator check D3" specs/036-goal-loop-batch2/quickstart.md`.
+
+---
+
+## Dependencies
+
+- Phase 3 (US1), then Phase 5 (US3): one lane. Both change `scripts/st-worker.sh`, `tests/test_st_worker.sh`, `skills/st-worker/SKILL.md` and `tests/test_worker_rules.sh`.
+- Phase 4 (US2) shares no file with any other story: its own lane.
+- Phase 6 (US4) shares no file with any other story: its own lane. Its T010 also adds the README line.
+- The three lanes (US1 then US3, US2, US4) run at the same time.
+- In a phase: T001 and T003 run at the same time. T002 needs T001, and T004 needs T003. T006 needs T005. T008 needs T007. T010 needs T009.
+- Phase 7: T011 after all lanes merge. T012 after the build, before the first release.
+
+## Parallel example
+
+```text
+Lane A: T001 + T003, then T002 + T004, then T007, then T008
+Lane B: T005, then T006
+Lane C: T009, then T010
+After merge: T011, then T012 before the release
+```
+
+## Implementation strategy
+
+MVP: US1 (the issue's F2). Each lane is a test-first pair per part, and each part merges green on its own.
+
+## Notes
+
+- The brief's lane map (US1 S-P3 with the owns fix, US2 S-P7, US3 scratch) maps to the spec's labels as: lane A = US1 + US3, lane B = US2, lane C = US4.
+- No task edits `hooks/st-approve.py` or `scripts/st-advisor.sh`. A probe showed that `monitor_folder_of` accepts `wait <id> --beat <f> --deadline <n>` in either flag order.

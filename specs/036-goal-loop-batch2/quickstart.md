@@ -1,0 +1,62 @@
+# Quickstart: 036 goal loop batch 2
+
+Run every command from the checkout root. Each test file uses its own `mktemp` folder and never calls Codex or a live herdr.
+
+## 1. US1 stall and budget stop (FR-001 to FR-005)
+
+```bash
+bash tests/test_st_worker.sh
+bash tests/test_worker_rules.sh
+```
+
+Expected: every row `ok`, exit 0. The SP rows show: three `wait --beat` calls on a still pane and tree end with `state stalled` and exit 8 on the third. A new commit between bounds resets the count. A spinner timer or token count alone keeps the digest. A passed `--deadline` gives `state budget` and exit 9 with no `agent wait` call. A deadline 60 s away stops after 6 slices. The count file holds the lines of `data-model.md` E1.
+
+## 2. US2 review receipt (FR-006 to FR-008)
+
+```bash
+bash tests/test_goal_check.sh
+```
+
+Expected: every row `ok`, exit 0. The T7 RV rows give `REVIEW PASS <run> <sha>` only for an `APPROVED` record, or a `REVISE` record with only MEDIUM and LOW findings, at the current head. They give `REVIEW FAIL <run> stale`, `open-high`, `no-record`, `blocked` or `tree` in the other cases. The T7 RW rows pin the goal line of contract C6.
+
+By hand, in a feature branch with a commit over `main`:
+
+```bash
+bash scripts/st-goal-check.sh review-goal main
+```
+
+Expected: one line that starts `Condition, judged only on` and holds an `r-<seconds>-<4 hex>` run id. Then:
+
+```bash
+bash scripts/st-goal-check.sh review "$PWD" r-1700000000-abcd "$(git rev-parse main)"
+```
+
+Expected: the last line is `REVIEW PASS r-1700000000-abcd <HEAD sha>` (exit 0) only when the newest review record of this branch matches the current `main..HEAD` diff with no open HIGH or CRITICAL. Else it is `REVIEW FAIL r-1700000000-abcd <reason>` with a reason from contract C5 (exit 1). A branch with an older review gives `stale`.
+
+## 3. US3 Owns line (FR-009)
+
+```bash
+bash tests/test_st_worker.sh
+```
+
+Expected: the OL rows pass. A prose `Owns:` line above the real line gives only the real line's paths. An indented `Owns:` line starts the list. A tasks.md-style task line alone stops with `The task has no Owns: paths. Autonomous mode needs them.`
+
+## 4. US4 scratch rule (FR-010, FR-011)
+
+```bash
+python3 tests/test_git_guard.py
+```
+
+Expected: `OK`. The `test_scratch_*` cases build a fake temp root, so the session's real scratchpad is never touched. A commit in a scratch repo gives no decision. An outside repo, a symlink out, a worktree of an outside repo, another session's scratchpad, a push, or a missing `session_id` asks. An attribution line or `--no-verify` is still denied.
+
+## 5. Docs (G16)
+
+```bash
+grep -cF "Git in the session's own scratchpad" README.md
+```
+
+Expected: `1`.
+
+## 6. Operator check (gates the first release of this batch)
+
+Operator check D3 (G7), gates the first release of this batch: in a live Claude Code session, start one pane worker with its `/goal` set, and have the worker run `echo STALLED` and `echo BUDGET` as Bash commands. Its `/goal` must not end, and the goal judge must keep the worker running. Write the result on the Open line of `result.md`. This needs a live session, so no test file runs it.
