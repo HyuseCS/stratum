@@ -1,0 +1,11 @@
+## plan | 2026-12-15T04:04:43Z | sha256 2bc7eda9e743c6c3bf927ff3ed6fe8605ae7a156dadde0bfc5d585d980305ab8 | REVISE
+summary: Three changes would simplify the build: reuse the pane read when reporting a stall, test the review record through the writer that produces it, and ship the scratchpad documentation with the guard change.
+- [LOW] specs/036-goal-loop-batch2/tasks.md:66: Read the pane once at an ordinary bound. Use that snapshot to compute the digest and, on the third unchanged bound, print its raw text in the stall report. Evidence: T002 calls paneread inside digest(), then sends the stalled state through panetext(), which calls paneread again at scripts/st-worker.sh:197. Reusing the snapshot saves a herdr call and shows the operator the same pane text that triggered the report.
+- [MEDIUM] specs/036-goal-loop-batch2/tasks.md:108: Fold RA1 into the existing RW5 end-to-end case. Have st-advisor.sh write one approved record using a stubbed reviewer response, then run the generated review command against it. Evidence: RW5 already exercises the receipt command. RA1 separately greps four literal fragments of the writer, so renaming a shell variable requires a test edit even when the record is identical. Using the real writer in RW5 exercises the hash, branch filename and record header together. The hand-written fixtures still serve the malformed and stale record cases.
+- [LOW] specs/036-goal-loop-batch2/tasks.md:173: Merge T011’s README sentence and its text check into T010. Keep the shared regression run after the lanes merge. Evidence: The sentence documents only the scratchpad rule delivered by T010. No other lane edits README.md, yet T011 waits for every lane before making that one-line change. Moving it into the guard task lets the behavior and its documentation land together.
+
+## decisions | 2026-12-15T13:57:04Z | /advisor
+summary: advisor: decisions stand except 15 (run end-of-Build diff from f3caeb6), 6 (run monitor_folder_of once), 8 (widen Open line); add live check and quickstart section 4 run
+
+## diff | 2026-12-15T13:58:38Z | /advisor
+summary: advisor: diff f3caeb6..HEAD passes; LOW: untracked-file hash can lengthen wait on a huge untracked tree, name as known limit

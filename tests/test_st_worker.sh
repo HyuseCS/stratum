@@ -212,9 +212,15 @@ if [ "$1" = -k ]; then shift 2; fi
 shift
 exec "$@"
 EOF
-chmod +x "$tmp/bin/herdr" "$tmp/bin/ssh" "$tmp/bin/git" "$tmp/bin/sleep" "$tmp/bin/timeout"
+cat > "$tmp/bin/date" <<'EOF'
+#!/usr/bin/env bash
+if [ "$1" = +%s ] && [ $# = 1 ] && [ -n "${ST_FAKE_NOW:-}" ]; then echo "$ST_FAKE_NOW"; exit 0; fi
+exec "$STUB_REAL_DATE" "$@"
+EOF
+chmod +x "$tmp/bin/herdr" "$tmp/bin/ssh" "$tmp/bin/git" "$tmp/bin/sleep" "$tmp/bin/timeout" "$tmp/bin/date"
 STUB_REAL_GIT=$(command -v git)
-export STUB_T="$tmp" STUB_REAL_GIT
+STUB_REAL_DATE=$(command -v date)
+export STUB_T="$tmp" STUB_REAL_GIT STUB_REAL_DATE
 sc="$tmp/stubcheck"; mkdir -p "$sc"; : > "$sc/x"; for f in ws tabs panes; do echo '[]' > "$sc/$f.json"; done
 STUB_T=$sc "$tmp/bin/herdr" workspace create --cwd /x --label L --no-focus > /dev/null
 STUB_T=$sc "$tmp/bin/herdr" tab rename "$(jq -r .result.tab.tab_id "$sc/tc.json" 2>/dev/null)" worker-z > /dev/null
@@ -1681,6 +1687,18 @@ printf 'TASK BODY\nOwns: `a.sh`,\n  `b.sh`. Test: x\n' > "$tmp/task-wrap.md"
 fresh; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-wrap.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
 check "B6 Owns list wraps onto the next line: exit 0, owns holds both paths" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "$(printf "a.sh\nb.sh")" ]'
+printf 'TASK BODY\nNote: a task Owns: line lists `docs/prose.md`\nOwns: `src/a.py`.\n' > "$tmp/task-ol1.md"
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-ol1.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
+check "OL1 Owns line after a prose Owns mention: exit 0, owns is src/a.py" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "src/a.py" ]'
+printf 'TASK BODY\n  Owns: `a.sh`.\n' > "$tmp/task-ol2.md"
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-ol2.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
+check "OL2 Owns line with leading spaces: exit 0, owns is a.sh" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "a.sh" ]'
+printf 'TASK BODY\n- [ ] T1 [P] Do it. Owns: `a.sh`. Test: x\n' > "$tmp/task-ol3.md"
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-ol3.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
+check "OL3 Owns text inside a task line: exit 1, the no-Owns line, no herdr call" '[ $rc = 1 ] && [ "$out" = "The task has no Owns: paths. Autonomous mode needs them." ] && [ ! -s "$tmp/calls" ]'
 autoclr
 
 wk="$tmp/wk"; rm -rf "$wk"; mkdir -p "$wk/.stratum/approve"; git -C "$wk" init -q; git -C "$wk" -c user.name=t -c user.email=t@t commit -q --allow-empty -m first; mkdir -p "$wk/.stratum/autonomous"; : > "$wk/.stratum/autonomous/$sid"
@@ -3029,16 +3047,90 @@ mk; states done working; dialogpane > "$tmp/pane.txt"; qh=$(qhash "$tmp/pane.txt
 run bash "$script" answer T004 --screen "$qh" --record "$qrec" --text $'use\tmain'
 check "QD17 a typed answer with a TAB: exit 0, 6 fields, the answer field has no TAB" '[ $rc = 0 ] && qrow answer "$(blk "$tmp/pane.txt")" "text usemain"'
 
-mk; states working; rm -f "$bt" "$tmp/beatlog"; t0=$(date +%s)
+mk; states working; rm -f "$bt" "$bt.progress" "$tmp/beatlog"; t0=$(date +%s)
 STUB_BEAT="$bt" STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
 check "QB1 wait --beat, a missing file: exit 3, the file is made before the first herdr call and set again at each of the 54 slices" '[ $rc = 3 ] && [ -f "$bt" ] && bfirst && bslice'
-mk; states working; touch -d @1000000000 "$bt"; rm -f "$tmp/beatlog"; t0=$(date +%s)
+mk; states working; touch -d @1000000000 "$bt"; rm -f "$bt.progress" "$tmp/beatlog"; t0=$(date +%s)
 STUB_BEAT="$bt" STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
 check "QB2 wait --beat, an old file: exit 3, its mtime is set before the first herdr call and at each of the 54 slices" '[ $rc = 3 ] && bfirst && bslice'
 printf 'x\n' > "$tmp/afile"
 mk; states working
 run bash "$script" wait T004 --beat "$tmp/afile/beat"
 check "QB3 wait --beat, a file that cannot be written: exit 1, the cannot-write line, no herdr call" '[ $rc = 1 ] && [ "$out" = "Cannot write the beat file $tmp/afile/beat." ] && [ ! -s "$tmp/calls" ]'
+mk; states working
+STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+check "SP1 wait with no --beat, the bound ends: exit 3, 54 agent wait calls" '[ $rc = 3 ] && [ "$(cnt "^agent\twait\t")" = 54 ]'
+check "SP1 one progress line of 16 hex digits, right before state working" '[ "$(grep -cP "^progress\t[0-9a-f]{16}$" <<<"$out")" = 1 ] && [ "$(grep -B1 -xF "$(printf "state\tworking\tworker-t004\t%s" "$(pane)")" <<<"$out" | head -n 1 | grep -cP "^progress\t[0-9a-f]{16}$")" = 1 ]'
+mk; rm -f "$bt" "$bt.progress"; states working
+STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+spr1=$rc; spd1=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out"); spf1=$(cat "$bt.progress" 2>/dev/null)
+states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+spr2=$rc; spf2=$(cat "$bt.progress" 2>/dev/null)
+reset; states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+check "SP2 the three bounds exit 3, 3, 8" '[ "$spr1" = 3 ] && [ "$spr2" = 3 ] && [ $rc = 8 ]'
+check "SP2 the count file is <digest> 1 after run 1 and <digest> 2 after run 2" '[ -n "$spd1" ] && [ "$spf1" = "$spd1 1" ] && [ "$spf2" = "$spd1 2" ]'
+check "SP2 run 3 prints the digest, state stalled with the pane text, and removes the count file" 'hasline "progress\t%s" "$spd1" && hasline "state\tstalled\tworker-t004\t%s" "$(pane)" && grep -qxF "pane text:" <<<"$out" && [ ! -e "$bt.progress" ]'
+check "SP2 run 3 made 54 agent wait calls" '[ "$(cnt "^agent\twait\t")" = 54 ]'
+mk; rm -f "$bt" "$bt.progress"; states working; git init -q "$(wt)"; git -C "$(wt)" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one
+STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+spr1=$rc; spd1=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out"); spf1=$(cat "$bt.progress" 2>/dev/null)
+git -C "$(wt)" -c user.name=t -c user.email=t@t commit -q --allow-empty -m two
+states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+spr2=$rc; spd2=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out"); spf2=$(cat "$bt.progress" 2>/dev/null)
+check "SP3 run 1 leaves <digest> 1" '[ "$spr1" = 3 ] && [ -n "$spd1" ] && [ "$spf1" = "$spd1 1" ]'
+check "SP3 one more commit: exit 3, a new progress digest, the count file is <new digest> 0" '[ "$spr2" = 3 ] && [ -n "$spd2" ] && [ "$spd2" != "$spd1" ] && [ "$spf2" = "$spd2 0" ]'
+mk; rm -f "$bt" "$bt.progress"; states working; printf '%s\n' '✻ Working… (12s · esc to interrupt)' '1234 tokens' > "$tmp/pane.txt"
+STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+spr1=$rc; spd1=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
+printf '%s\n' '✶ Pondering… (57s · esc to interrupt)' '5678 tokens' > "$tmp/pane.txt"
+states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+spr2=$rc; spd2=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
+check "SP4 the same pane text with other seconds and token counts: exit 3 twice, the same progress digest" '[ "$spr1" = 3 ] && [ "$spr2" = 3 ] && [ -n "$spd1" ] && [ "$spd2" = "$spd1" ]'
+check "SP4 the count file is <digest> 2 after run 2" '[ "$(cat "$bt.progress" 2>/dev/null)" = "$spd1 2" ]'
+for sp in SP14:untracked SP15:tracked SP16:untracked; do
+  id=${sp%%:*} sp=${sp#*:}
+  mk; rm -f "$bt" "$bt.progress"; states working; git init -q "$(wt)"; printf 'one\n' > "$(wt)/$sp.txt"
+  [ "$sp" = untracked ] || git -C "$(wt)" add "$sp.txt"
+  [ "$id" != SP16 ] || ln -s nowhere "$(wt)/a-broken"
+  git -C "$(wt)" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one; printf 'two\n' > "$(wt)/$sp.txt"
+  STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+  spr1=$rc; spd1=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
+  printf 'three\n' > "$(wt)/$sp.txt"
+  states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+  spr2=$rc; spd2=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
+  lb="an untracked file"; [ "$sp" = untracked ] || lb="a tracked file"; [ "$id" != SP16 ] || lb="an untracked file listed after a broken untracked symlink"
+  check "$id a still pane, an edit to $lb between two bounds: exit 3 twice, a new digest, the count file is <new digest> 0" '[ "$spr1" = 3 ] && [ "$spr2" = 3 ] && [ -n "$spd1" ] && [ -n "$spd2" ] && [ "$spd2" != "$spd1" ] && [ "$(cat "$bt.progress" 2>/dev/null)" = "$spd2 0" ]'
+done
+mk; rm -f "$bt.progress"; sp5=1
+for i in 1 2 3; do states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004; [ $rc = 3 ] && ! grep -qP '^state\tstalled' <<<"$out" || sp5=0; done
+check "SP5 without --beat, three bounds: exit 3 each, no stalled line, no count file" '[ "$sp5" = 1 ] && [ ! -e "$bt.progress" ]'
+mk; rm -f "$bt" "$bt.progress"; sp6=1
+for dl in 2000000000 1999999999; do states working; reset; ST_FAKE_NOW=2000000000 run bash "$script" wait T004 --beat "$bt" --deadline "$dl"; [ $rc = 9 ] && hasline "state\tbudget\tworker-t004\t%s" "$(pane)" && grep -qxF "pane text:" <<<"$out" && [ "$(cnt "^agent\twait\t")" = 0 ] || sp6=0; done
+check "SP6 a deadline at or before the fake now: exit 9, state budget with the pane text, no agent wait call, no count file" '[ "$sp6" = 1 ] && [ ! -e "$bt.progress" ]'
+mk; states working
+ST_FAKE_NOW=2000000000 STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --deadline 2000000060
+check "SP7 a deadline 60 s away: exit 9, state budget with the pane text, 6 agent wait calls" '[ $rc = 9 ] && hasline "state\tbudget\tworker-t004\t%s" "$(pane)" && grep -qxF "pane text:" <<<"$out" && [ "$(cnt "^agent\twait\t")" = 6 ]'
+check "SP7 no progress line" '! grep -qP "^progress\t" <<<"$out"'
+mk; states working
+ST_FAKE_NOW=2000000000 STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --deadline 2000000600
+check "SP8 a deadline 600 s away keeps the 540 s bound: exit 3, state working, 54 agent wait calls" '[ $rc = 3 ] && hasline "state\tworking\tworker-t004\t%s" "$(pane)" && [ "$(cnt "^agent\twait\t")" = 54 ]'
+mk; states working; sp9=1
+for dl in 12x '' -5 1234567890123456789; do reset; run bash "$script" wait T004 --deadline "$dl"; [ $rc = 2 ] && grep -q '^usage:' <<<"$out" && [ ! -s "$tmp/calls" ] || sp9=0; done
+check "SP9 a --deadline value that is not 1 to 18 digits: exit 2, usage line, no herdr call" '[ "$sp9" = 1 ]'
+mk; states working; rm -rf "$bt.progress"; printf 'keep\n' > "$tmp/sp-target"; ln -s "$tmp/sp-target" "$bt.progress"
+STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+check "SP10 a symlink at the count path: exit 3, the link target still holds keep" '[ $rc = 3 ] && [ "$(cat "$tmp/sp-target")" = keep ]'
+check "SP10 the count path is a regular file that holds <digest> 1" '[ -f "$bt.progress" ] && [ ! -L "$bt.progress" ] && grep -qxP "[0-9a-f]{16} 1" "$bt.progress"'
+mk; states working; rm -rf "$bt.progress"; printf 'junk\n' > "$bt.progress"
+STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+check "SP11 a junk count file: exit 3, the file holds <digest> 1" '[ $rc = 3 ] && grep -qxP "[0-9a-f]{16} 1" "$bt.progress"'
+mk; states working; rm -rf "$bt.progress"; mkdir "$bt.progress"; printf 'x\n' > "$bt.progress/keep"
+STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+check "SP12 a folder at the count path: exit 1, the cannot-write stall count line" '[ $rc = 1 ] && [ "$out" = "Cannot write the stall count file $bt.progress." ]'
+rm -rf "$bt.progress"
+rmk; states working
+STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout rrun bash "$script" wait T004 --machine laptop
+check "SP13 saved machine, the bound ends: exit 3, one progress line, the digest reads HEAD over ssh" '[ $rc = 3 ] && [ "$(grep -cP "^progress\t" <<<"$out")" = 1 ] && grep -qF "rev-parse HEAD" "$tmp/ssh"'
 sentbut="Sent, but cannot write the record file $tmp/afile/rec."
 mk; states done working; dialogpane > "$tmp/pane.txt"; qh=$(qhash "$tmp/pane.txt")
 run bash "$script" answer T004 --screen "$qh" --record "$tmp/afile/rec" --keys 2
@@ -3061,7 +3153,7 @@ rmk; states done working; dialogpane > "$tmp/pane.txt"; rm -f "$qrec"
 dialogpane | sed 's/folder/dir/' > "$tmp/swap.after"; echo 1 > "$tmp/swap.at"
 rrun bash "$script" answer T004 --machine laptop --screen "$qh" --record "$qrec" --keys 2
 check "QM3 --machine laptop, another question: exit 1, the other-prompt line, nothing sent, no record line" '[ $rc = 1 ] && [ "$out" = "$anotherprompt" ] && [ "$(rcnt "(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ] && [ ! -s "$qrec" ]'
-rmk; states working; rm -f "$bt" "$tmp/beatlog"; t0=$(date +%s)
+rmk; states working; rm -f "$bt" "$bt.progress" "$tmp/beatlog"; t0=$(date +%s)
 STUB_BEAT="$bt" STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout rrun bash "$script" wait T004 --machine laptop --beat "$bt"
 check "QM4 --machine laptop, wait --beat: exit 3, the local file is made before the first herdr call and set at each of the 54 slices, no ssh names it" '[ $rc = 3 ] && [ -f "$bt" ] && bfirst && bslice && ! grep -qF "$bt" "$tmp/ssh"'
 rmk

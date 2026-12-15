@@ -640,4 +640,289 @@ s14=$(git -C "$r" ls-files -s)
 gc "$r" ready commit "$r" "$base" main f.py
 check "T6 R14 ready commit fails on a staged submodule move hidden by diff.ignoreSubmodules" 'nr commit tree && [ "$(git -C "$r" ls-files -s)" = "$s14" ] && [ "$(git -C "$r" diff --cached --ignore-submodules=none --name-only)" = sub ]'
 
+rrun='r-1700000000-abcd'
+rh() { { git -C "$1" diff --no-ext-diff --no-color "$2" HEAD --; [ -z "${3-}" ] || cat "$1/$3"; } | sha256sum | cut -c1-64; }
+rrec() {
+  local f=$1 v=$2 h=$3 l; shift 3
+  mkdir -p "$(dirname "$f")"
+  { [ -s "$f" ] && echo; printf '## review | 2026-12-15T00:00:00Z | sha256 %s | %s\nsummary: s\n' "$h" "$v"; for l; do printf '%s\n' "$l"; done; } >> "$f"
+}
+rvrec() { rrec "$r/.stratum/advisor/branch/main.md" "$@"; }
+rvpass() { [ "$rc" = 0 ] && [ "$(tail -n 1 <<<"$out")" = "REVIEW PASS $rrun $(git -C "$1" rev-parse HEAD)" ]; }
+rvfail() { [ "$rc" = 1 ] && [ "$(tail -n 1 <<<"$out")" = "REVIEW FAIL $rrun $1" ] && ! grep -q '^REVIEW PASS' <<<"$out"; }
+rvref() { refused1 && ! grep -q '^REVIEW ' <<<"$out"; }
+rvusage() { [ "$rc" = 2 ] && [ "$(grep -cxF 'usage: st-goal-check.sh goal|pass|ready|needs-user|review|review-goal ...' <<<"$out")" = 1 ]; }
+ruok() { [ "$rc" = 0 ] && [ "$(tail -n 1 <<<"$out")" = "REVIEW NEEDS USER $rrun head $(git -C "$r" rev-parse HEAD): $qu" ]; }
+rw_r() { printf 'bash %q review %q %q %q' "$pl/scripts/st-goal-check.sh" "$(realpath "$r")" "$1" "$2"; [ -z "${3-}" ] || printf ' %q' "$3"; }
+rw_n() { printf 'bash %q needs-user %q %q' "$pl/scripts/st-goal-check.sh" "$(realpath "$r")" "$1"; }
+rw_a() { printf 'bash %q review %q' "$pl/scripts/st-advisor.sh" "$1"; [ -z "${2-}" ] || printf ' %q' "$2"; }
+rwgrun() { grun=none; [[ $out =~ (r-[0-9]+-[0-9a-f]{4}) ]] && grun=${BASH_REMATCH[1]}; }
+rw1_ok() {
+  rwgrun
+  [ "$rc" = 0 ] && [[ $out != *$'\n'* ]] && [ "${#out}" -le 4000 ] && [[ $grun =~ ^r-[0-9]+-[0-9a-f]{4}$ ]] &&
+    [[ $out == 'Condition, judged only on what this conversation shows after this /goal was set.'* ]] &&
+    [[ $out == *"\`$(rw_r "$grun" "$base")\`"* ]] && [[ $out == *"\`$(rw_n "$grun")\`"* ]] && [[ $out == *"\`$(rw_a "$base")\`"* ]] &&
+    [[ $out == *'Rounds rule: one review, one fix round, one confirming review.'* ]] &&
+    [[ $out == *'"No receipt after 3 reviews. Stop or go on?"'* ]]
+}
+rw2_ok() {
+  local m; rwgrun; m=$(git -C "$r" rev-parse main)
+  [ "$rc" = 0 ] && [[ $m =~ ^[0-9a-f]{40}$ ]] && [[ $out == *"\`$(rw_r "$grun" "$m")\`"* ]] && [[ $out == *"\`$(rw_a "$m")\`"* ]]
+}
+rw3_ok() { rwgrun; [ "$rc" = 0 ] && [[ $out == *"\`$(rw_r "$grun" "$base" p.md)\`"* ]] && [[ $out == *"\`$(rw_a "$base" p.md)\`"* ]]; }
+rw5() {
+  adc=1 rrc=1 rout= grun=none
+  [ "$(PATH="$1:$PATH" command -v codex)" = "$1/codex" ] || return 0
+  mkdir -p "$tmp/td"
+  (cd "$r" && PATH="$1:$PATH" HERDR_ENV=0 TMPDIR="$tmp/td" bash "$root/scripts/st-advisor.sh" review "$base") > "$tmp/adv.out" 2>&1; adc=$?
+  gc6 "$r" review-goal "$base"; rwgrun
+  rm -rf "$tmp/td"; mkdir "$tmp/td"
+  rout=$( (cd "$r" && TMPDIR="$tmp/td" bash -c "$(rw_r "$grun" "$base")") 2>&1 ); rrc=$?
+}
+rw5ok() { [ "$adc" = 0 ] && [ "$rrc" = 0 ] && [ "$(tail -n 1 <<<"$rout")" = "REVIEW PASS $grun $(git -C "$r" rev-parse HEAD)" ]; }
+rw5bok() { [ "$adc" = 0 ] && [ "$rrc" = 1 ] && [ "$(tail -n 1 <<<"$rout")" = "REVIEW FAIL $grun open-high" ]; }
+
+new rv1; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+rvrec APPROVED "$(rh "$r" "$base")"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV1 APPROVED at the current hash" 'rvpass "$r"'
+
+new rv2; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+rvrec REVISE "$(rh "$r" "$base")" "- [MEDIUM] a: b Evidence: c" "- [LOW] a: b Evidence: c"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV2 REVISE with only MEDIUM and LOW" 'rvpass "$r"'
+
+new rv3; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; hh=$(rh "$r" "$base")
+printf 'x = 3\n' > "$r/f.py"; cm "$r" three
+rvrec APPROVED "$hh"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV3 one more commit after the record" 'rvfail stale'
+
+new rv4; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+rvrec REVISE "$(rh "$r" "$base")" "- [HIGH] a: b Evidence: c"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV4 REVISE with a HIGH finding" 'rvfail open-high'
+
+new rv4b; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+rvrec REVISE "$(rh "$r" "$base")" "- [CRITICAL] a: b Evidence: c"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV4b REVISE with a CRITICAL finding" 'rvfail open-high'
+
+new rv4c; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+rvrec REVISE "$(rh "$r" "$base")" "- [INFO] x"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV4c REVISE with an INFO finding" 'rvfail open-high'
+
+new rv5; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV5 no record file" 'rvfail no-record'
+
+new rv5b; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+rrec "$tmp/rv5b.md" APPROVED "$(rh "$r" "$base")"; mkdir -p "$r/.stratum/advisor/branch"; ln -s "$tmp/rv5b.md" "$r/.stratum/advisor/branch/main.md"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV5b record file is a symlink" 'rvfail no-record'
+
+new rv5c; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+rrec "$tmp/rv5c/branch/main.md" APPROVED "$(rh "$r" "$base")"; ln -s "$tmp/rv5c" "$r/.stratum/advisor"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV5c advisor folder is a symlink" 'rvfail no-record'
+
+new rv5d; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+mkdir -p "$r/.stratum/advisor/branch"; printf '## plan | 2026-12-15T00:00:00Z | sha256 %s | APPROVED\nsummary: s\n' "$(rh "$r" "$base")" > "$r/.stratum/advisor/branch/main.md"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV5d only a plan record" 'rvfail no-record'
+
+new rv6; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+rvrec BLOCKED "$(rh "$r" "$base")" "reason: x"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV6 BLOCKED" 'rvfail blocked'
+
+new rv6b; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+rvrec "BLOCKED, user continued" "$(rh "$r" "$base")" "reason: x"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV6b BLOCKED, user continued" 'rvfail blocked'
+
+new rv6c; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+rvrec MAYBE "$(rh "$r" "$base")"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV6c verdict MAYBE" 'rvfail verdict'
+
+new rv7; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+rvrec APPROVED "$(rh "$r" "$base")"; printf 'y\n' > "$r/f.py"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV7 unstaged change to f.py" 'rvfail tree'
+
+new rv7b; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+rvrec APPROVED "$(rh "$r" "$base")"; printf '{"a":1}\n' > "$r/.stratum/state.json"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV7b only .stratum/state.json changed" 'rvpass "$r"'
+
+new rv8; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; hh=$(rh "$r" "$base")
+rvrec APPROVED "$hh"; rvrec REVISE "$hh" "- [HIGH] a: b Evidence: c"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV8 newer REVISE with a HIGH finding" 'rvfail open-high'
+
+new rv8b; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; hh=$(rh "$r" "$base")
+rvrec REVISE "$hh" "- [HIGH] a: b Evidence: c"; rvrec APPROVED "$hh"
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV8b newer APPROVED after a REVISE with a HIGH finding" 'rvpass "$r"'
+
+new rv9; printf 'x = 2\n' > "$r/f.py"; printf 'plan\n' > "$r/p.md"; cm "$r" two
+rvrec APPROVED "$(rh "$r" "$base" p.md)"
+gc "$r" review "$r" "$rrun" "$base" p.md
+check "T7 RV9 committed plan file in the hash" 'rvpass "$r"'
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV9b same record without the plan argument" 'rvfail stale'
+gc "$r" review "$r" "$rrun" "$base" q.md
+check "T7 RV9c plan file does not exist" 'rvfail plan'
+
+new rv10; git -C "$r" worktree add -q "$tmp/wt10" -b 'feat/x%y'; printf 'x = 2\n' > "$tmp/wt10/f.py"; cm "$tmp/wt10" two
+rrec "$r/.stratum/advisor/branch/feat%2Fx%25y.md" APPROVED "$(rh "$tmp/wt10" "$base")"
+gc "$tmp/wt10" review "$tmp/wt10" "$rrun" "$base"
+check "T7 RV10 linked worktree reads the record of its branch" 'rvpass "$tmp/wt10"'
+
+new rv10b; git -C "$r" worktree add -q "$tmp/wt10b" -b 'feat/x%y'; printf 'x = 2\n' > "$tmp/wt10b/f.py"; cm "$tmp/wt10b" two
+rrec "$tmp/wt10b/.stratum/advisor/branch/feat%2Fx%25y.md" APPROVED "$(rh "$tmp/wt10b" "$base")"
+gc "$tmp/wt10b" review "$tmp/wt10b" "$rrun" "$base"
+check "T7 RV10b record only in the linked worktree" 'rvfail no-record'
+
+new rv11; git -C "$r" switch -q -c side; printf 'y\n' > "$r/t.txt"; cm "$r" side; base=$(git -C "$r" rev-parse HEAD)
+git -C "$r" switch -q main; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV11 base is not an ancestor of HEAD" 'rvfail base'
+
+new rv11b; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; git -C "$r" switch -q --detach
+gc "$r" review "$r" "$rrun" "$base"
+check "T7 RV11b detached HEAD" 'rvfail branch'
+
+new rv11c; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; git clone -q "$r" "$tmp/rv11co"
+gc "$tmp/rv11co" review "$r" "$rrun" "$base"
+check "T7 RV11c run from another checkout" 'rvfail root'
+
+new rv12; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gc6 "$r" review "$r" q-1700000000-abcd "$base"
+check "T7 RV12 run is q-" 'rvref'
+gc6 "$r" review "$r" "$rrun" main
+check "T7 RV12 base is main" 'rvref'
+gc6 "$r" review "$r" "$rrun" "$base" ../x
+check "T7 RV12 plan ../x" 'rvref'
+gc6 "$r" review "$r" "$rrun" "$base" /abs
+check "T7 RV12 plan /abs" 'rvref'
+
+gc6 "$r" review "$r" "$rrun"
+check "T7 RV12b three arguments" rvusage
+gc6 "$r" review "$r" "$rrun" "$base" p.md extra
+check "T7 RV12b six arguments" rvusage
+
+gc6 "$r" review "$tmp/nogit" "$rrun" "$base"
+check "T7 RV12c root is not a checkout" 'refused1 && [ "$out" = "refused: root is not an absolute git checkout folder without a backtick" ]'
+
+new rv13; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gc6 "$r" pass "$r" "$rrun" "$base" main "grep -q 'x = 2' f.py" f.py
+check "T7 RV13 pass with an r- run" 'refused1 && ! grep -q "^QUICK " <<<"$out"'
+
+new ru1; gc "$r" needs-user "$r" "$rrun" "$qu"
+check "T7 RU1 needs-user with an r- run" ruok
+
+new ru2; gc6 "$r" needs-user "$r" x-1700000000-abcd "$qu"
+check "T7 RU2 needs-user with an x- run" refused1
+
+new rw1; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; gc6 "$r" review-goal "$base"
+check "T7 RW1 review-goal line" rw1_ok
+
+new rw2; git -C "$r" switch -q -c feat2; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gc6 "$r" review-goal main
+check "T7 RW2 base main gives its SHA" rw2_ok
+
+new rw3; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; printf 'p\n' > "$r/p.md"
+gc6 "$r" review-goal "$base" p.md
+check "T7 RW3 plan p.md ends R and A" rw3_ok
+
+new rw4; gc6 "$r" review-goal nope
+check "T7 RW4 base nope" refused1
+gc6 "$r" review-goal -x
+check "T7 RW4 base -x" refused1
+
+new rw4b; git -C "$r" switch -q -c side; printf 'y\n' > "$r/t.txt"; cm "$r" side; sb=$(git -C "$r" rev-parse HEAD)
+git -C "$r" switch -q main; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
+gc6 "$r" review-goal "$sb"
+check "T7 RW4 base not an ancestor of HEAD" refused1
+
+new rw4c; git -C "$r" switch -q --detach
+gc6 "$r" review-goal "$base"
+check "T7 RW4 detached HEAD" refused1
+
+new rw4d
+gc6 "$r" review-goal "$base" q.md
+check "T7 RW4 plan q.md does not exist" refused1
+
+new rw4e; printf 'p\n' > "$r/p.md"; ln -s p.md "$r/l.md"
+gc6 "$r" review-goal "$base" l.md
+check "T7 RW4 plan l.md is a symlink" refused1
+
+new rw4f
+gc6 "$r" review-goal "$base" ../x
+check "T7 RW4 plan ../x" refused1
+
+new rw4g; gc6 "$r" review-goal "$base"
+check "T7 RW4g base is HEAD" '[ "$rc" = 2 ] && [ "$out" = "refused: base is HEAD: nothing to review" ]'
+
+new rw4h; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; printf 'x = 1\n' > "$r/f.py"; cm "$r" three
+gc6 "$r" review-goal "$base"
+check "T7 RW4h base with an empty diff to HEAD" '[ "$rc" = 2 ] && [ "$out" = "refused: base is HEAD: nothing to review" ]'
+
+new rw5; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; printf '{"mode": "codex"}\n' > "$r/.stratum/advisor.json"
+mkdir "$tmp/cx5a"
+cat > "$tmp/cx5a/codex" <<'STUB'
+#!/usr/bin/env bash
+while [ $# -gt 0 ]; do [ "$1" = -o ] && o=$2; shift; done
+printf '%s\n' '{"verdict":"APPROVED","summary":"s","findings":[]}' > "$o"
+STUB
+chmod +x "$tmp/cx5a/codex"
+rw5 "$tmp/cx5a"
+check "T7 RW5 real st-advisor writes an APPROVED record, R passes" rw5ok
+
+new rw5b; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; printf '{"mode": "codex"}\n' > "$r/.stratum/advisor.json"
+mkdir "$tmp/cx5b"
+cat > "$tmp/cx5b/codex" <<'STUB'
+#!/usr/bin/env bash
+while [ $# -gt 0 ]; do [ "$1" = -o ] && o=$2; shift; done
+printf '%s\n' '{"verdict":"REVISE","summary":"s","findings":[{"claim":"c","evidence":"e","location":"f.py:1","severity":"HIGH"}]}' > "$o"
+STUB
+chmod +x "$tmp/cx5b/codex"
+rw5 "$tmp/cx5b"
+check "T7 RW5b real st-advisor writes a HIGH REVISE, R fails open-high" rw5bok
+
+new rw6; gc6 "$tmp/nogit" review-goal "$base"
+check "T7 RW6 not in a git checkout" '[ "$rc" = 2 ] && [ "$out" = "refused: not in a git checkout" ]'
+git init -q -b main "$tmp/rw6ub"; gc6 "$tmp/rw6ub" review-goal main
+check "T7 RW6 HEAD has no commit" '[ "$rc" = 2 ] && [ "$out" = "refused: HEAD has no commit" ]'
+new rw6b; git -C "$r" update-ref refs/remotes/o/x HEAD; git -C "$r" symbolic-ref HEAD refs/remotes/o/x
+gc6 "$r" review-goal "$base"
+check "T7 RW6 HEAD is not on a local branch" '[ "$rc" = 2 ] && [ "$out" = "refused: HEAD is not on a local branch" ]'
+new rw6c; pq2="$tmp/w\`q"; mkdir -p "$pq2/scripts"; cp "$root/scripts/st-goal-check.sh" "$pq2/scripts/"
+sd="$pq2/scripts"; gc6 "$r" review-goal "$base"; sd="$root/scripts"
+check "T7 RW6 plugin folder holds a backtick" '[ "$rc" = 2 ] && [ "$out" = "refused: plugin folder holds a backtick" ]'
+
+c7=$(cat <<'C7'
+## Review-fix goal
+
+On the user's request for a review-fix goal, run `bash <plugin root>/scripts/st-goal-check.sh review-goal <base> [<plan file>]` from the checkout root, with a repo-relative plan file, and show its line word for word. The user sets it with `/goal`.
+In the goal run, follow the goal line:
+1. The review point: the `st-advisor.sh review` command the goal line names, from the checkout root.
+2. Check each finding against the source first. Send the real ones to `st-build`, and commit each fix through `st-git`.
+3. The confirming review: the same review point again.
+4. Run the goal line's `review` command exactly as written. On `REVIEW FAIL`, follow the rounds rule of the goal line.
+C7
+)
+rs1_ok() {
+  local f=$root/skills/st-build/SKILL.md a b sec l
+  [ "$(grep -cxF '## Review-fix goal' "$f")" = 1 ] || return 1
+  a=$(grep -nxF '## Review-fix goal' "$f" | cut -d: -f1); b=$(grep -nxF '## Advisor' "$f" | head -n1 | cut -d: -f1)
+  [ -n "$a" ] && [ -n "$b" ] && [ "$a" -lt "$b" ] || return 1
+  sec=$(awk '/^## /{s=($0=="## Review-fix goal")} s' "$f")
+  while IFS= read -r l; do [ -z "$l" ] || grep -qxF -- "$l" <<<"$sec" || return 1; done <<<"$c7"
+}
+check "T7 RS1 st-build has the Review-fix goal section" rs1_ok
+
 exit $fail

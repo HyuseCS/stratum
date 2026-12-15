@@ -249,6 +249,7 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   `env`, `nice`, `nohup` and `time`. Known gap: an `export`, `sudo`, `timeout` or `xargs`
   wrapper, or `env -S`, is not checked.
   A project with the empty, committed file `.stratum/commit-standard` also gets its commit subjects checked: the guard denies a `git commit -m` subject that is not `type(scope): what` (`agents/st-git.md` step 6). `st-init` asks whether to write it (default no). Delete the file to turn the check off.
+  Git in the session's own scratchpad runs with no prompt in one form: one git command `git -C <repo> <command> <words>`, where `<command>` is `add`, `commit`, `reset`, `checkout`, `switch`, `restore`, `clean`, `branch`, `tag`, `stash`, `rm` or `mv`, `<repo>` is the absolute path of the repo's top folder in `<temp folder>/claude-<uid>/s/<12 digits>/scratchpad`, its git folder is a plain `.git` folder there, and each word is a plain word or a single-quoted word with only letters, digits, spaces and `._/=:@,+%-`. Any other form asks as before, and every block stays.
 - **Worker guard.** `st-worker` writes the worker's guard file with `commit: auto` and its
   branch. Commit and the merge family run without a question only while that branch is checked
   out. `st-worker.sh close` deletes the file, and refuses while the branch has an open PR.

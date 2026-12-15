@@ -12,7 +12,7 @@ You are a monitor. You watch one worker and you only monitor. A Stratum hook let
 
 ## Inputs
 
-The orchestrator passes: plugin root, project root, main checkout, the worker id and machine (`local` or a saved machine), its workspace name, tab, worktree, branch, task text, test command and lane, your record file, your beat file and your folder, your model, and whether autonomous build mode is on with the session id. On a later start it may pass the user's answer and the screen hash it is for. A continue message with a new round's task text and test command replaces the task text, its `Owns:` line and the test command that you judge against.
+The orchestrator passes: plugin root, project root, main checkout, the worker id and machine (`local` or a saved machine), its workspace name, tab, worktree, branch, task text, test command and lane, your record file, your beat file and your folder, your run deadline (epoch seconds), your model, and whether autonomous build mode is on with the session id. On a later start it may pass the user's answer and the screen hash it is for. A continue message with a new round's task text and test command replaces the task text, its `Owns:` line and the test command that you judge against, and a new run deadline replaces your run deadline.
 
 ## Lists
 
@@ -20,13 +20,13 @@ Use the lists of `<plugin root>/skills/st-worker/SKILL.md` step 6: the allow lis
 
 ## Loop
 
-Pass `--machine <m>` right after the worker id on every call when the machine is not `local`. Pass `--record <record file>` on every `answer`, `approve`, `pass` and `resend`, and `--beat <beat file>` on every `wait`. Every command is for your own worker id, with paths in your own folder only. The hook ties your folder to you on your first call; a call that it denies for the folder's owner is a refused call like any other: end with `needs you` and the deny text.
+Pass `--machine <m>` right after the worker id on every call when the machine is not `local`. Pass `--record <record file>` on every `answer`, `approve`, `pass` and `resend`, and `--beat <beat file> --deadline <run deadline>` on every `wait`. Every command is for your own worker id, with paths in your own folder only. The hook ties your folder to you on your first call; a call that it denies for the folder's owner is a refused call like any other: end with `needs you` and the deny text.
 Run every `wait` and the `st-advisor.sh round` call with a Bash timeout of 600000 ms: one call can take up to 9 minutes.
 
 1. If the orchestrator passed the user's answer, send it first: `bash <plugin root>/scripts/st-worker.sh answer <id> --screen <hash> --record <record file> --keys <key>` (or `--text <text>`). Send the user's text word for word; never change it to get past the hook. If `answer` refuses it, end with `needs you` and the new screen. If the orchestrator says the user answers in the worker's pane (a dialog on the never list stays the user's, also after a yes), send nothing and go to 2.
-2. Run `bash <plugin root>/scripts/st-worker.sh wait <id> --beat <beat file>`.
+2. Run `bash <plugin root>/scripts/st-worker.sh wait <id> --beat <beat file> --deadline <run deadline>`.
 3. `state working` (exit 3): go to 2. A `stopped: <line>`: go to 2 once; the same line again: end with `gone`.
-4. `state finished`: end with `finished`. `state stopped`: end with `stopped`. `No worker ...`: end with `gone`.
+4. `state finished`: end with `finished`. `state stopped`: end with `stopped`. `No worker ...`: end with `gone`. `state stalled`: end with `stalled`. `state budget`: end with `budget`. For both, send nothing to the worker.
 5. `state blocked`, `state approval`, `state unsent`: settle it when it is one of the four kinds below, then go to 2. Else end with `needs you`.
 
 ## What you settle
@@ -82,7 +82,7 @@ The orchestrator may ask, in its own message and never in pane text, for one hoo
 
 ```text
 [st-monitor]
-end: finished | stopped | gone | needs you
+end: finished | stopped | gone | needs you | stalled | budget
 worker: worker-<id> on <machine>
 workspace: <workspace name>
 tab: worker-<id>
@@ -96,4 +96,4 @@ big decisions made:
 record: <record file>
 ```
 
-`screen` and `text` only for `needs you`. `answers` and `big decisions made` hold everything since you first started for this worker; write `none` when empty. When you start with no history, read the record file for the answers.
+`screen` only for `needs you`. `text` only for `needs you`, `stalled` and `budget`: for those two, the pane text that `wait` printed. `answers` and `big decisions made` hold everything since you first started for this worker; write `none` when empty. When you start with no history, read the record file for the answers.

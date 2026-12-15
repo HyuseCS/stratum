@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage() { echo "usage: st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file> [--machine <m> --repo <path>] [--model <name>] [--autonomous [--push]] [--project <p>] [--env <e>] [--issue <n> [--issue-task]] | adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>] | goal <id> --test <cmd> [--machine <m>] | resend <id> [--machine <m>] [--record <file>] | followup <id> --task <file> --test <cmd> [--machine <m>] | wait <id> [--machine <m>] [--beat <file>] | answer <id> [--machine <m>] [--screen <hash>] [--record <file>] --keys <key>... | --text <text> | result <id> [--machine <m>] | close <id> [--machine <m>] | list [--machine <m>] | headless <id> --task <file> --test <cmd> [--model <name>] | approve <id> --request <rid> --input-hash <hash> --record <file> [--machine <m>] | pass <id> --request <rid> [--record <file>] [--machine <m>] | autonomous-on | autonomous-off [--roster <file>] | watch --roster <file> | stale <beat file>..." >&2; exit 2; }
+usage() { echo "usage: st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file> [--machine <m> --repo <path>] [--model <name>] [--autonomous [--push]] [--project <p>] [--env <e>] [--issue <n> [--issue-task]] | adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>] | goal <id> --test <cmd> [--machine <m>] | resend <id> [--machine <m>] [--record <file>] | followup <id> --task <file> --test <cmd> [--machine <m>] | wait <id> [--machine <m>] [--beat <file>] [--deadline <epoch>] | answer <id> [--machine <m>] [--screen <hash>] [--record <file>] --keys <key>... | --text <text> | result <id> [--machine <m>] | close <id> [--machine <m>] | list [--machine <m>] | headless <id> --task <file> --test <cmd> [--model <name>] | approve <id> --request <rid> --input-hash <hash> --record <file> [--machine <m>] | pass <id> --request <rid> [--record <file>] [--machine <m>] | autonomous-on | autonomous-off [--roster <file>] | watch --roster <file> | stale <beat file>..." >&2; exit 2; }
 fail() { echo "$1" >&2; exit 1; }
 [ $# -gt 0 ] || usage
 cmd=$1; shift
@@ -27,7 +27,7 @@ case $cmd in
   *) usage ;;
 esac
 m= repo= auto= apush= itask=
-unset proj envn issue bf record scr apane
+unset proj envn issue bf record scr apane dl
 while [ $# -gt 0 ]; do
   case "$cmd $1" in
     "start --autonomous" | "adopt --autonomous") auto=1; shift; continue ;;
@@ -47,6 +47,10 @@ while [ $# -gt 0 ]; do
     "approve --request" | "pass --request") rid=$2 ;;
     "approve --record" | "answer --record" | "resend --record" | "pass --record") record=$2 ;;
     "wait --beat") bf=$2 ;;
+    "wait --deadline")
+      [[ $2 =~ ^[0-9]{1,18}$ ]] || usage
+      dl=$2
+      ;;
     "approve --input-hash")
       [[ $2 =~ ^[0-9a-f]{64}$ ]] || usage
       ihash=$2
@@ -206,13 +210,28 @@ st() {
       echo 'pane text:'
       [ -z "$SC" ] || printf '%s\n' "$SC"
       ;;
-    stopped | unsent) panetext ;;
+    stopped | unsent | budget) panetext ;;
+    stalled)
+      echo 'pane text:'
+      [ -z "$PT" ] || printf '%s\n' "$PT"
+      ;;
   esac
 }
 HEAD='^([[:space:]]|│)*Do you want to (proceed|make this edit|create|allow|run)'
 PERM="$HEAD|don.t ask again|tell Claude what to do differently"
 paneread() { PT=$("${H[@]}" agent read "$N" --source recent-unwrapped --lines 40 2>/dev/null) && VIS= || { PT=$("${H[@]}" agent read "$N" --source visible 2>/dev/null | tail -n 40) && VIS=1; }; }
 screen() { SC=; paneread || return; SC=$(sed $'s/\e\\[[0-9;]*[A-Za-z]//g' <<<"$PT"); }
+digest() {
+  screen || PT=
+  rx "git --no-optional-locks -C $Q rev-parse HEAD; git --no-optional-locks -C $Q status --porcelain --untracked-files=all; git --no-optional-locks -C $Q diff HEAD | git hash-object --stdin; { cd $Q && git --no-optional-locks ls-files -o --exclude-standard -z | xargs -0 -r sha256sum -- 2>/dev/null; }" >"$t" || :
+  D=$(printf '%s\n' "$(grep -av 'esc to interrupt' <<<"$SC" | tr -d 0-9)" "$(cat -- "$t")" | sha256sum)
+  D=${D:0:16}
+}
+count() { [ -f "$bf.progress" ] && [ ! -L "$bf.progress" ] && CC=$(cat -- "$bf.progress" 2>/dev/null) && [[ $CC =~ ^([0-9a-f]{16})\ ([0-9]+)$ ]]; }
+putcount() {
+  rm -f -- "$bf.progress" 2>/dev/null || :
+  { printf '%s %s\n' "$D" "$1" >"$bf.progress"; } 2>/dev/null || fail "Cannot write the stall count file $bf.progress."
+}
 perm() { tail -n 15 <<<"$SC" | grep -qaE "$PERM"; }
 block() {
   local n w en tr
@@ -344,7 +363,7 @@ ownbr() {
 }
 rec() { [ -z "${record+x}" ] || { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$N" "tab $N" "$@" >>"$record"; } 2>/dev/null || fail "Sent, but cannot write the record file $record."; }
 render() { python3 "$(cd "$(dirname "$0")/.." && pwd)/hooks/st-approve.py" --render "$1"; }
-owns() { awk 'f && (/^[[:space:]]*$/ || /^[[:space:]]*- \[/) { exit } !f && /Owns:/ { f = 1; sub(/.*Owns:/, "") } f { if (sub(/Test:.*/, "")) { print; exit } print }' "$task" | grep -o '`[^`]*`' | tr -d '`' || true; }
+owns() { awk 'f && (/^[[:space:]]*$/ || /^[[:space:]]*- \[/) { exit } !f && /^[[:space:]]*Owns:/ { f = 1; sub(/.*Owns:/, "") } f { if (sub(/Test:.*/, "")) { print; exit } print }' "$task" | grep -o '`[^`]*`' | tr -d '`' || true; }
 chkowns() {
   local p q l
   mapfile -t O < <(owns)
@@ -692,12 +711,42 @@ wait)
   bound=540 # ponytail: fixed 540 s bound to stay under the Bash tool's 600 s cap, raise it if the cap moves
   resume=10000 # ponytail: fixed 10 s resume check between goal turns, raise it if quickstart section 2 measures a longer idle gap
   slice=10000 # ponytail: fixed 10 s slice between screen reads of a working worker, raise it if the extra reads cost too much
-  sl=0
+  cut=
+  if [ -n "${dl+x}" ]; then
+    now=$(date +%s)
+    if [ "$now" -ge $((10#$dl)) ]; then
+      look
+      st budget
+      exit 9
+    fi
+    [ $((10#$dl - now)) -ge "$bound" ] || { bound=$((10#$dl - now)); cut=1; }
+  fi
+  cap=$(((bound * 1000 + slice - 1) / slice))
   end=$((SECONDS + bound))
+  [ -z "${bf+x}" ] || count || { digest; putcount 0; }
+  sl=0
   while :; do
     left=$(((end - SECONDS) * 1000))
-    if [ "$left" -le 0 ] || [ "$sl" -ge 54 ]; then
+    if [ "$left" -le 0 ] || [ "$sl" -ge "$cap" ]; then
       look
+      if [ -n "$cut" ]; then
+        st budget
+        exit 9
+      fi
+      digest
+      printf 'progress\t%s\n' "$D"
+      if [ -n "${bf+x}" ]; then
+        if count && [ "${BASH_REMATCH[1]}" = "$D" ]; then
+          if [ $((10#${BASH_REMATCH[2]} + 1)) -ge 3 ]; then
+            rm -f -- "$bf.progress" 2>/dev/null || :
+            st stalled
+            exit 8
+          fi
+          putcount $((10#${BASH_REMATCH[2]} + 1))
+        else
+          putcount 0
+        fi
+      fi
       st working
       exit 3
     fi
