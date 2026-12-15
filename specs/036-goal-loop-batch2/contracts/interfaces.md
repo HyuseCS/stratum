@@ -72,6 +72,7 @@ Refusals (exit 2, one line `refused: <text>`, no `REVIEW ` line):
 | review-goal | base | `base is not a commit` (starts with `-`, or does not resolve with `rev-parse -q --verify '<base>^{commit}'`) |
 | review-goal | ancestor | `base is not an ancestor of HEAD` |
 | review-goal | plan file | `plan is not a regular file or sits under a symlink` |
+| review-goal | base is HEAD | `base is HEAD: nothing to review` (st-advisor.sh skips and writes no record) |
 | review-goal | long line | `goal line is over 4000 characters` |
 
 `review` output, one line per step, and it stops at the first failed step:
@@ -130,18 +131,18 @@ In the goal run, follow the goal line:
 
 ## C8 Git guard scratch rule (US4, FR-010, FR-011)
 
-This contract follows G19. G19 replaces the lists of barred words in G17 A and G18 with one exact allowed form. G18 still holds: a command that the guard cannot parse (the `ValueError` fallback path) is never lifted.
+This contract follows G19 and G20. G19 replaces the lists of barred words in G17 A and G18 with one exact allowed form, and G20 narrows it. G18 still holds: a command that the guard cannot parse (the `ValueError` fallback path) is never lifted.
 
 - `LOCAL` = `add`, `commit`, `rebase`, `reset`, `clean`, `checkout`, `restore`, `switch`, `branch`, `update-ref`, `merge`, `cherry-pick`, `revert`, `am`, `tag`, `stash`, `rm`, `mv`, `status`, `log`, `diff`, `show`, `rev-parse`.
-- `ALLOWED` = the regex `[A-Za-z0-9 _./:=@%+,'"()\-;&|\n]*`, which must match the whole text.
+- `ALLOWED` = the regex `[A-Za-z0-9 _./:=@%+,'"()\-;&|]*`, which must match the whole text. It has no newline (G20 item 2).
 - The rule judges only when all of these hold. Else nothing is lifted.
   1. The command parses with no `ValueError`.
   2. `hooks/st-approve.py` loaded (`unjudgeable` is not None). `_approve.SUBSTITUTION` is not used.
   3. The hook process environment has none of `GIT_DIR`, `GIT_WORK_TREE` or `GIT_COMMON_DIR` set.
   4. The hook input has a `cwd` key (never `os.getcwd()`) and a `session_id`, and the scratchpad is on (E4).
-  5. Both the `command` text and the `joined` text match `ALLOWED` in full. So there is no `$`, `{`, `}`, `~`, `*`, `?`, `[`, `]`, backslash, backtick, `#`, `!`, `<` or `>`.
+  5. Both the `command` text and the `joined` text match `ALLOWED` in full. So there is no newline, `$`, `{`, `}`, `~`, `*`, `?`, `[`, `]`, backslash, backtick, `#`, `!`, `<` or `>`. Also, no token from `segments()` of either text is `(` or `)`, so a parenthesis outside quotes fails and `-m 'fix(scope): x'` passes (G20 item 3).
   6. Every segment from `segments()` of both texts is exactly: `seg[0] == "git"` (no path, no prefix word, no assignment, no `WRAP` word, no `command`, `builtin` or `exec`). Then one or more pairs of the word `-C` and a folder word. Then the subcommand word, which is in `LOCAL`. Nothing else may stand between `git` and the subcommand: no `-c`, `--config-env`, `--git-dir`, `--work-tree`, `--namespace`, `--exec-path`, `-p`, glued `-C<dir>` or any other global option. The form without `-C` fails.
-  7. Each segment's target is `resolve(cwd, os.path.join(*<the -C values>))`, with `cwd` the hook input's `cwd`. It is not `None`, and it is covered (E4).
+  7. Every segment has the same list of `-C` values, and each value starts with `/` (G20 item 1). The given path `p = os.path.join(*<the -C values>)` must satisfy `os.path.normpath(p) == os.path.realpath(p) == os.path.realpath(<--show-toplevel of p>)`. So `p` is exactly its repo's top folder with no symlink in it, and a later segment cannot reach a folder that an earlier segment made into a symlink. The target is `resolve(cwd, p)`, with `cwd` the hook input's `cwd`. It is not `None`, and it is covered (E4).
 - Lift: when the rule holds and the decision is `ask`, the guard prints nothing. A `deny` (from `judge`, from the commit form check, or from the attribution check) is never changed.
 - The scratchpad is off (E4) when the hook input has no `session_id`. Then the guard decides as today.
 - A `ponytail:` marker sits at the scratchpad path code: `ponytail: scratchpad path follows Claude Code 2.1.337, a new naming turns the rule off, update the path when it moves`.
@@ -151,5 +152,5 @@ This contract follows G19. G19 replaces the lists of barred words in G17 A and G
 Append one line to the **Git guard** paragraph, right after the line that starts `  A project with the empty, committed file \`.stratum/commit-standard\``:
 
 ```text
-  Git in the session's own scratchpad runs with no prompt in one form: `git -C <repo in the session's scratchpad> <local command>` (such as `add`, `commit`, `reset`, `rebase` or `checkout`), where the repo's top folder and git folder both sit in `<temp folder>/claude-<uid>/s/<12 digits>/scratchpad` and the command has no `$`, `{`, `~`, glob or backslash. Any other form asks as before, and every block stays.
+  Git in the session's own scratchpad runs with no prompt in one form: `git -C <repo in the session's scratchpad> <local command>` (such as `add`, `commit`, `reset`, `rebase` or `checkout`), where `<repo>` is the absolute path of the repo's top folder, the same in every part of the command, the repo's top folder and git folder both sit in `<temp folder>/claude-<uid>/s/<12 digits>/scratchpad`, and the command is one line with no `$`, `{`, `~`, glob, backslash or bare parenthesis. Any other form asks as before, and every block stays.
 ```

@@ -47,9 +47,10 @@ Expected: the OL rows pass. A prose `Owns:` line above the real line gives only 
 python3 tests/test_git_guard.py
 ```
 
-Expected: `OK`. The `test_scratch_*` cases build a fake temp root, so the session's real scratchpad is never touched. `git -C <scratch repo> commit` gives no decision. An outside repo, a symlink out, a worktree of an outside repo, another session's scratchpad, a push, or a missing `session_id` asks. These also ask (G18, G19):
+Expected: `OK`. The `test_scratch_*` cases build a fake temp root, so the session's real scratchpad is never touched. `git -C <scratch repo> commit` gives no decision. An outside repo, a symlink out, a worktree of an outside repo, another session's scratchpad, a push, or a missing `session_id` asks. These also ask (G18, G19, G20):
 - any segment that is not exactly `git -C <dir> <local subcommand> <args...>`, such as the form without `-C`, a `cd`, `eval`, `true &&`, an assignment word, `--git-dir`, `--exec-path`, `--config-env`, `-c` or brace options;
-- any `$`, `{`, `~`, glob or backslash in the text;
+- a relative `-C` value, segments with different `-C` values, or a `-C` value that is not exactly its repo's top folder, such as `git -C <scratch>/r checkout -q b && git -C <scratch>/r/d reset --hard` where branch `b` makes `d` a symlink to an outside repo;
+- any newline, `$`, `{`, `~`, glob or backslash in the text, or a parenthesis outside quotes (a zsh glob group);
 - a target that does not resolve, or a hook input with no `cwd`;
 - a `GIT_DIR` in the hook environment, or a guard that could not load `hooks/st-approve.py`;
 - any line the guard cannot parse.

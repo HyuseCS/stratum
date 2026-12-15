@@ -2,7 +2,7 @@
 
 ## Sources
 
-- `spec.md` and `decisions.md` (G1 to G19) of this feature.
+- `spec.md` and `decisions.md` (G1 to G20) of this feature.
 - Code read now: `scripts/st-worker.sh` (`owns()` at line 347, `wait` at lines 690 to 735, `beat()`, `rx()`, `paneread()`, `screen()`, `st()`), `scripts/st-goal-check.sh` (226 lines), `scripts/st-advisor.sh` (record path at lines 131 to 135, hash at line 193, record writer near line 283), `hooks/st-git-guard.py` (`parse_git`, `judge`, `main`), `hooks/st-approve.py` (`monitor_folder_of`, `MONITOR_SUBS`, `MONITOR_CHARS`).
 - Tests read now: `tests/test_st_worker.sh` (herdr, ssh and git stubs, B4 to B6, QB1, QB2, QM4), `tests/test_worker_rules.sh` (M, K, W rows and the M6 report lines), `tests/test_pin_unique.sh`, `tests/test_goal_check.sh` (`gc`, `gc6`, `refused1`), `tests/test_git_guard.py` (`run_guard`).
 - Checked live: `claude --version` is 2.1.337, `git --version` is 2.56.1, and the G12 formula gives `227096066002` for session `1d683a19-7e48-4e95-9275-8618e1bdaf4b`. That folder exists as `/tmp/claude-1000/s/227096066002/scratchpad`, mode 700, owned by the user.
@@ -46,11 +46,11 @@
 - Decision: `<base>` may be any commit name that does not start with `-`. `review-goal` resolves it to the 40-character SHA and refuses when it is not an ancestor of HEAD. The goal line uses that SHA in both the review point and the `review` command.
 - Rationale: if `main` moves during the run, the record hash and the checker's hash stay on the same base.
 
-### R8 Guard: one exact allowed form (G19)
+### R8 Guard: one exact allowed form (G19, G20)
 
-- Decision: follow G19 (contract C8). An `ask` is lifted only for a command that parses, and only when each segment is exactly `git -C <dir> <local subcommand> <args...>`. The raw `command` and `joined` texts must hold only the allowed characters. `hooks/st-approve.py` must have loaded, and `GIT_DIR`, `GIT_WORK_TREE` and `GIT_COMMON_DIR` must not be set in the hook environment. The hook input must have a `cwd`, and each target must resolve and be covered. A line that the guard cannot parse is never lifted (G18). A deny is never touched. The hook process's own `os.getcwd()` is never used, because Claude Code may run hooks from another folder than the Bash tool's `cwd`.
-- Rationale: three Inspect passes showed that every list of barred words left a gap. Pass 1: a `cd` in `( )`, after `false &&` or in a pipe, an exported `GIT_WORK_TREE`, and `-C "$R"`. Pass 2: substitutions and `-c` keys. Pass 3: brace expansion in the global-option place, such as `-{-git-dir=...,-work-tree=...}` and `--namespace {x,-C,...}`. An allowed form with no expansion characters closes the whole class: the shell words are then the words the guard parsed. The `-C` value is the only place a target can come from.
-- Known limits (G17 C): a crafted repo (F6), and git's own hooks, `rebase -x` and a partial-clone fetch (F7).
+- Decision: follow G19 and G20 (contract C8). An `ask` is lifted only for a command that parses, and only when each segment is exactly `git -C <dir> <local subcommand> <args...>`. The raw `command` and `joined` texts must hold only the allowed characters. `hooks/st-approve.py` must have loaded, and `GIT_DIR`, `GIT_WORK_TREE` and `GIT_COMMON_DIR` must not be set in the hook environment. The hook input must have a `cwd`, and each target must resolve and be covered. A line that the guard cannot parse is never lifted (G18). A deny is never touched. The hook process's own `os.getcwd()` is never used, because Claude Code may run hooks from another folder than the Bash tool's `cwd`.
+- Rationale: three Inspect passes showed that every list of barred words left a gap. Pass 1: a `cd` in `( )`, after `false &&` or in a pipe, an exported `GIT_WORK_TREE`, and `-C "$R"`. Pass 2: substitutions and `-c` keys. Pass 3: brace expansion in the global-option place, such as `-{-git-dir=...,-work-tree=...}` and `--namespace {x,-C,...}`. An allowed form with no expansion characters closes the whole class: the shell words are then the words the guard parsed. The `-C` value is the only place a target can come from. Pass 4 (G20): the rule checks each target before the command runs, so an earlier segment could turn a later target into a symlink (a `checkout` of a branch with a tracked symlink). The same absolute `-C` in every segment, equal to its own top folder after realpath, closes this. `segments()` turns a newline into ` ; ` also inside quotes, so a newline is barred. The Bash tool runs zsh, which keeps a glob group `(...)` as one word where shlex splits it, so a parenthesis outside quotes is barred.
+- Known limits (G17 C, defined by G20 item 4): a crafted repo, meaning the repo's own config and hooks (`core.hooksPath`, the hooks folder, repo-config aliases or filters, `rebase -x`), and a partial-clone fetch. A tracked symlink is not a limit, because G20 item 1 closes it.
 
 ### R9 Docs (G16)
 
