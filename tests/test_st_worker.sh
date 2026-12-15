@@ -1502,7 +1502,7 @@ check "B4 owns holds the backticked Owns paths, one per line" '[ "$(cat "$lw/.st
 fresh; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-none.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
 check "B5 no Owns line: exit 1, the line, no herdr call" '[ $rc = 1 ] && [ "$out" = "The task has no Owns: paths. Autonomous mode needs them." ] && [ ! -s "$tmp/calls" ]'
-for bad in 'src/*.py' 'src/a?.py' 'src/[ab].py' '/abs/a.py' '~/a.py' './src/a.py' 'src/../a.py' '../a.py' 'src//a.py' 'src/./a.py'; do
+for bad in 'src/*.py' 'src/a?.py' 'src/[ab].py' '/abs/a.py' '~/a.py' './src/a.py' 'src/../a.py' '../a.py' 'src//a.py' 'src/./a.py' '' 'src/a b.py' $'src/a\tb.py'; do
   printf 'TASK BODY\nOwns: `%s`.\n' "$bad" > "$tmp/task-bad.md"
   fresh; autoset "$sid"
   CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-bad.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
@@ -3379,6 +3379,9 @@ check "ADP68 saved machine A21: exit 1, the not-a-worktree line for the row repo
 rfresh; xsetup; autoset "$sid"; adoptset
 CLAUDE_CODE_SESSION_ID="$sid" rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster4" --machine laptop --autonomous --task "$task"
 adoptrej "ADP69 A5 saved machine --autonomous with a four-field row: exit 1, the fifth-field line, no herdr call" 1 "Roster row for worker-t004 needs the repo path as a fifth field."
+rfresh; xsetup; autoset "$sid"; MAINP=$rrepo adoptset; ln -s "$tmp" "$lw/lnk"
+CLAUDE_CODE_SESSION_ID="$sid" STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster5" --machine laptop --autonomous --task "$tmp/task-link.md"
+check "ADP100r saved machine A8 Owns path lnk/a.py under a symlink folder of the worktree: exit 1, the symlink line, every herdr call has --machine laptop, no rename" '[ $rc = 1 ] && [ "$out" = "Owns path lnk/a.py: a parent folder is a symlink." ] && mach && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && nowrite'
 
 adoptset
 adoptjq panes.json --arg d "$tmp/repo-t004" '. + [{pane_id:"wA:p2",tab_id:"wA:t1",workspace_id:"wA",cwd:$d}]'
