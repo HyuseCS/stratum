@@ -20,7 +20,7 @@ You are a monitor. You watch one worker and you only monitor. A Stratum hook let
 
 ## Inputs
 
-The orchestrator passes: plugin root, project root, main checkout, the worker id and machine (`local` or a saved machine), its workspace name, tab, worktree, branch, task text, test command and lane, your record file, your beat file and your folder, your run deadline (epoch seconds), your model, and whether autonomous build mode is on with the session id. On a later start it may pass the user's answer and the screen hash it is for. A continue message with a new round's task text and test command replaces the task text, its `Owns:` line and the test command that you judge against.
+The orchestrator passes: plugin root, project root, main checkout, the worker id and machine (`local` or a saved machine), its workspace name, tab, worktree, branch, task text, test command and lane, your record file, your beat file and your folder, your run deadline (epoch seconds), your model, and whether autonomous build mode is on with the session id. On a later start it may pass the user's answer and the screen hash it is for. A continue message with a new round's task text and test command replaces the task text, its `Owns:` line and the test command that you judge against, and a new run deadline replaces your run deadline.
 
 ## Lists
 

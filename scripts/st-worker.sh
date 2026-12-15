@@ -222,9 +222,9 @@ PERM="$HEAD|don.t ask again|tell Claude what to do differently"
 paneread() { PT=$("${H[@]}" agent read "$N" --source recent-unwrapped --lines 40 2>/dev/null) && VIS= || { PT=$("${H[@]}" agent read "$N" --source visible 2>/dev/null | tail -n 40) && VIS=1; }; }
 screen() { SC=; paneread || return; SC=$(sed $'s/\e\\[[0-9;]*[A-Za-z]//g' <<<"$PT"); }
 digest() {
-  paneread || PT=
-  rx "git --no-optional-locks -C $Q rev-parse HEAD; git --no-optional-locks -C $Q status --porcelain --untracked-files=all; git --no-optional-locks -C $Q diff HEAD | git hash-object --stdin" >"$t" || :
-  D=$(printf '%s\n' "$(sed $'s/\e\\[[0-9;]*[A-Za-z]//g' <<<"$PT" | grep -av 'esc to interrupt' | tr -d 0-9)" "$(cat -- "$t")" | sha256sum)
+  screen || PT=
+  rx "git --no-optional-locks -C $Q rev-parse HEAD; git --no-optional-locks -C $Q status --porcelain --untracked-files=all; git --no-optional-locks -C $Q diff HEAD | git hash-object --stdin; { cd $Q && git --no-optional-locks ls-files -o --exclude-standard -z | xargs -0 -r sha256sum -- 2>/dev/null; }" >"$t" || :
+  D=$(printf '%s\n' "$(grep -av 'esc to interrupt' <<<"$SC" | tr -d 0-9)" "$(cat -- "$t")" | sha256sum)
   D=${D:0:16}
 }
 count() { [ -f "$bf.progress" ] && [ ! -L "$bf.progress" ] && CC=$(cat -- "$bf.progress" 2>/dev/null) && [[ $CC =~ ^([0-9a-f]{16})\ ([0-9]+)$ ]]; }
@@ -363,7 +363,7 @@ ownbr() {
 }
 rec() { [ -z "${record+x}" ] || { printf '%s\t%s\t%s\t%s\t%s\t%s\n' "$(date -u +%Y-%m-%dT%H:%M:%SZ)" "$N" "tab $N" "$@" >>"$record"; } 2>/dev/null || fail "Sent, but cannot write the record file $record."; }
 render() { python3 "$(cd "$(dirname "$0")/.." && pwd)/hooks/st-approve.py" --render "$1"; }
-owns() { awk 'f && (/^[[:space:]]*$/ || /^[[:space:]]*- \[/) { exit } !f && /Owns:/ { f = 1; sub(/.*Owns:/, "") } f { if (sub(/Test:.*/, "")) { print; exit } print }' "$task" | grep -o '`[^`]*`' | tr -d '`' || true; }
+owns() { awk 'f && (/^[[:space:]]*$/ || /^[[:space:]]*- \[/) { exit } !f && /^[[:space:]]*Owns:/ { f = 1; sub(/.*Owns:/, "") } f { if (sub(/Test:.*/, "")) { print; exit } print }' "$task" | grep -o '`[^`]*`' | tr -d '`' || true; }
 chkowns() {
   local p q l
   mapfile -t O < <(owns)
@@ -722,9 +722,9 @@ wait)
     [ $((10#$dl - now)) -ge "$bound" ] || { bound=$((10#$dl - now)); cut=1; }
   fi
   cap=$(((bound * 1000 + slice - 1) / slice))
+  end=$((SECONDS + bound))
   [ -z "${bf+x}" ] || count || { digest; putcount 0; }
   sl=0
-  end=$((SECONDS + bound))
   while :; do
     left=$(((end - SECONDS) * 1000))
     if [ "$left" -le 0 ] || [ "$sl" -ge "$cap" ]; then

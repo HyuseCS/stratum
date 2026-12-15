@@ -240,6 +240,8 @@ K33|skills/st-worker/SKILL.md|plus 6 hours
 K34|skills/st-worker/SKILL.md|past the run deadline
 K35|skills/st-worker/SKILL.md|close the worker for it
 K36|skills/st-worker/SKILL.md|the new deadline the user
+W54|skills/st-worker/SKILL.md|a line of their own
+W55|skills/st-worker/SKILL.md|gives no paths
 TABLE
 mon="$root/agents/st-monitor.md"
 while IFS='|' read -r id section phrase; do

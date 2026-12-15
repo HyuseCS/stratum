@@ -1687,6 +1687,18 @@ printf 'TASK BODY\nOwns: `a.sh`,\n  `b.sh`. Test: x\n' > "$tmp/task-wrap.md"
 fresh; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-wrap.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
 check "B6 Owns list wraps onto the next line: exit 0, owns holds both paths" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "$(printf "a.sh\nb.sh")" ]'
+printf 'TASK BODY\nNote: a task Owns: line lists `docs/prose.md`\nOwns: `src/a.py`.\n' > "$tmp/task-ol1.md"
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-ol1.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
+check "OL1 Owns line after a prose Owns mention: exit 0, owns is src/a.py" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "src/a.py" ]'
+printf 'TASK BODY\n  Owns: `a.sh`.\n' > "$tmp/task-ol2.md"
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-ol2.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
+check "OL2 Owns line with leading spaces: exit 0, owns is a.sh" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = "a.sh" ]'
+printf 'TASK BODY\n- [ ] T1 [P] Do it. Owns: `a.sh`. Test: x\n' > "$tmp/task-ol3.md"
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-ol3.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
+check "OL3 Owns text inside a task line: exit 1, the no-Owns line, no herdr call" '[ $rc = 1 ] && [ "$out" = "The task has no Owns: paths. Autonomous mode needs them." ] && [ ! -s "$tmp/calls" ]'
 autoclr
 
 wk="$tmp/wk"; rm -rf "$wk"; mkdir -p "$wk/.stratum/approve"; git -C "$wk" init -q; git -C "$wk" -c user.name=t -c user.email=t@t commit -q --allow-empty -m first; mkdir -p "$wk/.stratum/autonomous"; : > "$wk/.stratum/autonomous/$sid"
@@ -3070,11 +3082,25 @@ check "SP3 one more commit: exit 3, a new progress digest, the count file is <ne
 mk; rm -f "$bt" "$bt.progress"; states working; printf '%s\n' '✻ Working… (12s · esc to interrupt)' '1234 tokens' > "$tmp/pane.txt"
 STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
 spr1=$rc; spd1=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
-printf '%s\n' '✻ Working… (57s · esc to interrupt)' '5678 tokens' > "$tmp/pane.txt"
+printf '%s\n' '✶ Pondering… (57s · esc to interrupt)' '5678 tokens' > "$tmp/pane.txt"
 states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
 spr2=$rc; spd2=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
 check "SP4 the same pane text with other seconds and token counts: exit 3 twice, the same progress digest" '[ "$spr1" = 3 ] && [ "$spr2" = 3 ] && [ -n "$spd1" ] && [ "$spd2" = "$spd1" ]'
 check "SP4 the count file is <digest> 2 after run 2" '[ "$(cat "$bt.progress" 2>/dev/null)" = "$spd1 2" ]'
+for sp in SP14:untracked SP15:tracked SP16:untracked; do
+  id=${sp%%:*} sp=${sp#*:}
+  mk; rm -f "$bt" "$bt.progress"; states working; git init -q "$(wt)"; printf 'one\n' > "$(wt)/$sp.txt"
+  [ "$sp" = untracked ] || git -C "$(wt)" add "$sp.txt"
+  [ "$id" != SP16 ] || ln -s nowhere "$(wt)/a-broken"
+  git -C "$(wt)" -c user.name=t -c user.email=t@t commit -q --allow-empty -m one; printf 'two\n' > "$(wt)/$sp.txt"
+  STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+  spr1=$rc; spd1=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
+  printf 'three\n' > "$(wt)/$sp.txt"
+  states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+  spr2=$rc; spd2=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
+  lb="an untracked file"; [ "$sp" = untracked ] || lb="a tracked file"; [ "$id" != SP16 ] || lb="an untracked file listed after a broken untracked symlink"
+  check "$id a still pane, an edit to $lb between two bounds: exit 3 twice, a new digest, the count file is <new digest> 0" '[ "$spr1" = 3 ] && [ "$spr2" = 3 ] && [ -n "$spd1" ] && [ -n "$spd2" ] && [ "$spd2" != "$spd1" ] && [ "$(cat "$bt.progress" 2>/dev/null)" = "$spd2 0" ]'
+done
 mk; rm -f "$bt.progress"; sp5=1
 for i in 1 2 3; do states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004; [ $rc = 3 ] && ! grep -qP '^state\tstalled' <<<"$out" || sp5=0; done
 check "SP5 without --beat, three bounds: exit 3 each, no stalled line, no count file" '[ "$sp5" = 1 ] && [ ! -e "$bt.progress" ]'
