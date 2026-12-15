@@ -33,7 +33,7 @@
 
 ### R5 Worktree read for the digest
 
-- Decision: one `rx` call: `git --no-optional-locks -C <Q> rev-parse HEAD; git --no-optional-locks -C <Q> status --porcelain --untracked-files=all; git --no-optional-locks -C <Q> diff HEAD | sha256sum`, with `|| :` after it. A failed read gives the text it printed (often empty) and never stops `wait`. The one exception is the ssh exit 255 that `rsh` already stops on.
+- Decision: one `rx` call: `git --no-optional-locks -C <Q> rev-parse HEAD; git --no-optional-locks -C <Q> status --porcelain --untracked-files=all; git --no-optional-locks -C <Q> diff HEAD | git hash-object --stdin`, with `|| :` after it. The saved machine needs no `sha256sum`, because the final 16-hex digest is computed locally (Inspect F11). A failed read gives the text it printed (often empty) and never stops `wait`. The one exception is the ssh exit 255 that `rsh` already stops on.
 - Rationale: `git status` refreshes the index and can take `index.lock` while the worker commits. `--no-optional-locks` stops that. The test worktree is a plain folder, because the git stub only runs `mkdir` for `worktree add`. So a failed read must still give a digest.
 
 ### R6 Review record (G8, G9)
@@ -46,15 +46,15 @@
 - Decision: `<base>` may be any commit name that does not start with `-`. `review-goal` resolves it to the 40-character SHA and refuses when it is not an ancestor of HEAD. The goal line uses that SHA in both the review point and the `review` command.
 - Rationale: if `main` moves during the run, the record hash and the checker's hash stay on the same base.
 
-### R8 Guard: what "the guard's current folder" means, and fallback asks
+### R8 Guard: the G17 rule (replaces the first reading of G15)
 
-- Decision: for G15, the "current folder" is the guard's `here`. With no `cd` or `pushd` in the text (G15 bans them), `here` stays the hook input's `cwd`. So the check is that `cwd` is in a covered repo. The hook process's own `os.getcwd()` is not used, because Claude Code may run hooks from another folder than the Bash tool's `cwd`. In the fallback path (the whole command does not parse), an ask from a segment that parses is lifted only when G15 holds and that segment passes the G14 segment rule. An ask from a line or segment that cannot be read is lifted only when G15 holds.
-- Rationale: G14's closed subcommand list must also hold in the fallback path. Otherwise a fallback `git worktree remove <outside folder>` would be lifted by G15 alone.
-- Shape: `note()` records, with each ask, whether it can be lifted. At the end, when the decision is `ask` and every ask can be lifted, the guard prints nothing. A deny is never touched. The load-error ask is never lifted.
+- Decision: follow G17. A parsed command is lifted only when it holds git segments only, no `GIT_`, no `cd`, `pushd`, `popd` or `chdir` word, and every target resolves and is covered. A line that the guard cannot parse is lifted only under the G17 B text rule, with the session `cwd` covered. The rule is judged once for the whole command. When it holds and the decision is `ask`, the guard prints nothing. A deny is never touched. The hook process's own `os.getcwd()` is never used, because Claude Code may run hooks from another folder than the Bash tool's `cwd`.
+- Rationale (Inspect F1 to F5): `check()` moves `here` on every `cd` segment, also on a `cd` in `( )`, after `false &&` or in a pipe, so a parsed `cd` cannot be trusted. An exported `GIT_WORK_TREE` redirects git (a probe confirmed this). `resolve()` gives `None` for `-C "$R"`. zsh `chdir`, `popd`, `eval` and `source` move the shell where the parser cannot see it. The fallback needs the local-list check word by word, else `git config --global ...` or `git worktree remove` in an unparsable line would be lifted.
+- Known limits (G17 C): a target swapped inside `$( )` or a crafted repo (F6), and git's own hooks, `rebase -x` and a partial-clone fetch (F7).
 
 ### R9 Docs (G16)
 
-- Decision: `README.md` gets one line at the end of the **Git guard** paragraph. `README.md` does not describe `st-worker.sh wait` or `st-goal-check.sh`, so it gets no line for them. `docs/commands.md` describes none of the three commands (its `st-monitor` row names the agent's job only), so it does not change.
+- Decision: `README.md` gets one line at the end of the **Git guard** paragraph. `README.md` does not describe `st-worker.sh wait` or `st-goal-check.sh`, so it gets no line for them. `docs/commands.md` describes none of the three commands (its `st-monitor` row names the agent's job only), so it does not change. `docs/harness/model/skills-core.c4:122` names only the goal, ready, pass and needs-user forms of `st-goal-check.sh`. It is outside the owned files, so it stays as it is and goes on the Open line of `result.md` (Inspect F16).
 
 ### R10 Test fixtures (US1)
 

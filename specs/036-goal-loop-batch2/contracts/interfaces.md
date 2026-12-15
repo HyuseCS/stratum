@@ -130,11 +130,24 @@ In the goal run, follow the goal line:
 
 ## C8 Git guard scratch rule (US4, FR-010, FR-011)
 
-- `LOCAL` = `add`, `commit`, `rebase`, `reset`, `clean`, `checkout`, `restore`, `switch`, `branch`, `update-ref`, `merge`, `cherry-pick`, `revert`, `am`, `tag`, `stash`, `rm`, `mv`, `init`, `status`, `log`, `diff`, `show`, `rev-parse`.
-- `REMOTE_WORDS` = `push`, `fetch`, `pull`, `clone`, `remote`, `submodule`, `ls-remote`, `archive`, `send-email`.
-- Segment rule (a parsed git segment): the subcommand is in `LOCAL`; `parse_git` found no `--git-dir` or `--work-tree`; no `-c` key starts with `alias.`; no `env -C` (`moved`); no word before `git` starts with `GIT_` and holds `=`; and the segment's target folder (`gitdir`, after `-C` and `cd`) is covered (E4).
-- Text rule (G15): `cwd` (the hook input's `cwd`) is covered; the raw command has no whole word `cd` or `pushd`, none of the substrings `-C`, `--git-dir`, `--work-tree` or `GIT_`, and no whole word from `REMOTE_WORDS`. A whole word is a match of `(?<![\w-])<word>(?![\w-])`.
-- Lift: each `ask` note records whether it can be lifted. When the command parses: a segment's ask can be lifted when the segment rule holds. In the fallback path (`ValueError`): a parsed segment's ask can be lifted when both the segment rule and the text rule hold. A "could not parse" or "could not read a git command" ask can be lifted when the text rule holds. The load-error ask is never lifted. At the end, when the decision is `ask` and every ask can be lifted, the guard prints nothing. A `deny` (from `judge`, from the commit form check, or from the attribution check) is never changed.
+This contract follows G17, which replaces G15 and narrows G13 and G14.
+
+- `LOCAL` = `add`, `commit`, `rebase`, `reset`, `clean`, `checkout`, `restore`, `switch`, `branch`, `update-ref`, `merge`, `cherry-pick`, `revert`, `am`, `tag`, `stash`, `rm`, `mv`, `status`, `log`, `diff`, `show`, `rev-parse`. `init` is not in the list, because it never asks.
+- A whole word is a match of `(?<![\w-])<word>(?![\w-])` in the raw command text.
+- Parsed rule (G17 A, the command parses with no `ValueError`). All of these must hold:
+  1. Every segment that `check()` sees is a git segment: `parse_git` returns a result, and no `WRAP` word (`env`, `nice`, `nohup`, `time`) stands before `git`. A `cd` or `pushd` segment, or any other program, fails the rule.
+  2. The raw text has no `GIT_` anywhere, and no whole word `cd`, `pushd`, `popd` or `chdir`.
+  3. Every git segment's target resolves. The target is `resolve(here, cdir)` when `-C` is given, else `here`. A `None` (for example `-C "$R"`) is not covered. The rule never falls back to `cwd` or to the hook's own folder.
+  4. Each target is covered (E4).
+  5. Each subcommand is in `LOCAL`. `parse_git` found no `--git-dir` or `--work-tree`, no `-c` key starts with `alias.`, and the segment has no `--config-env` word.
+- Unparsed rule (G17 B, the `ValueError` fallback path). All of these must hold:
+  1. The command has no newline.
+  2. The hook input's `cwd` is covered (E4).
+  3. There is at least one `GIT_WORD` match, and each `GIT_WORD` match is followed by white space and a `LOCAL` word that ends at white space or at the end of the text.
+  4. No whole word from `cd`, `pushd`, `popd`, `chdir`, `eval`, `source`, `exec`, `export`, `alias`, `function`, `env`, `bash`, `sh`, `zsh`, `xargs`, `config`, `worktree`.
+  5. None of the substrings `GIT_`, `-C`, `--git-dir`, `--work-tree` or `--config-env`, and no whole word `-c`.
+  6. No `.` as a command word: no match of `(^|[;&|(]\s*)\.\s`.
+- Lift: the rule is judged once for the whole command. When it holds and the decision is `ask`, the guard prints nothing. A `deny` (from `judge`, from the commit form check, or from the attribution check) is never changed. When `hooks/st-approve.py` did not load (the load-error ask), nothing is lifted.
 - The scratchpad is off (E4) when the hook input has no `session_id`. Then the guard decides as today.
 - A `ponytail:` marker sits at the scratchpad path code: `ponytail: scratchpad path follows Claude Code 2.1.337, a new naming turns the rule off, update the path when it moves`.
 

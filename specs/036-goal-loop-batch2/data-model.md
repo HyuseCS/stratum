@@ -17,7 +17,7 @@ State transitions (one `wait` call, worker stays `working`):
 | start, after the budget check | no count | `d` | `d 0` | none |
 | start | valid | (not read) | unchanged | none |
 | bound end, not cut | `d n`, n+1 < 3 | `d` | `d n+1` | `progress d`, `state working`, 3 |
-| bound end, not cut | `d 2` | `d` | removed | `progress d`, `state stalled`, pane text, 8 |
+| bound end, not cut | `d n`, n+1 >= 3 | `d` | removed | `progress d`, `state stalled`, pane text, 8 |
 | bound end, not cut | `d n` | `e` (changed) | `e 0` | `progress e`, `state working`, 3 |
 | bound end, not cut | no count | `d` | `d 0` | `progress d`, `state working`, 3 |
 | bound end, cut by the deadline | any | (not read) | unchanged | `state budget`, pane text, 9 |
@@ -32,7 +32,7 @@ Worked example, fresh start, still pane and tree: call 1 leaves `d 1` (exit 3), 
 
 - `digest = first 16 hex of sha256( N + "\n" + W + "\n" )`, with `printf '%s\n' "$N" "$W" | sha256sum`.
 - `N`, the normalized pane text: the `paneread` text (empty when the read fails), with escape codes removed by the same `sed` as `screen()`, every line that holds `esc to interrupt` removed, and every digit `0-9` removed.
-- `W`, the worktree state: the output of one `rx` call (research R5): HEAD, `status --porcelain --untracked-files=all`, and `diff HEAD | sha256sum`, each with `git --no-optional-locks -C <Q>`. A failed read gives what it printed.
+- `W`, the worktree state: the output of one `rx` call (research R5): HEAD, `status --porcelain --untracked-files=all`, and `diff HEAD | git hash-object --stdin`, each with `git --no-optional-locks -C <Q>`. The saved machine needs no `sha256sum`: the final 16-hex digest is computed locally. A failed read gives what it printed.
 
 ## E3 Review record (US2, G8, G9; written by `scripts/st-advisor.sh`, read only)
 
@@ -48,5 +48,6 @@ Worked example, fresh start, still pane and tree: call 1 leaves `d 1` (exit 3), 
 - `q = str(int.from_bytes(sha256(session_id.lower().encode()).digest()[:8], "big") % 10**12).zfill(12)`.
 - `scratch = <root>/claude-<uid>/s/<q>/scratchpad`, with `<uid>` from `os.getuid()`.
 - On only when: `session_id` is a non-empty string, `scratch` is a folder, `os.path.realpath(scratch) == scratch` (no symlink anywhere in the path), and its owner is `os.getuid()`.
+- A target `d` that does not resolve (`None`) is never covered. The check never falls back to `cwd` or to the hook's own folder (G17 A3).
 - Covered folder `d`: `git rev-parse --show-toplevel` and `git rev-parse --path-format=absolute --git-common-dir`, run in `d`, both give a path. After realpath, both are `scratch` or inside it (`os.path.commonpath`).
 - Pinned pair: session `1d683a19-7e48-4e95-9275-8618e1bdaf4b` gives `q = 227096066002`.

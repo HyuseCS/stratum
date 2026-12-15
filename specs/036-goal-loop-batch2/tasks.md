@@ -17,7 +17,7 @@ description: "Task list for 036 goal loop batch 2"
 
 **Pins**: each new prose pin in `tests/test_worker_rules.sh` has 5 words or fewer and sits on exactly one line of its file, so `tests/test_pin_unique.sh` passes.
 
-**Worker task files**: put each task's Owns paths on a line of their own that starts with `Owns:` (G1). The parser before and after T006 reads that form.
+**Worker task files**: put each task's Owns paths on a line of their own that starts with `Owns:` (G1). The parser before and after T008 reads that form.
 
 ## Format: `- [ ] T### [P?] [Story] What. Owns: <files, [P] only>. Test: <cmd>.`
 
@@ -100,16 +100,19 @@ None.
   - RV9: a committed plan file `p.md`, a record hashed with it, and `review ... "$base" p.md`: the receipt. RV9b: the same record with no plan argument: `stale`. RV9c: plan `q.md` that does not exist: `plan`.
   - RV10 (linked worktree): `git -C "$r" worktree add -q "$tmp/wt10" -b 'feat/x%y'` and a commit there. A record at `$r/.stratum/advisor/branch/feat%2Fx%25y.md`, then `review "$tmp/wt10" ...` run from `$tmp/wt10`: the receipt. RV10b: the same record only at `$tmp/wt10/.stratum/advisor/branch/feat%2Fx%25y.md`: `no-record`.
   - RV11: a base that is not an ancestor of HEAD: `base`. RV11b: detached HEAD: `branch`. RV11c: run from another repo with `<root>` = `$r`: `root`.
-  - RV12 (refusals, `refused1` and no `REVIEW ` line): run `q-1700000000-abcd`; base `main`; plan `../x`; plan `/abs`. RV12b: 3 and 6 arguments: rc 2 and a `usage:` line.
+  - RV12 (refusals, `refused1` and no `REVIEW ` line): run `q-1700000000-abcd`; base `main`; plan `../x`; plan `/abs`. RV12b: 3 and 6 arguments: rc 2 and a `usage:` line. RV12c: `<root>` is `$tmp/nogit`, a folder that is not a checkout: `refused1` with `refused: root is not an absolute git checkout folder without a backtick`.
+  - RV13 (Inspect F10): `pass` with the run `$rrun` (an `r-` run) and otherwise valid arguments still refuses: `refused1`, and no `QUICK ` line.
+  - The `hash` reason of contract C5 cannot be reached with a sane input: `base` is already checked as an ancestor, and the plan file is already checked as a regular file. It gets no row.
   - RU1: `needs-user "$r" "$rrun" "<question>"`: rc 0, last line `REVIEW NEEDS USER $rrun head <HEAD sha>: <question>`. RU2: run `x-1700000000-abcd`: `refused1`.
   - RW1: `review-goal "$base"`: rc 0, one line, at most 4000 characters, starting `Condition, judged only on what this conversation shows after this /goal was set.`. It holds the exact `R`, `N` and `A` of contract C6, with the run id taken from the line, which matches `^r-[0-9]+-[0-9a-f]{4}$`. It also holds `Rounds rule: one review, one fix round, one confirming review.` and `"No receipt after 3 reviews. Stop or go on?"`.
   - RW2: `review-goal main`: `R` and `A` hold the 40-character SHA of `main`. RW3: `review-goal "$base" p.md`: `R` and `A` end with ` p.md`.
   - RW4 (refusals, `refused1`): base `nope`; base `-x`; a base that is not an ancestor; detached HEAD; plan `q.md` that does not exist; plan `l.md` that is a symlink; plan `../x`.
+  - RW6 (refusals, `refused1`, each with its exact C5 text): run from `$tmp/nogit`: `refused: not in a git checkout`. A fresh `git init` repo with no commit: `refused: HEAD has no commit`. HEAD set with `git symbolic-ref HEAD refs/remotes/o/x`, as RG21 does: `refused: HEAD is not on a local branch`. `st-goal-check.sh` copied into `$tmp/p\`q/scripts` and run from there, as RG19 does: `refused: plugin folder holds a backtick`. The over-4000-character refusal cannot be reached with a sane input (it needs a root path of over 1000 characters), so it gets no row.
   - RW5 (end to end with the real record writer, research R6): in a fixture repo with one commit over `base`, write an untracked `.stratum/advisor.json` that holds `{"mode": "codex"}`. Put a stub `codex` on PATH (in its own folder of `$tmp`). It reads no file and changes no file in the repo. It writes `{"verdict":"APPROVED","summary":"s","findings":[]}` to the path after its `-o` argument and exits 0. From the repo root, run `HERDR_ENV=0 bash "$root/scripts/st-advisor.sh" review "$base"`, where `$root` is the repo root of the test file. This forces the headless path, so no herdr call, no `st-lock.sh` and no `st-codex-agent.sh` runs. The real `timeout` must be on PATH. The script's own git status snapshot before and after the call must match, so the stub must not touch the repo. Then run `review-goal "$base"` and run its `R` command: the receipt.
   - RW5b: the same, but the stub writes `{"verdict":"REVISE","summary":"s","findings":[{"claim":"c","evidence":"e","location":"f.py:1","severity":"HIGH"}]}`. The `R` command's last line is `REVIEW FAIL <run> open-high`, rc 1.
   - RS1 (FR-008): `skills/st-build/SKILL.md` has exactly one line `## Review-fix goal`, it comes before `## Advisor`, and the lines from it to the next `## ` line hold each non-empty line of contract C7 with `grep -qxF`.
-  - Red at base: every RV, RU1, RW and RS1 row. Guard: RU2 (base refuses it too) and every other row.
-  - Owns: `tests/test_goal_check.sh`. Test: `bash tests/test_goal_check.sh`. Red before T006, with the set: every RV, RW and RS1 row, and RU1.
+  - Red at base: every RV row except RV13, RU1, every RW row and RS1. Guard: RU2 and RV13 (base refuses both too) and every other row.
+  - Owns: `tests/test_goal_check.sh`. Test: `bash tests/test_goal_check.sh`. Red before T006, with the set: every RV row except RV13, every RW row, RS1 and RU1.
 - [ ] T006 [US2] Build S-P7 in `scripts/st-goal-check.sh` with contracts C5 and C6 and data-model E3: the `review` and `review-goal` forms, `needs-user` for `r-` runs, and the usage text. Reuse `valid_root`, `valid_base`, `valid_path`, `no_link`, `same_root`, `on_branch`, `clean_tree` and `g`. Add the section of contract C7 to `skills/st-build/SKILL.md`, right before `## Advisor`. Do not change `scripts/st-advisor.sh`. Test: `bash tests/test_goal_check.sh && bash tests/test_advisor_rules.sh && bash tests/test_state.sh && bash tests/test_verify.sh && bash tests/test_lane_steps.sh && bash tests/test_on_demand.sh && bash tests/test_lock_rules.sh && bash tests/test_worker_rules.sh && bash tests/test_risk_rules.sh && bash tests/test_screen_rules.sh`.
 
 **Checkpoint**: US2 green on its own.
@@ -147,8 +150,16 @@ None.
   - Rows (commit mode `ask` unless named):
     - `test_scratch_commit_dash_c` (scenario 1): `git -C <scratch>/r commit -m 'fix: x'`, with cwd `self.repo`: `(None, "")`.
     - `test_scratch_commit_in_cwd`: cwd `<scratch>/r`, `git commit -m 'fix: x'`: `(None, "")`.
-    - `test_scratch_unparsed_line` (scenario 2): cwd `<scratch>/r`, `"git commit -m 'fix: x'\necho it's"`: `(None, "")`.
-    - `test_scratch_unparsed_with_dash_c_asks`: cwd `<scratch>/r`, `"git -C <scratch>/r commit -m 'fix: x'\necho it's"`: `ask`. `test_scratch_unparsed_with_cd_asks`: `"cd <scratch>/r\ngit commit -m 'fix: x'\necho it's"`: `ask`.
+    - `test_scratch_unparsed_line` (scenario 2, G17 B): cwd `<scratch>/r`, the one line `git commit -m 'fix: x' && echo it's`: `(None, "")`. Today's guard answers this line with `ask` and the reason `The git guard could not parse the command.` (probed in this checkout).
+    - `test_scratch_two_lines_asks` (G17 B1): cwd `<scratch>/r`, `"git commit -m 'fix: x'\necho it's"`: `ask`.
+    - `test_scratch_unparsed_with_dash_c_asks`: cwd `<scratch>/r`, `git -C <scratch>/r commit -m 'fix: x' && echo it's`: `ask`. `test_scratch_unparsed_with_cd_asks`: `cd <scratch>/r && git commit -m 'fix: x' && echo it's`: `ask`.
+    - `test_scratch_unparsed_lists_ask` (Inspect F3): cwd `<scratch>/r`. Each of `git config --global a.b "$(echo "c")"`, `git worktree remove x; echo it's` and `git -c alias.x=status x "$(echo "c")"` gives a decision that is not `None` (`ask` or `deny`; never lifted).
+    - `test_scratch_subshell_cd_asks` (Inspect F1): cwd `self.repo`, with `ask` for `reset_hard`: `(cd <scratch>/r); git reset --hard`: `ask`.
+    - `test_scratch_false_cd_asks` (Inspect F1): cwd `self.repo`: `false && cd <scratch>/r; git commit -m 'fix: x'`: `ask`.
+    - `test_scratch_pipe_cd_asks` (Inspect F1): cwd `self.repo`: `cd <scratch>/r | true; git commit -m 'fix: x'`: `ask`.
+    - `test_scratch_export_git_env_asks` (Inspect F2): with `ask` for `clean`: `export GIT_WORK_TREE=<self.repo>/sub; git -C <scratch>/r clean -fdx`: `ask`.
+    - `test_scratch_unresolved_target_asks` (Inspect F4): cwd `<scratch>/r`, with `ask` for `reset_hard`: `R=<self.repo>/sub; git -C "$R" reset --hard`: `ask`.
+    - `test_scratch_eval_cd_asks` (Inspect F5): cwd `<scratch>/r`: `eval 'cd <self.repo>/sub'; git commit -m 'fix: x'`: `ask`.
     - `test_scratch_outside_repo_asks` (scenario 3): `git -C <self.repo>/sub commit -m 'fix: x'`: `ask`.
     - `test_scratch_symlink_out_asks` (scenario 4): `<scratch>/link` points to `<self.repo>/sub`, `git -C <scratch>/link commit -m 'fix: x'`: `ask`.
     - `test_scratch_push_asks` (scenario 5): `git -C <scratch>/r push`: `ask`. `git -C <scratch>/r fetch origin main:main`: `ask`.
@@ -160,9 +171,9 @@ None.
     - `test_scratch_tmpdir_fallback`: `env={"CLAUDE_CODE_TMPDIR": None, "TMPDIR": <root>}`: `(None, "")`.
     - `test_scratch_local_asks_lifted`: with `ask` for `reset_hard`, `discard`, `clean` and `branch_delete`: `reset --hard`, `checkout .`, `clean -f`, `branch -D x` and `rebase main` in `<scratch>/r` (each with `-C`): `(None, "")`.
     - `test_scratch_other_asks_stay`: `git -C <scratch>/r -c alias.x=status x`; `git --git-dir=<scratch>/r/.git commit -m 'fix: x'`; `GIT_DIR=<scratch>/r/.git git commit -m 'fix: x'`; `env -C <scratch>/r git commit -m 'fix: x'`; `git -C <scratch>/r worktree remove x`: each `ask`.
-  - Red at base: `test_scratch_commit_dash_c`, `test_scratch_commit_in_cwd`, `test_scratch_unparsed_line`, `test_scratch_tmpdir_fallback`, `test_scratch_local_asks_lifted`. Guard: every other `test_scratch_` case and every existing test.
+  - Red at base: `test_scratch_commit_dash_c`, `test_scratch_commit_in_cwd`, `test_scratch_unparsed_line`, `test_scratch_tmpdir_fallback`, `test_scratch_local_asks_lifted`. Guard: every other `test_scratch_` case (all the Inspect F1 to F5 rows ask at base too) and every existing test.
   - Owns: `tests/test_git_guard.py`. Test: `python3 tests/test_git_guard.py`. Red before T010, with the set `test_scratch_commit_dash_c test_scratch_commit_in_cwd test_scratch_local_asks_lifted test_scratch_tmpdir_fallback test_scratch_unparsed_line`.
-- [ ] T010 [US4] Build the scratch rule in `hooks/st-git-guard.py` with contract C8 and data-model E4. Add a scratchpad function with the `ponytail:` marker of C8, a covered-folder function that uses the existing `git()` helper, and the `LOCAL` and `REMOTE_WORDS` sets. In `main()`, read `session_id`. Give `note()` a lift flag, and set it in `check()` (segment rule) and in the fallback path (segment rule and text rule, or text rule alone). Clear an all-liftable `ask` before the output. Do not change `judge()`, the commit form deny or `hooks/st-approve.py`. Add contract C9 to `README.md`, right after the `.stratum/commit-standard` line of the **Git guard** paragraph. `docs/commands.md` does not change (research R9). Owns: `hooks/st-git-guard.py`, `README.md`. Test: `python3 tests/test_git_guard.py && grep -cF "Git in the session's own scratchpad" README.md`.
+- [ ] T010 [US4] Build the scratch rule in `hooks/st-git-guard.py` with contract C8 and data-model E4. Add a scratchpad function with the `ponytail:` marker of C8, a covered-folder function that uses the existing `git()` helper and returns false for a `None` folder, and the `LOCAL` set (no `init`). In `main()`, read `session_id`. In `check()`, record for the whole command whether every segment is a git segment with no wrapper, and record each git segment's raw target (`resolve(here, cdir)` when `-C` is given, else `here`), its subcommand, and whether it has `alias.*`, `--git-dir`, `--work-tree` or `--config-env`. Do not use the `gitdir or cwd` fallback for this record. After the parse, judge the C8 parsed rule. In the fallback path, judge the C8 unparsed rule on the raw text instead. When the rule holds and the decision is `ask`, clear it before the output. Do not change `judge()`, the commit form deny or `hooks/st-approve.py`. Add contract C9 to `README.md`, right after the `.stratum/commit-standard` line of the **Git guard** paragraph. `docs/commands.md` does not change (research R9). Owns: `hooks/st-git-guard.py`, `README.md`. Test: `python3 tests/test_git_guard.py && grep -cF "Git in the session's own scratchpad" README.md`.
 
 **Checkpoint**: US4 green on its own.
 
@@ -171,7 +182,7 @@ None.
 ## Phase 7: Polish
 
 - [ ] T011 After all lanes merge, run the shared regression set over the merged text. This task changes no file. Test: `grep -cF "Git in the session's own scratchpad" README.md && bash tests/test_worker_rules.sh && bash tests/test_advisor_rules.sh && bash tests/test_risk_rules.sh && bash tests/test_lane_steps.sh && bash tests/test_on_demand.sh && bash tests/test_screen_rules.sh && bash tests/test_inspect.sh && bash tests/test_triage_rules.sh && bash tests/test_research.sh && bash tests/test_advisor_config.sh && bash tests/test_update_rules.sh && bash tests/test_harness_model.sh && python3 tests/test_phase_hook.py && python3 tests/test_model_hook.py`.
-- [ ] T012 Operator check D3 (G7), gates the first release of this batch: in a live Claude Code session, start one pane worker with its `/goal` set, and have the worker run `echo STALLED` and `echo BUDGET` as Bash commands. Its `/goal` must not end, and the goal judge must keep the worker running. Write the result on the Open line of `result.md`. This needs a live session, so no test file runs it. Test: `grep -qF "Operator check D3" specs/036-goal-loop-batch2/quickstart.md`.
+- [ ] T012 Operator check D3 (G7), gates the first release of this batch: in a live Claude Code session, start one pane worker with its `/goal` set, and have the worker run `echo STALLED` and `echo BUDGET` as Bash commands. Its `/goal` must not end, and the goal judge must keep the worker running. This needs a live session, so no test file runs it. The worker that builds this batch does not run it: it names the check on the Open line of `/home/hyuse/Desktop/stratum-160/result.md` as given to the orchestrator, and the orchestrator runs it. The `Test:` below only checks that the text is present; it is not the gate. Test: `grep -qF "Operator check D3" specs/036-goal-loop-batch2/quickstart.md`.
 
 ---
 
@@ -200,4 +211,5 @@ MVP: US1 (the issue's F2). Each lane is a test-first pair per part, and each par
 ## Notes
 
 - The brief's lane map (US1 S-P3 with the owns fix, US2 S-P7, US3 scratch) maps to the spec's labels as: lane A = US1 + US3, lane B = US2, lane C = US4.
+- Open-line item for `result.md`: `docs/harness/model/skills-core.c4:122` names only the goal, ready, pass and needs-user forms of `st-goal-check.sh`. It is outside Owns and stays as it is (Inspect F16).
 - No task edits `hooks/st-approve.py` or `scripts/st-advisor.sh`. A probe showed that `monitor_folder_of` accepts `wait <id> --beat <f> --deadline <n>` in either flag order.

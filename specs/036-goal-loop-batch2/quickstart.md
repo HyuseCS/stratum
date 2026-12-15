@@ -47,7 +47,7 @@ Expected: the OL rows pass. A prose `Owns:` line above the real line gives only 
 python3 tests/test_git_guard.py
 ```
 
-Expected: `OK`. The `test_scratch_*` cases build a fake temp root, so the session's real scratchpad is never touched. A commit in a scratch repo gives no decision. An outside repo, a symlink out, a worktree of an outside repo, another session's scratchpad, a push, or a missing `session_id` asks. An attribution line or `--no-verify` is still denied.
+Expected: `OK`. The `test_scratch_*` cases build a fake temp root, so the session's real scratchpad is never touched. A commit in a scratch repo gives no decision. An outside repo, a symlink out, a worktree of an outside repo, another session's scratchpad, a push, or a missing `session_id` asks. A command with a `cd` (also in `( )`, after `false &&` or in a pipe), a `GIT_` word, an `eval`, a target that does not resolve, or more than one unparsable line also asks (G17). An attribution line or `--no-verify` is still denied.
 
 ## 5. Docs (G16)
 
@@ -59,4 +59,9 @@ Expected: `1`.
 
 ## 6. Operator check (gates the first release of this batch)
 
-Operator check D3 (G7), gates the first release of this batch: in a live Claude Code session, start one pane worker with its `/goal` set, and have the worker run `echo STALLED` and `echo BUDGET` as Bash commands. Its `/goal` must not end, and the goal judge must keep the worker running. Write the result on the Open line of `result.md`. This needs a live session, so no test file runs it.
+Operator check D3 (G7), gates the first release of this batch: in a live Claude Code session, start one pane worker with its `/goal` set, and have the worker run `echo STALLED` and `echo BUDGET` as Bash commands. Its `/goal` must not end, and the goal judge must keep the worker running. This needs a live session, so no test file runs it. The worker that builds this batch does not run it: it names the check on the Open line of `/home/hyuse/Desktop/stratum-160/result.md` as given to the orchestrator, and the orchestrator runs it.
+
+## 7. Open-line items
+
+- `docs/harness/model/skills-core.c4:122` names only the goal, ready, pass and needs-user forms of `st-goal-check.sh`. It is outside Owns and stays as it is (Inspect F16).
+- The full test command of SC-001 in `spec.md` runs after the merge.
