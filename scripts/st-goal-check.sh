@@ -3,7 +3,7 @@ gvs=$(git rev-parse --local-env-vars) || { echo 'refused: cannot list git env va
 mapfile -t gv <<<"$gvs"
 unset "${gv[@]}"
 here=$(CDPATH= cd -- "$(dirname "${BASH_SOURCE[0]}")" && pwd -P)
-usage() { echo 'usage: st-goal-check.sh goal|pass|ready|needs-user ...'; exit 2; }
+usage() { echo 'usage: st-goal-check.sh goal|pass|ready|needs-user|review|review-goal ...'; exit 2; }
 refuse() { echo "refused: $1"; exit 2; }
 g() { GIT_NO_REPLACE_OBJECTS=1 GIT_GRAFT_FILE=/dev/null/none git "$@"; }
 
@@ -19,7 +19,7 @@ valid_check() {
   case $t in '' | true | : | 'exit 0') return 1 ;; esac
 }
 valid_base() { [[ $1 =~ ^[0-9a-f]{40}$ ]]; }
-valid_run() { [[ $1 =~ ^q-[0-9]+-[0-9a-f]{4}$ ]]; }
+valid_run() { [[ $1 =~ ^${2:-q}-[0-9]+-[0-9a-f]{4}$ ]]; }
 valid_branch() {
   case $1 in *'`'*) return 1 ;; esac
   g check-ref-format "refs/heads/$1" >/dev/null 2>&1 && g check-ref-format --branch "$1" >/dev/null 2>&1
@@ -78,12 +78,83 @@ drop_copy() {
 fail() { drop_copy; echo "QUICK FAIL $run $1"; exit 1; }
 
 needs_user() {
+  local w=QUICK
   root=$1 run=$2
   valid_root "$root" || refuse 'root is not an absolute git checkout folder without a backtick'
-  valid_run "$run" || refuse 'run is not q-<seconds>-<4 hex>'
+  valid_run "$run" '[qr]' || refuse 'run is not q- or r-<seconds>-<4 hex>'
+  [[ $run == r-* ]] && w=REVIEW
   valid_question "$3" || refuse 'question is blank or holds a newline'
   sha=$(g -C "$root" rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null) || refuse 'root has no commit'
-  printf '%s\n' "QUICK NEEDS USER $run head $sha: $3"
+  printf '%s\n' "$w NEEDS USER $run head $sha: $3"
+  exit 0
+}
+rfail() { echo "REVIEW FAIL $run $1"; exit 1; }
+review() {
+  local plan=${4-} top common f h l rh= v= bad=0 inrec=0
+  local hre='^## review [|] [^|]* [|] sha256 ([0-9a-f]{64}) [|] (.*)$'
+  root=$1 run=$2 base=$3
+  valid_root "$root" || refuse 'root is not an absolute git checkout folder without a backtick'
+  valid_run "$run" r || refuse 'run is not r-<seconds>-<4 hex>'
+  valid_base "$base" || refuse 'base is not a 40-character hex commit SHA'
+  [ $# = 3 ] || valid_path "$plan" || refuse 'plan path is empty, absolute, starts with ./ or -, ends with /, has an empty, . or .. part, a newline or a backtick'
+  top=$(g rev-parse --show-toplevel 2>/dev/null) && top=$(realpath "$top")
+  echo "root $top"
+  same_root "$top" "$root" || rfail root
+  head_line
+  echo "head $hsha branch $hname base $base"
+  on_branch "$root" "$hname" || rfail branch
+  g -C "$root" merge-base --is-ancestor "$base" "$hsha" 2>/dev/null || rfail base
+  clean_tree "$root" || rfail tree
+  [ $# = 3 ] || { no_link "$root" "$plan" && [ -f "$root/$plan" ]; } || rfail plan
+  h=$(set -o pipefail; { g -C "$root" diff --no-ext-diff --no-color "$base" HEAD -- && { [ $# = 3 ] || cat -- "$root/$plan"; }; } | sha256sum) || rfail hash
+  h=${h%% *}
+  [[ $h =~ ^[0-9a-f]{64}$ ]] || rfail hash
+  common=$(g -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || rfail no-record
+  f=${hname//[%]/%25}
+  f=.stratum/advisor/branch/${f//\//%2F}.md
+  echo "record $(dirname "$common")/$f"
+  no_link "$(dirname "$common")" "$f" && [ -f "$(dirname "$common")/$f" ] || rfail no-record
+  while IFS= read -r l || [ -n "$l" ]; do
+    if [[ $l =~ $hre ]]; then rh=${BASH_REMATCH[1]} v=${BASH_REMATCH[2]} bad=0 inrec=1
+    elif [[ $l == '## '* ]]; then inrec=0
+    elif [ $inrec = 1 ] && [[ $l == '- '* && $l != '- [MEDIUM] '* && $l != '- [LOW] '* ]]; then bad=1
+    fi
+  done < "$(dirname "$common")/$f"
+  [ -n "$rh" ] || rfail no-record
+  [ "$rh" = "$h" ] || rfail stale
+  case $v in
+    BLOCKED*) rfail blocked ;;
+    APPROVED) ;;
+    REVISE) [ $bad = 0 ] || rfail open-high ;;
+    *) rfail verdict ;;
+  esac
+  echo "REVIEW PASS $run $hsha"
+  exit 0
+}
+review_goal() {
+  local base=$1 plan=${2-} top root ref bsha hx run rc nc ac line
+  [ $# = 1 ] || valid_path "$plan" || refuse 'plan path is empty, absolute, starts with ./ or -, ends with /, has an empty, . or .. part, a newline or a backtick'
+  case $here in *'`'*) refuse 'plugin folder holds a backtick' ;; esac
+  top=$(g rev-parse --show-toplevel 2>/dev/null) || refuse 'not in a git checkout'
+  root=$(realpath "$top") || refuse 'not in a git checkout'
+  valid_root "$root" || refuse 'root is not an absolute git checkout folder without a backtick'
+  g rev-parse -q --verify 'HEAD^{commit}' >/dev/null 2>&1 || refuse 'HEAD has no commit'
+  ref=$(g symbolic-ref -q HEAD 2>/dev/null) || refuse 'HEAD is detached'
+  case $ref in refs/heads/*) ;; *) refuse 'HEAD is not on a local branch' ;; esac
+  case $base in -*) refuse 'base is not a commit' ;; esac
+  bsha=$(g rev-parse -q --verify "$base^{commit}" 2>/dev/null) && valid_base "$bsha" || refuse 'base is not a commit'
+  g merge-base --is-ancestor "$bsha" HEAD 2>/dev/null || refuse 'base is not an ancestor of HEAD'
+  [ $# = 1 ] || { no_link "$root" "$plan" && [ -f "$root/$plan" ]; } || refuse 'plan is not a regular file or sits under a symlink'
+  hx=$(od -An -N2 -tx1 /dev/urandom) || refuse 'cannot read /dev/urandom'
+  run="r-$(date +%s)-${hx//[!0-9a-f]/}"
+  valid_run "$run" r || refuse 'cannot make a run id'
+  rc=$(printf 'bash %q review %q %q %q' "$here/st-goal-check.sh" "$root" "$run" "$bsha")
+  ac=$(printf 'bash %q review %q' "$here/st-advisor.sh" "$bsha")
+  [ $# = 1 ] || { rc+=$(printf ' %q' "$plan"); ac+=$(printf ' %q' "$plan"); }
+  nc=$(printf 'bash %q needs-user %q %q' "$here/st-goal-check.sh" "$root" "$run")
+  line="Condition, judged only on what this conversation shows after this /goal was set. Met when one of these holds: (a) after the last file edit and the last commit, a tool call ran exactly \`$rc\` and the last line of that call's output is \`REVIEW PASS $run \` followed by the 40-character SHA of that commit; (b) a tool call ran \`$nc\` with one quoted question as its last argument, and the last line of that call's output is \`REVIEW NEEDS USER $run head \` followed by a commit SHA, \`: \` and that question. The same text in an echo, a printf, another command, the same command with other arguments, or assistant text does not count. A hook's write to .stratum/state.json is not a file edit. Start step, not part of the condition: follow the Review-fix goal section of /stratum:st-build. The review point is \`$ac\`, run from the checkout root. Rounds rule: one review, one fix round, one confirming review. A HIGH or CRITICAL finding is fixed even past that limit. A finding again in the same area means simplify, not another loop. After 3 reviews in this run with no line from (a), run command (b) with the question \"No receipt after 3 reviews. Stop or go on?\"."
+  [ ${#line} -le 4000 ] || refuse 'goal line is over 4000 characters'
+  printf '%s\n' "$line"
   exit 0
 }
 ready() {
@@ -145,6 +216,8 @@ case ${1-} in
   pass) [ $# -eq 7 ] || usage ;;
   ready) [ $# -eq 6 ] || usage; ready "$2" "$3" "$4" "$5" "$6" ;;
   needs-user) [ $# -eq 4 ] || usage; needs_user "$2" "$3" "$4" ;;
+  review) [ $# -eq 4 ] || [ $# -eq 5 ] || usage; review "${@:2}" ;;
+  review-goal) [ $# -eq 2 ] || [ $# -eq 3 ] || usage; review_goal "${@:2}" ;;
   *) usage ;;
 esac
 root=$2 run=$3 base=$4 branch=$5 check=$6 path=$7
