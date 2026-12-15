@@ -41,7 +41,7 @@ None.
 
 **Independent Test**: the SP rows in `tests/test_st_worker.sh`, and M6, M26 to M31, K33 to K36 in `tests/test_worker_rules.sh`.
 
-- [ ] T001 [P] [US1] Write the S-P3 tests in `tests/test_st_worker.sh`, next to QB1 to QB3.
+- [X] T001 [P] [US1] Write the S-P3 tests in `tests/test_st_worker.sh`, next to QB1 to QB3.
   - Fake clock (research R10): save the real path with `STUB_REAL_DATE=$(command -v date)` before the stubs, and export it the way `STUB_REAL_GIT` is passed. Add `$tmp/bin/date`: when `$1` is `+%s`, there is no second argument and `ST_FAKE_NOW` is set, print `$ST_FAKE_NOW`. In every other case, `exec "$STUB_REAL_DATE" "$@"`.
   - Each SP row starts with `mk; states working` unless it says otherwise. Run `reset` right before each run whose `agent wait` calls are counted, because the call log keeps the calls of earlier runs.
   - Existing rows: add `"$bt.progress"` to the `rm -f` of the QB1 and QM4 setup lines, and `rm -f "$bt.progress"` to the QB2 setup line. QB1, QB2 and QM4 keep their checks as they are.
@@ -60,7 +60,7 @@ None.
   - SP13 (saved machine): `rmk; states working`, the SP1 stubs, `rrun bash "$script" wait T004 --machine laptop`: exit 3, one `progress` line, and a line of `$tmp/ssh` holds `rev-parse HEAD`.
   - Red at base: SP1, SP2, SP3, SP4, SP6, SP7, SP8, SP10, SP11, SP12, SP13. Guard: SP5, SP9 (`--deadline` is a usage error at base too), QB1, QB2, QM4 and every other row.
   - Owns: `tests/test_st_worker.sh`. Test: `bash tests/test_st_worker.sh`. Red before T002, with the set `SP1 SP10 SP11 SP12 SP13 SP2 SP3 SP4 SP6 SP7 SP8`.
-- [ ] T002 [US1] Build S-P3 in `scripts/st-worker.sh` (contracts C1, C2, data-model E1, E2).
+- [X] T002 [US1] Build S-P3 in `scripts/st-worker.sh` (contracts C1, C2, data-model E1, E2).
   - Parse `"wait --deadline"` as C1, and add `dl` to the `unset proj envn issue bf record scr apane` line before the flag loop. Update the usage text (C1).
   - `st()`: add `budget` to the `stopped | unsent) panetext ;;` case. Add a `stalled)` case that prints `pane text:` and then `$PT` when it is not empty, with no new pane read.
   - New small function `digest()`, called directly and never in `$(...)`, so its variables stay set: one `paneread` (which sets `PT`), normalize a copy as E2, read the worktree with one `rx` call as research R5 says, with `|| :`, and set `D` to the first 16 hex of the sha256. At a bound, `PT` is read once: the digest and the stall report use the same snapshot.
