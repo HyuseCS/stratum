@@ -827,14 +827,14 @@ check "T7 RU1 needs-user with an r- run" ruok
 new ru2; gc6 "$r" needs-user "$r" x-1700000000-abcd "$qu"
 check "T7 RU2 needs-user with an x- run" refused1
 
-new rw1; gc6 "$r" review-goal "$base"
+new rw1; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; gc6 "$r" review-goal "$base"
 check "T7 RW1 review-goal line" rw1_ok
 
 new rw2; git -C "$r" switch -q -c feat2; printf 'x = 2\n' > "$r/f.py"; cm "$r" two
 gc6 "$r" review-goal main
 check "T7 RW2 base main gives its SHA" rw2_ok
 
-new rw3; printf 'p\n' > "$r/p.md"
+new rw3; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; printf 'p\n' > "$r/p.md"
 gc6 "$r" review-goal "$base" p.md
 check "T7 RW3 plan p.md ends R and A" rw3_ok
 
@@ -863,6 +863,9 @@ check "T7 RW4 plan l.md is a symlink" refused1
 new rw4f
 gc6 "$r" review-goal "$base" ../x
 check "T7 RW4 plan ../x" refused1
+
+new rw4g; gc6 "$r" review-goal "$base"
+check "T7 RW4g base is HEAD" '[ "$rc" = 2 ] && [ "$out" = "refused: base is HEAD: nothing to review" ]'
 
 new rw5; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; printf '{"mode": "codex"}\n' > "$r/.stratum/advisor.json"
 mkdir "$tmp/cx5a"

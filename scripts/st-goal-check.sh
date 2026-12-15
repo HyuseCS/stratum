@@ -106,7 +106,7 @@ review() {
   g -C "$root" merge-base --is-ancestor "$base" "$hsha" 2>/dev/null || rfail base
   clean_tree "$root" || rfail tree
   [ $# = 3 ] || { no_link "$root" "$plan" && [ -f "$root/$plan" ]; } || rfail plan
-  h=$(set -o pipefail; { g -C "$root" diff --no-ext-diff --no-color "$base" HEAD -- && { [ $# = 3 ] || cat -- "$root/$plan"; }; } | sha256sum) || rfail hash
+  h=$(set -o pipefail; { g -C "$root" diff --no-ext-diff --no-color "$base" "$hsha" -- && { [ $# = 3 ] || cat -- "$root/$plan"; }; } | sha256sum) || rfail hash
   h=${h%% *}
   [[ $h =~ ^[0-9a-f]{64}$ ]] || rfail hash
   common=$(g -C "$root" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) || rfail no-record
@@ -145,6 +145,7 @@ review_goal() {
   bsha=$(g rev-parse -q --verify "$base^{commit}" 2>/dev/null) && valid_base "$bsha" || refuse 'base is not a commit'
   g merge-base --is-ancestor "$bsha" HEAD 2>/dev/null || refuse 'base is not an ancestor of HEAD'
   [ $# = 1 ] || { no_link "$root" "$plan" && [ -f "$root/$plan" ]; } || refuse 'plan is not a regular file or sits under a symlink'
+  [ "$bsha" != "$(g rev-parse -q --verify 'HEAD^{commit}')" ] || refuse 'base is HEAD: nothing to review'
   hx=$(od -An -N2 -tx1 /dev/urandom) || refuse 'cannot read /dev/urandom'
   run="r-$(date +%s)-${hx//[!0-9a-f]/}"
   valid_run "$run" r || refuse 'cannot make a run id'
