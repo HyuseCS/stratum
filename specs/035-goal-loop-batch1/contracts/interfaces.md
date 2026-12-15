@@ -34,9 +34,11 @@ Each prints one line on stderr through `fail`, exit 1, before anything is made.
 | Worktree list of a machine cannot be read (`<machine>` is `local` or the saved machine label) | `Cannot list the worktrees on <machine>.` |
 | Owns file of a row cannot be read | `Cannot read the Owns list of <worker>.` |
 
-The deny-list and base-commit symlink lines come from `chkowns`. The worktree symlink line comes from `chklinks` (`adopt` after its folder checks, `followup`). The owned-by and the two cannot lines come from the `start` overlap loop.
+The deny-list, base-commit symlink and base-commit cannot-read lines come from `chkowns`. The worktree symlink line comes from `chklinks` (`adopt` after its folder checks, `followup`). The owned-by line and the two cannot lines for a worktree list and an Owns file come from the `start` overlap loop.
 
 The line `Owns path <p>: folder <d> is not in the base commit.` is removed (FR-004).
+
+The kept line also refuses a `//` inside a path and a `/./` part (new in this feature, same line). A trailing `/` (a folder path) is accepted, as at base.
 
 ## C4. Models hook output (S-P5)
 
@@ -64,7 +66,7 @@ Deny for the called agent's own entry while other entries also have problems (G1
 {"systemMessage": "<path>: <other problems>\nFix the file.", "hookSpecificOutput": {"hookEventName": "PreToolUse", "permissionDecision": "deny", "permissionDecisionReason": "<path>: <own problems>\nFix the file, then run the step again."}}
 ```
 
-`<problems>` is the problem lines joined with `\n`, at most 10, then `... and <n> more.`, as `deny()` builds them today. Each text has its own cap. No problem and no entry: no output.
+`<problems>` is the problem lines joined with `\n`, at most 10, then `... and <n> more.`, as `text()` builds them (`deny()` calls it). Each text has its own cap. No problem and no entry: no output.
 
 ## C5. Close step 6 (S-P6)
 
@@ -80,7 +82,7 @@ Deny for the called agent's own entry while other entries also have problems (G1
 ## C6. Doc lines
 
 - `skills/st-worker/SKILL.md`, Headless paragraph, new last sentences: ``The headless goal is met only when the test command's output ends in a line `PASS`: give a test command that prints that line on success, for example a script whose last line is `echo PASS`. The form `<cmd> && echo PASS` is not proven to pass the exact `Bash(<test>)` allow rule of the headless run.``
-- `skills/st-worker/SKILL.md`, the `--autonomous` stop paragraph, whole new text: ``With `--autonomous`, `start` stops before it makes anything when the task has no `Owns:` paths, or a path has a glob, is not repo-relative, has a part `.git`, `.stratum`, `.claude`, `.githooks` or `.husky` in any letter case, has a parent folder that is a symlink in the base commit, or is in the `.stratum/approve/owns` of another live worker of the roster on this machine or the new worker's machine (found by its branch in `git worktree list`). A path in a new folder is fine. `adopt` and `followup` check the same path rules, and also refuse a parent folder that is a symlink in the worktree. Write exact repo-relative paths in the task's `Owns:` line and run `start` again.``
+- `skills/st-worker/SKILL.md`, the `--autonomous` stop paragraph, whole new text: ``With `--autonomous`, `start` stops before it makes anything when the task has no `Owns:` paths, or a path has a glob, is not repo-relative, has a part `.git`, `.stratum`, `.claude`, `.githooks` or `.husky` in any letter case, has a parent folder that is a symlink in the base commit, or is in the `.stratum/approve/owns` of another live worker of the roster on this machine or the new worker's machine (found by its branch in `git worktree list`). A path in a new folder is fine. `adopt` and `followup` check the same path rules, and also refuse a parent folder that is a symlink in the worktree. Write exact repo-relative paths in the task's `Owns:` line and run `start` again. Run the `start --autonomous` calls one at a time, never in parallel: the overlap check reads only the owns files that already exist.``
 - `README.md`, Model overrides (keep `A bad entry for another agent only shows a warning` on one line): replace `A bad file blocks every Stratum agent start with a message that names the problem.` with ``Bad JSON, a top level that is not an object, or a bad entry for the agent that starts blocks that start with a message that names the problem. A bad entry for another agent only shows a warning, and the start goes on.``
 
 ## C7. Hook callers (S-P5, G12)

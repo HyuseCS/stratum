@@ -29,3 +29,6 @@ summary: /advisor pass on US3 US4 decisions: all 7 hold; Open line adds G14 deny
 
 ## decisions | 2026-12-14T23:44:07Z | /advisor
 summary: US1+US2 decisions pass; MEDIUM: C6 lacks the one-at-a-time sentence (fix at Close); check trailing-slash Owns refusal against folder Owns use
+
+## diff | 2026-12-14T23:58:20Z | /advisor
+summary: 79b30d0..df39a9f pass; LOW: overlap check is exact text, folder vs file not matched (known limit); empty Owns path accepted as at base

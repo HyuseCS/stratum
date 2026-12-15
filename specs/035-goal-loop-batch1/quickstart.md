@@ -6,7 +6,7 @@ Run from the worktree root (`/home/hyuse/Desktop/stratum-160`). Exact strings ar
 
 | Part | Command | Expected |
 |------|---------|----------|
-| S-P2, S-P4 | `bash tests/test_st_worker.sh` | exit 0, no `FAIL` line; H1, M5, M6, B7 to B17, B9c, B9u, B11b to B11d, FU8, FU11, FU12, ADP27, ADP99, ADP100 print `ok` |
+| S-P2, S-P4 | `bash tests/test_st_worker.sh` | exit 0, no `FAIL` line; H1, M5, M6, B7 to B17, B7c, B9c, B9u, B10c, B10d, B11b to B11d, B12b, B14b, B14c, B15q, FU8, FU11, FU12, ADP27, ADP99, ADP100, ADP100c print `ok` |
 | S-P2, S-P4 skill pins | `bash tests/test_worker_rules.sh` | exit 0; W50 to W53 print `ok` |
 | S-P2, S-P4 other skill readers | `bash tests/test_lane_steps.sh && bash tests/test_state.sh && bash tests/test_on_demand.sh` | exit 0 |
 | S-P5 | `python3 tests/test_model_hook.py` | exit 0, `OK` |
