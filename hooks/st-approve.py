@@ -162,7 +162,8 @@ def grant_lock(data, cwd):
         text = command + "\n" + JOIN.sub(r"\1", command)
         words = re.split(r"[\s;&|()<>`]+", strip_quotes(text)) + re.split(r"[\s;&|()<>`'\"\\]+", text)
         parts = [p for w in words for p in re.split(r"[=/]", w.lower())]
-        stratum = any(".stratum" in p or GLOB.search(p) and fnmatch.fnmatchcase(".stratum", p) for p in parts)
+        stratum = any(".stratum" in p or GLOB.search(p) and p.startswith(".") and fnmatch.fnmatchcase(".stratum", p)
+                      for p in parts)
         return any(GRANT_NAME.search(w.lower()) or GLOB.search(w) and any(grant_glob(p, stratum) for p in w.lower().split("="))
                    for w in words) and not guard_read(command)
     if tool not in EDIT_TOOLS:

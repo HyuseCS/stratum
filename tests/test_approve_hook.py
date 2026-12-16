@@ -520,7 +520,8 @@ class ApproveHookTest(unittest.TestCase):
                 self.assertDenied(self.pre_bash(command, folder, env={}), GRANT_REASON)
         for command in ("ls *.json", "echo x > out-*.txt", "rm build/*", "cat .stratum/st-gr?nt.json",
                         "rm src/typ?d/*", "rm typ?d/x", "echo x > .stratum/other-*.md", "rm *.json",
-                        "grep -E 'a\\s*b' f | sort", "grep -E 'a\\s*' f | sort","find . -name '*.json' -delete", "echo x > s*"):
+                        "grep -E 'a\\s*b' f | sort", "grep -E 'a\\s*' f | sort", "find . -name '*.json' -delete", "echo x > s*",
+                        "rm * && echo x > s*", "sed -n 1p f | grep -v \"^\\s*\\*\\s*$\" | sort"):
             with self.subTest("GL6 not locked", command=command):
                 self.assertSilent(self.pre_bash(command, folder, env={}))
 
