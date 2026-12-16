@@ -74,6 +74,32 @@ row 35	has	skills/st-build/SKILL.md	and read each printed
 row 36	has	skills/st-build/SKILL.md	on its new lines only:
 row 36	has	skills/st-build/SKILL.md	before you send it back,
 row 37	has	scripts/st-shell-writes.sh	# ponytail: the redirect check covers only cat, echo and printf; upgrade when a lane is seen to write with another command
+row 38	has	skills/st/SKILL.md	## 4. Run grants
+row 38	has	skills/st/SKILL.md	from words the user typed
+row 38	has	skills/st/SKILL.md	never ask an agent to
+row 38	has	skills/st/SKILL.md	with its straight double quotes
+row 39	has	skills/st/SKILL.md	offer no "commit auto" anywhere
+row 40	has	skills/st/SKILL.md	Floor stops, always:
+row 40	has	skills/st/SKILL.md	User stops, on unless
+row 40	has	skills/st/SKILL.md	leaves both on.
+row 41	has	skills/st/SKILL.md	(<YYYY-MM-DD>, auto gates)
+row 41	has	skills/st/SKILL.md	Undo a choice the user
+row 42	has	skills/st-fast/SKILL.md	or "yes, commit auto"
+row 42	has	skills/st-fast/SKILL.md	verdict is the review,
+row 43	has	skills/st-plan/SKILL.md	do not grill: for each
+row 43	has	skills/st-plan/SKILL.md	With no advisor set,
+row 44	has	skills/st-inspect/SKILL.md	or "yes, commit auto"
+row 44	has	skills/st-inspect/SKILL.md	verdict BLOCKED and a stale
+row 44	has	skills/st-inspect/SKILL.md	A `WAIVED` line does not
+row 45	has	skills/st-define/SKILL.md	Last question: answer
+row 45	has	skills/st-define/SKILL.md	With no offer, skip it.
+row 45	has	skills/st-define/SKILL.md	stop under auto gates too.
+row 46	has	skills/st/SKILL.md	ends the run grants.
+row 46	has	skills/st/SKILL.md	never applies in the Quick
+row 46	has	skills/st/SKILL.md	the Inspect verdict is BLOCKED
+row 46	has	skills/st/SKILL.md	says to stop, names
+row 46	has	skills/st/SKILL.md	never in a dialog (AskUserQuestion)
+row 46	has	skills/st/SKILL.md	Never add the line to
 EOF
 check "FR-027 row 32 items" '(f=$root/skills/st/SKILL.md; for i in "run no \`st-git\`" "start no lane" "no file in the review"; do log "$f" "$i" item; grep -F -- "While an advisor point runs," "$f" | grep -qF -- "$i" || exit 1; done)'
 exit $fail

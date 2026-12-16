@@ -14,7 +14,7 @@ to `/stratum:st-full`.
    It writes `specs/<feature>/changes/NNN-<name>.md` and stops.
 2. Run `bash <plugin root>/scripts/st-advisor.sh change <feature dir> <change file>` and handle its
    answer as in `<plugin root>/skills/st-build/advisor.md`.
-   **Gate:** show the user the change plan in short form, with the advisor's verdict. Continue only on their OK.
+   **Gate:** show the user the change plan in short form, with the advisor's verdict. Continue only on their OK. Offer two answers: "yes", or "yes, commit auto" (no second answer when the hook says `Stratum: commit mode is auto.`). Under auto gates (`/stratum:st` section 4) the advisor's verdict is the review, and the gate passes unless a stop applies.
 3. For each test in the change plan: the `stratum:st-test` agent writes it and shows it fails; the `stratum:st-build` agent makes it
    pass. A test still red after 2 tries goes to the `stratum:st-debug` agent, with the advisor's answer
    first if one is set (`/advisor`): root cause or rabbit hole?

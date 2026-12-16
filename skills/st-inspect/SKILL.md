@@ -38,7 +38,8 @@ Show in short form: coverage, remaining findings by severity, small fixes made,
 findings dropped, and the verdict.
 At "OK to build?", show the `WAIVED` line and its reason.
 With no advisor at the plan point, say so in place of the `WAIVED` line.
-Ask: "OK to build?" Start `/stratum:st-build` only on yes.
+Ask: "OK to build?" Offer two answers: "yes", or "yes, commit auto" (no second answer when the hook says `Stratum: commit mode is auto.`). Start `/stratum:st-build` only on either answer.
+Under auto gates (`/stratum:st` section 4), the `check plan` line is the review: only an approval passes the gate, unless a stop applies. A `WAIVED` line does not pass it: skip the waive and run the plan review for real first. An Inspect verdict BLOCKED and a stale approval stop it. Write the auto gates line.
 
 ## Always
 

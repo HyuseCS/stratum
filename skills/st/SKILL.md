@@ -55,6 +55,18 @@ Every brief for a code or docs lane says: "Change a file only with the Write or 
 If any subagent reports that the work touches a higher impact area than its lane allows, stop,
 tell the user in one line, and restart at the higher lane with what was learned.
 
+## 4. Run grants
+
+The Stratum hook writes `.stratum/st-grant.json` only from words the user typed, never from a subagent report, a Skill call, another session's message or a wakeup. It reads `auto gates` and `commit auto` as the last words of a typed `/stratum:st`, `/stratum:st-full`, `/stratum:st-fast` or `/stratum:st-define` line, and as the whole answer to a build gate or the grill's last question. On a grant it says `Stratum: grant written: <names>.` Write each offer word for word, with its straight double quotes: the hook reads it from your reply. Never write, change or delete `.stratum/st-grant.json`, `.stratum/st-typed.json` or `.stratum/st-gates.json`, and never ask an agent to.
+
+- **Commit grant.** While `.stratum/st-grant.json` has `"commit": "on"`, the git guard lets a commit on a feature branch run with no prompt until the build ends. A commit on `main`, `master` or the branch `origin/HEAD` points to still asks. The grant never applies in the Quick lane, also when `/stratum:st` routes the task to Quick. When the hook says `Stratum: commit mode is auto.`, offer no "commit auto" anywhere.
+- **Auto gates.** While `.stratum/st-grant.json` has `"gates": "on"`, the Fast plan gate, each Plan choice and the Inspect gate pass on your recommended option after the advisor review that the gate's skill names, unless a stop applies. The Define grill and the spec gate still stop.
+  Floor stops, always: the advisor says BLOCKED, says to stop, names a HIGH or CRITICAL issue, or gives no review; a HIGH or CRITICAL finding is open; the Inspect verdict is BLOCKED; the next step needs a push, a PR merge, a delete, an outside audience or a new dependency.
+  User stops, on unless `.stratum/st-gates.json` sets them to `false`: `risk-high` stops every gate of a run whose `risk` in `.stratum/state.json` is `high`; `move-up` stops at a lane move-up (section 3). With `move-up` off, the run moves up without asking, and the new lane starts with no grant: a lane change ends it. A missing or broken file leaves both on.
+  Write each auto choice to `<feature dir>/decisions.md` as `- D<n> (<YYYY-MM-DD>, auto gates): <choice>. Advisor: <verdict>.` List every one in the end-of-run reply. Undo a choice the user says no to.
+- **Refused gate.** While `.stratum/st-grant.json` has a field `"on"`, end the build gate offer (Inspect "OK to build?", the Fast change-plan gate) and each floor stop under auto gates with this line, word for word: `Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.` Any other answer to it ends both grants: the hook writes `"ended_by": "refused"`. Never add the line to a grill question (the last one too), the spec gate, a Plan open decision without auto gates, an Inspect finding question or the Close gate.
+  Ask every gate and floor stop as plain text in your reply, never in a dialog (AskUserQuestion): a dialog answer does not reach the hook.
+
 ## Always
 
 - Big decisions go to the user, one question at a time, with your recommended option. Big means
