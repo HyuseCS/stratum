@@ -458,12 +458,20 @@ class ApproveHookTest(unittest.TestCase):
             for tool, ti in self.edit_inputs(path):
                 with self.subTest("GL1", tool=tool, path=path):
                     self.assertDenied(self.pre(tool, ti, folder, env={}), GRANT_REASON)
+        os.symlink(os.path.join(folder, ".stratum"), os.path.join(folder, "link"))
+        with self.subTest("GL1", path="link/st-grant.json"):
+            self.assertDenied(self.pre("Write", {"file_path": "link/st-grant.json", "content": "{}"}, folder, env={}),
+                              GRANT_REASON)
 
     def test_grant_lock_bash(self):
         folder = self.main_session()
         for command in ("echo {} > .stratum/st-grant.json", "cd .stratum && tee st-gates.json",
                         "python3 -c \"open('.stratum/st-typed.json','w')\"", "rm .stratum/st-grant.json",
-                        "cp x .stratum/st-gates.json"):
+                        "cp x .stratum/st-gates.json", "cd .stratum && dd of=st-grant.json",
+                        "cd .stratum && sort --output=st-grant.json x",
+                        "python3 -c \"open('.stratum/st-grant.json'.strip(),'w')\"",
+                        "python3 -c \"os.remove('.stratum/'+'st-grant.json')\"", "echo x > .stratum/ST-GRANT.json",
+                        "echo x > .stratum/st-gr''ant.json"):
             with self.subTest("GL2", command=command):
                 self.assertDenied(self.pre_bash(command, folder, env={}), GRANT_REASON)
 
@@ -471,7 +479,7 @@ class ApproveHookTest(unittest.TestCase):
         folder = self.main_session()
         runs = [("Bash", {"command": c}) for c in (
             "cat .stratum/st-grant.json", "jq . .stratum/st-gates.json", "echo x > src/aggregates.json",
-            "touch delegates.json", "echo x > grant.json", "cat .stratum/state.json")]
+            "touch delegates.json", "echo x > grant.json", "touch my-st-grant.json", "cat .stratum/state.json")]
         runs += [("Read", {"file_path": ".stratum/st-grant.json"}), ("Grep", {"pattern": "x", "path": ".stratum"}),
                  ("Write", {"file_path": ".stratum/other.json", "content": "{}"})]
         for tool, ti in runs:
