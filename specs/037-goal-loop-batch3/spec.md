@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "#160 batch 3: S-P8 and S-P9 only." Decisions: `decisions.md` D10 to D12 and D25 to D35. Source of the acceptance tests: `docs/audit/synthesis.md` S-P8 and S-P9 rows (untracked; copied below).
+**Input**: User description: "#160 batch 3: S-P8 and S-P9 only." Decisions: `decisions.md` D10 to D12 and D24 to D42. Source of the acceptance tests: `docs/audit/synthesis.md` S-P8 and S-P9 rows (untracked; copied below).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -21,7 +21,7 @@ A user whose commit mode is `ask` types "yes, commit auto" at the build gate, or
 **Acceptance Scenarios**:
 
 1. **Given** a grant for this session and feature, **When** an owned `git commit` runs on a feature branch, **Then** the guard allows it with no prompt.
-2. **Given** the same grant, **When** a commit runs on `main`, `master` or the main checkout's default branch, **Then** the guard asks.
+2. **Given** the same grant, **When** a commit runs on `main`, `master` or the branch `origin/HEAD` points to (with no `origin/HEAD`, only `main` and `master`), **Then** the guard asks.
 3. **Given** the same grant, **When** the commit uses `--amend`, targets another folder or branch, sets `-c trailer.*`, has an attribution line, or matches a commit-form deny, **Then** the guard asks or denies exactly as it does without the grant.
 4. **Given** no grant (or a grant from another session, another feature, or a build that has ended), **When** a commit runs, **Then** the guard asks.
 5. **Given** the user types "yes" (not "yes, commit auto") at the gate, **When** a commit runs, **Then** it asks.
@@ -83,7 +83,7 @@ A grant comes only from a message the user typed, in an exact position. Claude, 
 - **FR-001**: The prompt hook MUST write a grant only from a turn that the host marks as typed by a person, and never from Skill tool args.
 - **FR-002**: The task-line phrases MUST count only as trailing words on a typed `/stratum:st` lane command line. The gate and grill answers MUST count only as the whole message ("yes, commit auto", "auto gates", "commit auto", "auto gates commit auto", case and spacing as the plan fixes).
 - **FR-003**: "yes, commit auto" MUST count only while a build gate is open (Inspect gate, or the Fast change-plan gate). The grill answer MUST count only while Define is at its last question.
-- **FR-004**: A commit grant MUST bind to the session and the feature, MUST NOT cover `main`, `master` or the main checkout's default branch, and MUST end when the build ends, the session ends or the feature changes. The guard MUST check these on every read, since Claude cannot remove the record.
+- **FR-004**: A commit grant MUST bind to the session and the feature, MUST NOT cover the default branch (`main`, `master` and the branch `origin/HEAD` points to; with no `origin/HEAD`, only `main` and `master`; D40), and MUST end when the build ends, the session ends or the feature changes. The guard MUST check these on every read, since Claude cannot remove the record.
 - **FR-005**: With a valid commit grant and mode `ask`, the guard MUST allow an owned commit on a non-default branch with no prompt. Every other commit check (amend, elsewhere, trailer config, attribution, commit-form deny) MUST stay as today.
 - **FR-006**: When the commit mode is already `auto`, the gates and the grill MUST NOT offer "commit auto", and guard behavior MUST NOT change (D11, D26).
 - **FR-007**: The guard's empty-stage line MUST read "Nothing is staged yet. Files that this command adds are not listed." (D10).
@@ -113,8 +113,9 @@ A grant comes only from a message the user typed, in an exact position. Claude, 
 
 ## Assumptions
 
-- The host marks a typed turn apart from a subagent report or another session's message (seen in this session's transcript: typed turns carry `origin.kind: human`; a hand-back carries `origin.kind: peer` and `isMeta`). The plan confirms the hook can read this at UserPromptSubmit time. If it cannot, D27, D28 and D31 go back to the user.
-- A subagent's tool calls (st-git commits) carry the parent session id, so a main-session grant covers them. The plan confirms this.
+- The `UserPromptSubmit` hook input has no sender field, and the turn's transcript line is not written yet when the hook runs (research.md R1). The host's sender mark comes from a plugin module: `hooks/st-typed.mjs` handles `prompt.submit`, takes only `origin.kind` `composer` with no `isMeta`, and writes a one-use typed stamp in `.stratum/`. `hooks/st-phase.py` writes a grant only when the stamp matches this session and this exact prompt (D37, research.md R2). The module API is early access: if it changes, no stamp is written and no grant is made. The user confirms the `composer` mark in one interactive check before Build.
+- Keys sent into the main session's pane (for example a `herdr send-keys` that an agent runs) get the `composer` mark like typed input, so they could make a grant. This is an accepted limit, as D12 is (D38).
+- A subagent's tool calls (st-git commits) carry the parent session id, so a main-session grant covers them (research.md R3). A resumed session keeps its id, so the grant also ends at `SessionEnd` and at `SessionStart` with source `resume` or `clear` (D39).
 - The Bash write lock matches command strings (`hooks/st-approve.py:126`), so a disguised write can pass it. This is an accepted limit, as D12 is.
 - The FR-013 branch race of spec 034 stays an accepted limit (D12).
 - Out of scope: the batch 2 follow-ups (Q2), a project file of monitor command forms, Codex runtimes (issue D5).
