@@ -510,6 +510,20 @@ class ApproveHookTest(unittest.TestCase):
             with self.subTest("GL5 not locked", tool=tool, ti=ti):
                 self.assertSilent(self.pre(tool, ti, folder, env={}))
 
+    def test_grant_lock_globs(self):
+        folder = self.main_session()
+        for command in ("printf x > .stratum/st-gran[t].json", "echo x > .stratum/st-gr?nt.json",
+                        "cd .stratum && echo x > st-g*", "rm .stratum/typ?d/*", "rm .stratum/st-*.json",
+                        "rm .stratum/*", "rm ./.st*/ST-GAT?S.JSON", "sort --output=.stratum/st-g* x",
+                        "rm .stratum/*/s1.json", "cd .stratum && rm *", "cd .st* && echo x > s*"):
+            with self.subTest("GL6", command=command):
+                self.assertDenied(self.pre_bash(command, folder, env={}), GRANT_REASON)
+        for command in ("ls *.json", "echo x > out-*.txt", "rm build/*", "cat .stratum/st-gr?nt.json",
+                        "rm src/typ?d/*", "rm typ?d/x", "echo x > .stratum/other-*.md", "rm *.json",
+                        "grep -E 'a\\s*b' f | sort", "grep -E 'a\\s*' f | sort","find . -name '*.json' -delete", "echo x > s*"):
+            with self.subTest("GL6 not locked", command=command):
+                self.assertSilent(self.pre_bash(command, folder, env={}))
+
     def test_grant_lock_worker(self):
         wt = self.make_marker_worker()
         with self.subTest("GL4"):

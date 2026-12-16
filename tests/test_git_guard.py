@@ -370,7 +370,8 @@ class GitGuardTest(unittest.TestCase):
         self.assertFalse(os.path.exists(marker))
 
     def git_setup(self, *args):
-        subprocess.run(["git", "-C", self.repo, "-c", "user.name=t", "-c", "user.email=t@t", *args],
+        subprocess.run(["git", "-C", self.repo, "-c", "user.name=t", "-c", "user.email=t@t",
+                        "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args],
                        check=True, capture_output=True)
 
     def test_commit_auto_needs_worker_branch(self):

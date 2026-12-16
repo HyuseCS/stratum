@@ -1214,10 +1214,36 @@ class PhaseHookTest(unittest.TestCase):
                 self.put_grant(prompt_id="p9")
             finally:
                 os.close(fd)
-            _, err = p.communicate(timeout=10)
+            try:
+                _, err = p.communicate(timeout=10)
+            except subprocess.TimeoutExpired:
+                p.kill()
+                p.wait()
+                raise
             self.assertEqual(p.returncode, 0, err)
             self.assertEqual((self.grant()["prompt_id"], self.grant()["commit"], self.grant()["gates"]),
                              ("p9", "ended", "ended"))
+        with self.subTest("G29 no fcntl module"):
+            if "fcntl" in sys.builtin_module_names:
+                self.skipTest("fcntl is built into this Python, so a stub cannot hide it")
+            stub = os.path.join(self.proj, "stub")
+            os.makedirs(stub)
+            with open(os.path.join(stub, "fcntl.py"), "w") as f:
+                f.write("raise ImportError('no fcntl')\n")
+            self.clean()
+            self.write_state(lane="full", phase="plan", feature_directory="specs/001-x")
+            self.put_grant()
+            line = "/stratum:st-full x auto gates"
+            self.stamp(line)
+            self.env = {"PYTHONPATH": stub}
+            try:
+                out = self.notes(self.prompt(line))
+            finally:
+                self.env = {}
+            self.assertIn("Start your reply with [Full lane | Plan].", out)
+            self.assertNotIn("grant written", out)
+            self.assertEqual((self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"]),
+                             ("ended", "ended", "lock"))
         with self.subTest("G29 no .stratum folder"):
             with tempfile.TemporaryDirectory() as plain:
                 self.assertEqual(self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "/stratum:st-plan",

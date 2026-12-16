@@ -1,5 +1,4 @@
 #!/usr/bin/env python3
-import fcntl
 import functools
 import hashlib
 import importlib.util
@@ -9,6 +8,11 @@ import re
 import sys
 import tempfile
 import time
+
+try:
+    import fcntl
+except ImportError:
+    fcntl = None
 
 BEFORE = {"plan": "define", "inspect": "plan", "build": "inspect", "close": "build"}
 LABEL = {p: f"[Full lane | {p.title()}]" for p in ("define", "plan", "inspect", "build", "close")}
@@ -179,7 +183,7 @@ def main():
     locked = True
     try:
         fcntl.flock(os.open(os.path.join(d, ".stratum"), os.O_RDONLY), fcntl.LOCK_EX)
-    except OSError:
+    except (OSError, AttributeError):
         locked = not os.path.isdir(os.path.join(d, ".stratum"))
     grant_path = os.path.join(d, ".stratum", "st-grant.json")
     rec = load(grant_path)

@@ -176,4 +176,4 @@ await check("TM9 stamp on disk before next", async () => {
   assert.equal(seen, true);
 });
 
-process.exit(fails);
+process.exitCode = fails;

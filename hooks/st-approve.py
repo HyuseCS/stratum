@@ -16,6 +16,8 @@ GRANT_REASON = (".stratum/st-grant.json, .stratum/st-gates.json and .stratum/typ
                 "Stratum hooks and the user.")
 GRANT_FILES = re.compile(r"/\.stratum/(?:st-(?:grant|typed|gates)\.json|typed(?:/.*)?)$")
 GRANT_NAME = re.compile(r"(?<![\w.-])st-(?:grant|typed|gates)\.json(?![\w.-])|\.stratum/typed(?![\w.-])")
+GRANT_NAMES = ("st-grant.json", "st-gates.json", "st-typed.json")
+GLOB = re.compile(r"[*?\[\]]")
 ALLOW = '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 RISKY = {"approve", "pass", "autonomous-on", "autonomous-off", "wait", "start", "resend", "followup", "watch", "adopt"}
@@ -144,6 +146,14 @@ def lock2(data, cwd):
     return False
 
 
+def grant_glob(word, stratum):
+    parts = word.split("/")
+    if len(parts) == 1:
+        return stratum and any(fnmatch.fnmatchcase(n, word) for n in GRANT_NAMES)
+    return any(fnmatch.fnmatchcase(".stratum", d) and (fnmatch.fnmatchcase("typed", n) or i == len(parts) - 2
+               and any(fnmatch.fnmatchcase(g, n) for g in GRANT_NAMES)) for i, (d, n) in enumerate(zip(parts, parts[1:])))
+
+
 def grant_lock(data, cwd):
     tool = data.get("tool_name")
     ti = data.get("tool_input") or {}
@@ -151,7 +161,10 @@ def grant_lock(data, cwd):
         command = str(ti.get("command") or "")
         text = command + "\n" + JOIN.sub(r"\1", command)
         words = re.split(r"[\s;&|()<>`]+", strip_quotes(text)) + re.split(r"[\s;&|()<>`'\"\\]+", text)
-        return any(GRANT_NAME.search(w.lower()) for w in words) and not guard_read(command)
+        parts = [p for w in words for p in re.split(r"[=/]", w.lower())]
+        stratum = any(".stratum" in p or GLOB.search(p) and fnmatch.fnmatchcase(".stratum", p) for p in parts)
+        return any(GRANT_NAME.search(w.lower()) or GLOB.search(w) and any(grant_glob(p, stratum) for p in w.lower().split("="))
+                   for w in words) and not guard_read(command)
     if tool not in EDIT_TOOLS:
         return False
     for key in ("file_path", "notebook_path"):
