@@ -23,15 +23,15 @@ async function hex(text) {
   return [...new Uint8Array(d)].map((b) => b.toString(16).padStart(2, "0")).join("");
 }
 
-async function run(e, { stratum = true, write, sid } = {}) {
+async function run(e, { paths = ["/p/.stratum"], cwd, write, sid } = {}) {
   const writes = [];
   const calls = [];
   const $ = {
     fs: {
-      exists: async (path) => path === ".stratum" && stratum,
+      exists: async (path) => paths.includes(path),
       write: write ?? (async (path, text) => writes.push({ path, text })),
     },
-    session: { id: sid ?? (async () => "s1") },
+    session: { id: sid ?? (async () => "s1"), cwd: cwd ?? (async () => "/p") },
   };
   const result = { text: "ok" };
   const next = async (arg) => {
@@ -45,9 +45,9 @@ async function run(e, { stratum = true, write, sid } = {}) {
   return writes;
 }
 
-function stamp(writes) {
+function stamp(writes, path = "/p/.stratum/st-typed.json") {
   assert.equal(writes.length, 1);
-  assert.equal(writes[0].path, ".stratum/st-typed.json");
+  assert.equal(writes[0].path, path);
   assert.ok(writes[0].text.endsWith("\n"));
   return JSON.parse(writes[0].text);
 }
@@ -89,7 +89,26 @@ await check("TM4 composer isMeta: sha256 null", async () => {
 });
 
 await check("TM5 no .stratum: no write", async () => {
-  assert.deepEqual(await run({ origin: { kind: "composer" }, text: "hello" }, { stratum: false }), []);
+  assert.deepEqual(await run({ origin: { kind: "composer" }, text: "hello" }, { paths: [] }), []);
+});
+
+await check("TM10 cwd below the project: write at the .stratum folder", async () => {
+  const s = stamp(await run({ origin: { kind: "composer" }, text: "hello" }, { cwd: async () => "/p/sub/deep" }));
+  assert.equal(s.sha256, await hex("hello"));
+});
+
+await check("TM11 .git below .stratum stops the walk: no write", async () => {
+  assert.deepEqual(await run({ origin: { kind: "composer" }, text: "hello" },
+    { cwd: async () => "/p/sub", paths: ["/p/sub/.git", "/p/.stratum"] }), []);
+});
+
+await check("TM12 cwd at the project: absolute write", async () => {
+  stamp(await run({ origin: { kind: "composer" }, text: "hello" }, { cwd: async () => "/p" }));
+});
+
+await check("TM13 session.cwd throws: no write", async () => {
+  assert.deepEqual(await run({ origin: { kind: "composer" }, text: "hello" },
+    { cwd: async () => { throw new Error("gone"); } }), []);
 });
 
 await check("TM6 write throws", async () => {
@@ -111,10 +130,10 @@ await check("TM9 stamp on disk before next", async () => {
   let calls = 0;
   const $ = {
     fs: {
-      exists: async () => true,
+      exists: async (path) => path === "/p/.stratum",
       write: () => new Promise((resolve) => setTimeout(() => { written = true; resolve(); }, 20)),
     },
-    session: { id: async () => "s1" },
+    session: { id: async () => "s1", cwd: async () => "/p" },
   };
   const e = { origin: { kind: "composer" }, text: "hello" };
   const result = { text: "ok" };
