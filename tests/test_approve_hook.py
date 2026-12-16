@@ -16,6 +16,8 @@ HOOK = os.path.join(PLUGIN, "hooks", "st-approve.py")
 GUARD = os.path.join(PLUGIN, "hooks", "st-git-guard.py")
 ALLOW = '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
 DENY_REASON = ".stratum/approve/, .stratum/autonomous, .stratum/worker and .stratum/git-guard.json are written only by the orchestrator."
+GRANT_REASON = (".stratum/st-grant.json, .stratum/st-typed.json and .stratum/st-gates.json are written only by "
+                "Stratum hooks and the user.")
 COMMIT_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $( or a backslash line break cannot "
                r"be judged by the approve channel. Run it again as git commit -m 'subject' -m 'body': single quotes, "
                r"and no <<, backticks, $( or backslash line breaks anywhere, not even in the message. Write an "
@@ -426,14 +428,69 @@ class ApproveHookTest(unittest.TestCase):
         self.assertEqual((run.rc, run.err, run.out, run.leftover), (0, "", "", []))
         return self.one_req(run)
 
-    def assertDenied(self, run):
+    def assertDenied(self, run, reason=DENY_REASON):
         self.assertEqual((run.rc, run.err, run.reqs, run.leftover), (0, "", {}, []))
         self.assertTrue(run.out.strip(), "no output")
         self.assertEqual(json.loads(run.out), {"hookSpecificOutput": {
             "hookEventName": "PreToolUse",
             "permissionDecision": "deny",
-            "permissionDecisionReason": DENY_REASON,
+            "permissionDecisionReason": reason,
         }})
+
+    def main_session(self):
+        folder = self.make_branch_repo("mainsess", "main")
+        os.makedirs(os.path.join(folder, ".stratum"))
+        self.assertEqual(self.worker_flag(folder)[0], 3)
+        return folder
+
+    def edit_inputs(self, path):
+        return [("Write", {"file_path": path, "content": "{}"}),
+                ("Edit", {"file_path": path, "old_string": "a", "new_string": "b"}),
+                ("MultiEdit", {"file_path": path, "edits": [{"old_string": "a", "new_string": "b"}]}),
+                ("NotebookEdit", {"notebook_path": path, "new_source": "x"})]
+
+    def test_grant_lock_edit_tools(self):
+        folder = self.main_session()
+        paths = [".stratum/st-grant.json", ".stratum/st-typed.json", ".stratum/st-gates.json",
+                 os.path.join(folder, ".stratum", "st-grant.json"), "./.stratum/../.stratum/st-grant.json",
+                 ".stratum/ST-GATES.json"]
+        for path in paths:
+            for tool, ti in self.edit_inputs(path):
+                with self.subTest("GL1", tool=tool, path=path):
+                    self.assertDenied(self.pre(tool, ti, folder, env={}), GRANT_REASON)
+        os.symlink(os.path.join(folder, ".stratum"), os.path.join(folder, "link"))
+        with self.subTest("GL1", path="link/st-grant.json"):
+            self.assertDenied(self.pre("Write", {"file_path": "link/st-grant.json", "content": "{}"}, folder, env={}),
+                              GRANT_REASON)
+
+    def test_grant_lock_bash(self):
+        folder = self.main_session()
+        for command in ("echo {} > .stratum/st-grant.json", "cd .stratum && tee st-gates.json",
+                        "python3 -c \"open('.stratum/st-typed.json','w')\"", "rm .stratum/st-grant.json",
+                        "cp x .stratum/st-gates.json", "cd .stratum && dd of=st-grant.json",
+                        "cd .stratum && sort --output=st-grant.json x",
+                        "python3 -c \"open('.stratum/st-grant.json'.strip(),'w')\"",
+                        "python3 -c \"os.remove('.stratum/'+'st-grant.json')\"", "echo x > .stratum/ST-GRANT.json",
+                        "echo x > .stratum/st-gr''ant.json"):
+            with self.subTest("GL2", command=command):
+                self.assertDenied(self.pre_bash(command, folder, env={}), GRANT_REASON)
+
+    def test_grant_lock_reads(self):
+        folder = self.main_session()
+        runs = [("Bash", {"command": c}) for c in (
+            "cat .stratum/st-grant.json", "jq . .stratum/st-gates.json", "echo x > src/aggregates.json",
+            "touch delegates.json", "echo x > grant.json", "touch my-st-grant.json", "cat .stratum/state.json")]
+        runs += [("Read", {"file_path": ".stratum/st-grant.json"}), ("Grep", {"pattern": "x", "path": ".stratum"}),
+                 ("Write", {"file_path": ".stratum/other.json", "content": "{}"})]
+        for tool, ti in runs:
+            with self.subTest("GL3", tool=tool, ti=ti):
+                self.assertSilent(self.pre(tool, ti, folder, env={}))
+
+    def test_grant_lock_worker(self):
+        wt = self.make_marker_worker()
+        with self.subTest("GL4"):
+            self.assertDenied(self.pre("Write", {"file_path": ".stratum/st-grant.json", "content": "{}"}, wt, env={}),
+                              GRANT_REASON)
 
     def test_a1_stale_folder_without_autonomous(self):
         remove(os.path.join(self.auto, "S1"))
