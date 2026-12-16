@@ -100,6 +100,9 @@ row 46	has	skills/st/SKILL.md	the Inspect verdict is BLOCKED
 row 46	has	skills/st/SKILL.md	says to stop, names
 row 46	has	skills/st/SKILL.md	never in a dialog (AskUserQuestion)
 row 46	has	skills/st/SKILL.md	Never add the line to
+row 47	has	skills/st/SKILL.md	Stratum: auto gates on.
+row 47	has	skills/st/SKILL.md	never read the gates field
+row 48	has	skills/st-define/SKILL.md	has not said `Stratum: auto
 EOF
 check "FR-027 row 32 items" '(f=$root/skills/st/SKILL.md; for i in "run no \`st-git\`" "start no lane" "no file in the review"; do log "$f" "$i" item; grep -F -- "While an advisor point runs," "$f" | grep -qF -- "$i" || exit 1; done)'
 exit $fail
