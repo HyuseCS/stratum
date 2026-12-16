@@ -28,7 +28,7 @@ Written only by `hooks/st-phase.py`. Read by `hooks/st-git-guard.py` (commit gra
 | `lane` | string or null | `state.json` `lane` for a build gate or grill answer; `null` for a task line (bound at the run's first lane start) |
 | `commit` | `"on"`, `"ended"` or `null` | `"on"` when granted; `null` when never granted |
 | `gates` | `"on"`, `"ended"` or `null` | as `commit` |
-| `ended_by` | string or null | the last end reason: `build`, `done`, `feature`, `lane`, `new run`, `session` |
+| `ended_by` | string or null | the last end reason: `build`, `done`, `feature`, `lane`, `new run`, `refused`, `session` |
 | `time` | string | UTC `YYYY-MM-DDTHH:MM:SSZ` of the last write |
 
 ### Write (UserPromptSubmit, typed stamp valid, not `worker_session(cwd)`)
@@ -40,7 +40,9 @@ Written only by `hooks/st-phase.py`. Read by `hooks/st-git-guard.py` (commit gra
 
 ### Ends (any `st-phase.py` event with this session's `session_id`)
 
-An end sets the field to `"ended"` and `ended_by`. No code path sets `"on"` on a field that is `"ended"` (D39). Only a new record, made by a new typed grant (step 3), has `"on"` again.
+A record covers one run (D45, FR-004): from its grant to the run's end, which is `Phase: done`, a refused gate, a new typed run, a lane change or the session end. It covers one feature too when the run has a spec folder: `feature` binds to the first `feature_directory` the run records. A run with no spec folder (Fast) keeps `feature` `null`, and the guard then checks no feature. The commit grant never applies in the Quick lane (guard check 2).
+
+An end sets the field to `"ended"` and `ended_by`. An end changes only fields that are `"on"`; a `null` field stays `null`. No code path sets `"on"` on a field that is `"ended"` (D39). Only a new record, made by a new typed grant (step 3), has `"on"` again.
 
 `st-phase.py` reads the record once per hook event, applies the ends and the write in memory in the order of this section and "Write", and saves it at most once per event, with `save()`, only when it changed.
 
@@ -51,6 +53,7 @@ An end sets the field to `"ended"` and `ended_by`. No code path sets `"on"` on a
 | `st-phase.py` records a new `feature_directory` (the Define path): binds when the record's `feature` is `null`, else ends when it differs | both | `feature` |
 | a lane start (`define`, `fast`, `quick`, `full`, typed or Skill): binds `lane` to the new `state.json` `lane` when the record's `lane` is `null`, else ends when it differs | both | `lane` |
 | a typed lane command line (contract C1 `LANE`) whose `prompt_id` differs from the record's `prompt_id` | both | `new run` |
+| a refused gate (D43, contract C1 "Refused gate"): at `UserPromptSubmit`, while a gate is open, a typed answer (valid E1 stamp) other than `yes`, `yes, commit auto` or `yes commit auto` | both | `refused` |
 | `SessionEnd`, or `SessionStart` with `source` `resume` or `clear` | both | `session` |
 
 The record is ended before step 1 of Write runs, so a new lane command with phrases makes a new record.
@@ -60,7 +63,7 @@ The record is ended before step 1 of Write runs, so a new lane command with phra
 The commit grant holds only when all hold, checked on every commit. Check 4's cheap parts (mode, `--amend`, `elsewhere`, `-c trailer.*`) run first, so checks 1 to 3 read files and run `git` only for a commit they could allow. The session id comes in as a parameter of `judge()` and `granted()`.
 
 1. The record parses, `session` equals the payload `session_id` (a non-empty string), and `commit` is `"on"`.
-2. `state.json` in the same folder parses, its `phase` is not `close` or `done`, and, when the record's `feature` is not `null`, its `feature_directory` equals it.
+2. `state.json` in the same folder parses, its `phase` is not `close` or `done`, its `lane` is not `quick` (D45: Quick does not change, also when `/stratum:st` routes to Quick), and, when the record's `feature` is not `null`, its `feature_directory` equals it.
 3. `git symbolic-ref --short HEAD` in the commit's folder prints a branch that is not `main`, `master` or the branch `origin/HEAD` points to (`git symbolic-ref --short refs/remotes/origin/HEAD` with its `origin/` cut; none when it fails) (D40, research.md R8).
 4. The commit mode is `ask` (`deny` stays `deny`, `auto` needs no grant), and the commit has no `--amend`, no `elsewhere` and no `-c trailer.*`, as for `auto` today.
 

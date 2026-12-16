@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "#160 batch 3: S-P8 and S-P9 only." Decisions: `decisions.md` D10 to D12 and D24 to D42. Source of the acceptance tests: `docs/audit/synthesis.md` S-P8 and S-P9 rows (untracked; copied below).
+**Input**: User description: "#160 batch 3: S-P8 and S-P9 only." Decisions: `decisions.md` D10 to D12 and D24 to D45. Source of the acceptance tests: `docs/audit/synthesis.md` S-P8 and S-P9 rows (untracked; copied below).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -83,12 +83,12 @@ A grant comes only from a message the user typed, in an exact position. Claude, 
 - **FR-001**: The prompt hook MUST write a grant only from a turn that the host marks as typed by a person, and never from Skill tool args.
 - **FR-002**: The task-line phrases MUST count only as trailing words on a typed `/stratum:st` lane command line. The gate and grill answers MUST count only as the whole message ("yes, commit auto", "auto gates", "commit auto", "auto gates commit auto", case and spacing as the plan fixes).
 - **FR-003**: "yes, commit auto" MUST count only while a build gate is open (Inspect gate, or the Fast change-plan gate). The grill answer MUST count only while Define is at its last question.
-- **FR-004**: A commit grant MUST bind to the session and the feature, MUST NOT cover the default branch (`main`, `master` and the branch `origin/HEAD` points to; with no `origin/HEAD`, only `main` and `master`; D40), and MUST end when the build ends, the session ends or the feature changes. The guard MUST check these on every read, since Claude cannot remove the record.
+- **FR-004**: A commit grant MUST bind to the session and the run, and to the feature when the run has a spec folder (D45). It MUST NOT cover the default branch (`main`, `master` and the branch `origin/HEAD` points to; with no `origin/HEAD`, only `main` and `master`; D40), and MUST NOT apply in the Quick lane, also when `/stratum:st` routes to Quick (D45). It MUST end when the build ends, the run ends (including a refused gate, D43), the session ends or the feature changes. The guard MUST check these on every read, since Claude cannot remove the record.
 - **FR-005**: With a valid commit grant and mode `ask`, the guard MUST allow an owned commit on a non-default branch with no prompt. Every other commit check (amend, elsewhere, trailer config, attribution, commit-form deny) MUST stay as today.
 - **FR-006**: When the commit mode is already `auto`, the gates and the grill MUST NOT offer "commit auto", and guard behavior MUST NOT change (D11, D26).
 - **FR-007**: The guard's empty-stage line MUST read "Nothing is staged yet. Files that this command adds are not listed." (D10).
-- **FR-008**: Under "auto gates", the Fast plan gate, Plan choices and the Inspect gate MUST pass on the recommended option after advisor review, unless a stop applies.
-- **FR-009**: The floor stops MUST always stop: advisor BLOCKED, an open HIGH or CRITICAL finding, and the Always rules (push, PR merge, delete, outside audience, new dependency).
+- **FR-008**: Under "auto gates", the Fast plan gate, Plan choices and the Inspect gate MUST pass on the recommended option after advisor review, unless a stop applies. A `WAIVED` plan review line MUST NOT pass the Inspect gate (D45). The grant MUST end at the run's end, at a lane change (D28) and when the user types any answer other than "yes" or "yes, commit auto" at an open gate (D43).
+- **FR-009**: The floor stops MUST always stop: advisor BLOCKED, an advisor answer that names a HIGH or CRITICAL issue or says to stop, an open HIGH or CRITICAL finding, an Inspect verdict BLOCKED (D45), and the Always rules (push, PR merge, delete, outside audience, new dependency).
 - **FR-010**: The `risk: high` stop and the lane move-up stop MUST be on by default and MUST be turnable off only in a gate settings file in `.stratum/`.
 - **FR-011**: Each "auto gates" choice MUST be written to the feature's `decisions.md` with the tag "auto gates" and listed in the end-of-run reply; a choice the user rejects MUST be undone.
 - **FR-012**: In the Full lane, when the task line has no "auto gates" and the grant would take effect, the grill's last question MUST offer it.

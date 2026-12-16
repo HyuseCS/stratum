@@ -77,4 +77,4 @@ Probes ran in `/tmp/st037-probe/` (outside the repo) with `claude -p --model hai
 
 ## Decisions
 
-D37 (module `prompt.submit` stamp), D38 (pane keys are an accepted limit), D39 (session-end ends, a sticky end mark, a lock in every session), D40 (the default branch), D41 (a move-up ends the grant) and D42 (the plan review fixes: live wakeup and peer controls, the lock merges first, `st-` file names, a hashed stamp) are in `decisions.md`.
+D37 (module `prompt.submit` stamp), D38 (pane keys are an accepted limit), D39 (session-end ends, a sticky end mark, a lock in every session), D40 (the default branch), D41 (a move-up ends the grant) D42 (the plan review fixes: live wakeup and peer controls, the lock merges first, `st-` file names, a hashed stamp), D43 (a refused gate ends both grants), D44 (`peer` stays unverified) and D45 (the Inspect findings: no waiver pass, the BLOCKED floor, no Quick commit grant, the run binding, the advisor floor, the risk-high trace step) are in `decisions.md`.

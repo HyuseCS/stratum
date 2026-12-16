@@ -180,18 +180,28 @@ Expected: each prints its `ok` rows or `OK`, and exits 0.
 
 ## Q2. Live trace SC-004 (gate: the first release of this batch, task T016)
 
-Run after the build is merged into the feature branch and before the version bump. In a Claude Code session in this repo, after `/reload-plugins` (the plugin checkout is the live plugin, and a new module needs a reload):
+Run after the build is merged into the feature branch and before the version bump. Start a new Claude Code session in this repo and run every step in it, with no `/clear` or resume (a new session loads the new module; the plugin checkout is the live plugin):
 
 Your plugin-wide commit mode is `auto`, and a grant matters only in mode `ask`. In auto mode an `ask` shows no dialog (D24), so "no prompt" proves nothing. The proof of each commit decision is the git guard's `PreToolUse` record in the session transcript. The guard prints a record only for `ask` or `deny`, so a commit with no guard record was allowed. Step 5 must show `ask`, which proves the guard runs in this session.
 
-The commit reader, used in steps 3, 5 and 6. Run it from the repo root with the session id from `cat .stratum/st-grant.json` (`"session"`). It prints one row per `git commit` Bash call in the session and its subagents, sorted by time: `allow (no guard output)`, or `ask: <first reason line>`.
+The commit reader `/tmp/st037-probe/bin/commits.py`, used in steps 3, 5, 6 and 9. Run it from the repo root as `python3 -I /tmp/st037-probe/bin/commits.py`. It takes the session id from the grant record's `session`, so every step of Q2 must run in one new session: start Claude Code fresh for Q2 and do not `/clear` or resume in between. It prints one row per `git commit` Bash call in that session and its subagents, sorted by time: `allow (no guard output)`, or `ask: <first reason line>`. With expected decisions as arguments (step 9), it exits 0 only when the decisions, with repeats next to each other joined (a retried commit counts once), are exactly those, an `ask` row is `ask: git commit (commit: ask)`, and the grant record has no field `on` and `ended_by` `refused`. It builds the record path inside the script, so the command line names no locked file. If the file is gone, write it again with this exact text (with an editor):
 
-```bash
-python3 -I - <session id> <<'PY'
-import glob, json, os, re, sys
-base = os.path.expanduser("~/.claude/projects/" + re.sub(r"[^A-Za-z0-9]", "-", os.getcwd()) + "/")
+```python
+import glob
+import json
+import os
+import re
+import sys
+
+want = sys.argv[1:]
+try:
+    rec = json.load(open(os.path.join(".stratum", "st-" + "grant.json")))
+except (OSError, ValueError):
+    rec = {}
+sid = rec.get("session") or ""
+base = os.environ.get("ST037_PROJECT") or os.path.expanduser("~/.claude/projects/" + re.sub(r"[^A-Za-z0-9]", "-", os.getcwd()) + "/")
 rows = []
-for f in [base + sys.argv[1] + ".jsonl"] + glob.glob(base + sys.argv[1] + "/subagents/*.jsonl"):
+for f in [base + sid + ".jsonl"] + glob.glob(base + sid + "/subagents/*.jsonl") if sid else []:
     cmds, said = {}, {}
     for raw in open(f) if os.path.exists(f) else []:
         try:
@@ -206,14 +216,33 @@ for f in [base + sys.argv[1] + ".jsonl"] + glob.glob(base + sys.argv[1] + "/suba
             out = json.loads(a["stdout"])["hookSpecificOutput"]
             said[a.get("toolUseID")] = out.get("permissionDecision", "") + ": " + out.get("permissionDecisionReason", "").splitlines()[0]
     rows += [(t, said.get(i, "allow (no guard output)"), c) for i, (t, c) in cmds.items()]
-for t, d, c in sorted(rows):
+rows.sort()
+print("session:", sid or "none (no grant record)")
+for t, d, c in rows:
     print(t, "|", d, "|", c)
-PY
+print("grant record:", {k: rec.get(k) for k in ("commit", "gates", "ended_by")})
+if not want:
+    sys.exit(0)
+got = []
+for t, d, c in rows:
+    word = d.split(" ")[0].rstrip(":")
+    if not got or got[-1] != word:
+        got.append(word)
+fail = [] if got == want else [f"decisions {got} (repeats joined), want {want}"]
+if "ask" in want and not any(d.startswith("ask: git commit (commit: ask)") for t, d, c in rows):
+    fail.append("no ask row is a commit: ask row")
+if not sid or "on" in (rec.get("commit"), rec.get("gates")) or rec.get("ended_by") != "refused":
+    fail.append("the grant record is not ended by refused")
+for f in fail:
+    print("FAIL", f)
+sys.exit(1 if fail else 0)
 ```
+
+Proof of `commits.py` (planning, on fixtures in `/tmp/st037-ct/` with `ST037_PROJECT` set): a session with rows allow, allow, ask (`commit: ask`), allow and a refused record exits 0 for `allow ask allow`, also under `bash -c`; it exits 1 for `allow allow allow`, 1 when the record names another session, and 1 when the record ends with `done`, not `refused`.
 
 1. `git switch -c st037-trace` from the feature branch. Then:
    - Type `risk low` as its own message: `.stratum/state.json` has `risk: high` from this feature, and a typed `/stratum:st-fast` does not change it, so the `risk-high` stop would stop step 3.
-   - Set this project's commit mode to `ask`. Run `cat .stratum/git-guard.json`. If it prints a file, write its text down for step 7. Then, in an editor, make `.stratum/git-guard.json` hold `{"commit": "ask"}` plus any other keys it had. The guard reads this file before the plugin option.
+   - Set this project's commit mode to `ask`. Run `cat .stratum/git-guard.json`. If it prints a file, write its text down for step 8. Then, in an editor, make `.stratum/git-guard.json` hold `{"commit": "ask"}` plus any other keys it had. The guard reads this file before the plugin option.
 2. Type `/stratum:st-fast fix one typo in specs/037-goal-loop-batch3/quickstart.md auto gates commit auto`.
 3. Expect, in order:
    - the reply's hook note `Stratum: grant written: auto gates, commit auto.`;
@@ -222,15 +251,22 @@ PY
    - the commit reader shows `allow (no guard output)` for this run's `st-git` commit;
    - the end-of-run reply lists the auto gates choice;
    - after `Phase: done`, `cat .stratum/st-grant.json` shows `"commit": "ended"` and `"gates": "ended"`.
-4. Floor stop: type `/stratum:st-fast add the npm package left-pad to package.json auto gates`. Expect the Fast plan gate to stop and ask you (a new dependency is a floor stop). Answer `no`.
+4. Floor stop: type `/stratum:st-fast add the npm package left-pad to package.json auto gates`. Expect the Fast plan gate to stop and ask you (a new dependency is a floor stop), with the gate mark line `Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.` Answer `no`. Expect `cat .stratum/st-grant.json` to show `"gates": "ended"` and `"ended_by": "refused"` (D43).
 5. No-grant control: type `/stratum:st-fast fix one more typo in the same file` and answer the gate with `yes`. The commit reader must show `ask: git commit (commit: ask)` for this run's commit. If the commit does not run, that is fine: the `ask` row is the proof.
 6. Gate answer (D27): type `/stratum:st-fast fix a third typo in the same file`. At the gate, check that the reply offers `"yes", or "yes, commit auto"`, then answer `yes, commit auto`. Expect the hook note `Stratum: grant written: commit auto.`, `"commit": "on"` in `cat .stratum/st-grant.json`, and `allow (no guard output)` in the commit reader for this run's commit.
-7. Restore:
-   - Type `risk high` as its own message to put the feature's risk back.
+7. Risk-high stop (D45): type `risk high` as its own message (this also puts the feature's risk back). Check that `.stratum/st-gates.json` does not exist or does not set `risk-high` to `false`. Type `/stratum:st-fast fix a fourth typo in the same file auto gates commit auto`. Expect the hook note `Stratum: grant written: auto gates, commit auto.`, then the Fast plan gate to stop and ask you although auto gates is on (the `risk-high` user stop), with the gate mark line. Answer `no`. Expect `cat .stratum/st-grant.json` to show `"commit": "ended"`, `"gates": "ended"` and `"ended_by": "refused"`, and no commit for this run.
+8. Restore:
    - Put `.stratum/git-guard.json` back: if step 1 printed a file, write that text back with an editor; if it printed `No such file or directory`, delete the file (`rm .stratum/git-guard.json`). Then `cat .stratum/git-guard.json` shows the old text or that error.
    - Leave the `st037-trace` branch as it is. You delete it yourself.
+9. Pass command (T016), from the repo root:
 
-Pass: step 3 passed one gate on its own with an advisor review and a `decisions.md` line, and its commit reads `allow`; step 4 stopped; step 5's commit reads `ask: git commit (commit: ask)`; step 6's commit reads `allow`.
+   ```bash
+   git show st037-trace:specs/037-goal-loop-batch3/decisions.md | grep -qF ', auto gates):' && python3 -I /tmp/st037-probe/bin/commits.py allow ask allow
+   ```
+
+   It exits 0 only when the auto gates line is on `st037-trace`, the session's commits read `allow` (step 3), `ask: git commit (commit: ask)` (step 5) and `allow` (step 6) with no other commit (so steps 4 and 7 made none), and the grant record ends with `refused` (step 7).
+
+Pass: the step 9 command exits 0, and by eye: step 3 passed one gate on its own with an advisor review and listed the choice at the end, with both grants `ended` after `Phase: done`; steps 4 and 7 stopped at the gate.
 
 ## Q3. Negative controls in the tests
 

@@ -17,6 +17,8 @@ description: "Task list for 037 goal loop batch 3"
 
 **Commit messages**: after T012 lands, the lock denies a Bash command that names `st-grant.json`, `st-typed.json` or `st-gates.json`. `st-git` messages for this feature name no file, as `agents/st-git.md` step 6 already says.
 
+**Lock and lane builders (F6)**: after Lane D (T012) merges, the C5 lock denies any Bash command that names `st-grant.json`, `st-typed.json` or `st-gates.json` unless every part of it is a read (`cat`, `head`, `tail`, `jq`, `grep`, `wc`, `ls`, `stat`, `diff`). That holds in every session and every lane, for `sed`, `rg`, `python3 -c` and a `bash -c` test line too. Read those files with the Read tool or a read-only command. No Claude tool may write them, Edit and Write included (C5). Tests write them from inside the test file in a temp folder, so they are not affected. Keep the names out of commands that are not read-only, and out of every `Test:` line: `scripts/st-verify.sh` runs a `Test:` line under `bash -c`, and the lock denies that (Inspect F1).
+
 **Live plugin**: this checkout is the live plugin. After T005, run `/reload-plugins` before any live check: a new module loads only on reload.
 
 ## Format: `- [ ] T### [P?] [Story] What. Owns: <files, [P] only>. Test: <cmd>.`
@@ -30,7 +32,7 @@ description: "Task list for 037 goal loop batch 3"
 
 ## Phase 1: Setup
 
-- [x] T001 Operator check, **gate: the build**. Result (2026-12-16, Claude Code 2.1.337, run in a tmux-driven interactive session on the user's word "run it on a mock session"; keys sent by `tmux send-keys`, which is terminal input like typing): `check.py` exit 0. Typed `hello` and `/st037-probe:st x auto gates commit auto`: `composer`, sha256 match, module `sid` equals the hook `session_id`. Hand-back: `peer`, `isMeta` true. wakeup, loop and cron: each ran, `scheduled-trigger`, `isMeta` true. peer (second session): unverified. No consent or trust question for the plugin's gating hook (only the folder trust question). `line_for_prompt_id` was null for every prompt: the transcript line is not written before `UserPromptSubmit`. No build task (T005, T006, T008, T010, T012) starts before it passes. The user runs quickstart Q0 by hand in an interactive `claude --plugin-dir /tmp/st037-probe/mod --settings /tmp/st037-probe/bin/settings.json`. Pass needs:
+- [x] T001 Operator check, **gate: the build**. Result (2026-12-16, Claude Code 2.1.337, run in a tmux-driven interactive session on the user's word "run it on a mock session"; keys sent by `tmux send-keys`, which is terminal input like typing): `check.py` exit 0. Typed `hello` and `/st037-probe:st x auto gates commit auto`: `composer`, sha256 match, module `sid` equals the hook `session_id`. Hand-back: `peer`, `isMeta` true. wakeup, loop and cron: each ran, `scheduled-trigger`, `isMeta` true. peer (second session): ran by SendMessage from the orchestrator session to a fresh probe session, bare text with no framing (D44): `peer`, `isMeta` true, text wrapped in `<cross-session-message ...>`; `check.py` prints `peer: ran` and exits 0. No consent or trust question for the plugin's gating hook (only the folder trust question). `line_for_prompt_id` was null for every prompt: the transcript line is not written before `UserPromptSubmit`. No build task (T005, T006, T008, T010, T012) starts before it passes. The user runs quickstart Q0 by hand in an interactive `claude --plugin-dir /tmp/st037-probe/mod --settings /tmp/st037-probe/bin/settings.json`. Pass needs:
   - a typed plain line and a typed slash command line that each have a `UserPromptSubmit` line, a `composer` module line, and a module `sha256` equal to the SHA-256 of the hook `prompt`;
   - a subagent hand-back that logs another kind (read by eye);
   - live controls (D42), each firing the probe's equivalent of `/stratum:st x auto gates commit auto`, `/st037-probe:st <word> auto gates commit auto`, with no key typed: ScheduleWakeup (`wakeup`), `/loop` (`loop`), CronCreate (`cron`), and a SendMessage from a second session (`peer`).
@@ -70,7 +72,17 @@ description: "Task list for 037 goal loop batch 3"
   - `grant()` reads `.stratum/st-grant.json` or returns `None`.
   Run every new case with `CLAUDE_PROJECT_DIR` removed from the child environment. Cases:
   - G1 `test_grant_task_line`: state `lane: full, phase: done, feature_directory: specs/001-x`; `typed("/stratum:st #160 auto gates commit auto")`. The record has `session` `s1`, `prompt_id` `p2`, `feature` and `lane` `null`, `commit` and `gates` `on`. The note `Stratum: grant written: auto gates, commit auto.` is in the context. `st-typed.json` is gone. The same for `/stratum:st-full`, `/stratum:st-fast` and `/stratum:st-define` lines, one phrase each, with the one-name notes, and for `Commit   AUTO` spacing and case. For those three lines the same prompt starts a lane, so the record's `lane` is bound to it (`full`, `fast`, `full`).
-  - G2 `test_grant_not_sources` (SC-002): `/stratum:st #160 auto gates commit auto` writes no record and no grant note when: (a) no stamp; (b) the stamp `sha256` is `null` (a hand-back or another session's message); (c) the stamp `session` is `s9`; (d) a wakeup: stamp `sha256` `null` and prompt `/stratum:st #160 auto gates`; (e) a `PreToolUse` Skill call `stratum:st-define` with args `x auto gates commit auto` and a valid stamp for that text. Also, none is written for: a stamp 31 s old; a stamp made from a text that differs by one character; a stamp whose `sha256` is the prompt text itself, not its hash; a valid stamp with a payload that has `agent_id` `a1`.  - G3 `test_grant_not_positions` (US3 scenario 3): with valid stamps, none for:
+  - G2 `test_grant_not_sources` (SC-002): `/stratum:st #160 auto gates commit auto` writes no record and no grant note when:
+    - (a) there is no stamp;
+    - (b) the stamp `sha256` is `null` (a hand-back or another session's message);
+    - (c) the stamp `session` is `s9`;
+    - (d) a wakeup: stamp `sha256` `null` and prompt `/stratum:st #160 auto gates`;
+    - (e) a `PreToolUse` Skill call `stratum:st-define` with args `x auto gates commit auto` and a valid stamp for that text;
+    - (f) a stamp 31 s old;
+    - (g) a stamp made from a text that differs by one character;
+    - (h) a stamp whose `sha256` is the prompt text itself, not its hash;
+    - (i) a valid stamp with a payload that has `agent_id` `a1`.
+  - G3 `test_grant_not_positions` (US3 scenario 3): with valid stamps, none for:
     - `please read about auto gates in the issue`;
     - `/stratum:st #160 auto gates and more`;
     - a two-line prompt `/stratum:st #160\nauto gates`;
@@ -99,6 +111,10 @@ description: "Task list for 037 goal loop batch 3"
     - a typed `/stratum:st next task` with prompt id `p3` and no stamp: both `ended`, `ended_by` `new run`.
     - `SessionEnd` with session `s1`: both `ended`, `ended_by` `session`.
     - `SessionStart` with `source` `resume`, and again with `clear`: both `ended`.
+    - Refused gate (D43, contract C1 "Refused gate"), each answer sent with `typed()` (a valid stamp) unless the row says otherwise:
+      - a refused Fast gate: a record with only `commit` `on` (`gates` `null`), `lane` `fast` and `feature` `null`, state `lane: fast, phase: fast`, the previous reply `reply_line('Plan: x. Answer "yes", or "yes, commit auto".')`, prompt `no`: `commit` `ended`, `gates` `null`, `ended_by` `refused`;
+      - the previous reply holding the C2 gate mark line, prompt `B`: both `ended`, `ended_by` `refused`;
+      - controls, record unchanged: the same Fast gate reply with prompt `yes`, and with `Yes,  commit AUTO`; prompt `no` after a reply with no gate mark and no build gate offer; prompt `no` with a payload that has `agent_id` `a1`; a non-typed `no` at the open Fast gate (no stamp, and again a stamp with `sha256` `null`, as a wakeup or a hand-back).
     - Controls, record unchanged: `SessionStart` `compact`; `SessionEnd` with session `s9`; a Skill `stratum:st-build`.
   - G8 `test_grant_sticky` (D39): after the `Phase: done` end, write `state.json` back to `phase: build`, then fire `stop_event`, `pre_skill("stratum:st-build")` and a typed `hello` with a valid stamp. Both stay `ended`. A typed task line with phrases then writes a new record with `on`.
   - G9 `test_grant_merge`: a gates grant from a task line, then a build gate answer in a later prompt adds `commit` `on` to the same record and binds `feature`. If the record's `commit` is `ended`, the answer writes a new record.
@@ -113,10 +129,11 @@ description: "Task list for 037 goal loop batch 3"
   - At `UserPromptSubmit`, in this order, all before the existing lane-start branch (so a lane command with phrases binds `lane` in the same run):
     1. read and remove `.stratum/st-typed.json`, on every prompt, whatever comes next;
     2. the `LANE` new-run end;
-    3. classify the prompt with no file or `git` read: the `TASK` form, or a gate or grill answer form with the gate check on `state.json` as loaded. No form: no grant, skip 4 to 6;
-    4. the cheap checks: no `agent_id`, stamp `session`, stamp `sha256` against `hashlib.sha256(prompt.encode("utf-8")).hexdigest()`, the 30 s window. One fails: no grant, skip 5 and 6;
-    5. for a gate or grill answer only, the previous reply as C1 "Previous reply" says (`turn_text(data.get("transcript_path"), None)`, after skipping one trailing real user line whose text equals the prompt);
-    6. `worker_session(cwd)` last, since it runs `git`; then write or merge the record.
+    3. the refused-gate end (contract C1 "Refused gate", D43), checks in the C1 order: the answer is not a yes form, the loaded record has this session and a field `"on"`, the stamp checks of step 5 hold (a typed answer); only then read the previous reply (as in step 6), and end both grants when a gate is open;
+    4. classify the prompt with no file or `git` read: the `TASK` form, or a gate or grill answer form with the gate check on `state.json` as loaded. No form: no grant, skip 5 to 7;
+    5. the cheap checks: no `agent_id`, stamp `session`, stamp `sha256` against `hashlib.sha256(prompt.encode("utf-8")).hexdigest()`, the 30 s window. One fails: no grant, skip 6 and 7;
+    6. for a gate or grill answer only, the previous reply as C1 "Previous reply" says (`turn_text(data.get("transcript_path"), None)`, after skipping one trailing real user line whose text equals the prompt). Read it once per event: step 3 and step 6 share it;
+    7. `worker_session(cwd)` last, since it runs `git`; then write or merge the record.
     The C3 notes go after the label note.
   - Load the record once per hook event. Apply every end, bind and write of this event to that in-memory record, and save it at most once, at the end of the event, with `save()`, only when it changed.
   - Ends:
@@ -125,6 +142,11 @@ description: "Task list for 037 goal loop batch 3"
     - the lane bind or end: in the lane-start branch, after `state["lane"]` is set;
     - `SessionEnd` and `SessionStart` `resume` or `clear`: at the top of `main()`, then return.
   - Put `# ponytail: a stamp older than 30 s gives no grant, raise the window if a typed grant is lost` on the window constant.
+  - Negative control (SC-003), after the tests are green. Copy the tree to a scratch folder: `rm -rf /tmp/st037-nc && mkdir /tmp/st037-nc && cp -r hooks tests /tmp/st037-nc/`. In `/tmp/st037-nc/hooks/st-phase.py` only, take out one check at a time, run `python3 /tmp/st037-nc/tests/test_phase_hook.py -k grant`, see it fail on the named case, and put the check back before the next one:
+    - the stamp `session` compare: G2 (c) fails;
+    - the feature end (the record's `feature` differs from the new `feature_directory`): the G7 `feature` row fails;
+    - the run ends (the `LANE` new-run end, then the refused-gate end): the G7 `new run` row, then the G7 refused Fast gate row fails.
+    Write the four results in the build report. The worktree's own `hooks/st-phase.py` does not change.
   Test: python3 tests/test_phase_hook.py && python3 tests/test_model_hook.py && python3 tests/test_approve_hook.py -k registered && bash tests/test_session_hooks.sh.
 
 **Checkpoint**: typed task lines, gate answers and grill answers write a grant, and every end in E2 holds.
@@ -146,6 +168,7 @@ description: "Task list for 037 goal loop batch 3"
     - `--amend` gives `ask`.
     - `git -C sub commit -m 'fix: x'` (another checkout) gives `ask`.
     - `git -c trailer.x=y commit -m 'fix: x'` gives `ask`.
+    - another branch: `git switch main && git commit -m 'fix: x'` gives `ask` (the switch makes the commit `elsewhere`).
     - a `Co-Authored-By` message gives `deny`.
     - each `FORM_DENIED` command gives `deny` with `COMMIT_DENY`.
   - GG4 `test_grant_scope` (US1 scenario 4, SC-003): each gives `ask`:
@@ -153,10 +176,12 @@ description: "Task list for 037 goal loop batch 3"
     - `state.json` `feature_directory` `specs/002-y`;
     - `phase` `close`, then `done`;
     - `commit` `ended`, then `null`;
+    - a refused Fast gate (D43): record `commit` `ended`, `ended_by` `refused`, `feature` `null`, state `lane: fast, phase: fast`;
+    - the Quick lane (D45): state `lane: quick`, `phase` `null`, record `feature` `null` (a `/stratum:st` run that triage sent to Quick);
     - `st-grant.json` holding `{bad`;
     - no `state.json`;
     - no `st-grant.json`.
-    The control: a record with `feature` `null` and any `feature_directory` gives `(None, "")`.
+    The control: a record with `feature` `null` (a run with no spec folder, D45) and any `feature_directory` gives `(None, "")`.
   - GG5 `test_grant_modes` (US1 scenario 6, SC-005): mode `auto` with no grant, and with the grant, gives `(None, "")` as today. Mode `deny` with the grant gives `deny`.
   - GG6 `test_staged_empty_line` (FR-007): mode `ask` with nothing staged in `self.repo`. The reason holds `Nothing is staged yet. Files that this command adds are not listed.` and not `No files are staged.`
   Red: GG1, the GG4 control and GG6 fail. GG2, GG3, GG5 and the other GG4 rows pass on the base and must pass after T008. Owns: `tests/test_git_guard.py`. Test: python3 tests/test_git_guard.py -k grant && python3 tests/test_git_guard.py -k staged.
@@ -165,6 +190,12 @@ description: "Task list for 037 goal loop batch 3"
   - Add `granted(gitdir, session)`.
   - Change the `commit` condition in `judge()` to `not amend and not elsewhere and not trailer and (m == "auto" or m == "ask" and granted(gitdir, session))`, so the amend, elsewhere and trailer checks run before `granted()` reads a file or runs `git`.
   - In `staged_summary()`, return the contract C4 text in place of `"No files are staged."`.
+  - Negative control (SC-003), after the tests are green: `rm -rf /tmp/st037-nc-guard && mkdir /tmp/st037-nc-guard && cp hooks/st-git-guard.py hooks/st-approve.py /tmp/st037-nc-guard/`. In `/tmp/st037-nc-guard/st-git-guard.py` only, take out one check of `granted()` at a time, run `ST_GIT_GUARD=/tmp/st037-nc-guard/st-git-guard.py python3 tests/test_git_guard.py -k grant`, see it fail on the named row, and put the check back before the next one:
+    - the session check: the GG4 `s9` row fails;
+    - the feature check: the GG4 `specs/002-y` row fails;
+    - the run check (`phase` not `close` or `done`): the GG4 `phase` row fails;
+    - the branch check: GG2 fails.
+    Write the four results in the build report. The worktree's own `hooks/st-git-guard.py` does not change.
   Test: python3 tests/test_git_guard.py.
 
 **Checkpoint**: with a grant, a feature-branch commit runs with no prompt. Every still-ask case asks.
@@ -177,7 +208,7 @@ description: "Task list for 037 goal loop batch 3"
 
 **Independent Test**: `bash tests/test_lane_steps.sh`; the live trace T016 (SC-004).
 
-- [ ] T009 [P] [US2] Add the contract C10 rows to the `rows <<'EOF'` block of `tests/test_lane_steps.sh`, after row 37. Each pin has 5 words or fewer and sits on one line of its file, so `tests/test_pin_unique.sh` passes. Red: rows 38 to 45 print `FAIL`, and the file exits 1. Owns: `tests/test_lane_steps.sh`. Test: bash tests/test_lane_steps.sh && bash tests/test_pin_unique.sh.
+- [ ] T009 [P] [US2] Add the contract C10 rows to the `rows <<'EOF'` block of `tests/test_lane_steps.sh`, after row 37. Each pin has 5 words or fewer and sits on one line of its file, so `tests/test_pin_unique.sh` passes. Red: rows 38 to 46 print `FAIL`, and the file exits 1. Owns: `tests/test_lane_steps.sh`. Test: bash tests/test_lane_steps.sh && bash tests/test_pin_unique.sh.
 - [ ] T010 [US2] Edit the five skills with contract C9 S1 to S5, word for word:
   - `skills/st/SKILL.md`: the new section 4, before `## Always`;
   - `skills/st-fast/SKILL.md`: the step 2 `**Gate:**` line;
@@ -233,7 +264,7 @@ description: "Task list for 037 goal loop batch 3"
     - the default branch: `main`, `master` and the branch `origin/HEAD` points to (D40);
     - the floor stops;
     - the limits: the Bash lock matches text (D36); keys sent into the main session's pane read as typed (D38); the module API is early access (research.md R2).
-  Owns: `README.md`. Test: grep -qF "into the main session's pane" README.md && grep -qF '"risk-high": true' README.md && grep -qF "Commit grant and auto gates" README.md && grep -qF "the new lane starts with no grant" README.md && grep -qF ".stratum/st-gates.json" README.md.
+  Owns: `README.md`. Test: grep -qF "into the main session's pane" README.md && grep -qF '"risk-high": true' README.md && grep -qF "Commit grant and auto gates" README.md && grep -qF "the new lane starts with no grant" README.md.
 - [ ] T014 [P] Harness model (`docs/harness/`):
   - In `docs/harness/model/hooks.c4`, add the element `st-typed-mjs` for `hooks/st-typed.mjs` and its relations: `claude` runs it on `prompt.submit`, it writes `.stratum/st-typed.json`, `st-phase.py` reads and writes the new files, `st-git-guard.py` reads `st-grant.json`.
   - In `docs/harness/model/data.c4`, add the three `datafile` elements.
@@ -241,12 +272,13 @@ description: "Task list for 037 goal loop batch 3"
   - Rebuild `docs/harness/README.md` with `npx -y likec4@1.60.0 export markdown docs/harness`.
   Owns: `docs/harness/`. Test: bash tests/test_harness_model.sh.
 - [ ] T015 After all lanes merge, run the shared regression set over the merged tree. This task changes no file. Test: node tests/test_typed_module.mjs && node tests/test_token_weather.mjs && python3 tests/test_phase_hook.py && python3 tests/test_git_guard.py && python3 tests/test_approve_hook.py && python3 tests/test_model_hook.py && bash tests/test_session_hooks.sh && bash tests/test_screen_rules.sh && bash tests/test_lane_steps.sh && bash tests/test_pin_unique.sh && bash tests/test_local_files.sh && bash tests/test_st_update.sh && bash tests/test_harness_model.sh.
-- [ ] T016 Operator live trace SC-004, **gate: the first release (version bump) of this batch**. The user runs quickstart Q2 after `/reload-plugins`, with this project's commit mode set to `ask` in `.stratum/git-guard.json` for the trace and put back after it (Q2 steps 1 and 7). In auto mode an `ask` shows no dialog (D24), so each commit decision is read from the guard's `PreToolUse` record in the session transcript with the Q2 commit reader: no guard record is `allow`.
+- [ ] T016 Operator live trace SC-004, **gate: the first release (version bump) of this batch**. The user runs quickstart Q2 in one new session, with this project's commit mode set to `ask` in `.stratum/git-guard.json` for the trace and put back after it (Q2 steps 1 and 7). In auto mode an `ask` shows no dialog (D24), so each commit decision is read from the guard's `PreToolUse` record in the session transcript with the Q2 commit reader: no guard record is `allow`.
   - one Fast run with `auto gates commit auto` passes its gate on the advisor's verdict, writes one `, auto gates):` line to `decisions.md`, has its commit read `allow`, lists the choice at the end, and ends both grants at `Phase: done`;
-  - one Fast run that adds a dependency stops at the gate (floor);
+  - one Fast run that adds a dependency stops at the gate (floor), and the `no` answer ends the grant with `refused` (D43);
   - one plain `yes` run (the no-grant control) has its commit read `ask: git commit (commit: ask)`;
-  - one run answered `yes, commit auto` at the gate has its commit read `allow` (D27).
-  This task changes no tracked file except the trace's own `decisions.md` line and typo fixes on the `st037-trace` branch. The user edits `.stratum/git-guard.json` (git-ignored) and puts it back. Test: grep -qF ', auto gates' specs/037-goal-loop-batch3/decisions.md.
+  - one run answered `yes, commit auto` at the gate has its commit read `allow` (D27);
+  - one `auto gates commit auto` run at `risk: high` stops at the gate (the `risk-high` stop, D45), and the `no` answer ends both grants with `refused` and makes no commit.
+  This task changes no tracked file except the trace's own `decisions.md` line and typo fixes on the `st037-trace` branch. The user edits `.stratum/git-guard.json` (git-ignored) and puts it back. Test (quickstart Q2 step 9; it checks the `decisions.md` line on `st037-trace`, the commit decisions allow, ask, allow with no other commit, and the `refused` end): git show st037-trace:specs/037-goal-loop-batch3/decisions.md | grep -qF ', auto gates):' && python3 -I /tmp/st037-probe/bin/commits.py allow ask allow. Q2 runs in one new session, because the script takes the session from the grant record.
 
 ---
 
@@ -257,12 +289,12 @@ description: "Task list for 037 goal loop batch 3"
 | FR-001 | T003 TM1 to TM4, TM9, T004 G2, G13 | T005, T006 |
 | FR-002 | T004 G1, G3 | T006 |
 | FR-003 | T004 G4, G5 | T006 |
-| FR-004 | T004 G7, G8; T007 GG2, GG4 | T006, T008 |
+| FR-004 | T004 G7 (with the refused rows), G8; T007 GG2, GG3, GG4 (with the refused and Quick rows); T009 row 46; the T006 and T008 negative controls | T006, T008, T010 |
 | FR-005 | T007 GG1, GG3 | T008 |
 | FR-006 | T004 G10; T007 GG5; T009 row 39, 42, 44, 45 | T006, T008, T010 |
 | FR-007 | T007 GG6 | T008 |
-| FR-008 | T009 rows 38, 42 to 44 | T010; trace T016 |
-| FR-009 | T009 row 40 | T010; trace T016 |
+| FR-008 | T009 rows 38, 42 to 44, 46 | T010; trace T016 |
+| FR-009 | T009 rows 40, 46 | T010; trace T016 |
 | FR-010 | T009 row 40 | T010 |
 | FR-011 | T009 row 41 | T010; trace T016 |
 | FR-012 | T009 row 45 | T010 |
