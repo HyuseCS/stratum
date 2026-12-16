@@ -1,3 +1,4 @@
+import hashlib
 import json
 import os
 import re
@@ -5,6 +6,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import time
 import unittest
 
 sys.dont_write_bytecode = True
@@ -12,6 +14,9 @@ sys.dont_write_bytecode = True
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
 HOOK = os.path.join(ROOT, "hooks", "st-phase.py")
 CMD = 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/st-phase.py"'
+MARK = 'Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.'
+OFFER = 'OK to build? Answer "yes", or "yes, commit auto".'
+FAST_GATE = 'Plan: x. Answer "yes", or "yes, commit auto".'
 
 
 def prompt_line(text, pid="p1"):
@@ -55,6 +60,9 @@ class PhaseHookTest(unittest.TestCase):
         self.proj = self.tmp.name
         os.makedirs(os.path.join(self.proj, ".stratum"))
         self.state = os.path.join(self.proj, ".stratum", "state.json")
+        self.stamp_file = os.path.join(self.proj, ".stratum", "st-typed.json")
+        self.grant_file = os.path.join(self.proj, ".stratum", "st-grant.json")
+        self.env = {}
 
     def tearDown(self):
         self.tmp.cleanup()
@@ -75,7 +83,9 @@ class PhaseHookTest(unittest.TestCase):
         if isinstance(payload, dict):
             payload = json.dumps({"cwd": cwd or self.proj, **payload})
         r = subprocess.run([sys.executable, HOOK], input=payload, capture_output=True, text=True, timeout=10,
-                           env={**os.environ, "GIT_CEILING_DIRECTORIES": os.path.dirname(self.proj)})
+                           env={**{k: v for k, v in os.environ.items()
+                                   if k not in ("CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_OPTION_COMMIT")},
+                                "GIT_CEILING_DIRECTORIES": os.path.dirname(self.proj), **self.env})
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
 
@@ -436,6 +446,339 @@ class PhaseHookTest(unittest.TestCase):
         self.assertIn(CMD, [h["command"] for h in post[0]["hooks"]])
         self.assertIn(CMD, [h["command"] for e in hooks.get("Stop", []) for h in e["hooks"]])
         self.assertIn(CMD, [h["command"] for e in hooks["UserPromptSubmit"] for h in e["hooks"]])
+
+    def stamp(self, text, sid="s1", age=0):
+        sha = None if text is None else hashlib.sha256(text.encode("utf-8")).hexdigest()
+        self.put(self.stamp_file, session=sid, sha256=sha, time=time.time() - age)
+
+    def submit(self, text, pid="p2", transcript=None, **fields):
+        return self.send("UserPromptSubmit", prompt=text, prompt_id=pid, transcript_path=transcript, **fields)
+
+    def typed(self, text, sid="s1", pid="p2", transcript=None):
+        self.stamp(text, sid)
+        return self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": text, "session_id": sid,
+                              "prompt_id": pid, **({"transcript_path": transcript} if transcript else {})})
+
+    def grant(self):
+        try:
+            with open(self.grant_file) as f:
+                return json.load(f)
+        except OSError:
+            return None
+
+    def put_grant(self, **fields):
+        self.put(self.grant_file, **{"session": "s1", "prompt_id": "p2", "feature": "specs/001-x", "lane": "full",
+                                     "commit": "on", "gates": "on", "ended_by": None,
+                                     "time": "2026-12-16T00:00:00Z", **fields})
+
+    def clean(self):
+        for path in (self.grant_file, self.stamp_file):
+            if os.path.exists(path):
+                os.remove(path)
+
+    def notes(self, out):
+        return self.context(out, "UserPromptSubmit") if out.strip() else ""
+
+    def fields(self, rec=None):
+        rec = rec if rec is not None else self.grant()
+        return {k: v for k, v in rec.items() if k != "time"}
+
+    def gate_transcript(self, reply, prompt=None):
+        lines = [prompt_line("go", "p1"), reply_line(reply)]
+        if prompt is not None:
+            lines.append({"type": "user", "origin": {"kind": "human"},
+                          "message": {"role": "user", "content": prompt}})
+        return self.transcript(*lines)
+
+    def test_grant_task_line(self):
+        """G1 a typed task line with trailing phrases writes the grant"""
+        both = {"commit": "on", "gates": "on"}
+        rows = (("/stratum:st #160 auto gates commit auto", both, None, "auto gates, commit auto"),
+                ("/stratum:st-full x auto gates", {"commit": None, "gates": "on"}, "full", "auto gates"),
+                ("/stratum:st-fast x commit auto", {"commit": "on", "gates": None}, "fast", "commit auto"),
+                ("/stratum:st-define x auto gates", {"commit": None, "gates": "on"}, "full", "auto gates"),
+                ("/stratum:st #160 auto gates Commit   AUTO", both, None, "auto gates, commit auto"))
+        for line, granted, lane, names in rows:
+            with self.subTest("G1 " + line):
+                self.clean()
+                self.write_state(lane="full", phase="done", feature_directory="specs/001-x")
+                out = self.notes(self.typed(line))
+                rec = self.grant()
+                self.assertIsNotNone(rec)
+                self.assertEqual((rec["session"], rec["prompt_id"], rec["feature"], rec["lane"], rec["ended_by"]),
+                                 ("s1", "p2", None, lane, None))
+                self.assertEqual({"commit": rec["commit"], "gates": rec["gates"]}, granted)
+                self.assertRegex(rec["time"], r"^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\dZ$")
+                self.assertIn(f"Stratum: grant written: {names}.", out)
+                self.assertFalse(os.path.exists(self.stamp_file))
+
+    def test_grant_not_sources(self):
+        """G2 SC-002: no grant from any source but a typed prompt of this session"""
+        line = "/stratum:st #160 auto gates commit auto"
+        sha = hashlib.sha256(line.encode("utf-8")).hexdigest()
+        rows = {
+            "(a) no stamp": lambda: self.submit(line),
+            "(b) sha256 null": lambda: (self.stamp(None), self.submit(line))[1],
+            "(c) other session": lambda: (self.stamp(line, sid="s9"), self.submit(line))[1],
+            "(d) wakeup": lambda: (self.stamp(None), self.submit("/stratum:st #160 auto gates"))[1],
+            "(e) skill args": lambda: (self.stamp("/stratum:st-define x auto gates commit auto"), self.send(
+                "PreToolUse", tool_name="Skill",
+                tool_input={"skill": "stratum:st-define", "args": "x auto gates commit auto"}))[1],
+            "(f) stamp 31 s old": lambda: (self.stamp(line, age=31), self.submit(line))[1],
+            "(g) one character off": lambda: (self.stamp(line[:-1] + "a"), self.submit(line))[1],
+            "(h) text not hash": lambda: (self.put(self.stamp_file, session="s1", sha256=line, time=time.time()),
+                                          self.submit(line))[1],
+            "(i) subagent": lambda: (self.stamp(line), self.submit(line, agent_id="a1"))[1],
+        }
+        self.assertNotEqual(sha, line)
+        for name, run in rows.items():
+            with self.subTest("G2 " + name):
+                self.clean()
+                self.write_state(lane="full", phase="done", feature_directory="specs/001-x")
+                out = run()
+                self.assertIsNone(self.grant())
+                self.assertNotIn("grant written", out)
+
+    def test_grant_not_positions(self):
+        """G3 US3 scenario 3: phrases count only in their exact positions"""
+        for text in ("please read about auto gates in the issue", "/stratum:st #160 auto gates and more",
+                     "/stratum:st #160\nauto gates", "/stratum:st auto gates", "/stratum:st-plan x auto gates",
+                     "/stratum:st-quick x commit auto", "yes"):
+            with self.subTest("G3 " + text):
+                self.clean()
+                self.write_state(lane="full", phase="inspect", feature_directory="specs/001-x")
+                out = self.typed(text)
+                self.assertIsNone(self.grant())
+                self.assertNotIn("grant written", out)
+
+    def test_grant_build_gate(self):
+        """G4 US1 scenario 5, FR-003: the build gate answer grants commit"""
+        for written in (False, True):
+            def run(text, reply=OFFER, **state):
+                self.clean()
+                self.write_state(**state)
+                return self.typed(text, pid="p3", transcript=self.gate_transcript(reply, text if written else None))
+            with self.subTest("G4 inspect gate", written=written):
+                out = self.notes(run("Yes,  commit AUTO", phase="inspect", lane="full",
+                                     feature_directory="specs/001-x"))
+                self.assertEqual(self.fields(), {"session": "s1", "prompt_id": "p3", "feature": "specs/001-x",
+                                                 "lane": "full", "commit": "on", "gates": None, "ended_by": None})
+                self.assertIn("Stratum: grant written: commit auto.", out)
+            with self.subTest("G4 fast gate", written=written):
+                run("yes commit auto", lane="fast", phase="fast")
+                self.assertEqual(self.fields(), {"session": "s1", "prompt_id": "p3", "feature": None,
+                                                 "lane": "fast", "commit": "on", "gates": None, "ended_by": None})
+            rows = (("plan phase", "yes, commit auto", OFFER, "plan"),
+                    ("no quoted offer", "yes, commit auto", "OK to build? Answer yes, or yes, commit auto.",
+                     "inspect"),
+                    ("plain yes", "yes", OFFER, "inspect"),
+                    ("no gate open", "yes, commit auto", OFFER, "build"))
+            for name, text, reply, phase in rows:
+                with self.subTest("G4 " + name, written=written):
+                    out = run(text, reply, phase=phase, lane="full", feature_directory="specs/001-x")
+                    self.assertIsNone(self.grant())
+                    self.assertNotIn("grant written", out)
+
+    def test_grant_grill_answer(self):
+        """G5 the answer to the grill's last question grants each offered phrase"""
+        one = 'Last question: answer "auto gates" or "no".'
+        three = 'Last question: answer "auto gates", "commit auto", "auto gates commit auto" or "no".'
+        for written in (False, True):
+            def run(text, reply):
+                self.clean()
+                self.write_state(phase="define", lane="full", feature_directory="specs/001-x")
+                return self.typed(text, pid="p3", transcript=self.gate_transcript(reply, text if written else None))
+            with self.subTest("G5 auto gates", written=written):
+                out = self.notes(run("auto gates", one))
+                self.assertEqual(self.fields(), {"session": "s1", "prompt_id": "p3", "feature": None,
+                                                 "lane": "full", "commit": None, "gates": "on", "ended_by": None})
+                self.assertIn("Stratum: grant written: auto gates.", out)
+            with self.subTest("G5 commit auto not offered", written=written):
+                run("commit auto", one)
+                self.assertIsNone(self.grant())
+            with self.subTest("G5 both", written=written):
+                out = self.notes(run("auto gates commit auto", three))
+                self.assertEqual((self.grant()["commit"], self.grant()["gates"]), ("on", "on"))
+                self.assertIn("Stratum: grant written: auto gates, commit auto.", out)
+
+    def test_grant_not_worker(self):
+        """G6 FR-014: a pane worker checkout writes no grant"""
+        self.write_state(lane="full", phase="done", feature_directory="specs/001-x")
+        open(os.path.join(self.proj, ".stratum", "worker"), "w").close()
+        self.typed("/stratum:st #160 auto gates commit auto")
+        self.assertIsNone(self.grant())
+
+    def test_grant_ends(self):
+        """G7 data-model E2 end table"""
+        base = dict(feature_directory="specs/001-x", phase="build", lane="full")
+        fast = dict(lane="fast", phase="fast")
+
+        def ends(name, run, commit, gates, by, state=base, **record):
+            with self.subTest("G7 " + name):
+                self.clean()
+                self.write_state(**state)
+                self.put_grant(**record)
+                run()
+                rec = self.grant()
+                self.assertEqual((rec["commit"], rec["gates"], rec["ended_by"]), (commit, gates, by))
+                return rec
+
+        def same(name, run, state=base, **record):
+            with self.subTest("G7 control " + name):
+                self.clean()
+                self.write_state(**state)
+                self.put_grant(**record)
+                before = self.fields()
+                run()
+                self.assertEqual(self.fields(), before)
+
+        def new_spec():
+            self.spec_folder("002-y")
+            self.post_tool("Write")
+        define = dict(phase="define", lane="full", feature_directory="specs/001-x", define_before=[])
+
+        ends("build done", lambda: self.stop_event(self.transcript(prompt_line("go"), reply_line("Build done."))),
+             "ended", "on", "build")
+        ends("close", lambda: self.pre_skill("stratum:st-close"), "ended", "on", "build")
+        ends("phase done", lambda: self.stop_event(self.transcript(prompt_line("go"), reply_line("Phase: done"))),
+             "ended", "ended", "done")
+        ends("feature", new_spec, "ended", "ended", "feature", state=define)
+        rec = ends("feature bind", new_spec, "on", "on", None, state=define, feature=None)
+        self.assertEqual(rec["feature"], "specs/002-y")
+        fast_skill = lambda: self.send("PreToolUse", tool_name="Skill", tool_input={"skill": "stratum:st-fast"},
+                                       prompt_id="p3")
+        ends("lane", fast_skill, "ended", "ended", "lane")
+        rec = ends("lane bind", fast_skill, "on", "on", None, lane=None)
+        self.assertEqual(rec["lane"], "fast")
+        ends("new run", lambda: self.submit("/stratum:st next task", pid="p3"), "ended", "ended", "new run")
+        ends("session end", lambda: self.send("SessionEnd"), "ended", "ended", "session")
+        for source in ("resume", "clear"):
+            ends("session start " + source, lambda: self.send("SessionStart", source=source),
+                 "ended", "ended", "session")
+
+        gate = lambda text: lambda: self.typed(text, pid="p3", transcript=self.gate_transcript(FAST_GATE))
+        mark = lambda text: lambda: self.typed(text, pid="p3",
+                                               transcript=self.gate_transcript("Pick one: A or B.\n" + MARK))
+        fast_record = dict(gates=None, lane="fast", feature=None)
+        ends("refused fast gate", gate("no"), "ended", None, "refused", state=fast, **fast_record)
+        ends("refused mark", mark("B"), "ended", "ended", "refused")
+        ends("refused option code", mark("064"), "ended", "ended", "refused")
+        for text in ("yes", "Yes.", "Yes,  commit AUTO!"):
+            same("fast gate " + text, gate(text), state=fast, **fast_record)
+        same("grill code", lambda: self.typed("064", pid="p3", transcript=self.gate_transcript(
+            "Q3. Which store? A: 064  B: 065")), state=dict(phase="define", lane="full"), gates=None)
+        same("offer with no gate open", gate("no"), **fast_record)
+        with self.subTest("G7 control quick plan"):
+            self.clean()
+            self.write_state(lane="quick", phase="quick", feature_directory="specs/001-x")
+            self.put_grant(lane="quick", gates=None)
+            before = self.fields()
+            self.submit("/stratum:st-plan x", pid="p3")
+            self.assertEqual(self.fields(), before)
+        same("no without gate", lambda: self.typed("no", pid="p3", transcript=self.gate_transcript("Done. Next?")),
+             state=fast, **fast_record)
+        same("no from subagent", lambda: (self.stamp("no"), self.submit(
+            "no", pid="p3", transcript=self.gate_transcript(FAST_GATE), agent_id="a1")), state=fast, **fast_record)
+        same("untyped no", lambda: self.submit("no", pid="p3", transcript=self.gate_transcript(FAST_GATE)),
+             state=fast, **fast_record)
+        same("wakeup no", lambda: (self.stamp(None), self.submit(
+            "no", pid="p3", transcript=self.gate_transcript(FAST_GATE))), state=fast, **fast_record)
+        same("compact", lambda: self.send("SessionStart", source="compact"))
+        same("other session end", lambda: self.send("SessionEnd", session_id="s9"))
+        same("build skill", lambda: self.pre_skill("stratum:st-build"))
+
+    def test_grant_sticky(self):
+        """G8 D39: an end is never undone"""
+        self.write_state(feature_directory="specs/001-x", phase="close", lane="full")
+        self.put_grant()
+        self.stop_event(self.transcript(prompt_line("go"), reply_line("Phase: done")))
+        self.assertEqual((self.grant()["commit"], self.grant()["gates"]), ("ended", "ended"))
+        self.write_state(feature_directory="specs/001-x", phase="build", lane="full")
+        self.stop_event()
+        self.pre_skill("stratum:st-build")
+        self.typed("hello")
+        self.assertEqual((self.grant()["commit"], self.grant()["gates"]), ("ended", "ended"))
+        self.typed("/stratum:st next auto gates commit auto", pid="p4")
+        rec = self.grant()
+        self.assertEqual((rec["commit"], rec["gates"], rec["ended_by"], rec["prompt_id"]), ("on", "on", None, "p4"))
+
+    def test_grant_merge(self):
+        """G9 a later build gate answer merges into a live record"""
+        def answer():
+            self.write_state(phase="inspect", lane="full", feature_directory="specs/001-x")
+            self.typed("yes, commit auto", pid="p3", transcript=self.gate_transcript(OFFER))
+        with self.subTest("G9 merge"):
+            self.write_state(lane="full", phase="done")
+            self.typed("/stratum:st #160 auto gates")
+            answer()
+            self.assertEqual(self.fields(), {"session": "s1", "prompt_id": "p3", "feature": "specs/001-x",
+                                             "lane": "full", "commit": "on", "gates": "on", "ended_by": None})
+        for name, record in (("commit ended", dict(commit="ended", gates="on", ended_by="build")),
+                             ("gates ended", dict(commit=None, gates="ended", ended_by="refused"))):
+            with self.subTest("G9 new record, " + name):
+                self.clean()
+                self.put_grant(**record)
+                answer()
+                self.assertEqual(self.fields(), {"session": "s1", "prompt_id": "p3", "feature": "specs/001-x",
+                                                 "lane": "full", "commit": "on", "gates": None, "ended_by": None})
+
+    def test_grant_commit_mode_note(self):
+        """G10 FR-006: the commit mode note"""
+        note = "Stratum: commit mode is auto."
+        guard = os.path.join(self.proj, ".stratum", "git-guard.json")
+        self.write_state(lane="full", phase="build", feature_directory="specs/001-x")
+        with self.subTest("G10 file"):
+            self.put(guard, commit="auto")
+            self.assertTrue(self.notes(self.submit("hello")).endswith(note))
+        with self.subTest("G10 option"):
+            os.remove(guard)
+            self.env = {"CLAUDE_PLUGIN_OPTION_COMMIT": "auto"}
+            self.assertTrue(self.notes(self.submit("hello")).endswith(note))
+        with self.subTest("G10 ask"):
+            self.env = {}
+            self.put(guard, commit="ask")
+            self.assertNotIn(note, self.submit("hello"))
+            os.remove(guard)
+            self.assertNotIn(note, self.submit("hello"))
+
+    def test_grant_bad_files(self):
+        """G11 broken record and stamp files"""
+        line = "/stratum:st #160 auto gates commit auto"
+        self.write_state(lane="full", phase="done")
+        with self.subTest("G11 bad record"):
+            with open(self.grant_file, "w") as f:
+                f.write("{bad")
+            self.typed(line)
+            self.assertEqual((self.grant()["commit"], self.grant()["gates"]), ("on", "on"))
+        with self.subTest("G11 bad stamp"):
+            self.clean()
+            with open(self.stamp_file, "w") as f:
+                f.write("[]")
+            self.submit(line)
+            self.assertIsNone(self.grant())
+            self.assertFalse(os.path.exists(self.stamp_file))
+
+    def test_grant_hooks_registered(self):
+        """G12 contract C7"""
+        with open(os.path.join(ROOT, "hooks", "commands.json")) as f:
+            hooks = json.load(f)["hooks"]
+        self.assertIn(CMD, [h["command"] for e in hooks["SessionEnd"] for h in e["hooks"]])
+        start = [e for e in hooks["SessionStart"] if e.get("matcher") == "resume|clear"
+                 and CMD in [h["command"] for h in e["hooks"]]]
+        self.assertEqual(len(start), 1)
+
+    def test_grant_stamp_consumed(self):
+        """G13 each stamp is used once"""
+        rows = (("hello", "full", 0), ("please read about auto gates in the issue", "full", 0),
+                ("yes, commit auto", "build", 0), ("/stratum:st #160 auto gates", "full", 31))
+        for text, phase, age in rows:
+            with self.subTest("G13 " + text):
+                self.clean()
+                self.write_state(lane="full", phase=phase, feature_directory="specs/001-x")
+                self.stamp(text, age=age)
+                self.submit(text, transcript=self.gate_transcript(OFFER))
+                self.assertFalse(os.path.exists(self.stamp_file))
+                self.assertIsNone(self.grant())
 
     def test_risk_from_reply(self):
         line = reply_line("[Orchestrator]\n\nLane: full, risk high (data model: x). Say so.")

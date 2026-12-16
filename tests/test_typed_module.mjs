@@ -116,12 +116,18 @@ await check("TM9 stamp on disk before next", async () => {
     },
     session: { id: async () => "s1" },
   };
-  await handler($, { origin: { kind: "composer" }, text: "hello" }, async () => {
+  const e = { origin: { kind: "composer" }, text: "hello" };
+  const result = { text: "ok" };
+  let got = null;
+  const out = await handler($, e, async (arg) => {
     calls += 1;
+    got = arg;
     seen = written;
-    return { text: "ok" };
+    return result;
   });
   assert.equal(calls, 1);
+  assert.equal(got, e);
+  assert.equal(out, result);
   assert.equal(seen, true);
 });
 
