@@ -339,7 +339,7 @@ def granted(gitdir, session):
         return False
     if state.get("phase") in ("close", "done"):
         return False
-    if state.get("lane") == "quick":
+    if record.get("lane") != state.get("lane") or record.get("lane") in (None, "quick", "design"):
         return False
     common = [git(["rev-parse", "--path-format=absolute", "--git-common-dir"], d) for d in (gitdir, project)]
     if not all(common) or os.path.realpath(common[0]) != os.path.realpath(common[1]):

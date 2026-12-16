@@ -1212,11 +1212,11 @@ class GitGuardTest(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.scratch_run(cmd, root)[0], "ask", cmd)
 
-    def granted_repo(self, commit="on", session="s1", feature="specs/001-x", state=None):
+    def granted_repo(self, commit="on", session="s1", feature="specs/001-x", state=None, lane="full"):
         stratum = os.path.join(self.repo, ".stratum")
         os.makedirs(stratum, exist_ok=True)
         with open(os.path.join(stratum, "st-grant.json"), "w") as f:
-            json.dump({"session": session, "prompt_id": "p1", "feature": feature, "lane": "full", "commit": commit,
+            json.dump({"session": session, "prompt_id": "p1", "feature": feature, "lane": lane, "commit": commit,
                        "gates": None, "ended_by": None, "time": "2026-12-16T00:00:00Z"}, f)
         with open(os.path.join(stratum, "state.json"), "w") as f:
             json.dump({"feature_directory": "specs/001-x", "phase": "build", "lane": "full"} if state is None
@@ -1303,7 +1303,7 @@ class GitGuardTest(unittest.TestCase):
         ask("GG4 refused fast gate", state={"phase": "fast", "lane": "fast"},
             raw=json.dumps({"session": "s1", "prompt_id": "p1", "feature": None, "lane": "fast", "commit": "ended",
                             "gates": None, "ended_by": "refused", "time": "2026-12-16T00:00:00Z"}))
-        ask("GG4 quick lane", feature=None, state={**build, "phase": None, "lane": "quick"})
+        ask("GG4 quick lane", feature=None, lane="quick", state={**build, "phase": None, "lane": "quick"})
         ask("GG4 bad record", raw="{bad")
         ask("GG4 no state", drop="state.json")
         ask("GG4 no record", drop="st-grant.json")
@@ -1315,6 +1315,20 @@ class GitGuardTest(unittest.TestCase):
         ask("GG4 unrelated repo", cwd=other)
         with self.subTest("GG4 control"):
             self.granted_repo(feature=None, state={**build, "feature_directory": "specs/009-z"})
+            self.assertEqual(self.grant_guard("git commit -m 'fix: x'"), (None, ""))
+
+    def test_grant_lane_match(self):
+        self.set_mode("ask")
+        for label, lane, state in (("GG7 quick then build", "quick", {"phase": "build", "lane": "none"}),
+                                   ("GG7 design", "design", {"phase": "design", "lane": "design"}),
+                                   ("GG7 fast in full", "fast", {"phase": "build", "lane": "full"}),
+                                   ("GG7 lane null", None, {"phase": "build", "lane": "full"}),
+                                   ("GG7 both null", None, {"phase": "build", "lane": None})):
+            with self.subTest(label):
+                self.granted_repo(feature=None, lane=lane, state=state)
+                self.assertEqual(self.grant_guard("git commit -m 'fix: x'")[0], "ask")
+        with self.subTest("GG7 control"):
+            self.granted_repo(feature=None, state={"phase": "build", "lane": "full"})
             self.assertEqual(self.grant_guard("git commit -m 'fix: x'"), (None, ""))
 
     def test_grant_modes(self):
