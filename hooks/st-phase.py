@@ -22,6 +22,7 @@ ASK = re.compile(r"\s*risk (high|normal|low|none)\s*", re.I)
 DONE = re.compile(PRE + r"Phase: done\.?(?:\*\*|`)?[ \t]*$", re.M)
 CLEAR = re.compile(PRE + r"Build done\.?(?:\*\*|`)?[ \t]*$", re.M)
 SPEC = re.compile(r"[A-Za-z0-9._-]+")
+OWN = re.compile(r"[A-Za-z0-9_-]{1,128}")
 START = "\x00lane"
 STARTS = re.compile(START + "([a-z-]*)")
 GATE_MARK = 'Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.'
@@ -179,27 +180,29 @@ def main():
             rec["time"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             save(grant_path, rec)
 
+    gated = live() and rec.get("gates") == "on"
+    stamp = None
+    if (prompt or event == "SessionEnd") and isinstance(sid, str) and OWN.fullmatch(sid):
+        own = os.path.join(d, ".stratum/typed", sid + ".json")
+        stamp = load(own)
+        try:
+            os.remove(own)
+        except OSError:
+            pass
     if event in ("SessionEnd", "SessionStart"):
         if event == "SessionEnd" or data.get("source") in ("resume", "clear"):
             stop(BOTH, "session")
         keep()
         return
-    stamp = None
-    if prompt:
-        stamp = load(os.path.join(d, ".stratum", "st-typed.json"))
-        t = stamp.get("time") if stamp else None
-        if stamp is None or stamp.get("session") == sid or not isinstance(t, (int, float)) \
-                or abs(time.time() - t) > WINDOW:
-            try:
-                os.remove(os.path.join(d, ".stratum", "st-typed.json"))
-            except OSError:
-                pass
     path = os.path.join(d, ".stratum", "state.json")
     try:
         state = json.load(open(path, "rb"))
         old = state.get("phase")
         loaded = dict(state)
     except Exception:
+        if prompt and os.path.exists(path):
+            stop(BOTH, "state")
+            keep()
         if not os.path.isdir(os.path.join(d, ".stratum")) and not os.path.isfile(os.path.join(d, ".git")):
             return
         state = None
@@ -269,6 +272,7 @@ def main():
             extra.append(f"Stratum: grant written: {', '.join(names)}.")
     notes = []
     name = m and m.group(1)
+    started = event == "PreToolUse"
     if name in HELD and (old not in LABEL or old == "design" and not (
             name in PHASES and state.get("feature_directory"))):
         state.update(lane="none", skill="st-" + name, skill_session=sid)
@@ -306,6 +310,8 @@ def main():
         if state.get("lane") != "quick":
             state.update(phase=None, lane="quick")
         bind("lane", "quick", "lane")
+    else:
+        started = False
     if state != loaded:
         save(path, state)
     keep()
@@ -322,8 +328,12 @@ def main():
     mode = (load(os.path.join(d, ".stratum", "git-guard.json")) or {}).get("commit")
     if mode not in ("auto", "ask", "deny"):
         mode = os.environ.get("CLAUDE_PLUGIN_OPTION_COMMIT", "").strip()
-    if prompt and not data.get("agent_id") and live() and rec.get("gates") == "on":
+    on = live() and rec.get("gates") == "on" and rec.get("lane") == lane and lane not in (None, "quick", "design") \
+        and rec.get("feature") in (None, state.get("feature_directory")) and phase not in ("close", "done")
+    if prompt and not data.get("agent_id") and on:
         extra.append("Stratum: auto gates on.")
+    elif started and gated and not data.get("agent_id"):
+        extra.append(f"Stratum: auto gates {'on' if on else 'off'}.")
     if prompt and mode == "auto":
         extra.append("Stratum: commit mode is auto.")
     notes += extra

@@ -66,12 +66,15 @@ class PhaseHookTest(unittest.TestCase):
         self.proj = self.tmp.name
         os.makedirs(os.path.join(self.proj, ".stratum"))
         self.state = os.path.join(self.proj, ".stratum", "state.json")
-        self.stamp_file = os.path.join(self.proj, ".stratum", "st-typed.json")
+        self.stamp_file = self.stamp_path("s1")
         self.grant_file = os.path.join(self.proj, ".stratum", "st-grant.json")
         self.env = {}
 
     def tearDown(self):
         self.tmp.cleanup()
+
+    def stamp_path(self, sid):
+        return os.path.join(self.proj, ".stratum", "st-typed.json" if sid is None else os.path.join("typed", sid + ".json"))
 
     def write_state(self, **state):
         with open(self.state, "w") as f:
@@ -135,6 +138,7 @@ class PhaseHookTest(unittest.TestCase):
         return path
 
     def put(self, path, **state):
+        os.makedirs(os.path.dirname(path), exist_ok=True)
         with open(path, "w") as f:
             json.dump(state, f, indent=2)
 
@@ -455,7 +459,7 @@ class PhaseHookTest(unittest.TestCase):
 
     def stamp(self, text, sid="s1", age=0):
         sha = None if text is None else hashlib.sha256(text.encode("utf-8")).hexdigest()
-        self.put(self.stamp_file, session=sid, sha256=sha, time=time.time() - age)
+        self.put(self.stamp_path(sid), session=sid, sha256=sha, time=time.time() - age)
 
     def submit(self, text, pid="p2", transcript=None, **fields):
         return self.send("UserPromptSubmit", prompt=text, prompt_id=pid, transcript_path=transcript, **fields)
@@ -478,8 +482,12 @@ class PhaseHookTest(unittest.TestCase):
                                      "time": "2026-12-16T00:00:00Z", **fields})
 
     def clean(self):
-        for path in (self.grant_file, self.stamp_file):
-            if os.path.exists(path):
+        stamps = [os.path.join(self.proj, ".stratum", n) for n in os.listdir(os.path.join(self.proj, ".stratum"))
+                  if n.startswith("st-typed") or n in ("typed", "x.json")]
+        for path in (self.grant_file, *stamps):
+            if os.path.isdir(path):
+                shutil.rmtree(path)
+            elif os.path.exists(path):
                 os.remove(path)
 
     def notes(self, out):
@@ -782,6 +790,7 @@ class PhaseHookTest(unittest.TestCase):
             self.assertEqual((self.grant()["commit"], self.grant()["gates"]), ("on", "on"))
         with self.subTest("G11 bad stamp"):
             self.clean()
+            os.makedirs(os.path.dirname(self.stamp_file))
             with open(self.stamp_file, "w") as f:
                 f.write("[]")
             self.submit(line)
@@ -903,14 +912,13 @@ class PhaseHookTest(unittest.TestCase):
             "hook_event_name": "UserPromptSubmit", "prompt": "hello", "session_id": "s9", "agent_id": "a1"}))
         run("control session end s9", lambda: self.send("SessionEnd", session_id="s9"))
         run("control prompt s1", lambda: self.prompt("hello"))
-        for name, sid, age, stays in (("fresh s9 stamp stays", "s9", 0, True),
-                                      ("stale s9 stamp goes", "s9", 31, False)):
+        for name, age in (("fresh s9 stamp stays", 0), ("stale s9 stamp stays", 31)):
             with self.subTest("G16 " + name):
                 self.clean()
                 self.write_state(feature_directory="specs/001-x", phase="build", lane="full")
-                self.stamp("hello", sid=sid, age=age)
+                self.stamp("hello", sid="s9", age=age)
                 self.prompt("hello")
-                self.assertEqual(os.path.exists(self.stamp_file), stays)
+                self.assertTrue(os.path.exists(self.stamp_path("s9")))
 
     def test_grant_define_redo_binds_feature(self):
         """G17 D58: a grill grant in a Define redo binds its feature"""
@@ -935,9 +943,9 @@ class PhaseHookTest(unittest.TestCase):
                 self.assertEqual(note in out, want)
         with self.subTest("G18 task line grants auto gates"):
             self.clean()
-            self.write_state(lane="full", phase="done", feature_directory="specs/001-x")
+            self.write_state(lane="full", phase="plan", feature_directory="specs/001-x")
             self.put(os.path.join(self.proj, ".stratum", "git-guard.json"), commit="auto")
-            out = self.notes(self.typed("/stratum:st #160 auto gates"))
+            out = self.notes(self.typed("/stratum:st-full #160 auto gates"))
             self.assertLess(out.index("Stratum: grant written: auto gates."), out.index(note))
             self.assertTrue(out.endswith(note + " Stratum: commit mode is auto."), out)
         for text, want in (("no", False), ("yes", True)):
@@ -955,6 +963,151 @@ class PhaseHookTest(unittest.TestCase):
             'We talk about "auto gates" here.\nLast question: answer "commit auto" or "no".'))
         self.assertIsNone(self.grant())
         self.assertNotIn("grant written", out)
+
+    def test_grant_note_run_checks(self):
+        """G20 D68: the auto gates note needs a record that passes the guard's run checks"""
+        note = "Stratum: auto gates on."
+        plan = dict(lane="full", phase="plan", feature_directory="specs/001-x")
+        rows = (("quick lane", dict(lane="quick"), dict(plan, lane="quick"), False),
+                ("other feature", dict(), dict(plan, feature_directory="specs/002-y"), False),
+                ("close", dict(), dict(plan, phase="close"), False),
+                ("done", dict(), dict(plan, phase="done"), False),
+                ("design", dict(lane="design", feature=None), dict(lane="design", phase="design"), False),
+                ("record lane null", dict(lane=None), plan, False),
+                ("control", dict(), plan, True),
+                ("control record feature null", dict(feature=None), plan, True))
+        for name, record, state, want in rows:
+            with self.subTest("G20 " + name):
+                self.clean()
+                self.write_state(**state)
+                self.put_grant(**record)
+                self.assertEqual(note in self.notes(self.submit("hello")), want)
+        for skill in ("stratum:st-plan", "stratum:st-inspect"):
+            with self.subTest("G20 " + skill + " after a quick route"):
+                self.clean()
+                self.write_state(lane="full", phase="done", feature_directory="specs/001-x")
+                self.put_grant(lane=None, feature=None)
+                lines = (prompt_line("go"), reply_line("Lane: Quick, risk low (x)"))
+                self.pre_agent(self.transcript(*lines))
+                self.pre_skill(skill, self.transcript(*lines, skill_line(skill)))
+                rec, state = self.grant(), self.read_state()
+                self.assertEqual((state["lane"], rec["lane"], rec["gates"]), ("quick", "quick", "on"))
+                self.assertNotIn(note, self.notes(self.submit("hello")))
+
+    def test_grant_lane_start_note(self):
+        """G23 D71: a lane start of the gates owner says whether auto gates hold"""
+        on, off = "Stratum: auto gates on.", "Stratum: auto gates off."
+        pre = lambda out: self.context(out, "PreToolUse") if out.strip() else ""
+        line = "/stratum:st #160 auto gates"
+        with self.subTest("G23 router task line, then fast, then a quick route"):
+            self.clean()
+            self.write_state(lane="full", phase="done", feature_directory="specs/001-x")
+            out = self.notes(self.typed(line, pid="p1"))
+            self.assertIn("Stratum: grant written: auto gates.", out)
+            self.assertNotIn(on, out)
+            self.assertIsNone(self.grant()["lane"])
+            out = pre(self.pre_skill("stratum:st-fast", self.transcript(prompt_line(line),
+                                                                         skill_line("stratum:st-fast"))))
+            self.assertIn(on, out)
+            self.assertNotIn(off, out)
+            out = pre(self.pre_agent(self.transcript(prompt_line("next"), reply_line("Lane: Quick, risk low (x)"))))
+            self.assertIn(off, out)
+            self.assertNotIn(on, out)
+        for skill in ("stratum:st-plan", "stratum:st-inspect"):
+            with self.subTest("G23 " + skill + " after a quick route"):
+                self.clean()
+                self.write_state(lane="full", phase="done", feature_directory="specs/001-x")
+                self.put_grant(lane=None, feature=None)
+                lines = (prompt_line("go"), reply_line("Lane: Quick, risk low (x)"))
+                self.assertIn(off, pre(self.pre_agent(self.transcript(*lines))))
+                self.assertIn(off, pre(self.pre_skill(skill, self.transcript(*lines, skill_line(skill)))))
+        quick = lambda: self.transcript(prompt_line("go"), reply_line("Lane: Quick, risk low (x)"))
+        rows = (("no record", None, lambda: self.pre_skill("stratum:st-fast")),
+                ("gates not on", dict(gates=None), lambda: self.pre_skill("stratum:st-fast")),
+                ("gates ended", dict(gates="ended"), lambda: self.pre_skill("stratum:st-fast")),
+                ("other session", dict(session="s9"), lambda: self.pre_skill("stratum:st-fast")),
+                ("subagent", dict(), lambda: self.send("PreToolUse", tool_name="Skill", agent_id="a1",
+                                                       tool_input={"skill": "stratum:st-fast"})),
+                ("no lane start", dict(), lambda: self.pre_skill("stratum:st-review")),
+                ("after the agent", dict(lane=None), lambda: self.post_tool("Agent", quick())))
+        for name, record, run in rows:
+            with self.subTest("G23 no note: " + name):
+                self.clean()
+                self.write_state(lane="full", phase="plan", feature_directory="specs/001-x")
+                if record is not None:
+                    self.put_grant(**record)
+                self.assertNotIn("auto gates", run())
+
+    def test_grant_stamp_per_session(self):
+        """G21 D69: a session reads and removes only its own stamp"""
+        line = "/stratum:st #160 auto gates commit auto"
+        sha = hashlib.sha256(line.encode("utf-8")).hexdigest()
+        done = dict(lane="full", phase="done", feature_directory="specs/001-x")
+        for name, sid in (("s9 stamp", "s9"), ("old stamp name", None)):
+            with self.subTest("G21 " + name + " with the right hash"):
+                self.clean()
+                self.write_state(**done)
+                self.put(self.stamp_path(sid), session="s1", sha256=sha, time=time.time())
+                out = self.submit(line)
+                self.assertIsNone(self.grant())
+                self.assertNotIn("grant written", out)
+                self.assertTrue(os.path.exists(self.stamp_path(sid)))
+        with self.subTest("G21 own stamp removed after the prompt"):
+            self.clean()
+            self.write_state(**done)
+            self.stamp("hello")
+            self.stamp("hello", sid="s9", age=31)
+            self.submit("hello")
+            self.assertFalse(os.path.exists(self.stamp_file))
+            self.assertTrue(os.path.exists(self.stamp_path("s9")))
+        for sid in ("../x", "a" * 129):
+            with self.subTest("G21 bad session id " + sid[:4]):
+                self.clean()
+                self.write_state(**done)
+                for path in (self.stamp_path(sid), self.stamp_path(None)):
+                    self.put(path, session=sid, sha256=sha, time=time.time())
+                files = sorted(os.listdir(os.path.join(self.proj, ".stratum")))
+                out = self.prompt(line, sid=sid)
+                self.assertIsNone(self.grant())
+                self.assertNotIn("grant written", out)
+                self.assertTrue(os.path.exists(self.stamp_path(sid)) and os.path.exists(self.stamp_path(None)))
+                self.assertEqual(sorted(os.listdir(os.path.join(self.proj, ".stratum"))), files)
+        with self.subTest("G21 missing typed folder"):
+            self.clean()
+            self.write_state(**done)
+            self.submit("hello")
+            self.send("SessionEnd")
+            self.assertFalse(os.path.exists(os.path.dirname(self.stamp_file)))
+        with self.subTest("G21 session end removes its own stamp only"):
+            self.clean()
+            self.stamp("hello")
+            self.stamp("hello", sid="s9")
+            self.send("SessionEnd")
+            self.assertFalse(os.path.exists(self.stamp_file))
+            self.assertTrue(os.path.exists(self.stamp_path("s9")))
+
+    def test_grant_bad_state(self):
+        """G22 D70: an unreadable state file ends the prompting session's grants"""
+        def broken(text="{bad"):
+            self.clean()
+            with open(self.state, "w") as f:
+                f.write(text)
+            self.put_grant()
+        for name, text in (("broken", "{bad"), ("not an object", "[]")):
+            with self.subTest("G22 " + name):
+                broken(text)
+                self.stamp("hello")
+                self.prompt("hello")
+                self.assertEqual((self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"]),
+                                 ("ended", "ended", "state"))
+                self.assertFalse(os.path.exists(self.stamp_file))
+        for name, run in (("s9 prompt", lambda: (broken(), self.prompt("hello", sid="s9"))),
+                          ("missing state", lambda: (broken(), os.remove(self.state), self.prompt("hello")))):
+            with self.subTest("G22 control " + name):
+                run()
+                self.assertEqual(self.grant()["time"], "2026-12-16T00:00:00Z")
+                self.assertEqual((self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"]),
+                                 ("on", "on", None))
 
     def test_risk_from_reply(self):
         line = reply_line("[Orchestrator]\n\nLane: full, risk high (data model: x). Say so.")
