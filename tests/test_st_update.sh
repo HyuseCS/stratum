@@ -530,7 +530,7 @@ check "U26 the skipped settings.json row is byte-equal" [ "$jsonsum" = "$(sha256
 audit "$tmp/u26"
 check "U26 second audit keeps only the settings.json row" [ "$(rowsof "$tmp/u26" allow 'Skill(stratum:st-gone)' | cut -f4,5)" = "$(printf 'discontinued\t.claude/settings.json')" ]
 
-for n in .stratum/handoff.md .stratum/lessons.md .stratum/weather.json .stratum/powerline.json .stratum/git-guard.json .stratum/worker .stratum/models.json graphify-out/ '**/.claude/settings.local.json' '.stratum/advisor/' '.stratum/approve/' '.stratum/autonomous/' '.hallmark/'; do
+for n in .stratum/handoff.md .stratum/lessons.md .stratum/weather.json .stratum/powerline.json .stratum/git-guard.json .stratum/worker .stratum/models.json graphify-out/ '**/.claude/settings.local.json' '.stratum/advisor/' '.stratum/approve/' '.stratum/autonomous/' '.hallmark/' .stratum/st-grant.json '.stratum/typed/' .stratum/st-gates.json; do
   check "U31 items has an ignore row for $n" [ -n "$(bash "$script" items | awk -F'\t' -v n="$n" '$1 == "ignore" && $2 == n')" ]
 done
 
@@ -543,6 +543,7 @@ for p in .stratum/state.json .stratum/advisor.json .stratum/constitution.md .str
 done
 check "U32 apps/a/.claude/settings.local.json is ignored" isign apps/a/.claude/settings.local.json
 check "U32 apps/a/.hallmark/salt is ignored" isign apps/a/.hallmark/salt
+check "U32 a per-session typed stamp is ignored" isign .stratum/typed/s1.json
 
 while IFS= read -r n; do
   check "U33 plugin .gitignore has the line $n" grep -qxF -- "$n" "$root/.gitignore"

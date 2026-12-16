@@ -150,6 +150,9 @@ The review risk is now saved per checkout: a worktree with no risk of its own ru
 ├── powerline.json       statusline theme, shape, colors (git-ignored, per machine)
 ├── git-guard.json       git guard modes for this repo (git-ignored, per machine)
 ├── models.json         agent model and effort overrides (git-ignored, per machine)
+├── st-grant.json        commit and auto gates grants of the run (git-ignored)
+├── typed/               typed-prompt stamps, one per session (git-ignored)
+├── st-gates.json        auto gates stops you set by hand (git-ignored)
 └── weather.json         Token Weather growth and compact point (git-ignored)
 specs/NNN-feature/       spec, plan, research, research/, data model, contracts, quickstart, tasks, checklists/, changes/, advisor.md
 AGENTS.md, CLAUDE.md     point every tool at the constitution
@@ -250,6 +253,13 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   wrapper, or `env -S`, is not checked.
   A project with the empty, committed file `.stratum/commit-standard` also gets its commit subjects checked: the guard denies a `git commit -m` subject that is not `type(scope): what` (`agents/st-git.md` step 6). `st-init` asks whether to write it (default no). Delete the file to turn the check off.
   Git in the session's own scratchpad runs with no prompt in one form: one git command `git -C <repo> <command> <words>`, where `<command>` is `add`, `commit`, `reset`, `checkout`, `switch`, `restore`, `clean`, `branch`, `tag`, `stash`, `rm` or `mv`, `<repo>` is the absolute path of the repo's top folder in `<temp folder>/claude-<uid>/s/<12 digits>/scratchpad`, its git folder is a plain `.git` folder there, and each word is a plain word or a single-quoted word with only letters, digits, spaces and `._/=:@,+%-`. Any other form asks as before, and every block stays.
+- **Commit grant and auto gates.** Two run grants, written to `.stratum/st-grant.json` by a Stratum hook only from words you type. Three ways to grant: end a typed `/stratum:st`, `/stratum:st-full`, `/stratum:st-fast` or `/stratum:st-define` line with `auto gates`, `commit auto` or both; answer the build gate (Inspect "OK to build?", the Fast change-plan gate) with `yes, commit auto`, which grants the commit only; or answer the Define grill's last question with `auto gates`, `commit auto` or `auto gates commit auto`. A plain `yes`, a Skill call, a subagent report, another session's message, a wakeup and `/stratum:st-quick` grant nothing. The hook says `Stratum: grant written: <names>.` Only Stratum hooks and you write the three `st-*.json` files.
+  The commit grant lets a commit run with no prompt in commit mode `ask` (`deny` stays `deny`), in this session, this run and its feature. It never applies in the Quick lane or on the default branch: `main`, `master` and the branch `origin/HEAD` points to. It ends when the build ends (`Build done.` or phase `close`).
+  Auto gates pass the Fast plan gate, each Plan choice and the Inspect gate on the recommended option after the advisor review, and write each choice to `decisions.md`. The Define grill and the spec gate still stop. Floor stops, always: the advisor says BLOCKED, says to stop, names a HIGH or CRITICAL issue, or gives no review; a HIGH or CRITICAL finding is open; the Inspect verdict is BLOCKED; the next step needs a push, a PR merge, a delete, an outside audience or a new dependency.
+  Both grants end at `Phase: done`, a refused gate, a new typed lane command, a lane or feature change, and the session end, resume or clear.
+  `.stratum/st-gates.json`, which you edit by hand, sets the user stops: `{ "risk-high": true, "move-up": true }`. `risk-high` stops every gate of a `risk: high` run, and `move-up` stops at a lane move-up. Only the value `false` turns a stop off; a missing key or a missing or broken file leaves it on. With move-up off, the run moves up without asking, and the new lane starts with no grant.
+  At an open gate, only "yes" or "yes, commit auto" keeps the grants: any other answer, an option code or a question ends them.
+  Limits: the Bash write lock on the grant, gates and typed-stamp files matches text, so a path built at run time passes. Keys sent into the main session's pane (for example a `herdr send-keys` that an agent runs) read as typed and can grant. The typed stamp comes from the plugin module API, which is early access: if it changes, no grant is made. If you leave a build with no gate open, the commit grant stays on until your next typed lane command, a lane change or the session end.
 - **Worker guard.** `st-worker` writes the worker's guard file with `commit: auto` and its
   branch. Commit and the merge family run without a question only while that branch is checked
   out. `st-worker.sh close` deletes the file, and refuses while the branch has an open PR.
@@ -430,6 +440,7 @@ bash tests/test_shell_writes.sh
 bash tests/test_goal_check.sh
 bash tests/test_pin_unique.sh
 node tests/test_token_weather.mjs
+node tests/test_typed_module.mjs
 node tests/test_pr_workflow.mjs
 claude plugin validate .claude-plugin/plugin.json
 ```

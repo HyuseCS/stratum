@@ -96,6 +96,18 @@ model {
         data '.stratum/powerline.json'
       }
     }
+    st-gates-json = datafile '.stratum/st-gates.json' {
+      summary 'The gate stops under auto gates: risk-high and move-up. The user writes it by hand, the orchestrator reads it.'
+      metadata {
+        data '.stratum/st-gates.json'
+      }
+    }
+    st-grant-json = datafile '.stratum/st-grant.json' {
+      summary 'The commit and auto gates grant of one run, from words the user typed. Only st-phase.py writes it, st-git-guard.py reads it.'
+      metadata {
+        data '.stratum/st-grant.json'
+      }
+    }
     state-json = datafile '.stratum/state.json' {
       summary 'The current feature, phase, lane and risk level of this checkout. st-phase.py writes it and specify.md makes it empty.'
       metadata {
@@ -106,6 +118,12 @@ model {
       summary 'Project copies of plugin templates that win over the plugin ones. /st-template copies them, resolve-template.sh finds them.'
       metadata {
         data '.stratum/templates'
+      }
+    }
+    typed = datafile '.stratum/typed' {
+      summary 'One typed stamp per session, named with the session id: session, prompt hash and time. st-typed.mjs writes it, st-phase.py reads and removes it.'
+      metadata {
+        data '.stratum/typed'
       }
     }
     weather-json = datafile '.stratum/weather.json' {

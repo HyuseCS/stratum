@@ -210,6 +210,9 @@ dependency.
   | `.stratum/worker-setup.sh` | main | The user's own setup for a new worker worktree. `st-worker.sh start` runs the main checkout's file in the worktree before `claude` starts. Stratum never writes it. |
   | `.stratum/state.json` | own | Each checkout runs its own phase. `st-advisor.sh` reads `risk` from the same checkout's file. |
   | `.stratum/git-guard.json` | own | `st-worker.sh start` writes each worker's own. |
+  | `.stratum/st-grant.json` | own | The commit and auto gates grant of this checkout's session. Only `st-phase.py` writes it. |
+  | `.stratum/typed` | own | One typed stamp per session, `<session id>.json`, a SHA-256 of the typed prompt. `st-typed.mjs` writes it, `st-phase.py` reads and removes it. |
+  | `.stratum/st-gates.json` | own | The user's gate stop settings. Only the user writes it. |
   | `.stratum/worker` | own | `st-worker.sh start` writes each worker's own. |
   | `.stratum/approve` | own | `st-worker.sh start` writes each worker's own. |
   | `.stratum/git-instructions-kept` | own | Committed. `st-init` and `st-update` write the empty marker on the "not at all" answer to turning off the built-in git instructions, and read it in each checkout to skip that question. |

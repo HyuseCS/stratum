@@ -695,6 +695,8 @@ graph TB
     Hooks.Ponytail_config_js@{ shape: rectangle, label: "ponytail-config.js" }
     Hooks.Commands_json@{ shape: rectangle, label: "commands.json" }
     Hooks.Hooks_json@{ shape: rectangle, label: "hooks.json" }
+    Hooks.Modules_mjs@{ shape: rectangle, label: "modules.mjs" }
+    Hooks.St_typed_mjs@{ shape: rectangle, label: "st-typed.mjs" }
     Hooks.Token_weather_mjs@{ shape: rectangle, label: "token-weather.mjs" }
   end
   subgraph Statusline["`Statusline`"]
@@ -720,6 +722,7 @@ Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob`" .-> Hooks.St_approve_py
   Events.Pre_tool_use -. "`matcher Agent`" .-> Hooks.St_models_py
   Events.Pre_tool_use -. "`matcher Skill|Agent`" .-> Hooks.St_phase_py
   Events.Permission_request -. "`no matcher, every permission request`" .-> Hooks.St_approve_py
+  Events.Session_start -. "`matcher resume|clear`" .-> Hooks.St_phase_py
   Events.Session_start -. "`matcher startup|resume|clear|compact`" .-> Hooks.St_session_start_sh
   Events.Session_start -. "`matcher startup|resume|clear|compact`" .-> Hooks.Ponytail_activate_js
   Events.Subagent_start -. "`no matcher, every subagent`" .-> Hooks.Ponytail_subagent_js
@@ -728,7 +731,11 @@ Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob`" .-> Hooks.St_approve_py
   Events.Post_tool_use -. "`matcher Bash|Write|Edit|MultiEdit|Agent`" .-> Hooks.St_phase_py
   Events.Stop -. "`no matcher, end of each reply`" .-> Hooks.St_phase_py
   Events.Session_end -. "`no matcher, session end`" .-> Hooks.St_handoff_facts_sh
+  Events.Session_end -. "`no matcher, session end`" .-> Hooks.St_phase_py
   Events.Pre_compact -. "`no matcher, before compaction`" .-> Hooks.St_handoff_facts_sh
+  Hooks.Modules_mjs -. "`module on prompt.submit`" .-> Hooks.St_typed_mjs
+  Hooks.Modules_mjs -. "`module on session.start and 
+turn.complete`" .-> Hooks.Token_weather_mjs
   Hooks.Ponytail_activate_js -. "`module: default mode and Claude config 
 folder`" .-> Hooks.Ponytail_config_js
   Hooks.Ponytail_activate_js -. "`module: ponytail rules text`" .-> Hooks.Ponytail_instructions_js
@@ -762,8 +769,7 @@ statusline setup note`" .-> Claude
   Statusline.St_statusline_sh -. "`status line text`" .-> Claude
   Claude -. "`hook commands by event and matcher`" .-> Hooks.Commands_json
   Claude -. "`hook module list`" .-> Hooks.Hooks_json
-  Claude -. "`module on session.start and 
-turn.complete`" .-> Hooks.Token_weather_mjs
+  Claude -. "`the one hooks module`" .-> Hooks.Modules_mjs
   Claude -. "`session JSON on stdin`" .-> Statusline.St_statusline_sh
   Scripts.St_advisor_sh -. "`tab name, prompt file, answer file, 
 state dir, model and effort`" .-> Scripts.St_codex_agent_sh
@@ -778,6 +784,8 @@ nonce markers`" .-> Codex
 findings`" .-> Scripts.St_advisor_sh
   Codex -. "`answer JSON between the nonce markers in 
 the Codex tab`" .-> Scripts.St_codex_agent_sh
+  Hooks.St_git_guard_py -. "`feature, phase and lane for the commit 
+grant`" .-> Stratum.State_json
   Hooks.St_handoff_facts_sh -. "`phase, lane and feature directory`" .-> Stratum.State_json
   Hooks.St_phase_py -. "`[...]`" .-> Stratum.State_json
   Scripts.St_advisor_sh -. "`risk level of its own checkout`" .-> Stratum.State_json
@@ -794,6 +802,7 @@ time, sha256, verdict and findings`" .-> Stratum.Advisor_dir
 title: "Data flow"
 ---
 graph TB
+  StratumSt_gates_json@{ shape: rectangle, label: ".stratum/st-gates.json" }
   FeatureGaps_md@{ shape: rectangle, label: "specs/NNN-feature/gaps.md" }
   SkillsSt@{ shape: rectangle, label: "/st" }
   SkillsSt_define@{ shape: rectangle, label: "/st-define" }
@@ -842,6 +851,7 @@ graph TB
   HooksSt_models_py@{ shape: rectangle, label: "st-models.py" }
   HooksSt_phase_py@{ shape: rectangle, label: "st-phase.py" }
   HooksSt_session_start_sh@{ shape: rectangle, label: "st-session-start.sh" }
+  HooksSt_typed_mjs@{ shape: rectangle, label: "st-typed.mjs" }
   HooksToken_weather_mjs@{ shape: rectangle, label: "token-weather.mjs" }
   ScriptsCheck_prerequisites_sh@{ shape: rectangle, label: "check-prerequisites.sh" }
   ScriptsResolve_template_sh@{ shape: rectangle, label: "resolve-template.sh" }
@@ -878,10 +888,12 @@ graph TB
   StratumResearch@{ shape: rectangle, label: ".stratum/research" }
   ProjectDesign_md@{ shape: rectangle, label: "DESIGN.md" }
   ProjectGraphify_out_graph_report_md@{ shape: rectangle, label: "graphify-out/GRAPH_REPORT.md" }
+  StratumSt_grant_json@{ shape: rectangle, label: ".stratum/st-grant.json" }
   ProjectSpecs@{ shape: rectangle, label: "specs" }
   StratumCommit_standard@{ shape: rectangle, label: ".stratum/commit-standard" }
   StratumHandoff_md@{ shape: rectangle, label: ".stratum/handoff.md" }
   StratumLessons_md@{ shape: rectangle, label: ".stratum/lessons.md" }
+  StratumTyped@{ shape: rectangle, label: ".stratum/typed" }
   StratumAdvisor_dir@{ shape: rectangle, label: ".stratum/advisor" }
   FeatureChanges@{ shape: rectangle, label: "specs/NNN-feature/changes" }
   FeatureAdvisor_md@{ shape: rectangle, label: "specs/NNN-feature/advisor.md" }
@@ -1081,17 +1093,23 @@ checkout`" .-> StratumAutonomous
   HooksSt_git_guard_py -. "`commit mode, destructive git modes and 
 guarded branch`" .-> StratumGit_guard_json
   HooksSt_git_guard_py -. "`exists check for the subject checks`" .-> StratumCommit_standard
+  HooksSt_git_guard_py -. "`commit grant for a commit in mode ask`" .-> StratumSt_grant_json
+  HooksSt_git_guard_py -. "`feature, phase and lane for the commit 
+grant`" .-> StratumState_json
   HooksSt_handoff_facts_sh -. "`facts block: phase, lane, tasks, branch, 
 last commits, uncommitted files`" .-> StratumHandoff_md
   HooksSt_handoff_facts_sh -. "`phase, lane and feature directory`" .-> StratumState_json
   HooksSt_models_py -. "`model and effort per agent`" .-> StratumModels_json
+  HooksSt_phase_py -. "`[...]`" .-> StratumSt_grant_json
   HooksSt_phase_py -. "`[...]`" .-> StratumState_json
+  HooksSt_phase_py -. "`[...]`" .-> StratumTyped
   HooksSt_session_start_sh -. "`worktree link to the main checkout file`" .-> StratumConstitution_md
   HooksSt_session_start_sh -. "`exists check for the subject sentence`" .-> StratumCommit_standard
   HooksSt_session_start_sh -. "`last session handoff`" .-> StratumHandoff_md
   HooksSt_session_start_sh -. "`worktree link to the main checkout file`" .-> StratumLessons_md
   HooksSt_session_start_sh -. "`worktree link to the main checkout 
 folder`" .-> StratumTemplates
+  HooksSt_typed_mjs -. "`session, prompt hash and time`" .-> StratumTyped
   HooksToken_weather_mjs -. "`compaction threshold and mean token 
 growth`" .-> StratumWeather_json
   HooksSt_handoff_facts_sh -. "`task checkboxes for the done count`" .-> FeatureTasks_md

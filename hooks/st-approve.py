@@ -12,6 +12,12 @@ import sys
 import time
 
 REASON = ".stratum/approve/, .stratum/autonomous, .stratum/worker and .stratum/git-guard.json are written only by the orchestrator."
+GRANT_REASON = (".stratum/st-grant.json, .stratum/st-gates.json and .stratum/typed are written only by "
+                "Stratum hooks and the user.")
+GRANT_FILES = re.compile(r"/\.stratum/(?:st-(?:grant|typed|gates)\.json|typed(?:/.*)?)$")
+GRANT_NAME = re.compile(r"(?<![\w.-])st-(?:grant|typed|gates)\.json(?![\w.-])|\.stratum/typed(?![\w.-])")
+GRANT_NAMES = ("st-grant.json", "st-gates.json", "st-typed.json")
+GLOB = re.compile(r"[*?\[\]]")
 ALLOW = '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 RISKY = {"approve", "pass", "autonomous-on", "autonomous-off", "wait", "start", "resend", "followup", "watch", "adopt"}
@@ -136,6 +142,37 @@ def lock2(data, cwd):
             joined = os.path.join(cwd, value)
             if any(locked_path(p) or tool in EDIT_TOOLS and p.lower().endswith("/.stratum/git-guard.json")
                    for p in (os.path.normpath(joined), os.path.realpath(joined))):
+                return True
+    return False
+
+
+def grant_glob(word, stratum):
+    parts = word.split("/")
+    if len(parts) == 1:
+        return stratum and any(fnmatch.fnmatchcase(n, word) for n in GRANT_NAMES)
+    return any(fnmatch.fnmatchcase(".stratum", d) and (fnmatch.fnmatchcase("typed", n) or i == len(parts) - 2
+               and any(fnmatch.fnmatchcase(g, n) for g in GRANT_NAMES)) for i, (d, n) in enumerate(zip(parts, parts[1:])))
+
+
+def grant_lock(data, cwd):
+    tool = data.get("tool_name")
+    ti = data.get("tool_input") or {}
+    if tool == "Bash":
+        command = str(ti.get("command") or "")
+        text = command + "\n" + JOIN.sub(r"\1", command)
+        words = re.split(r"[\s;&|()<>`]+", strip_quotes(text)) + re.split(r"[\s;&|()<>`'\"\\]+", text)
+        parts = [p for w in words for p in re.split(r"[=/]", w.lower())]
+        stratum = any(".stratum" in p or GLOB.search(p) and p.startswith(".") and fnmatch.fnmatchcase(".stratum", p)
+                      for p in parts)
+        return any(GRANT_NAME.search(w.lower()) or GLOB.search(w) and any(grant_glob(p, stratum) for p in w.lower().split("="))
+                   for w in words) and not guard_read(command)
+    if tool not in EDIT_TOOLS:
+        return False
+    for key in ("file_path", "notebook_path"):
+        value = ti.get(key)
+        if isinstance(value, str) and value:
+            joined = os.path.join(cwd, value)
+            if any(GRANT_FILES.search(p.lower()) for p in (os.path.normpath(joined), os.path.realpath(joined))):
                 return True
     return False
 
@@ -538,7 +575,9 @@ def main():
         monitor = event == "PreToolUse" and data.get("agent_type") == MONITOR
         cwd = os.path.realpath(data.get("cwd") if isinstance(data.get("cwd"), str) else os.getcwd())
         if event == "PreToolUse":
-            if worker_session(cwd) and lock2(data, cwd):
+            if grant_lock(data, cwd):
+                deny(GRANT_REASON)
+            elif worker_session(cwd) and lock2(data, cwd):
                 deny(REASON)
             elif monitor:
                 ok = monitor_ok(data, cwd)
