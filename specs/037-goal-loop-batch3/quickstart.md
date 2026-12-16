@@ -4,7 +4,7 @@ Run each command from the project root. Exact strings are in `contracts/interfac
 
 ## Q0. Operator check: the `composer` mark (gate: the build, task T001)
 
-The build does not start until this check passes. Only the user can run it: it needs typed keys in an interactive session.
+The build does not start until this check passes. It needs keys typed into an interactive session: by the user, or (D44) by `tmux send-keys` into a mock session, which is terminal input like typing.
 
 1. The probe files are in `/tmp/st037-probe/` today. If any is gone, write it again with this exact text (with an editor, not a shell redirect):
 

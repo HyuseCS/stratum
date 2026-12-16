@@ -34,7 +34,7 @@ Written only by `hooks/st-phase.py`. Read by `hooks/st-git-guard.py` (commit gra
 ### Write (UserPromptSubmit, typed stamp valid, not `worker_session(cwd)`)
 
 1. Find the phrases (contract C1). None: write nothing.
-2. Merge into the record when it parses, its `session` equals this session, no phrase found is `"ended"` in it, and its `feature` and the new `feature` are equal or one of them is `null`. Set each found phrase to `"on"`, set `prompt_id` and `time`, and bind `feature` and `lane` when the record has `null` and the new value is not `null`.
+2. Merge into the record when it parses, its `session` equals this session, no field of it is `"ended"` (any end starts a new record; F22), and its `feature` and the new `feature` are equal or one of them is `null`. Set each found phrase to `"on"`, set `prompt_id` and `time`, and bind `feature` and `lane` when the record has `null` and the new value is not `null`.
 3. Else write a new record with only the found phrases `"on"` and the others `null`.
 4. Print the note `Stratum: grant written: <names>.` (contract C3).
 

@@ -41,7 +41,7 @@ A user types "auto gates" on the task line, or as the answer to the grill's last
 **Acceptance Scenarios**:
 
 1. **Given** "auto gates" was granted and no stop applies, **When** the run reaches the Fast plan gate, a Plan decision or the Inspect gate, **Then** the orchestrator gets an advisor review, takes its recommended option, writes it to `decisions.md` with the tag "auto gates", and continues.
-2. **Given** "auto gates" was granted, **When** the advisor says BLOCKED, a HIGH or CRITICAL finding is open, or the next step needs a push, PR merge, delete, outside audience or new dependency, **Then** the gate stops for the user.
+2. **Given** "auto gates" was granted, **When** the advisor says BLOCKED, says to stop or names a HIGH or CRITICAL issue, a HIGH or CRITICAL finding is open, the Inspect verdict is BLOCKED, or the next step needs a push, PR merge, delete, outside audience or new dependency, **Then** the gate stops for the user.
 3. **Given** "auto gates" was granted and the user setting for `risk: high` is on (the default), **When** the run is `risk: high`, **Then** gates stop as today, and the grill does not offer "auto gates" (D34).
 4. **Given** "auto gates" was granted and the lane move-up setting is on (the default), **When** a subagent reports a higher impact area, **Then** the run stops.
 5. **Given** the user turned a user-set stop off in the gate settings file, **When** that condition happens, **Then** the gate passes as in scenario 1.
@@ -118,4 +118,6 @@ A grant comes only from a message the user typed, in an exact position. Claude, 
 - A subagent's tool calls (st-git commits) carry the parent session id, so a main-session grant covers them (research.md R3). A resumed session keeps its id, so the grant also ends at `SessionEnd` and at `SessionStart` with source `resume` or `clear` (D39).
 - The Bash write lock matches command strings (`hooks/st-approve.py:126`), so a disguised write can pass it. This is an accepted limit, as D12 is.
 - The FR-013 branch race of spec 034 stays an accepted limit (D12).
+- If the user leaves a build with no gate open (no refused gate, no `Build done.`, no `Phase: done`), the commit grant stays on until the next typed lane command, a lane change or the session end. The user accepted this limit (D46): the hook has no other signal that the run stopped. The guard still asks on the default branch, in the Quick lane and after `close` or `done`.
+- At an open gate, only "yes" or "yes, commit auto" keeps the grants. Any other typed answer, an option code such as "064" or a question ends both (D43). Open gates are only the build gate offer and a floor stop under "auto gates" (D47): a grill question, the spec gate, a Plan open decision without auto gates, an Inspect finding question and the Close gate end nothing.
 - Out of scope: the batch 2 follow-ups (Q2), a project file of monitor command forms, Codex runtimes (issue D5).

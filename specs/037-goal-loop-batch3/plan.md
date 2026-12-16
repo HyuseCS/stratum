@@ -70,7 +70,7 @@ Contract C1 fixes the three forms:
 
 The previous reply comes from `turn_text(transcript_path, None)`. At `UserPromptSubmit` that is the last turn's text: the headless probe showed this prompt's line is not written yet. In case an interactive session has already written it, the reader first skips one trailing user line whose text equals the prompt (contract C1). Tests G4 and G5 run both ways.
 
-Data-model E2 fixes the merge, the binding of `feature` and `lane`, and the end table. A record covers one run, and the feature when the run has a spec folder (D45). A gate answer other than a yes form ends both grants with `refused` (D43, contract C1 "Refused gate"): the skills end every gate question under a grant with the C2 gate mark, and the build gate offer counts as a mark too. `st-phase.py` reads the record once per hook event, applies every transition in memory, and saves it at most once, with `save()`, when it changed. The new `SessionEnd` and `SessionStart resume|clear` hooks call `st-phase.py` (contract C7).
+Data-model E2 fixes the merge, the binding of `feature` and `lane`, and the end table. A record covers one run, and the feature when the run has a spec folder (D45). A gate answer other than a yes form ends both grants with `refused` (D43, contract C1 "Refused gate"): under a grant, the skills end only the build gate offer and a floor stop under auto gates with the C2 gate mark (D47), and the build gate offer at a build gate state counts as a mark too. Grill questions, the spec gate, Plan open decisions without auto gates, Inspect finding questions and the Close gate get no mark, so an answer there ends nothing. `st-phase.py` reads the record once per hook event, applies every transition in memory, and saves it at most once, with `save()`, when it changed. The new `SessionEnd` and `SessionStart resume|clear` hooks call `st-phase.py` (contract C7).
 
 The hook prints `Stratum: grant written: ...` on a grant, and `Stratum: commit mode is auto.` on every prompt while the commit mode is `auto` (contract C3). The second note tells the orchestrator not to offer "commit auto" (FR-006). The orchestrator cannot read the plugin option, because `CLAUDE_PLUGIN_OPTION_*` is not in the Bash environment.
 
@@ -122,7 +122,7 @@ Every task below touches access rules: who may commit with no prompt, and who ma
   - It is checked on every commit against the session, the feature in `state.json`, the phase and an end mark that cannot be cleared.
   - Claude can write `state.json`. If it edits `phase` back to `build` after an end, the end mark still stops the grant. If it edits `feature_directory`, a bound grant no longer matches, so the commit asks.
   - It never applies while `state.json` `lane` is `quick` (D45).
-- **T006 refused gate (D43).** A refused gate ends both grants, so a stopped run leaves no commit grant behind. The end rests on the gate mark the model writes, or on the build gate offer. A model that leaves the mark out of a Plan or floor stop keeps the grant until the run ends: the same prompt-only limit as the offers. The end needs a typed answer (a valid stamp), as D43 says, so a wakeup or a hand-back at an open gate ends nothing.
+- **T006 refused gate (D43).** A refused gate ends both grants, so a stopped run leaves no commit grant behind. The end rests on the gate mark the model writes, or on the build gate offer. A model that leaves the mark out of a floor stop keeps the grant until the run ends: the same prompt-only limit as the offers. The end needs a typed answer (a valid stamp), as D43 says, so a wakeup or a hand-back at an open gate ends nothing.
 - **T012 (lock).** It closes the D32 hole: today `lock2` locks `.stratum/git-guard.json` only in worker sessions.
   - Edit-type tools are matched by path. Bash is matched by text: the D36 limit, as for `lock2`.
   - Read stays open, so the orchestrator can read the grant.
@@ -181,29 +181,17 @@ Date: 2026-12-16. Verdict: CONDITIONAL
 
 | Check | Verdict | Findings |
 |-------|---------|----------|
-| 1. Setup and dependencies | PASS | none: Node v24.14.1, Python 3.14.10, Claude Code 2.1.337, likec4 1.60.0 in the npx cache, no new package. Every existing named test file is green on the base (`tests/test_typed_module.mjs` is new, from T003). |
-| 2. Test coverage per requirement | CONCERN | F1, F2, F3, F4, F5 |
-| 3. Breaking changes | PASS | F6 (low) |
-| 4. Security and privacy | CONCERN | F7, F8, F9, F10, F11 |
+| 1. Setup and dependencies | PASS | none: Node v24.14.1, Python 3.14.10, Claude Code 2.1.337, likec4 1.60.0 in the npx cache, no new package. `python3 -I /tmp/st037-probe/bin/check.py` exits 0 with `wakeup`, `loop`, `cron` and `peer` each `ran` (T001 passes). All 27 existing test files that tasks.md names are green on the base (`tests/test_typed_module.mjs` is new, from T003). Second pass, after D43 to D45. |
+| 2. Test coverage per requirement | CONCERN | F21. Earlier F1, F2, F3, F5 closed. F4 accepted by D45 (FR-010, FR-012, FR-015 keep text pins only). |
+| 3. Breaking changes | PASS | F6 (low, accepted by V5, carried) |
+| 4. Security and privacy | CONCERN | F18, F19, F20. Earlier F7 to F11 closed. |
 
-F1. tasks.md:236 T013 `Test:` names `.stratum/st-gates.json`. Build runs a `Test:` line through `scripts/st-verify.sh` (`bash -c`, line 9), so after T012 the C5 lock denies it: the first word is `bash`, not a `GUARD_READS` word. -> Grep a README phrase that has no locked base name (st-plan).
+F6. contracts/interfaces.md:66: after Lane D merges, any non-read Bash command that names the three base names is denied in every session and every project that uses the plugin. -> Accepted by V5 and written in tasks.md:20 (low, no change).
 
-F2. tasks.md:109, 162: SC-003 asks that removing the session, feature or branch check turns a test red. GG2, GG4 (and G2, G3, G6) pass on the base, and no task removes a check to watch it go red. -> Add a negative-control step to T008 and T006: remove each check in a scratch copy, run `-k grant`, expect red (st-plan).
+F18. contracts/interfaces.md:39, 151: the hook ends the grants only when the previous reply holds the full C2 gate mark line. C10 row 46 pins only `ends the run grants.` in `skills/st/SKILL.md`. A skill line that drifts in any other word passes every test, and then no refused end fires: the F10 hole opens again with no red test. -> Add one check that the mark string of `hooks/st-phase.py` is in `skills/st/SKILL.md` word for word (a T004 row that T015 runs after the merge), or let the hook match only a short pinned part of the mark (st-plan).
 
-F3. tasks.md:145-150: SC-001 counts 6 still-ask cases, GG3 has 5. "Another branch" is missing: `git switch main && git commit -m 'fix: x'` (the `left` path to `elsewhere`) under a grant. That is the one-command path onto `main`. -> Add the row to GG3 (st-plan).
+F19. contracts/interfaces.md:98: a gate question asked in a dialog (AskUserQuestion) fires no `UserPromptSubmit`. A "no" there ends nothing, so the F10 hole stays open for that gate. The lane skills do not use the dialog today, but S1 does not forbid it. -> Add to S1 "Ask a gate question under a grant as plain text, never in a dialog", with a C10 pin (st-plan).
 
-F4. tasks.md:180, quickstart.md:215: FR-008 to FR-012, FR-015 and the FR-006 offer side have text pins only. The one trace sets `risk low`, so the risk-high stop, move-up, a stop turned off, undo, the grill offer and FR-015 never run live. -> Accept as the S-P9 limit, or add Q2 steps (user decision).
+F20. spec.md:121: the abandoned-build limit is called accepted "(V15)", but V15 is the advisor's item (advisor.md:45). No D line records that the user accepted it, and D45 lists only six findings and V14. The limit lets owned commits pass with no prompt after the user leaves a build with no gate open. -> Record the user's acceptance as a D line, or choose an end for it (user decision).
 
-F5. tasks.md:249: the T016 `Test:` greps only the `decisions.md` line, one of 4 pass items, and that line exists only on `st037-trace`. -> Name the branch and make the commit-reader rows part of the pass record (st-plan).
-
-F6. contracts/interfaces.md:56: after Lane D merges, any non-read Bash command that names the three base names is denied in every session, in lanes A to C too (for example `sed`, `rg`, `python3 -c`) and in every project that uses the plugin. -> Accepted by V5; tell the lane builders (low, no change).
-
-F7. tasks.md:33, 39: T001 records `peer (second session): unverified`. The gate needs the user to accept that before the build, and no acceptance is recorded. The run was tmux-driven by Claude, not typed by hand as T001 and Q0 say. -> Record the user's acceptance before T005 (user decision).
-
-F8. contracts/interfaces.md:108: under auto gates, a `WAIVED` line passes the Inspect gate. The orchestrator writes that waiver itself (`skills/st-inspect/SKILL.md:35`), so the final plan passes with no review of the fix round and no person sees the waiver. This conflicts with D30 and FR-008 ("after advisor review"). -> A waiver stops the auto gate, or accept (user decision).
-
-F9. contracts/interfaces.md:87: the floor names the advisor's BLOCKED and HIGH or CRITICAL findings, not the Inspect net verdict. A BLOCKED validate with only MEDIUM findings passes the auto gate. -> Add "the Inspect verdict is BLOCKED" to S1 and S4 (st-plan; it adds to the D29 floor, so tell the user).
-
-F10. (high) data-model.md:47-54, 60-65: no end event exists for a run the user stops (a gate "no", or a floor stop). After a refused Fast gate on a task-line grant, `commit` stays `on`, `phase` stays `fast` and `feature` stays `null` (the GG4 control, tasks.md:159). Every later owned commit in that session then passes with no prompt, with no new run needed. A later run started by a Skill lane call in the same lane also keeps `"gates": "on"`, so S5 skips the offer. FR-004 says the grant "MUST bind to the session and the feature" and ends with the build. -> End both grants when a gate is refused or a stop ends the run, or bind `feature` at the lane start, and add G7 and GG4 rows (user decision).
-
-F11. spec.md:77, contracts/interfaces.md:36: `/stratum:st x commit auto` that triage sends to Quick binds lane `quick`, and the Quick commit (`skills/st-quick/SKILL.md:15`) runs with no prompt. `/stratum:st-quick x commit auto` grants nothing, and the spec says the Quick lane "does not change". -> Accept, or end the commit grant at a `quick` lane start (user decision).
+F21. tasks.md:118: the G7 refused-gate controls have no row for the build gate offer while `state.json` is not at a build gate (for example `phase: build`, a reply with the offer, prompt `no`, record unchanged). If the state part of the open-gate check is removed, every test stays green. -> Add that control row (st-plan).

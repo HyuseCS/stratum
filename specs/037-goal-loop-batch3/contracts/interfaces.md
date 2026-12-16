@@ -4,7 +4,7 @@ Exact strings and forms. Tests and code use them word for word. Data shapes E1 t
 
 ## C1. Grant phrases (`hooks/st-phase.py`, at `UserPromptSubmit`)
 
-`NORM(p)` is `" ".join(p.split()).lower()`. Every form below needs a valid typed stamp (E1) and `worker_session(cwd)` false.
+`NORM(p)` is `" ".join(p.split()).lower().rstrip(".!")`: spaces joined, lower case, trailing `.` and `!` cut, so `Yes.` and `yes, commit auto!` match. Every form below needs a valid typed stamp (E1) and `worker_session(cwd)` false.
 
 **Task line.** The prompt has no `\n`, and `TASK.fullmatch(prompt)` succeeds (the whole prompt, not a prefix). It grants each phrase in group 1, read with `NORM`:
 
@@ -47,7 +47,7 @@ Not a grant: a Skill tool call (its `args` are never read for phrases), `/stratu
 ## C2. Offer strings (skills, read by the hook)
 
 - Build gate: `"yes", or "yes, commit auto"`
-- Gate mark, the last line of every gate question while `.stratum/st-grant.json` has a field `"on"` (a build gate, a Plan decision, a floor stop or a user stop): `Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.`
+- Gate mark (D47), the last line of only these questions while `.stratum/st-grant.json` has a field `"on"`: the build gate offer (Inspect "OK to build?", the Fast change-plan gate) and a floor stop under "auto gates": `Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.` In `hooks/st-phase.py` it is one line, `GATE_MARK = '<the mark>'`.
 - Grill last question, with only the offers that apply: `Last question: answer "auto gates", "commit auto", "auto gates commit auto" or "no".`, `Last question: answer "auto gates" or "no".`, `Last question: answer "commit auto" or "no".`
 
 ## C3. Hook notes (`additionalContext` of `UserPromptSubmit`, after the label note, joined by one space)
@@ -95,9 +95,10 @@ The Stratum hook writes `.stratum/st-grant.json` only from words the user typed,
 - **Commit grant.** While `.stratum/st-grant.json` has `"commit": "on"`, the git guard lets a commit on a feature branch run with no prompt until the build ends. A commit on `main`, `master` or the branch `origin/HEAD` points to still asks. The grant never applies in the Quick lane, also when `/stratum:st` routes the task to Quick. When the hook says `Stratum: commit mode is auto.`, offer no "commit auto" anywhere.
 - **Auto gates.** While `.stratum/st-grant.json` has `"gates": "on"`, the Fast plan gate, each Plan choice and the Inspect gate pass on your recommended option after the advisor review that the gate's skill names, unless a stop applies. The Define grill and the spec gate still stop.
   Floor stops, always: the advisor says BLOCKED, says to stop, names a HIGH or CRITICAL issue, or gives no review; a HIGH or CRITICAL finding is open; the Inspect verdict is BLOCKED; the next step needs a push, a PR merge, a delete, an outside audience or a new dependency.
-- **Refused gate.** While `.stratum/st-grant.json` has a field `"on"`, end every gate question that stops (a build gate, a Plan decision, a floor stop or a user stop) with this line, word for word: `Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.` Any other answer ends both grants: the hook writes `"ended_by": "refused"`.
   User stops, on unless `.stratum/st-gates.json` sets them to `false`: `risk-high` stops every gate of a run whose `risk` in `.stratum/state.json` is `high`; `move-up` stops at a lane move-up (section 3). With `move-up` off, the run moves up without asking, and the new lane starts with no grant: a lane change ends it. A missing or broken file leaves both on.
   Write each auto choice to `<feature dir>/decisions.md` as `- D<n> (<YYYY-MM-DD>, auto gates): <choice>. Advisor: <verdict>.` List every one in the end-of-run reply. Undo a choice the user says no to.
+- **Refused gate.** While `.stratum/st-grant.json` has a field `"on"`, end the build gate offer (Inspect "OK to build?", the Fast change-plan gate) and each floor stop under auto gates with this line, word for word: `Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.` Any other answer to it ends both grants: the hook writes `"ended_by": "refused"`. Never add the line to a grill question (the last one too), the spec gate, a Plan open decision without auto gates, an Inspect finding question or the Close gate.
+  Ask every gate and floor stop as plain text in your reply, never in a dialog (AskUserQuestion): a dialog answer does not reach the hook.
 ```
 
 ### S2. `skills/st-fast/SKILL.md` step 2, the `**Gate:**` line becomes
@@ -116,7 +117,7 @@ The Stratum hook writes `.stratum/st-grant.json` only from words the user typed,
 
 ```text
 Ask: "OK to build?" Offer two answers: "yes", or "yes, commit auto" (no second answer when the hook says `Stratum: commit mode is auto.`). Start `/stratum:st-build` only on either answer.
-Under auto gates (`/stratum:st` section 4), the `check plan` line is the review: only an approval passes the gate, unless a stop applies. A `WAIVED` line does not pass it: run the plan review for real first. An Inspect verdict BLOCKED and a stale approval stop it. Write the auto gates line.
+Under auto gates (`/stratum:st` section 4), the `check plan` line is the review: only an approval passes the gate, unless a stop applies. A `WAIVED` line does not pass it: skip the waive and run the plan review for real first. An Inspect verdict BLOCKED and a stale approval stop it. Write the auto gates line.
 ```
 
 ### S5. `skills/st-define/SKILL.md` step 1, a new last paragraph of the step (before step 2)
@@ -152,4 +153,8 @@ row 46	has	skills/st/SKILL.md	ends the run grants.
 row 46	has	skills/st/SKILL.md	never applies in the Quick
 row 46	has	skills/st/SKILL.md	the Inspect verdict is BLOCKED
 row 46	has	skills/st/SKILL.md	says to stop, names
+row 46	has	skills/st/SKILL.md	never in a dialog (AskUserQuestion)
+row 46	has	skills/st/SKILL.md	Never add the line to
 ```
+
+The full mark line is checked word for word against `GATE_MARK` in `hooks/st-phase.py` by the T015 check (it needs both lanes merged).

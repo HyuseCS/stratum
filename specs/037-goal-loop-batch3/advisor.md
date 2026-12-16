@@ -35,3 +35,21 @@ summary: advisor round 2: no design finding; V8 T001 test may pass with controls
 
 ## plan | 2026-12-16T03:33:23Z | sha256 16057f597d576f71fb8da24406207d6e5cf1e3cce50cc94187869b486309d655 | WAIVED
 reason: round-2 advisor fixes inside task text only: T001 pass check needs each control to fire, awaited stamp write test TM9, Q2 commit proof via guard records, decision range and D24 carried
+
+## plan | 2026-12-16T06:21:57Z | sha256 b986a881f8a214c47d7e43d48ef69ba3871c4537cde3b5f69904b09f51f7b9e1 | REVISE
+summary: The revised grant design is sound as an implementation approach. Two small simplifications would reduce duplicate work in the newly added refusal handling and negative controls.
+- [LOW] specs/037-goal-loop-batch3/tasks.md:132-135: Share one stamp-validation result between refusal handling and grant creation. Evidence: T006 step 3 invokes the stamp checks defined in step 5. A grill answer during an existing grant can reach both steps. Compute the result once when first needed and reuse it, following the same approach already specified for the previous reply.
+- [LOW] specs/037-goal-loop-batch3/tasks.md:145-150,193-199: Run only the named test method for each negative-control mutation and restore the scratch hook from the original before each mutation. Evidence: T006 and T008 prescribe eight mutations, each running the entire grant test selection and manually reversing the edit. Every mutation already names its expected failing case. Targeting that method and refreshing the scratch copy simplifies the procedure while retaining the full green test runs.
+
+## plan | 2026-12-16T06:24:58Z | /advisor
+summary: advisor build-gate view: design passes; V12 'anonymously' misread, memory and D44 fixed, D45 to the user; V13 re-run st-inspect after F10 fix; V14 tell user that code answers end grants; V15 write the abandoned-build limit
+
+## plan talk | 2026-12-16T06:54:52Z | 1 rounds
+rounds: 1
+agreed: Codex LOW share one stamp result; Codex LOW targeted negative controls with a fresh scratch copy; /advisor V13 re-run st-inspect after the F10 fix (done, second Inspect F17 to F28 fixed); V14 code answers end grants (G7 row, README, told the user); V15 abandoned-build limit (user accepted as D46)
+compromises: none needed
+to user: V12 D45 list after a misread of "anonymously" (user said yes to all six); V15 limit (D46 O68)
+calls: 1
+
+## plan | 2026-12-16T06:54:52Z | sha256 7f1207ac9cfdbe697ed43e0d1032557c1ed4d65d01ade252216a5f0daf389c00 | WAIVED
+reason: Inspect fix passes only: D43 refused end, D45, D46, D47 gate mark narrowed to D43, F17 to F28 test rows and text; no approach change
