@@ -596,7 +596,7 @@ class PhaseHookTest(unittest.TestCase):
         for written in (False, True):
             def run(text, reply, phase="define"):
                 self.clean()
-                self.write_state(phase=phase, lane="full", feature_directory="specs/001-x")
+                self.write_state(phase=phase, lane="full", feature_directory="specs/001-x", define_before=[])
                 return self.typed(text, pid="p3", transcript=self.gate_transcript(reply, text if written else None))
             with self.subTest("G5 plan phase", written=written):
                 run("auto gates", one, phase="plan")
@@ -809,6 +809,102 @@ class PhaseHookTest(unittest.TestCase):
                 self.submit(text, transcript=self.gate_transcript(OFFER))
                 self.assertFalse(os.path.exists(self.stamp_file))
                 self.assertIsNone(self.grant())
+
+    def test_grant_lane_binds_everywhere(self):
+        """G14 D54: the record lane binds wherever the state lane changes"""
+        fast = dict(lane="fast", phase="fast")
+        ended = lambda: (self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"])
+        with self.subTest("G14 (a) typed st-design is a new run"):
+            self.write_state(**fast)
+            self.put_grant(lane="fast", feature=None)
+            self.submit("/stratum:st-design x", pid="p3")
+            self.assertEqual(ended(), ("ended", "ended", "new run"))
+        with self.subTest("G14 (a2) routed design start ends a fast record"):
+            self.clean()
+            self.write_state(**fast)
+            self.put_grant(lane="fast", feature=None)
+            self.pre_skill("stratum:st-design", self.transcript(prompt_line("go"),
+                                                                reply_line("Lane: design, risk none (x)")))
+            self.assertEqual(self.read_state()["lane"], "design")
+            self.assertEqual(ended(), ("ended", "ended", "lane"))
+        with self.subTest("G14 (b) routed quick binds the lane"):
+            self.clean()
+            self.write_state(lane=None, phase=None)
+            self.put_grant(lane=None, feature=None)
+            self.pre_agent(self.transcript(prompt_line("go"), reply_line("Lane: Quick, risk low (x)")))
+            self.assertEqual(self.read_state()["lane"], "quick")
+            self.assertEqual((self.grant()["lane"], self.grant()["commit"], self.grant()["gates"]),
+                             ("quick", "on", "on"))
+        with self.subTest("G14 (c) control: screen task design inside a build"):
+            self.clean()
+            self.write_state(lane="full", phase="build")
+            self.put_grant(lane="full", gates=None)
+            before, state = self.fields(), self.raw()
+            self.pre_skill("stratum:st-design")
+            self.assertEqual(self.fields(), before)
+            self.assertEqual(self.raw(), state)
+        with self.subTest("G14 (d) control: quick lane keeps its phase"):
+            self.clean()
+            self.write_state(lane="quick", phase="quick")
+            self.put_grant(lane="quick", feature=None)
+            before = self.fields()
+            self.pre_agent(self.transcript(prompt_line("go"), reply_line("Lane: quick, risk none (x)")))
+            self.assertEqual(self.read_state()["phase"], "quick")
+            self.assertEqual(self.fields(), before)
+        with self.subTest("G14 (e) routed quick after an earlier quick run binds the lane"):
+            self.clean()
+            self.write_state(lane="quick", phase="done")
+            self.put_grant(lane=None, feature=None)
+            self.pre_agent(self.transcript(prompt_line("go"), reply_line("Lane: Quick, risk low (x)")))
+            self.assertEqual(self.grant()["lane"], "quick")
+
+    def test_grant_gate_needs_full_offer(self):
+        """G15 D55: a phrase quoted in prose opens no gate"""
+        rows = (("inspect", 'We discuss the label "yes, commit auto" here.', "yes, commit auto"),
+                ("define", 'The flag is called "auto gates".', "auto gates"))
+        for phase, reply, text in rows:
+            with self.subTest("G15 " + phase):
+                self.clean()
+                self.write_state(phase=phase, lane="full", feature_directory="specs/001-x", define_before=[])
+                out = self.typed(text, pid="p3", transcript=self.gate_transcript(reply))
+                self.assertIsNone(self.grant())
+                self.assertNotIn("grant written", out)
+
+    def test_grant_other_session_ends(self):
+        """G16 D56: another session's prompt or start ends this checkout's record"""
+        def run(name, send, want):
+            with self.subTest("G16 " + name):
+                self.clean()
+                self.write_state(feature_directory="specs/001-x", phase="build", lane="full")
+                self.put_grant()
+                before = self.fields()
+                send()
+                if want:
+                    self.assertEqual((self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"]),
+                                     ("ended", "ended", "session"))
+                else:
+                    self.assertEqual(self.fields(), before)
+        run("prompt s9", lambda: self.prompt("hello", sid="s9"), True)
+        run("session start s9", lambda: self.send("SessionStart", source="startup", session_id="s9"), True)
+        run("control prompt s9 subagent", lambda: self.run_hook({
+            "hook_event_name": "UserPromptSubmit", "prompt": "hello", "session_id": "s9", "agent_id": "a1"}), False)
+        run("control session end s9", lambda: self.send("SessionEnd", session_id="s9"), False)
+        run("control prompt s1", lambda: self.prompt("hello"), False)
+        for name, sid, age, stays in (("fresh s9 stamp stays", "s9", 0, True),
+                                      ("stale s9 stamp goes", "s9", 31, False)):
+            with self.subTest("G16 " + name):
+                self.clean()
+                self.write_state(feature_directory="specs/001-x", phase="build", lane="full")
+                self.stamp("hello", sid=sid, age=age)
+                self.prompt("hello")
+                self.assertEqual(os.path.exists(self.stamp_file), stays)
+
+    def test_grant_define_redo_binds_feature(self):
+        """G17 D58: a grill grant in a Define redo binds its feature"""
+        self.write_state(phase="define", lane="full", feature_directory="specs/001-x")
+        self.typed("commit auto", pid="p3", transcript=self.gate_transcript(
+            'Last question: answer "auto gates", "commit auto", "auto gates commit auto" or "no".'))
+        self.assertEqual((self.grant()["feature"], self.grant()["commit"]), ("specs/001-x", "on"))
 
     def test_risk_from_reply(self):
         line = reply_line("[Orchestrator]\n\nLane: full, risk high (data model: x). Say so.")
@@ -1340,7 +1436,8 @@ class PhaseHookTest(unittest.TestCase):
         with self.subTest("plan"):
             self.write_state(feature_directory="specs/001-x", phase="plan", lane="full")
             self.pre_agent(self.transcript(*quick))
-            self.assertEqual(self.read_state()["phase"], "plan")
+            self.assertIsNone(self.read_state()["phase"])
+            self.assertEqual(self.read_state()["lane"], "quick")
 
     def test_design_ends_at_next_lane(self):
         with self.subTest("fast"):

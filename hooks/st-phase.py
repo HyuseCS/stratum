@@ -27,7 +27,7 @@ GATE_MARK = 'Stratum gate: an answer other than "yes" or "yes, commit auto" ends
 OFFER = '"yes", or "yes, commit auto"'
 TASK = re.compile(r"\s*/stratum:st(?:-full|-fast|-define)?[ \t]+\S.*?[ \t]"
                   r"((?:auto[ \t]+gates|commit[ \t]+auto)(?:[ \t]+(?:auto[ \t]+gates|commit[ \t]+auto))?)\s*", re.I)
-LANE = re.compile(r"\s*/stratum:st(?:-full|-fast|-quick|-define)?(?:\s|$)")
+LANE = re.compile(r"\s*/stratum:st(?:-full|-fast|-quick|-define|-design)?(?:\s|$)")
 YES = ("yes", "yes, commit auto", "yes commit auto")
 GRILL = ("auto gates", "commit auto", "auto gates commit auto", "commit auto auto gates")
 FIELD = {"auto gates": "gates", "commit auto": "commit"}
@@ -178,18 +178,26 @@ def main():
             rec["time"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             save(grant_path, rec)
 
+    if event in ("UserPromptSubmit", "SessionStart") and rec is not None and sid and not data.get("agent_id") \
+            and rec.get("session") != sid:
+        hit = {f: "ended" for f in BOTH if rec.get(f) == "on"}
+        if hit:
+            rec.update(hit, ended_by="session")
     if event in ("SessionEnd", "SessionStart"):
         if event == "SessionEnd" or data.get("source") in ("resume", "clear"):
             stop(BOTH, "session")
-            keep()
+        keep()
         return
     stamp = None
     if prompt:
         stamp = load(os.path.join(d, ".stratum", "st-typed.json"))
-        try:
-            os.remove(os.path.join(d, ".stratum", "st-typed.json"))
-        except OSError:
-            pass
+        t = stamp.get("time") if stamp else None
+        if stamp is None or stamp.get("session") == sid or not isinstance(t, (int, float)) \
+                or abs(time.time() - t) > WINDOW:
+            try:
+                os.remove(os.path.join(d, ".stratum", "st-typed.json"))
+            except OSError:
+                pass
     path = os.path.join(d, ".stratum", "state.json")
     try:
         state = json.load(open(path, "rb"))
@@ -245,13 +253,14 @@ def main():
         if task:
             names = [k for k in FIELD if k in norm(task.group(1))]
         elif n in YES[1:] and gate:
-            names, need = ["commit auto"], ['"yes, commit auto"']
+            names, need = ["commit auto"], [OFFER]
         elif n in GRILL and state.get("phase") == "define":
             names = [k for k in FIELD if k in n]
-            need = [f'"{k}"' for k in names]
+            need = ["Last question: answer "] + [f'"{k}"' for k in names]
         if names and valid() and all(q in reply() for q in need) and worker_session is not None \
                 and not worker_session(data.get("cwd") or d):
-            feature = state.get("feature_directory") if n in YES else None
+            feature = state.get("feature_directory") if n in YES or not task and "define_before" not in state \
+                else None
             lane = None if task else state.get("lane")
             if not (live() and "ended" not in (rec.get("commit"), rec.get("gates"))
                     and (rec.get("feature") is None or feature is None or rec.get("feature") == feature)):
@@ -271,6 +280,7 @@ def main():
     elif name == "design" and (prompt or said == "design" or not (old == "build" or (
             state.get("lane") == "none" and state.get("skill") and state.get("skill_session") == sid))):
         state.update(phase="design", lane="design")
+        bind("lane", "design", "lane")
     elif name in PHASES and (name in ("define", "fast", "quick", "full") or state.get("feature_directory")):
         phase = name
         if phase != "full":
@@ -294,8 +304,10 @@ def main():
         if phase in BEFORE and old not in (BEFORE[phase], phase):
             notes.append(f"Stratum: phase {phase} started out of order (was {old}, expected "
                          f"{BEFORE[phase]} or {phase}). Warn the user once in one line, then run.")
-    elif tool == "Agent" and old == "design" and said == "quick":
-        state.update(phase=None, lane="quick")
+    elif tool == "Agent" and said == "quick":
+        if state.get("lane") != "quick":
+            state.update(phase=None, lane="quick")
+        bind("lane", "quick", "lane")
     if state != loaded:
         save(path, state)
     keep()
