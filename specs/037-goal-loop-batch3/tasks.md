@@ -273,7 +273,7 @@ description: "Task list for 037 goal loop batch 3"
     - the refused gate (D43, V14), as the sentence "At an open gate, only "yes" or "yes, commit auto" keeps the grants: any other answer, an option code or a question ends them.";
     - the limits: the Bash lock matches text (D36); keys sent into the main session's pane read as typed (D38); the module API is early access (research.md R2); and (D46) the sentence "If you leave a build with no gate open, the commit grant stays on until your next typed lane command, a lane change or the session end."
   Owns: `README.md`. Test: grep -qF "into the main session's pane" README.md && grep -qF '"risk-high": true' README.md && grep -qF "Commit grant and auto gates" README.md && grep -qF "the new lane starts with no grant" README.md && grep -qF "an option code or a question ends them" README.md && grep -qF "the commit grant stays on until your next typed lane command" README.md.
-- [ ] T014 [P] Harness model (`docs/harness/`):
+- [x] T014 [P] Harness model (`docs/harness/`):
   - In `docs/harness/model/hooks.c4`, add the element `st-typed-mjs` for `hooks/st-typed.mjs` and its relations: `claude` runs it on `prompt.submit`, it writes `.stratum/st-typed.json`, `st-phase.py` reads and writes the new files, `st-git-guard.py` reads `st-grant.json`.
   - In `docs/harness/model/data.c4`, add the three `datafile` elements.
   - Change the hooks counts in `docs/harness/atlas/data.mjs`, `docs/harness/atlas/atlas.html` and `docs/harness/atlas/SYSTEM.md` to what the test names.

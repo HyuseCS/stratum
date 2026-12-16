@@ -96,6 +96,24 @@ model {
         data '.stratum/powerline.json'
       }
     }
+    st-gates-json = datafile '.stratum/st-gates.json' {
+      summary 'The gate stops under auto gates: risk-high and move-up. The user writes it by hand, the orchestrator reads it.'
+      metadata {
+        data '.stratum/st-gates.json'
+      }
+    }
+    st-grant-json = datafile '.stratum/st-grant.json' {
+      summary 'The commit and auto gates grant of one run, from words the user typed. Only st-phase.py writes it, st-git-guard.py reads it.'
+      metadata {
+        data '.stratum/st-grant.json'
+      }
+    }
+    st-typed-json = datafile '.stratum/st-typed.json' {
+      summary 'The typed stamp of the last prompt: session, prompt hash and time. st-typed.mjs writes it, st-phase.py reads and removes it.'
+      metadata {
+        data '.stratum/st-typed.json'
+      }
+    }
     state-json = datafile '.stratum/state.json' {
       summary 'The current feature, phase, lane and risk level of this checkout. st-phase.py writes it and specify.md makes it empty.'
       metadata {

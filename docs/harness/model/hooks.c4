@@ -37,7 +37,7 @@ model {
       }
     }
     hooks-json = hook 'hooks.json' {
-      summary 'Lists the hook modules Claude Code loads: token-weather.mjs.'
+      summary 'Lists the hook modules Claude Code loads: token-weather.mjs and st-typed.mjs.'
       metadata {
         path 'hooks/hooks.json'
       }
@@ -76,6 +76,12 @@ model {
       summary 'Prints the communication rules, the session handoff and the Stratum reply rules. In a worktree it links the shared .stratum files from the main checkout.'
       metadata {
         path 'hooks/st-session-start.sh'
+      }
+    }
+    st-typed-mjs = hook 'st-typed.mjs' {
+      summary 'On each prompt it writes the typed stamp: session, prompt hash for a prompt the user typed, and time.'
+      metadata {
+        path 'hooks/st-typed.mjs'
       }
     }
     token-weather-mjs = hook 'token-weather.mjs' {
@@ -158,6 +164,7 @@ model {
   claude -[reads]-> hooks.commands-json 'hook commands by event and matcher'
   claude -[reads]-> hooks.hooks-json 'hook module list'
   claude -[runs]-> hooks.token-weather-mjs 'module on session.start and turn.complete'
+  claude -[runs]-> hooks.st-typed-mjs 'module on prompt.submit'
   claude -[runs]-> statusline.st-statusline-sh 'session JSON on stdin'
 
   events.pre-tool-use -[runs]-> hooks.st-git-guard-py 'matcher Bash'
@@ -167,12 +174,14 @@ model {
   events.permission-request -[runs]-> hooks.st-approve-py 'no matcher, every permission request'
   events.session-start -[runs]-> hooks.st-session-start-sh 'matcher startup|resume|clear|compact'
   events.session-start -[runs]-> hooks.ponytail-activate-js 'matcher startup|resume|clear|compact'
+  events.session-start -[runs]-> hooks.st-phase-py 'matcher resume|clear'
   events.subagent-start -[runs]-> hooks.ponytail-subagent-js 'no matcher, every subagent'
   events.user-prompt-submit -[runs]-> hooks.ponytail-mode-tracker-js 'no matcher, every prompt'
   events.user-prompt-submit -[runs]-> hooks.st-phase-py 'no matcher, every prompt'
   events.post-tool-use -[runs]-> hooks.st-phase-py 'matcher Bash|Write|Edit|MultiEdit|Agent'
   events.stop -[runs]-> hooks.st-phase-py 'no matcher, end of each reply'
   events.session-end -[runs]-> hooks.st-handoff-facts-sh 'no matcher, session end'
+  events.session-end -[runs]-> hooks.st-phase-py 'no matcher, session end'
   events.pre-compact -[runs]-> hooks.st-handoff-facts-sh 'no matcher, before compaction'
 
   hooks.st-approve-py -[reads]-> stratum.approve 'session id, owned paths, ok and user answer files'
@@ -184,6 +193,8 @@ model {
 
   hooks.st-git-guard-py -[reads]-> stratum.git-guard-json 'commit mode, destructive git modes and guarded branch'
   hooks.st-git-guard-py -[reads]-> stratum.commit-standard 'exists check for the subject checks'
+  hooks.st-git-guard-py -[reads]-> stratum.st-grant-json 'commit grant for a commit in mode ask'
+  hooks.st-git-guard-py -[reads]-> stratum.state-json 'feature, phase and lane for the commit grant'
   hooks.st-git-guard-py -[passes]-> claude 'ask or deny decision with the reason'
 
   hooks.st-handoff-facts-sh -[reads]-> stratum.state-json 'phase, lane and feature directory'
@@ -196,6 +207,10 @@ model {
   hooks.st-phase-py -[reads]-> stratum.state-json 'phase, lane, feature directory, skill and define_before'
   hooks.st-phase-py -[reads]-> project.specs 'spec folder names before and after a Define'
   hooks.st-phase-py -[writes]-> stratum.state-json 'phase, lane, skill, skill session, risk, feature_directory, define_before, phase done and the label clear'
+  hooks.st-phase-py -[reads]-> stratum.st-typed-json 'typed stamp on each prompt'
+  hooks.st-phase-py -[writes]-> stratum.st-typed-json 'removes the stamp on each prompt'
+  hooks.st-phase-py -[reads]-> stratum.st-grant-json 'grant record'
+  hooks.st-phase-py -[writes]-> stratum.st-grant-json 'grant from typed words, binding and end marks'
   hooks.st-phase-py -[passes]-> claude 'reply label and out-of-order phase warning'
 
   hooks.st-session-start-sh -[reads]-> plugin.sr-opus-5-md 'communication rules'
@@ -207,6 +222,8 @@ model {
   hooks.st-session-start-sh -[passes]-> claude 'communication rules, session handoff, Stratum reply rules and the background-run rule'
 
   hooks.token-weather-mjs -[writes]-> stratum.weather-json 'compaction threshold and mean token growth'
+
+  hooks.st-typed-mjs -[writes]-> stratum.st-typed-json 'session, prompt hash and time'
 
   hooks.ponytail-activate-js -[reads]-> hooks.ponytail-config-js 'module: default mode and Claude config folder'
   hooks.ponytail-activate-js -[reads]-> hooks.ponytail-instructions-js 'module: ponytail rules text'
