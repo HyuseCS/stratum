@@ -292,7 +292,7 @@ description: "Task list for 037 goal loop batch 3"
   - one plain `yes` run (the no-grant control) has its commit read `ask: git commit (commit: ask)`;
   - one run answered `yes, commit auto` at the gate has its commit read `allow` (D27);
   - one `auto gates commit auto` run at `risk: high` stops at the gate (the `risk-high` stop, D45), and the `no` answer ends both grants with `refused` and makes no commit.
-  This task changes no tracked file except the trace's own `decisions.md` line and typo fixes on the `st037-trace` branch. The user edits `.stratum/git-guard.json` (git-ignored) and puts it back. Test (quickstart Q2 step 9; it checks the `decisions.md` line on `st037-trace`, the commit decisions allow, ask, allow with no other commit, and the `refused` end): git show st037-trace:specs/037-goal-loop-batch3/decisions.md | grep -qF ', auto gates):' && python3 -I /tmp/st037-probe/bin/commits.py allow ask allow. Q2 runs in one new session, because the script takes the session from the grant record.
+  This task changes no tracked file except the trace's own `decisions.md` line and typo fixes on the `st037-trace` branch. The user edits `.stratum/git-guard.json` (git-ignored) and puts it back. Test (quickstart Q2 step 9; it checks the `decisions.md` line on `st037-trace`, the commit decisions allow, ask, allow with no other commit, and the `refused` end): start=$(git merge-base st037-trace stratum-160-b3) && git diff "$start" st037-trace -- specs/037-goal-loop-batch3/decisions.md | grep -q '^+.*, auto gates):' && python3 -I /tmp/st037-probe/bin/commits.py allow ask allow. Q2 runs in one new session, because the script takes the session from the grant record.
 
 ---
 
