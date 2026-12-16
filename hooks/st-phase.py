@@ -23,6 +23,7 @@ DONE = re.compile(PRE + r"Phase: done\.?(?:\*\*|`)?[ \t]*$", re.M)
 CLEAR = re.compile(PRE + r"Build done\.?(?:\*\*|`)?[ \t]*$", re.M)
 SPEC = re.compile(r"[A-Za-z0-9._-]+")
 START = "\x00lane"
+STARTS = re.compile(START + "([a-z-]*)")
 GATE_MARK = 'Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.'
 OFFER = '"yes", or "yes, commit auto"'
 TASK = re.compile(r"\s*/stratum:st(?:-full|-fast|-define)?[ \t]+\S.*?[ \t]"
@@ -68,7 +69,7 @@ def lane_start(b):
     i = b.get("input")
     m = b.get("type") == "tool_use" and b.get("name") == "Skill" and isinstance(i, dict) \
         and isinstance(i.get("skill"), str) and NAME.match("/" + i["skill"])
-    return bool(m) and (m.group(1) in PHASES or m.group(1) == "design")
+    return m.group(1) if m and (m.group(1) in PHASES or m.group(1) == "design") else None
 
 
 def turn_text(path, pid, skip=None):
@@ -112,7 +113,7 @@ def turn_text(path, pid, skip=None):
                             continue
                         return "\n".join(reversed(texts))
                     if kind == "assistant" and isinstance(content, list):
-                        texts += [START if lane_start(b) else b["text"] for b in reversed(content)
+                        texts += [START + lane_start(b) if lane_start(b) else b["text"] for b in reversed(content)
                                   if isinstance(b, dict) and (lane_start(b) or b.get("type") == "text"
                                                               and isinstance(b.get("text"), str))]
     except Exception:
@@ -178,11 +179,6 @@ def main():
             rec["time"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             save(grant_path, rec)
 
-    if event in ("UserPromptSubmit", "SessionStart") and rec is not None and sid and not data.get("agent_id") \
-            and rec.get("session") != sid:
-        hit = {f: "ended" for f in BOTH if rec.get(f) == "on"}
-        if hit:
-            rec.update(hit, ended_by="session")
     if event in ("SessionEnd", "SessionStart"):
         if event == "SessionEnd" or data.get("source") in ("resume", "clear"):
             stop(BOTH, "session")
@@ -211,7 +207,7 @@ def main():
     if not data.get("agent_id") and (event == "Stop" or tool == "Agent" or (tool == "Skill" and event == "PreToolUse")):
         text = turn_text(data.get("transcript_path"), data.get("prompt_id"))
         last = data.get("last_assistant_message")
-        if event == "Stop" and isinstance(last, str) and not ("\n" + text.replace(START, "").rstrip()).endswith(
+        if event == "Stop" and isinstance(last, str) and not ("\n" + STARTS.sub("", text).rstrip()).endswith(
                 "\n" + last.rstrip()):
             text += "\n" + last
     ask = prompt and ASK.fullmatch(data["prompt"])
@@ -242,22 +238,23 @@ def main():
         p = data["prompt"]
         n = norm(p)
         valid = functools.cache(lambda: typed(stamp, data, p))
-        reply = functools.cache(lambda: turn_text(data.get("transcript_path"), None, p).replace(START, ""))
+        reply = functools.cache(lambda: STARTS.sub("", turn_text(data.get("transcript_path"), None, p)))
         gate = state.get("phase") == "inspect" or state.get("lane") == "fast" and state.get("phase") == "fast"
         if LANE.match(p) and live() and rec.get("prompt_id") != data.get("prompt_id"):
             stop(BOTH, "new run")
         if n not in YES and live() and valid() and (GATE_MARK in reply() or OFFER in reply() and gate):
             stop(BOTH, "refused")
         task = "\n" not in p and TASK.fullmatch(p)
-        names, need = [], []
+        names, need, where = [], [], reply
         if task:
             names = [k for k in FIELD if k in norm(task.group(1))]
         elif n in YES[1:] and gate:
             names, need = ["commit auto"], [OFFER]
         elif n in GRILL and state.get("phase") == "define":
             names = [k for k in FIELD if k in n]
-            need = ["Last question: answer "] + [f'"{k}"' for k in names]
-        if names and valid() and all(q in reply() for q in need) and worker_session is not None \
+            need = [f'"{k}"' for k in names]
+            where = lambda: next((s for s in reversed(reply().splitlines()) if "Last question: answer " in s), "")
+        if names and valid() and all(q in where() for q in need) and worker_session is not None \
                 and not worker_session(data.get("cwd") or d):
             feature = state.get("feature_directory") if n in YES or not task and "define_before" not in state \
                 else None
@@ -304,7 +301,8 @@ def main():
         if phase in BEFORE and old not in (BEFORE[phase], phase):
             notes.append(f"Stratum: phase {phase} started out of order (was {old}, expected "
                          f"{BEFORE[phase]} or {phase}). Warn the user once in one line, then run.")
-    elif tool == "Agent" and said == "quick":
+    elif tool == "Agent" and said == "quick" \
+            and set(STARTS.findall(text[[*RISK.finditer(text)][-1].end():])) <= {"quick"}:
         if state.get("lane") != "quick":
             state.update(phase=None, lane="quick")
         bind("lane", "quick", "lane")
@@ -324,6 +322,8 @@ def main():
     mode = (load(os.path.join(d, ".stratum", "git-guard.json")) or {}).get("commit")
     if mode not in ("auto", "ask", "deny"):
         mode = os.environ.get("CLAUDE_PLUGIN_OPTION_COMMIT", "").strip()
+    if prompt and not data.get("agent_id") and live() and rec.get("gates") == "on":
+        extra.append("Stratum: auto gates on.")
     if prompt and mode == "auto":
         extra.append("Stratum: commit mode is auto.")
     notes += extra

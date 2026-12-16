@@ -857,6 +857,23 @@ class PhaseHookTest(unittest.TestCase):
             self.put_grant(lane=None, feature=None)
             self.pre_agent(self.transcript(prompt_line("go"), reply_line("Lane: Quick, risk low (x)")))
             self.assertEqual(self.grant()["lane"], "quick")
+        with self.subTest("G14 (f) quick replay after a later fast start"):
+            self.clean()
+            self.write_state(lane="fast", phase="fast")
+            self.put_grant(lane="fast", feature=None)
+            before = self.fields()
+            self.pre_agent(self.transcript(prompt_line("go"), reply_line("Lane: Quick, risk low (x)"),
+                                           skill_line("stratum:st-fast")))
+            self.assertEqual((self.read_state()["lane"], self.read_state()["phase"]), ("fast", "fast"))
+            self.assertEqual(self.fields(), before)
+        with self.subTest("G14 (g) control: a quick start after the quick line still routes quick"):
+            self.clean()
+            self.write_state(lane="full", phase="plan", feature_directory="specs/001-x")
+            self.put_grant(lane=None, feature=None)
+            self.pre_agent(self.transcript(prompt_line("go"), reply_line("Lane: Quick, risk low (x)"),
+                                           skill_line("stratum:st-quick")))
+            self.assertEqual((self.read_state()["lane"], self.read_state()["phase"]), ("quick", None))
+            self.assertEqual(self.grant()["lane"], "quick")
 
     def test_grant_gate_needs_full_offer(self):
         """G15 D55: a phrase quoted in prose opens no gate"""
@@ -871,25 +888,21 @@ class PhaseHookTest(unittest.TestCase):
                 self.assertNotIn("grant written", out)
 
     def test_grant_other_session_ends(self):
-        """G16 D56: another session's prompt or start ends this checkout's record"""
-        def run(name, send, want):
+        """G16 D64: another session's prompt or start leaves this checkout's record"""
+        def run(name, send):
             with self.subTest("G16 " + name):
                 self.clean()
                 self.write_state(feature_directory="specs/001-x", phase="build", lane="full")
                 self.put_grant()
                 before = self.fields()
                 send()
-                if want:
-                    self.assertEqual((self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"]),
-                                     ("ended", "ended", "session"))
-                else:
-                    self.assertEqual(self.fields(), before)
-        run("prompt s9", lambda: self.prompt("hello", sid="s9"), True)
-        run("session start s9", lambda: self.send("SessionStart", source="startup", session_id="s9"), True)
+                self.assertEqual(self.fields(), before)
+        run("prompt s9", lambda: self.prompt("hello", sid="s9"))
+        run("session start s9", lambda: self.send("SessionStart", source="startup", session_id="s9"))
         run("control prompt s9 subagent", lambda: self.run_hook({
-            "hook_event_name": "UserPromptSubmit", "prompt": "hello", "session_id": "s9", "agent_id": "a1"}), False)
-        run("control session end s9", lambda: self.send("SessionEnd", session_id="s9"), False)
-        run("control prompt s1", lambda: self.prompt("hello"), False)
+            "hook_event_name": "UserPromptSubmit", "prompt": "hello", "session_id": "s9", "agent_id": "a1"}))
+        run("control session end s9", lambda: self.send("SessionEnd", session_id="s9"))
+        run("control prompt s1", lambda: self.prompt("hello"))
         for name, sid, age, stays in (("fresh s9 stamp stays", "s9", 0, True),
                                       ("stale s9 stamp goes", "s9", 31, False)):
             with self.subTest("G16 " + name):
@@ -905,6 +918,43 @@ class PhaseHookTest(unittest.TestCase):
         self.typed("commit auto", pid="p3", transcript=self.gate_transcript(
             'Last question: answer "auto gates", "commit auto", "auto gates commit auto" or "no".'))
         self.assertEqual((self.grant()["feature"], self.grant()["commit"]), ("specs/001-x", "on"))
+
+    def test_grant_auto_gates_note(self):
+        """G18 D63: the owning session's main-thread prompt says auto gates are on"""
+        note = "Stratum: auto gates on."
+        rows = (("s1 on", dict(), dict(), True),
+                ("s9", dict(), dict(session_id="s9"), False),
+                ("gates ended", dict(gates="ended"), dict(), False),
+                ("subagent", dict(), dict(agent_id="a1"), False))
+        for name, record, fields, want in rows:
+            with self.subTest("G18 " + name):
+                self.clean()
+                self.write_state(feature_directory="specs/001-x", phase="build", lane="full")
+                self.put_grant(**record)
+                out = self.notes(self.submit("hello", **fields))
+                self.assertEqual(note in out, want)
+        with self.subTest("G18 task line grants auto gates"):
+            self.clean()
+            self.write_state(lane="full", phase="done", feature_directory="specs/001-x")
+            self.put(os.path.join(self.proj, ".stratum", "git-guard.json"), commit="auto")
+            out = self.notes(self.typed("/stratum:st #160 auto gates"))
+            self.assertLess(out.index("Stratum: grant written: auto gates."), out.index(note))
+            self.assertTrue(out.endswith(note + " Stratum: commit mode is auto."), out)
+        for text, want in (("no", False), ("yes", True)):
+            with self.subTest("G18 fast gate answer " + text):
+                self.clean()
+                self.write_state(lane="fast", phase="fast")
+                self.put_grant(lane="fast", feature=None)
+                out = self.notes(self.typed(text, pid="p3", transcript=self.gate_transcript(FAST_GATE)))
+                self.assertEqual(note in out, want)
+
+    def test_grant_grill_line(self):
+        """G19 D64: each grill phrase must sit on the last question line"""
+        self.write_state(phase="define", lane="full", feature_directory="specs/001-x", define_before=[])
+        out = self.typed("auto gates", pid="p3", transcript=self.gate_transcript(
+            'We talk about "auto gates" here.\nLast question: answer "commit auto" or "no".'))
+        self.assertIsNone(self.grant())
+        self.assertNotIn("grant written", out)
 
     def test_risk_from_reply(self):
         line = reply_line("[Orchestrator]\n\nLane: full, risk high (data model: x). Say so.")
