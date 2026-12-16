@@ -55,7 +55,7 @@ description: "Task list for 037 goal loop batch 3"
 
 **Independent Test**: `node tests/test_typed_module.mjs` and `python3 tests/test_phase_hook.py -k grant`.
 
-- [ ] T003 [P] Write `tests/test_typed_module.mjs` in the form of `tests/test_token_weather.mjs`: import `../hooks/st-typed.mjs`, collect the handler with `register`, and drive it with a fake `$` (`fs.exists`, `fs.write`, `session.id` that returns `s1`) and a fake `next` that records its calls and returns `{ text: "ok" }`. Cases:
+- [X] T003 [P] Write `tests/test_typed_module.mjs` in the form of `tests/test_token_weather.mjs`: import `../hooks/st-typed.mjs`, collect the handler with `register`, and drive it with a fake `$` (`fs.exists`, `fs.write`, `session.id` that returns `s1`) and a fake `next` that records its calls and returns `{ text: "ok" }`. Cases:
   - TM1: origin `composer`, text `hello`: one write to `.stratum/st-typed.json` whose JSON is `{session: "s1", sha256: "2cf24dba5fb0a30e26e83b2ac5b9e29e1b161e5c1fa7425e73043362938b9824", time: <number>}` (the SHA-256 of `hello`), has no `text` key, and ends with `\n`. Also text `é ok`: `sha256` is the hex of `crypto.subtle.digest` over its UTF-8 bytes, computed in the test.
   - TM2: origin `composer`, `command: {name: "stratum:st", args: "#160 auto gates"}`, text `/stratum:st #160 auto gates`: `sha256` is the hash of the full line.
   - TM3: each origin kind `sdk`, `peer`, `peer-send-message`, `scheduled-trigger`, `task-notification`, `plugin`, `unclassified`, and no origin at all: `sha256` is `null`.
@@ -66,7 +66,7 @@ description: "Task list for 037 goal loop batch 3"
   - TM8: `hooks/hooks.json` parses and its `modules` list is `["./token-weather.mjs", "./st-typed.mjs"]` (contract C7). Without this entry the module never loads and no grant is ever made.
   - TM9 (contract C8, the stamp is written before `next`): a fake `fs.write` that returns a promise which resolves only after a `setTimeout` of 20 ms and then sets a flag `written`. The fake `next` records `written` when it runs. For a `composer` prompt, `next` ran once, and `written` was `true` at that moment.
   Red: the import of the missing module throws, and the file exits 1. Owns: `tests/test_typed_module.mjs`. Test: node tests/test_typed_module.mjs.
-- [ ] T004 [P] Write the grant tests in `tests/test_phase_hook.py`, in `PhaseHookTest` after `test_hook_registered`. Add helpers:
+- [X] T004 [P] Write the grant tests in `tests/test_phase_hook.py`, in `PhaseHookTest` after `test_hook_registered`. Add helpers:
   - `stamp(text, sid="s1", age=0)` writes `.stratum/st-typed.json` (E1) with `sha256` set to `hashlib.sha256(text.encode("utf-8")).hexdigest()`, or `null` when `text` is `None`;
   - `typed(text, sid="s1", pid="p2", transcript=None)` writes a valid stamp and sends `UserPromptSubmit` with `prompt_id` and `transcript_path`;
   - `grant()` reads `.stratum/st-grant.json` or returns `None`.
@@ -127,8 +127,8 @@ description: "Task list for 037 goal loop batch 3"
   - G12 `test_grant_hooks_registered`: in `hooks/commands.json` (contract C7), the `SessionEnd` entry holds `CMD`, and exactly one `SessionStart` entry with matcher `resume|clear` holds `CMD`.
   - G13 `test_grant_stamp_consumed` (each stamp is used once, also when T006 exits early): with a valid stamp for its own text, each of these prompts leaves no `.stratum/st-typed.json` and writes no record: `hello`; `please read about auto gates in the issue`; `yes, commit auto` with `phase: build`; and `/stratum:st #160 auto gates` with a stamp 31 s old.
   Red: G1, G4, G5, G7 to G13 fail; G2, G3 and G6 pass on the base (no grant code yet). They must also pass after T006. Owns: `tests/test_phase_hook.py`. Test: python3 tests/test_phase_hook.py -k grant.
-- [ ] T005 Build `hooks/st-typed.mjs` (contract C8, data-model E1). Add `./st-typed.mjs` to `hooks/hooks.json` (contract C7). Test: node tests/test_typed_module.mjs.
-- [ ] T006 Build the grant writer in `hooks/st-phase.py` and the two registrations in `hooks/commands.json` (contracts C1, C3, C7, data-model E1 and E2):
+- [X] T005 Build `hooks/st-typed.mjs` (contract C8, data-model E1). Add `./st-typed.mjs` to `hooks/hooks.json` (contract C7). Test: node tests/test_typed_module.mjs.
+- [X] T006 Build the grant writer in `hooks/st-phase.py` and the two registrations in `hooks/commands.json` (contracts C1, C3, C7, data-model E1 and E2):
   - Load `worker_session` from `hooks/st-approve.py` as the `importlib` block at the top of `hooks/st-git-guard.py` does. On a load error, make no grant.
   - At `UserPromptSubmit`, in this order, all before the existing lane-start branch (so a lane command with phrases binds `lane` in the same run):
     1. read and remove `.stratum/st-typed.json`, on every prompt, whatever comes next;
@@ -166,7 +166,7 @@ description: "Task list for 037 goal loop batch 3"
 
 **Independent Test**: `python3 tests/test_git_guard.py -k grant` and `python3 tests/test_git_guard.py -k staged`.
 
-- [ ] T007 [P] [US1] Write the guard tests in `tests/test_git_guard.py`, in `GitGuardTest`.
+- [X] T007 [P] [US1] Write the guard tests in `tests/test_git_guard.py`, in `GitGuardTest`.
   Add a helper `granted_repo(commit="on", session="s1", feature="specs/001-x", state=None)`. It writes `.stratum/st-grant.json` (E2) and `.stratum/state.json` (default `{"feature_directory": "specs/001-x", "phase": "build", "lane": "full"}`) in `self.repo`, and points `HEAD` at `refs/heads/feat-x` with `git symbolic-ref`. Run every new case with `session="s1"`, `env={"CLAUDE_PROJECT_DIR": self.repo}` and `set_mode("ask")`, unless a case says otherwise.
   Cases:
   - GG1 `test_grant_allows`: `git commit -m 'fix: x'` gives `(None, "")`. The same in a subfolder `cwd`.
@@ -192,7 +192,7 @@ description: "Task list for 037 goal loop batch 3"
   - GG5 `test_grant_modes` (US1 scenario 6, SC-005): mode `auto` with no grant, and with the grant, gives `(None, "")` as today. Mode `deny` with the grant gives `deny`.
   - GG6 `test_staged_empty_line` (FR-007): mode `ask` with nothing staged in `self.repo`. The reason holds `Nothing is staged yet. Files that this command adds are not listed.` and not `No files are staged.`
   Red: GG1, the GG4 control and GG6 fail. GG2, GG3, GG5 and the other GG4 rows pass on the base and must pass after T008. Owns: `tests/test_git_guard.py`. Test: python3 tests/test_git_guard.py -k grant && python3 tests/test_git_guard.py -k staged.
-- [ ] T008 [US1] Build the commit grant in `hooks/st-git-guard.py` (data-model E2 "Read by the guard", research.md R7 and R8):
+- [X] T008 [US1] Build the commit grant in `hooks/st-git-guard.py` (data-model E2 "Read by the guard", research.md R7 and R8):
   - Add a keyword parameter `session=None` to `judge()`. In `main()`, `check()` passes `session=data.get("session_id")` to `judge()`. No new module-level value.
   - Add `granted(gitdir, session)`.
   - Change the `commit` condition in `judge()` to `not amend and not elsewhere and not trailer and (m == "auto" or m == "ask" and granted(gitdir, session))`, so the amend, elsewhere and trailer checks run before `granted()` reads a file or runs `git`.
@@ -215,8 +215,8 @@ description: "Task list for 037 goal loop batch 3"
 
 **Independent Test**: `bash tests/test_lane_steps.sh`; the live trace T016 (SC-004).
 
-- [ ] T009 [P] [US2] Add the contract C10 rows to the `rows <<'EOF'` block of `tests/test_lane_steps.sh`, after row 37. Each pin has 5 words or fewer and sits on one line of its file, so `tests/test_pin_unique.sh` passes. Red: rows 38 to 46 print `FAIL`, and the file exits 1. Owns: `tests/test_lane_steps.sh`. Test: bash tests/test_lane_steps.sh && bash tests/test_pin_unique.sh.
-- [ ] T010 [US2] Edit the five skills with contract C9 S1 to S5, word for word:
+- [X] T009 [P] [US2] Add the contract C10 rows to the `rows <<'EOF'` block of `tests/test_lane_steps.sh`, after row 37. Each pin has 5 words or fewer and sits on one line of its file, so `tests/test_pin_unique.sh` passes. Red: rows 38 to 46 print `FAIL`, and the file exits 1. Owns: `tests/test_lane_steps.sh`. Test: bash tests/test_lane_steps.sh && bash tests/test_pin_unique.sh.
+- [X] T010 [US2] Edit the five skills with contract C9 S1 to S5, word for word:
   - `skills/st/SKILL.md`: the new section 4, before `## Always`;
   - `skills/st-fast/SKILL.md`: the step 2 `**Gate:**` line;
   - `skills/st-plan/SKILL.md`: step 2, after the `[screen]` sentence;
