@@ -6,7 +6,7 @@ _Question status: **9 open · 1 resolved**._
 
 ## One paragraph
 
-Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 113 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.
+Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 114 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.
 
 ## Decisions locked
 
@@ -278,7 +278,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **What it does.** Claude Code calls out moments like "a tool is about to run", "a session starts" or "you sent a prompt". Stratum lists which hook file runs at each one. Claude Code also runs the status line command named in its settings, with no hook event.
 
-**How it's built.** `hooks/commands.json` binds each event and tool matcher to its hook commands. `hooks/hooks.json` lists the hook modules `token-weather.mjs` and `st-typed.mjs`. Events: PreToolUse, PermissionRequest, SessionStart, SubagentStart, UserPromptSubmit, SessionEnd, PreCompact. LikeC4 ids: `claude`, `events.pre-tool-use`, `events.permission-request`, `events.session-start`, `events.subagent-start`, `events.user-prompt-submit`, `events.session-end`, `events.pre-compact`, `hooks.commands-json`, `hooks.hooks-json`.
+**How it's built.** `hooks/commands.json` binds each event and tool matcher to its hook commands. `hooks/hooks.json` names the one hook module `hooks/modules.mjs`, which loads `token-weather.mjs` and `st-typed.mjs`. Events: PreToolUse, PermissionRequest, SessionStart, SubagentStart, UserPromptSubmit, SessionEnd, PreCompact. LikeC4 ids: `claude`, `events.pre-tool-use`, `events.permission-request`, `events.session-start`, `events.subagent-start`, `events.user-prompt-submit`, `events.session-end`, `events.pre-compact`, `hooks.commands-json`, `hooks.hooks-json`, `hooks.modules-mjs`.
 
 **Steps in execution.**
 
@@ -444,14 +444,14 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 
 **Platform gives:** Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.
 
-**We own:** The 48 skills, 17 agents, 18 hook files, 3 statusline files, 17 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.
+**We own:** The 48 skills, 17 agents, 19 hook files, 3 statusline files, 17 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.
 
 ## Planned filesystem
 
 ```
 skills/           48 skill folders, one SKILL.md each
 agents/           17 agent files
-hooks/            commands.json, hooks.json and 8 hook files
+hooks/            commands.json, hooks.json and 9 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
 scripts/          17 shell scripts

@@ -37,9 +37,15 @@ model {
       }
     }
     hooks-json = hook 'hooks.json' {
-      summary 'Lists the hook modules Claude Code loads: token-weather.mjs and st-typed.mjs.'
+      summary 'Names the one hook module Claude Code loads: modules.mjs.'
       metadata {
         path 'hooks/hooks.json'
+      }
+    }
+    modules-mjs = hook 'modules.mjs' {
+      summary 'The hook module Claude Code loads. It imports token-weather.mjs and st-typed.mjs and registers each, token-weather.mjs first.'
+      metadata {
+        path 'hooks/modules.mjs'
       }
     }
     st-approve-py = hook 'st-approve.py' {
@@ -163,8 +169,9 @@ model {
 
   claude -[reads]-> hooks.commands-json 'hook commands by event and matcher'
   claude -[reads]-> hooks.hooks-json 'hook module list'
-  claude -[runs]-> hooks.token-weather-mjs 'module on session.start and turn.complete'
-  claude -[runs]-> hooks.st-typed-mjs 'module on prompt.submit'
+  claude -[runs]-> hooks.modules-mjs 'the one hooks module'
+  hooks.modules-mjs -[runs]-> hooks.token-weather-mjs 'module on session.start and turn.complete'
+  hooks.modules-mjs -[runs]-> hooks.st-typed-mjs 'module on prompt.submit'
   claude -[runs]-> statusline.st-statusline-sh 'session JSON on stdin'
 
   events.pre-tool-use -[runs]-> hooks.st-git-guard-py 'matcher Bash'

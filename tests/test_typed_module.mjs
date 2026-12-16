@@ -147,7 +147,14 @@ await check("TM6 session.id throws", async () => {
 
 await check("TM8 hooks.json modules", async () => {
   const conf = JSON.parse(readFileSync(fileURLToPath(new URL("../hooks/hooks.json", import.meta.url)), "utf8"));
-  assert.deepEqual(conf.modules, ["./token-weather.mjs", "./st-typed.mjs"]);
+  assert.deepEqual(conf.modules, ["./modules.mjs"]);
+});
+
+await check("TM17 modules.mjs registers token-weather then st-typed", async () => {
+  const entry = await import(fileURLToPath(new URL("../hooks/modules.mjs", import.meta.url)));
+  const seen = [];
+  entry.register((event, a, b) => seen.push([event, typeof (b ?? a)]));
+  assert.deepEqual(seen, [["session.start", "function"], ["turn.complete", "function"], ["prompt.submit", "function"]]);
 });
 
 await check("TM9 stamp on disk before next", async () => {

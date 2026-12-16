@@ -695,6 +695,7 @@ graph TB
     Hooks.Ponytail_config_js@{ shape: rectangle, label: "ponytail-config.js" }
     Hooks.Commands_json@{ shape: rectangle, label: "commands.json" }
     Hooks.Hooks_json@{ shape: rectangle, label: "hooks.json" }
+    Hooks.Modules_mjs@{ shape: rectangle, label: "modules.mjs" }
     Hooks.St_typed_mjs@{ shape: rectangle, label: "st-typed.mjs" }
     Hooks.Token_weather_mjs@{ shape: rectangle, label: "token-weather.mjs" }
   end
@@ -732,6 +733,9 @@ Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob`" .-> Hooks.St_approve_py
   Events.Session_end -. "`no matcher, session end`" .-> Hooks.St_handoff_facts_sh
   Events.Session_end -. "`no matcher, session end`" .-> Hooks.St_phase_py
   Events.Pre_compact -. "`no matcher, before compaction`" .-> Hooks.St_handoff_facts_sh
+  Hooks.Modules_mjs -. "`module on prompt.submit`" .-> Hooks.St_typed_mjs
+  Hooks.Modules_mjs -. "`module on session.start and 
+turn.complete`" .-> Hooks.Token_weather_mjs
   Hooks.Ponytail_activate_js -. "`module: default mode and Claude config 
 folder`" .-> Hooks.Ponytail_config_js
   Hooks.Ponytail_activate_js -. "`module: ponytail rules text`" .-> Hooks.Ponytail_instructions_js
@@ -765,9 +769,7 @@ statusline setup note`" .-> Claude
   Statusline.St_statusline_sh -. "`status line text`" .-> Claude
   Claude -. "`hook commands by event and matcher`" .-> Hooks.Commands_json
   Claude -. "`hook module list`" .-> Hooks.Hooks_json
-  Claude -. "`module on prompt.submit`" .-> Hooks.St_typed_mjs
-  Claude -. "`module on session.start and 
-turn.complete`" .-> Hooks.Token_weather_mjs
+  Claude -. "`the one hooks module`" .-> Hooks.Modules_mjs
   Claude -. "`session JSON on stdin`" .-> Statusline.St_statusline_sh
   Scripts.St_advisor_sh -. "`tab name, prompt file, answer file, 
 state dir, model and effort`" .-> Scripts.St_codex_agent_sh

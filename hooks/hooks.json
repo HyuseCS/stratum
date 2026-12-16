@@ -1,1 +1,1 @@
-{ "modules": ["./token-weather.mjs", "./st-typed.mjs"] }
+{ "modules": ["./modules.mjs"] }

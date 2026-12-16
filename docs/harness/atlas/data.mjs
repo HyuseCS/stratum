@@ -4,16 +4,16 @@ export const META = {
   artifactUrl: '',
   sourcePath: 'docs/harness/atlas/data.mjs',
   buildCmd: 't=$(mktemp -d) && cp ~/.claude/skills/system-atlas/assets/build.mjs ~/.claude/skills/system-atlas/assets/template.html docs/harness/atlas/data.mjs "$t" && node "$t/build.mjs" && cp "$t/atlas.html" "$t/SYSTEM.md" docs/harness/atlas/ && rm -rf "$t"',
-  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '113' }, { k: 'Lanes', v: '4' }],
+  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '114' }, { k: 'Lanes', v: '4' }],
   intro: `_**This file is generated from \`docs/harness/atlas/data.mjs\`.** The interactive atlas is built from the same data. The facts come from the LikeC4 model in \`docs/harness/model/\` and \`docs/harness/views/\`._`,
-  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 113 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.`,
+  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 114 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.`,
   costModel: [],
   deepDive: '',
   platformGives: 'Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.',
-  weOwn: 'The 48 skills, 17 agents, 18 hook files, 3 statusline files, 17 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.',
+  weOwn: 'The 48 skills, 17 agents, 19 hook files, 3 statusline files, 17 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.',
   filesystem: `skills/           48 skill folders, one SKILL.md each
 agents/           17 agent files
-hooks/            commands.json, hooks.json and 8 hook files
+hooks/            commands.json, hooks.json and 9 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
 scripts/          17 shell scripts
@@ -162,7 +162,7 @@ export const NODES = [
   { id: 'E', code: 'E', name: 'Hook events', short: 'HOOK EVENTS', group: 'guard', gx: 4, gy: 16, w: 3, d: 2, h: 16, kind: 'slab',
     one: 'The moments Claude Code announces, and the list of which hook runs at each.',
     what: 'Claude Code calls out moments like "a tool is about to run", "a session starts" or "you sent a prompt". Stratum lists which hook file runs at each one. Claude Code also runs the status line command named in its settings, with no hook event.',
-    how: '<code>hooks/commands.json</code> binds each event and tool matcher to its hook commands. <code>hooks/hooks.json</code> lists the hook modules <code>token-weather.mjs</code> and <code>st-typed.mjs</code>. Events: PreToolUse, PermissionRequest, SessionStart, SubagentStart, UserPromptSubmit, SessionEnd, PreCompact. LikeC4 ids: <code>claude</code>, <code>events.pre-tool-use</code>, <code>events.permission-request</code>, <code>events.session-start</code>, <code>events.subagent-start</code>, <code>events.user-prompt-submit</code>, <code>events.session-end</code>, <code>events.pre-compact</code>, <code>hooks.commands-json</code>, <code>hooks.hooks-json</code>.',
+    how: '<code>hooks/commands.json</code> binds each event and tool matcher to its hook commands. <code>hooks/hooks.json</code> names the one hook module <code>hooks/modules.mjs</code>, which loads <code>token-weather.mjs</code> and <code>st-typed.mjs</code>. Events: PreToolUse, PermissionRequest, SessionStart, SubagentStart, UserPromptSubmit, SessionEnd, PreCompact. LikeC4 ids: <code>claude</code>, <code>events.pre-tool-use</code>, <code>events.permission-request</code>, <code>events.session-start</code>, <code>events.subagent-start</code>, <code>events.user-prompt-submit</code>, <code>events.session-end</code>, <code>events.pre-compact</code>, <code>hooks.commands-json</code>, <code>hooks.hooks-json</code>, <code>hooks.modules-mjs</code>.',
     steps: [['SessionStart', 'Handoff, communication rules and ponytail rules.'], ['UserPromptSubmit', 'Ponytail mode and the reply label for the phase.'], ['PreToolUse', 'Git guard on Bash, model on Agent, phase on Skill, approve lock on file tools.'], ['PermissionRequest', 'The approve hook answers for a worker.'], ['SubagentStart', 'Ponytail rules for the subagent.'], ['SessionEnd and PreCompact', 'Save the handoff facts.']] },
 
   { id: 'W', code: 'W', name: 'Git guard', short: 'GIT GUARD', group: 'guard', gx: 8, gy: 16, w: 2, d: 2, h: 44, kind: 'gate',
