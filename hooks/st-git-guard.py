@@ -328,7 +328,8 @@ def guard_file(stratum, name="git-guard.json"):
 
 
 def granted(gitdir, session):
-    stratum = stratum_dir(os.environ.get("CLAUDE_PROJECT_DIR") or gitdir)
+    project = os.environ.get("CLAUDE_PROJECT_DIR") or gitdir
+    stratum = stratum_dir(project)
     record, state = guard_file(stratum, "st-grant.json"), guard_file(stratum, "state.json")
     if not isinstance(session, str) or not session or record.get("commit") != "on" or not state:
         return False
@@ -340,9 +341,13 @@ def granted(gitdir, session):
         return False
     if state.get("lane") == "quick":
         return False
-    branch = git(["symbolic-ref", "--short", "HEAD"], gitdir)
-    default = git(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], gitdir).removeprefix("origin/")
-    return bool(branch) and branch not in ("main", "master", default)
+    common = [git(["rev-parse", "--path-format=absolute", "--git-common-dir"], d) for d in (gitdir, project)]
+    if not all(common) or os.path.realpath(common[0]) != os.path.realpath(common[1]):
+        return False
+    head = git(["symbolic-ref", "HEAD"], gitdir)
+    default = git(["symbolic-ref", "refs/remotes/origin/HEAD"], gitdir).removeprefix("refs/remotes/origin/")
+    return head.startswith("refs/heads/") and head not in ("refs/heads/main", "refs/heads/master",
+                                                           f"refs/heads/{default}")
 
 
 GUARD = {}
@@ -586,7 +591,7 @@ def main():
                         or away(gitdir) or off_branch(gitdir), conf, None if env or elsewhere else gitdir,
                         only and i == 0 and seg[0] == "git" and seg[1:2] == [sub], cwd=cwd,
                         session=data.get("session_id")))
-            left = left or sub in ("switch", "checkout")
+            left = left or sub in ("switch", "checkout", "symbolic-ref")
         return bool(parsed and re.fullmatch(r"[a-z][a-z0-9-]*", parsed[0]))
 
     joined = JOIN.sub(r"\1", command)
