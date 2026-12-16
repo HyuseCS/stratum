@@ -1232,7 +1232,11 @@ class GitGuardTest(unittest.TestCase):
         self.granted_repo()
         deep = os.path.join(self.repo, "deep")
         os.makedirs(deep)
-        for label, cwd in (("GG1 root", None), ("GG1 subfolder", deep)):
+        linked = os.path.join(tempfile.mkdtemp(), "w")
+        self.addCleanup(shutil.rmtree, os.path.dirname(linked))
+        self.git_setup("commit", "--allow-empty", "-m", "init")
+        self.git_setup("worktree", "add", "-q", "-b", "feat-w", linked)
+        for label, cwd in (("GG1 root", None), ("GG1 subfolder", deep), ("GG1 linked worktree", linked)):
             with self.subTest(label):
                 self.assertEqual(self.grant_guard("git commit -m 'fix: x'", cwd=cwd), (None, ""))
 
@@ -1246,6 +1250,18 @@ class GitGuardTest(unittest.TestCase):
                                     "refs/remotes/origin/trunk"], check=True)
                 subprocess.run(["git", "-C", self.repo, "symbolic-ref", "HEAD", f"refs/heads/{branch}"], check=True)
                 self.assertEqual(self.grant_guard("git commit -m 'fix: x'")[0], "ask")
+        self.granted_repo()
+        self.git_setup("commit", "--allow-empty", "-m", "init")
+        for label, setup in (("GG2 tag main", (("tag", "main"), ("symbolic-ref", "HEAD", "refs/heads/main"))),
+                             ("GG2 local branch origin/trunk", (("branch", "origin/trunk"),
+                                                                ("symbolic-ref", "HEAD", "refs/heads/trunk"))),
+                             ("GG2 detached", (("checkout", "-q", "--detach"),))):
+            with self.subTest(label):
+                self.granted_repo()
+                self.git_setup("symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/trunk")
+                for args in setup:
+                    self.git_setup(*args)
+                self.assertEqual(self.grant_guard("git commit -m 'fix: x'")[0], "ask")
 
     def test_grant_keeps_checks(self):
         self.set_mode("ask")
@@ -1253,7 +1269,8 @@ class GitGuardTest(unittest.TestCase):
         for label, cmd in (("GG3 amend", "git commit --amend -m 'fix: x'"),
                            ("GG3 other checkout", "git -C sub commit -m 'fix: x'"),
                            ("GG3 trailer", "git -c trailer.x=y commit -m 'fix: x'"),
-                           ("GG3 other branch", "git switch main && git commit -m 'fix: x'")):
+                           ("GG3 other branch", "git switch main && git commit -m 'fix: x'"),
+                           ("GG3 symbolic-ref", "git symbolic-ref HEAD refs/heads/main && git commit -m 'fix: x'")):
             with self.subTest(label):
                 self.assertEqual(self.grant_guard(cmd)[0], "ask")
         with self.subTest("GG3 co-author"):
@@ -1266,7 +1283,7 @@ class GitGuardTest(unittest.TestCase):
         self.set_mode("ask")
         build = {"feature_directory": "specs/001-x", "phase": "build", "lane": "full"}
 
-        def ask(label, session="s1", drop=None, raw=None, **grant):
+        def ask(label, session="s1", drop=None, raw=None, cwd=None, **grant):
             with self.subTest(label):
                 stratum = self.granted_repo(**grant)
                 if drop:
@@ -1274,7 +1291,7 @@ class GitGuardTest(unittest.TestCase):
                 if raw is not None:
                     with open(os.path.join(stratum, "st-grant.json"), "w") as f:
                         f.write(raw)
-                self.assertEqual(self.grant_guard("git commit -m 'fix: x'", session=session)[0], "ask")
+                self.assertEqual(self.grant_guard("git commit -m 'fix: x'", session=session, cwd=cwd)[0], "ask")
 
         ask("GG4 s9", session="s9")
         ask("GG4 no session", session=None)
@@ -1290,6 +1307,12 @@ class GitGuardTest(unittest.TestCase):
         ask("GG4 bad record", raw="{bad")
         ask("GG4 no state", drop="state.json")
         ask("GG4 no record", drop="st-grant.json")
+        ask("GG4 feature null no state", feature=None, drop="state.json")
+        other = tempfile.mkdtemp()
+        self.addCleanup(shutil.rmtree, other)
+        subprocess.run(["git", "init", "-q", other], check=True)
+        subprocess.run(["git", "-C", other, "symbolic-ref", "HEAD", "refs/heads/feat-y"], check=True)
+        ask("GG4 unrelated repo", cwd=other)
         with self.subTest("GG4 control"):
             self.granted_repo(feature=None, state={**build, "feature_directory": "specs/009-z"})
             self.assertEqual(self.grant_guard("git commit -m 'fix: x'"), (None, ""))
