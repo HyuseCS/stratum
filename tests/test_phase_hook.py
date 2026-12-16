@@ -1,3 +1,4 @@
+import fcntl
 import hashlib
 import json
 import os
@@ -88,13 +89,15 @@ class PhaseHookTest(unittest.TestCase):
         with open(self.state) as f:
             return json.load(f)
 
+    def hook_env(self):
+        return {**{k: v for k, v in os.environ.items() if k not in ("CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_OPTION_COMMIT")},
+                "GIT_CEILING_DIRECTORIES": os.path.dirname(self.proj), **self.env}
+
     def run_hook(self, payload, cwd=None):
         if isinstance(payload, dict):
             payload = json.dumps({"cwd": cwd or self.proj, **payload})
         r = subprocess.run([sys.executable, HOOK], input=payload, capture_output=True, text=True, timeout=10,
-                           env={**{k: v for k, v in os.environ.items()
-                                   if k not in ("CLAUDE_PROJECT_DIR", "CLAUDE_PLUGIN_OPTION_COMMIT")},
-                                "GIT_CEILING_DIRECTORIES": os.path.dirname(self.proj), **self.env})
+                           env=self.hook_env())
         self.assertEqual(r.returncode, 0, r.stderr)
         return r.stdout
 
@@ -1027,7 +1030,6 @@ class PhaseHookTest(unittest.TestCase):
         quick = lambda: self.transcript(prompt_line("go"), reply_line("Lane: Quick, risk low (x)"))
         rows = (("no record", None, lambda: self.pre_skill("stratum:st-fast")),
                 ("gates not on", dict(gates=None), lambda: self.pre_skill("stratum:st-fast")),
-                ("gates ended", dict(gates="ended"), lambda: self.pre_skill("stratum:st-fast")),
                 ("other session", dict(session="s9"), lambda: self.pre_skill("stratum:st-fast")),
                 ("subagent", dict(), lambda: self.send("PreToolUse", tool_name="Skill", agent_id="a1",
                                                        tool_input={"skill": "stratum:st-fast"})),
@@ -1040,6 +1042,112 @@ class PhaseHookTest(unittest.TestCase):
                 if record is not None:
                     self.put_grant(**record)
                 self.assertNotIn("auto gates", run())
+        with self.subTest("G23 gates ended: off"):
+            self.clean()
+            self.write_state(lane="full", phase="plan", feature_directory="specs/001-x")
+            self.put_grant(gates="ended")
+            out = pre(self.pre_skill("stratum:st-fast"))
+            self.assertIn(off, out)
+            self.assertNotIn(on, out)
+
+    def test_grant_build_skill_under_fast(self):
+        """G27 D77 (1): an st-build Skill start under Fast moves the lane to full and ends the Fast grants"""
+        for feature in ("specs/001-x", None):
+            with self.subTest("G27 st-build", feature=feature):
+                self.clean()
+                self.write_state(lane="fast", phase="fast", feature_directory=feature)
+                self.put_grant(lane="fast", feature=None)
+                out = self.context(self.pre_skill("stratum:st-build"), "PreToolUse")
+                self.assertEqual(self.read_state()["lane"], "full")
+                self.assertEqual((self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"]),
+                                 ("ended", "ended", "lane"))
+                self.assertIn("Stratum: auto gates off.", out)
+        with self.subTest("G27 control: the Fast build agent keeps the lane"):
+            self.clean()
+            self.write_state(lane="fast", phase="fast")
+            self.put_grant(lane="fast", feature=None)
+            self.pre_agent(self.transcript(prompt_line("go"), reply_line("Lane: fast, risk low (x)")))
+            self.assertEqual(self.read_state()["lane"], "fast")
+            self.assertEqual(self.grant()["gates"], "on")
+
+    def test_grant_note_after_end(self):
+        """G28 D77 (2): an ended own grant makes the next lane start say off"""
+        pre = lambda out: self.context(out, "PreToolUse")
+        self.write_state(lane="full", phase="define", feature_directory="specs/001-x")
+        self.put_grant(commit=None)
+        self.assertIn("Stratum: auto gates on.", pre(self.pre_skill("stratum:st-plan")))
+        self.skill("stratum:st-inspect", sid="s9")
+        self.assertEqual((self.grant()["gates"], self.grant()["ended_by"]), ("ended", "session"))
+        out = pre(self.pre_skill("stratum:st-inspect"))
+        self.assertIn("Stratum: auto gates off.", out)
+        self.assertNotIn("Stratum: auto gates on.", out)
+
+    def test_hook_lock(self):
+        """G29 D77 (3): a hook run waits for the lock on .stratum and reads after it"""
+        with self.subTest("G29 waits, then keeps the other write"):
+            self.write_state(lane="full", phase="build", feature_directory="specs/001-x")
+            self.put_grant()
+            fd = os.open(os.path.join(self.proj, ".stratum"), os.O_RDONLY)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX)
+                p = subprocess.Popen([sys.executable, HOOK], stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                                     stderr=subprocess.PIPE, text=True, env=self.hook_env())
+                with self.assertRaises(subprocess.TimeoutExpired):
+                    p.communicate(json.dumps({"cwd": self.proj, "hook_event_name": "SessionEnd", "session_id": "s1"}),
+                                  timeout=1)
+                self.put_grant(prompt_id="p9")
+            finally:
+                os.close(fd)
+            _, err = p.communicate(timeout=10)
+            self.assertEqual(p.returncode, 0, err)
+            self.assertEqual((self.grant()["prompt_id"], self.grant()["commit"], self.grant()["gates"]),
+                             ("p9", "ended", "ended"))
+        with self.subTest("G29 no .stratum folder"):
+            with tempfile.TemporaryDirectory() as plain:
+                self.assertEqual(self.run_hook({"hook_event_name": "UserPromptSubmit", "prompt": "/stratum:st-plan",
+                                                "session_id": "s1"}, cwd=plain), "")
+                self.assertEqual(os.listdir(plain), [])
+
+    def test_grant_note_state_owner(self):
+        """G30 D77 (4): the note needs the state's session to be null or the record's"""
+        self.write_state(lane="full", phase="plan", feature_directory="specs/001-x", session="s9")
+        self.put_grant()
+        self.assertNotIn("Stratum: auto gates on.", self.notes(self.prompt("hello")))
+        self.assertIn("Stratum: auto gates on.", self.context(self.pre_skill("stratum:st-inspect"), "PreToolUse"))
+        self.assertEqual(self.read_state()["session"], "s1")
+        with self.subTest("G30 task line, then the lane start owns the state"):
+            self.clean()
+            self.write_state(lane="full", phase="done", feature_directory="specs/001-x", session="s9")
+            self.typed("/stratum:st #160 auto gates")
+            out = self.context(self.pre_skill("stratum:st-fast"), "PreToolUse")
+            self.assertIn("Stratum: auto gates on.", out)
+
+    def test_lane_start_owns_state(self):
+        """G31 D77 (5): a main-thread lane start writes session even in the same phase"""
+        fast = dict(lane="fast", phase="fast")
+        for name, start in (("skill", lambda: self.pre_skill("stratum:st-fast")),
+                            ("prompt", lambda: self.submit("/stratum:st-fast x", pid="p3"))):
+            with self.subTest("G31 " + name):
+                self.clean()
+                self.write_state(session="s9", **fast)
+                start()
+                self.assertEqual(self.read_state()["session"], "s1")
+                out = self.typed("yes, commit auto", pid="p4", transcript=self.gate_transcript(FAST_GATE))
+                self.assertIn("Stratum: grant written: commit auto.", out)
+                self.assertEqual(self.grant()["commit"], "on")
+        with self.subTest("G31 subagent start writes no session"):
+            self.clean()
+            self.write_state(session="s9", **fast)
+            self.send("PreToolUse", tool_name="Skill", tool_input={"skill": "stratum:st-fast"}, agent_id="a1")
+            self.assertEqual(self.read_state()["session"], "s9")
+        with self.subTest("G31 another session's start ends the record"):
+            self.clean()
+            self.write_state(session="s1", **fast)
+            self.put_grant(lane="fast", feature=None)
+            self.skill("stratum:st-fast", sid="s9")
+            self.assertEqual(self.read_state()["session"], "s9")
+            self.assertEqual((self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"]),
+                             ("ended", "ended", "session"))
 
     def test_grant_state_session(self):
         """G24 D73: a state change from another session ends the record and blocks its gate grants"""

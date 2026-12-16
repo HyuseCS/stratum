@@ -1331,6 +1331,19 @@ class GitGuardTest(unittest.TestCase):
             self.granted_repo(feature=None, state={"phase": "build", "lane": "full"})
             self.assertEqual(self.grant_guard("git commit -m 'fix: x'"), (None, ""))
 
+    def test_grant_state_session(self):
+        self.set_mode("ask")
+        build = {"feature_directory": "specs/001-x", "phase": "build", "lane": "full"}
+        with self.subTest("GG8 state session s9"):
+            self.granted_repo(state={**build, "session": "s9"})
+            self.assertEqual(self.grant_guard("git commit -m 'fix: x'")[0], "ask")
+        for label, state in (("GG8 control state session s1", {**build, "session": "s1"}),
+                             ("GG8 control state session null", {**build, "session": None}),
+                             ("GG8 control no state session", build)):
+            with self.subTest(label):
+                self.granted_repo(state=state)
+                self.assertEqual(self.grant_guard("git commit -m 'fix: x'"), (None, ""))
+
     def test_grant_modes(self):
         cmd = "git commit -m 'fix: x'"
         self.set_mode("auto")

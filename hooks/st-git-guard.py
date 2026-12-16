@@ -333,7 +333,7 @@ def granted(gitdir, session):
     record, state = guard_file(stratum, "st-grant.json"), guard_file(stratum, "state.json")
     if not isinstance(session, str) or not session or record.get("commit") != "on" or not state:
         return False
-    if record.get("session") != session:
+    if record.get("session") != session or state.get("session") not in (None, session):
         return False
     if record.get("feature") is not None and state.get("feature_directory") != record.get("feature"):
         return False

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import fcntl
 import functools
 import hashlib
 import importlib.util
@@ -154,6 +155,10 @@ def main():
             and os.path.dirname(d) != d:
         d = os.path.dirname(d)
     sid = data.get("session_id")
+    try:
+        fcntl.flock(os.open(os.path.join(d, ".stratum"), os.O_RDONLY), fcntl.LOCK_EX)
+    except OSError:
+        pass
     grant_path = os.path.join(d, ".stratum", "st-grant.json")
     rec = load(grant_path)
     before = dict(rec) if rec is not None else None
@@ -180,7 +185,6 @@ def main():
             rec["time"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             save(grant_path, rec)
 
-    gated = live() and rec.get("gates") == "on"
     stamp = None
     if (prompt or event == "SessionEnd") and isinstance(sid, str) and OWN.fullmatch(sid):
         own = os.path.join(d, ".stratum/typed", sid + ".json")
@@ -276,7 +280,7 @@ def main():
             extra.append(f"Stratum: grant written: {', '.join(names)}.")
     notes = []
     name = m and m.group(1)
-    started = event == "PreToolUse"
+    started = True
     if name in HELD and (old not in LABEL or old == "design" and not (
             name in PHASES and state.get("feature_directory"))):
         state.update(lane="none", skill="st-" + name, skill_session=sid)
@@ -286,7 +290,8 @@ def main():
             state.get("lane") == "none" and state.get("skill") and state.get("skill_session") == sid))):
         state.update(phase="design", lane="design")
         bind("lane", "design", "lane")
-    elif name in PHASES and (name in ("define", "fast", "quick", "full") or state.get("feature_directory")):
+    elif name in PHASES and (name in ("define", "fast", "quick", "full") or state.get("feature_directory")
+                             or name == "build" and state.get("lane") == "fast"):
         phase = name
         if phase != "full":
             state["phase"] = phase
@@ -304,7 +309,7 @@ def main():
             state["lane"] = phase
             bind("lane", phase, "lane")
         elif phase in ("define", "full") or state.get("lane") in (None, "", "none", "design") \
-                or state.get("lane") == "fast" and phase in ("plan", "inspect"):
+                or state.get("lane") == "fast" and phase in ("plan", "inspect", "build"):
             state["lane"] = "full"
             bind("lane", "full", "lane")
         if phase in BEFORE and old not in (BEFORE[phase], phase):
@@ -317,10 +322,11 @@ def main():
         bind("lane", "quick", "lane")
     else:
         started = False
-    if state != loaded:
+    if state != loaded or started and not data.get("agent_id"):
         state["session"] = sid
         if rec is not None and rec.get("session") != sid and "on" in (rec.get("commit"), rec.get("gates")):
             rec.update({f: "ended" for f in BOTH if rec.get(f) == "on"}, ended_by="session")
+    if state != loaded:
         save(path, state)
     keep()
     lane, phase = state.get("lane"), state.get("phase")
@@ -337,10 +343,12 @@ def main():
     if mode not in ("auto", "ask", "deny"):
         mode = os.environ.get("CLAUDE_PLUGIN_OPTION_COMMIT", "").strip()
     on = live() and rec.get("gates") == "on" and rec.get("lane") == lane and lane not in (None, "quick", "design") \
-        and rec.get("feature") in (None, state.get("feature_directory")) and phase not in ("close", "done")
+        and rec.get("feature") in (None, state.get("feature_directory")) and phase not in ("close", "done") \
+        and state.get("session") in (None, sid)
     if prompt and not data.get("agent_id") and on:
         extra.append("Stratum: auto gates on.")
-    elif started and gated and not data.get("agent_id"):
+    elif event == "PreToolUse" and started and not data.get("agent_id") and rec is not None and bool(sid) \
+            and rec.get("session") == sid and rec.get("gates") in ("on", "ended"):
         extra.append(f"Stratum: auto gates {'on' if on else 'off'}.")
     if prompt and mode == "auto":
         extra.append("Stratum: commit mode is auto.")
