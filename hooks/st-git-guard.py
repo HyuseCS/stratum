@@ -239,7 +239,7 @@ def git(args, cwd):
 def staged_summary(cwd):
     ns = git(["-c", "core.fsmonitor=false", "diff", "--cached", "--name-status"], cwd)
     if not ns:
-        return "No files are staged."
+        return "Nothing is staged yet. Files that this command adds are not listed."
     groups = {}
     for line in ns.splitlines():
         parts = line.split("\t")
@@ -319,12 +319,30 @@ def stratum_dir(cwd):
     return os.path.join(d, ".stratum")
 
 
-def guard_file(stratum):
+def guard_file(stratum, name="git-guard.json"):
     try:
-        value = json.load(open(os.path.join(stratum, "git-guard.json")))
+        value = json.load(open(os.path.join(stratum, name)))
     except (OSError, ValueError):
         value = {}
     return value if isinstance(value, dict) else {}
+
+
+def granted(gitdir, session):
+    stratum = stratum_dir(os.environ.get("CLAUDE_PROJECT_DIR") or gitdir)
+    record, state = guard_file(stratum, "st-grant.json"), guard_file(stratum, "state.json")
+    if not isinstance(session, str) or not session or record.get("commit") != "on" or not state:
+        return False
+    if record.get("session") != session:
+        return False
+    if record.get("feature") is not None and state.get("feature_directory") != record.get("feature"):
+        return False
+    if state.get("phase") in ("close", "done"):
+        return False
+    if state.get("lane") == "quick":
+        return False
+    branch = git(["symbolic-ref", "--short", "HEAD"], gitdir)
+    default = git(["symbolic-ref", "--short", "refs/remotes/origin/HEAD"], gitdir).removeprefix("origin/")
+    return bool(branch) and branch not in ("main", "master", default)
 
 
 GUARD = {}
@@ -384,7 +402,7 @@ def own_push(args, gitdir):
         and os.path.realpath(stratum_dir(gitdir)) == os.path.join(top, ".stratum") and autonomous_live(top)
 
 
-def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, cwd=None):
+def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, cwd=None, session=None):
     words = list(opts(args, *VALUES.get(sub, ("", ()))))
     flags = [o for _, o, flag in words if flag]
     if "--no-verify" in args or "core.hookspath" in conf or any(abbrev(o, "--no-verify") for o in flags) \
@@ -405,7 +423,7 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, 
         m = mode("commit")
         amend = "--amend" in args
         trailer = any(c.startswith("trailer.") for c in conf)
-        if m == "auto" and not amend and not elsewhere and not trailer:
+        if not amend and not elsewhere and not trailer and (m == "auto" or m == "ask" and granted(gitdir, session)):
             return None, ""
         decision = "deny" if m == "deny" else "ask"
         head = f"git commit (commit: {m})" + (" with --amend rewrites the last commit" if amend else "") \
@@ -566,7 +584,8 @@ def main():
             gitdir = resolve(here, cdir) if cdir else here
             note(*judge(sub, args, gitdir or cwd, unknown or env or elsewhere or left
                         or away(gitdir) or off_branch(gitdir), conf, None if env or elsewhere else gitdir,
-                        only and i == 0 and seg[0] == "git" and seg[1:2] == [sub], cwd=cwd))
+                        only and i == 0 and seg[0] == "git" and seg[1:2] == [sub], cwd=cwd,
+                        session=data.get("session_id")))
             left = left or sub in ("switch", "checkout")
         return bool(parsed and re.fullmatch(r"[a-z][a-z0-9-]*", parsed[0]))
 
