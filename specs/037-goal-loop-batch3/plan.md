@@ -2,7 +2,7 @@
 
 **Branch**: `stratum-160-b3` | **Date**: 2026-12-16 | **Spec**: [spec.md](spec.md)
 
-**Input**: Feature specification from `specs/037-goal-loop-batch3/spec.md`, decisions D10 to D12 and D24 to D45 in `decisions.md`.
+**Input**: Feature specification from `specs/037-goal-loop-batch3/spec.md`, decisions D10 to D80 in `decisions.md`.
 
 ## Summary
 
@@ -10,10 +10,10 @@ The user grants two things for one run, only in words they type: "commit auto" (
 
 Approach, from research.md:
 
-- A new plugin module `hooks/st-typed.mjs` handles `prompt.submit` and writes a one-use typed stamp only for the host's `composer` origin (R1, R2, D37).
-- `hooks/st-phase.py` reads the stamp at `UserPromptSubmit`, finds the phrases in their exact positions, and writes `.stratum/st-grant.json`. It also ends the grant at the build end, the run end, a feature or lane change, and a session end (D39). An end mark is never cleared.
-- `hooks/st-git-guard.py` lets a commit in mode `ask` run with no prompt when the grant holds for this session, feature, phase and a non-default branch. Every other check stays.
-- `hooks/st-approve.py` denies Claude tool writes to the three new files in every session.
+- A new plugin module `hooks/st-typed.mjs` handles `prompt.submit` on every prompt and writes a one-use typed stamp per session, `.stratum/typed/<session id>.json`, with a SHA-256 only for the host's `composer` origin (R1, R2, D37, D72).
+- `hooks/st-phase.py` reads the stamp at `UserPromptSubmit`, finds the phrases in their exact positions, and writes `.stratum/st-grant.json`. It also ends the grant at the build end, the run end, a feature or lane change, a refused gate (D43), a new run, another session's change of the state (D73) and a session end (D39). An end mark is never cleared.
+- `hooks/st-git-guard.py` lets a commit in mode `ask` run with no prompt when the grant holds for this session, the record's lane, the feature, the phase, the state's session and a non-default branch (D49, D50, D62, D77). Every other check stays.
+- `hooks/st-approve.py` denies Claude tool writes to `st-grant.json`, `st-gates.json`, the stamp folder `.stratum/typed` and the old name `st-typed.json`, in every session (D48, D72).
 - The gate behavior is prompt text in five skills, pinned by `tests/test_lane_steps.sh`, and proven by one live trace.
 
 ## Technical Context
@@ -34,7 +34,7 @@ Approach, from research.md:
 
 **Constraints**: D25 (a guard `ask` is never approval), D32 (only the hook writes the grant), D36 (positions, worker rule), D38 (pane keys are an accepted limit).
 
-**Scale/Scope**: 1 new module, 1 new test file, 4 hooks changed, 5 skills changed, docs.
+**Scale/Scope**: 1 new module, 1 new test file, 3 hook scripts and 2 hook registrations changed, 5 skills changed, docs.
 
 ## Constitution Check
 
@@ -46,13 +46,13 @@ Rules from the plan brief that hold: test first for every FR, no new command (D2
 
 ### D-1. Typed stamp (FR-001, FR-014)
 
-`hooks/st-typed.mjs` (contract C8, data-model E1) writes `.stratum/st-typed.json` on every `prompt.submit`. `sha256` (the hex SHA-256 of the prompt's exact UTF-8 bytes, from the global `crypto.subtle.digest`; no import, research.md R2.8) is set only for `origin.kind === "composer"` with no `isMeta`. The module writes before it calls `next(e)`, so the stamp is written before `st-phase.py` runs (research.md R2.5). It never throws and always calls `next(e)` once.
+`hooks/st-typed.mjs` (contract C8, data-model E1) writes `.stratum/typed/<session id>.json` on every `prompt.submit` (D72), in the first folder with `.stratum` walking up from the session's cwd (D57). `sha256` (the hex SHA-256 of the prompt's exact UTF-8 bytes, from the global `crypto.subtle.digest`; no import, research.md R2.8) is set only for `origin.kind === "composer"` with no `isMeta`. The module writes before it calls `next(e)`, so the stamp is written before `st-phase.py` runs (research.md R2.5). It never throws and always calls `next(e)` once.
 
-`hooks/st-phase.py` reads and removes the stamp on each `UserPromptSubmit`. A grant needs all of these:
+`hooks/st-phase.py` reads and removes the stamp on each `UserPromptSubmit` and at `SessionEnd` (D69). A grant needs all of these:
 
 - the payload has no `agent_id`;
 - the stamp's `session` equals the hook's `session_id`;
-- its `sha256` equals `hashlib.sha256(prompt.encode("utf-8")).hexdigest()` of the hook's `prompt`;
+- its `sha256` equals `hashlib.sha256(prompt.encode("utf-8", "replace")).hexdigest()` of the hook's `prompt`;
 - its age is 30 s or less;
 - `worker_session(cwd)` is false.
 
@@ -72,16 +72,16 @@ The previous reply comes from `turn_text(transcript_path, None)`. At `UserPrompt
 
 Data-model E2 fixes the merge, the binding of `feature` and `lane`, and the end table. A record covers one run, and the feature when the run has a spec folder (D45). A gate answer other than a yes form ends both grants with `refused` (D43, contract C1 "Refused gate"): under a grant, the skills end only the build gate offer and a floor stop under auto gates with the C2 gate mark (D47), and the build gate offer at a build gate state counts as a mark too. Grill questions, the spec gate, Plan open decisions without auto gates, Inspect finding questions and the Close gate get no mark, so an answer there ends nothing. `st-phase.py` reads the record once per hook event, applies every transition in memory, and saves it at most once, with `save()`, when it changed. The new `SessionEnd` and `SessionStart resume|clear` hooks call `st-phase.py` (contract C7).
 
-The hook prints `Stratum: grant written: ...` on a grant, and `Stratum: commit mode is auto.` on every prompt while the commit mode is `auto` (contract C3). The second note tells the orchestrator not to offer "commit auto" (FR-006). The orchestrator cannot read the plugin option, because `CLAUDE_PLUGIN_OPTION_*` is not in the Bash environment.
+The hook prints `Stratum: grant written: ...` on a grant, and `Stratum: commit mode is auto.` on every prompt while the commit mode is `auto` (contract C3). On a main-thread prompt of the owning session the hook also prints `Stratum: auto gates on.` while the record passes its checks, and each main-thread lane start prints `Stratum: auto gates on.` or `off.` (D63, D78). Each gate runs the read-only `st-phase.py --gates` check first (D79). The second note tells the orchestrator not to offer "commit auto" (FR-006). The orchestrator cannot read the plugin option, because `CLAUDE_PLUGIN_OPTION_*` is not in the Bash environment.
 
 ### D-3. Guard (FR-004 guard side, FR-005, FR-006, FR-007)
 
 In `judge()` for `commit`, the condition `m == "auto" and not amend and not elsewhere and not trailer` becomes `not amend and not elsewhere and not trailer and (m == "auto" or m == "ask" and granted(gitdir, session))`. The cheap checks come first, so `granted()` reads files and runs `git` only for a commit it could allow.
 
 - `judge()` gets a new keyword parameter `session=None`. `check()` in `main()` passes `data.get("session_id")`. There is no new module-level value.
-- `granted(gitdir, session)` implements data-model E2 "Read by the guard", including `lane` not `quick` (D45).
+- `granted(gitdir, session)` implements data-model E2 "Read by the guard", including the lane check (the record's lane equals the state's and is not `quick` or `design`, D45, D62), the state's session (D77), the common git dir (D49) and the full-ref branch check (D50).
 - It reads `st-grant.json` and `state.json` from `stratum_dir(os.environ.get("CLAUDE_PROJECT_DIR") or gitdir)` (research.md R7).
-- It finds the default branch as research.md R8 and D40 say: `main`, `master` and the branch `origin/HEAD` points to.
+- It finds the default branch as research.md R8 says: `refs/heads/main`, `refs/heads/master` and the branch `origin/HEAD` points to (D40, D50).
 
 The commit-message deny, `FORM_DENY`, the worker `off_branch` check and every other rule run as today. `staged_summary()` gets the contract C4 text.
 
@@ -119,15 +119,15 @@ Every task below touches access rules: who may commit with no prompt, and who ma
   - Limit: the module API is early access. If it changes, no stamp is written, so the failure is no grant.
 - **T008 (guard).**
   - The grant can only lower `ask` to no prompt, for a commit that `auto` would also allow. It never covers `main`, `master` or the default branch (D26), and never `deny`.
-  - It is checked on every commit against the session, the feature in `state.json`, the phase and an end mark that cannot be cleared.
+  - It is checked on every commit against the session, the feature in `state.json`, the phase, the lane (D62), the state's session (D77) and an end mark that cannot be cleared.
   - Claude can write `state.json`. If it edits `phase` back to `build` after an end, the end mark still stops the grant. If it edits `feature_directory`, a bound grant no longer matches, so the commit asks.
-  - It never applies while `state.json` `lane` is `quick` (D45).
+  - It never applies while the state's lane is `quick` or `design`, or the record's lane differs from it (D45, D62).
 - **T006 refused gate (D43).** A refused gate ends both grants, so a stopped run leaves no commit grant behind. The end rests on the gate mark the model writes, or on the build gate offer. A model that leaves the mark out of a floor stop keeps the grant until the run ends: the same prompt-only limit as the offers. The end needs a typed answer (a valid stamp), as D43 says, so a wakeup or a hand-back at an open gate ends nothing.
 - **T012 (lock).** It closes the D32 hole: today `lock2` locks `.stratum/git-guard.json` only in worker sessions.
   - Edit-type tools are matched by path. Bash is matched by text: the D36 limit, as for `lock2`.
   - Read stays open, so the orchestrator can read the grant.
 - **T010 (skill rules).** Auto gates is prompt-only, and the floor stops are fixed text. SC-004 proves them in one live trace.
-- No personal data, secret or external service is touched. `.stratum/st-typed.json` holds only a SHA-256 of the user's last prompt, never its text, for at most one prompt, in a git-ignored file.
+- No personal data, secret or external service is touched. `.stratum/typed/<session id>.json` holds only a SHA-256 of the user's last prompt, never its text, for at most one prompt, in a git-ignored file.
 
 ## Shortcuts
 
@@ -186,12 +186,12 @@ Date: 2026-12-16. Verdict: CONDITIONAL
 | 3. Breaking changes | PASS | F6 (low, accepted by V5, carried) |
 | 4. Security and privacy | CONCERN | F18, F19, F20. Earlier F7 to F11 closed. |
 
-F6. contracts/interfaces.md:66: after Lane D merges, any non-read Bash command that names the three base names is denied in every session and every project that uses the plugin. -> Accepted by V5 and written in tasks.md:20 (low, no change).
+F6. contracts/interfaces.md, C5 Bash rule: after Lane D merges, any non-read Bash command that names the three base names is denied in every session and every project that uses the plugin. -> Accepted by V5 and written in tasks.md:20 (low, no change).
 
-F18. contracts/interfaces.md:39, 151: the hook ends the grants only when the previous reply holds the full C2 gate mark line. C10 row 46 pins only `ends the run grants.` in `skills/st/SKILL.md`. A skill line that drifts in any other word passes every test, and then no refused end fires: the F10 hole opens again with no red test. -> Add one check that the mark string of `hooks/st-phase.py` is in `skills/st/SKILL.md` word for word (a T004 row that T015 runs after the merge), or let the hook match only a short pinned part of the mark (st-plan).
+F18. contracts/interfaces.md, C1 Refused gate and C10 row 46: the hook ends the grants only when the previous reply holds the full C2 gate mark line. C10 row 46 pins only `ends the run grants.` in `skills/st/SKILL.md`. A skill line that drifts in any other word passes every test, and then no refused end fires: the F10 hole opens again with no red test. -> Add one check that the mark string of `hooks/st-phase.py` is in `skills/st/SKILL.md` word for word (a T004 row that T015 runs after the merge), or let the hook match only a short pinned part of the mark (st-plan).
 
-F19. contracts/interfaces.md:98: a gate question asked in a dialog (AskUserQuestion) fires no `UserPromptSubmit`. A "no" there ends nothing, so the F10 hole stays open for that gate. The lane skills do not use the dialog today, but S1 does not forbid it. -> Add to S1 "Ask a gate question under a grant as plain text, never in a dialog", with a C10 pin (st-plan).
+F19. contracts/interfaces.md, C9 S1 Refused gate: a gate question asked in a dialog (AskUserQuestion) fires no `UserPromptSubmit`. A "no" there ends nothing, so the F10 hole stays open for that gate. The lane skills do not use the dialog today, but S1 does not forbid it. -> Add to S1 "Ask a gate question under a grant as plain text, never in a dialog", with a C10 pin (st-plan).
 
-F20. spec.md:121: the abandoned-build limit is called accepted "(V15)", but V15 is the advisor's item (advisor.md:45). No D line records that the user accepted it, and D45 lists only six findings and V14. The limit lets owned commits pass with no prompt after the user leaves a build with no gate open. -> Record the user's acceptance as a D line, or choose an end for it (user decision).
+F20. spec.md, Assumptions (abandoned build): the limit is called accepted "(V15)", but V15 is the advisor's item (advisor.md, item V15). No D line records that the user accepted it, and D45 lists only six findings and V14. The limit lets owned commits pass with no prompt after the user leaves a build with no gate open. -> Record the user's acceptance as a D line, or choose an end for it (user decision).
 
-F21. tasks.md:118: the G7 refused-gate controls have no row for the build gate offer while `state.json` is not at a build gate (for example `phase: build`, a reply with the offer, prompt `no`, record unchanged). If the state part of the open-gate check is removed, every test stays green. -> Add that control row (st-plan).
+F21. tasks.md, T004 G7 controls: the refused-gate controls have no row for the build gate offer while `state.json` is not at a build gate (for example `phase: build`, a reply with the offer, prompt `no`, record unchanged). If the state part of the open-gate check is removed, every test stays green. -> Add that control row (st-plan).

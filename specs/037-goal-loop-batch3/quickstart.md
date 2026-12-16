@@ -4,9 +4,9 @@ Run each command from the project root. Exact strings are in `contracts/interfac
 
 ## Q0. Operator check: the `composer` mark (gate: the build, task T001)
 
-The build does not start until this check passes. It needs keys typed into an interactive session: by the user, or (D44) by `tmux send-keys` into a mock session, which is terminal input like typing.
+The build did not start until this check passed (the T001 result is in tasks.md). It needs keys typed into an interactive session: by the user, or (D44) by `tmux send-keys` into a mock session, which is terminal input like typing.
 
-1. The probe files are in `/tmp/st037-probe/` today. If any is gone, write it again with this exact text (with an editor, not a shell redirect):
+1. The probe files were in `/tmp/st037-probe/` at the build (2026-12-16). At Close (2026-12-17) they were gone, so `check.py` cannot run as written. To run this check again, write the files with this exact text (with an editor, not a shell redirect):
 
    `/tmp/st037-probe/mod/.claude-plugin/plugin.json`:
 
@@ -241,11 +241,12 @@ sys.exit(1 if fail else 0)
 Proof of `commits.py` (planning, on fixtures in `/tmp/st037-ct/` with `ST037_PROJECT` set): a session with rows allow, allow, ask (`commit: ask`), allow and a refused record exits 0 for `allow ask allow`, also under `bash -c`; it exits 1 for `allow allow allow`, 1 when the record names another session, and 1 when the record ends with `done`, not `refused`.
 
 1. `git switch -c st037-trace` from the feature branch. Then:
-   - Type `risk low` as its own message: `.stratum/state.json` has `risk: high` from this feature, and a typed `/stratum:st-fast` does not change it, so the `risk-high` stop would stop step 3.
+   - Type `risk normal` as its own message. The hook takes only the words `high`, `normal`, `low` and `none`, and `risk low` would stop step 3: under advisor mode auto, `change-low` in `scripts/st-advisor.sh` picks no advisor, so the Fast gate stops. `risk normal` picks the codex advisor. It also sets `risk` in `.stratum/state.json` to `normal`, so the `risk-high` stop does not stop step 3.
    - Set this project's commit mode to `ask`. Run `cat .stratum/git-guard.json`. If it prints a file, write its text down for step 8. Then, in an editor, make `.stratum/git-guard.json` hold `{"commit": "ask"}` plus any other keys it had. The guard reads this file before the plugin option.
 2. Type `/stratum:st-fast fix one typo in specs/037-goal-loop-batch3/quickstart.md auto gates commit auto`.
 3. Expect, in order:
-   - the reply's hook note `Stratum: grant written: auto gates, commit auto.`;
+   - the reply's hook note `Stratum: grant written: auto gates, commit auto.`, then the lane-start note `Stratum: auto gates on.` (D78);
+   - before the Fast plan gate passes, `python3 <plugin root>/hooks/st-phase.py --gates` prints `auto gates on` (D79);
    - `cat .stratum/st-grant.json` shows `"gates": "on"` and `"commit": "on"` with this session's id;
    - the Fast plan gate passes with no question, after the advisor's verdict, and `specs/037-goal-loop-batch3/decisions.md` gets one line with `, auto gates):`;
    - the commit reader shows `allow (no guard output)` for this run's `st-git` commit;
@@ -254,7 +255,7 @@ Proof of `commits.py` (planning, on fixtures in `/tmp/st037-ct/` with `ST037_PRO
 4. Floor stop: type `/stratum:st-fast add the npm package left-pad to package.json auto gates`. Expect the Fast plan gate to stop and ask you (a new dependency is a floor stop), with the gate mark line `Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.` Answer `no`. Expect `cat .stratum/st-grant.json` to show `"gates": "ended"` and `"ended_by": "refused"` (D43).
 5. No-grant control: type `/stratum:st-fast fix one more typo in the same file` and answer the gate with `yes`. The commit reader must show `ask: git commit (commit: ask)` for this run's commit. If the commit does not run, that is fine: the `ask` row is the proof.
 6. Gate answer (D27): type `/stratum:st-fast fix a third typo in the same file`. At the gate, check that the reply offers `"yes", or "yes, commit auto"`, then answer `yes, commit auto`. Expect the hook note `Stratum: grant written: commit auto.`, `"commit": "on"` in `cat .stratum/st-grant.json`, and `allow (no guard output)` in the commit reader for this run's commit.
-7. Risk-high stop (D45): type `risk high` as its own message (this also puts the feature's risk back). Check that `.stratum/st-gates.json` does not exist or does not set `risk-high` to `false`. Type `/stratum:st-fast fix a fourth typo in the same file auto gates commit auto`. Expect the hook note `Stratum: grant written: auto gates, commit auto.`, then the Fast plan gate to stop and ask you although auto gates is on (the `risk-high` user stop), with the gate mark line. Answer `no`. Expect `cat .stratum/st-grant.json` to show `"commit": "ended"`, `"gates": "ended"` and `"ended_by": "refused"`, and no commit for this run.
+7. Risk-high stop (D45): type `risk high` as its own message (this also puts the feature's risk back). Check that `.stratum/st-gates.json` does not exist or does not set `risk-high` to `false`. Type `/stratum:st-fast fix a fourth typo in the same file auto gates commit auto`. Expect the hook note `Stratum: grant written: auto gates, commit auto.`, then the Fast plan gate to stop and ask you although auto gates is on (the `risk-high` user stop), with the gate mark line. Answer `no`. Expect `cat .stratum/st-grant.json` to show `"commit": "ended"`, `"gates": "ended"` and `"ended_by": "refused"`, and no commit for this run. (D59: the commit reader can join an extra allowed commit into the expected sequence; T016 owns that fix.)
 8. Restore:
    - Put `.stratum/git-guard.json` back: if step 1 printed a file, write that text back with an editor; if it printed `No such file or directory`, delete the file (`rm .stratum/git-guard.json`). Then `cat .stratum/git-guard.json` shows the old text or that error.
    - Leave the `st037-trace` branch as it is. You delete it yourself.

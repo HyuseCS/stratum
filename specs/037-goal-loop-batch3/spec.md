@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "#160 batch 3: S-P8 and S-P9 only." Decisions: `decisions.md` D10 to D12 and D24 to D45. Source of the acceptance tests: `docs/audit/synthesis.md` S-P8 and S-P9 rows (untracked; copied below).
+**Input**: User description: "#160 batch 3: S-P8 and S-P9 only." Decisions: `decisions.md` D10 to D80. Source of the acceptance tests: `docs/audit/synthesis.md` S-P8 and S-P9 rows (untracked; copied below).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -65,7 +65,7 @@ A grant comes only from a message the user typed, in an exact position. Claude, 
 3. **Given** a typed message that only quotes or discusses the phrases (for example a pasted issue, or the words in the middle of a sentence), **When** the hook sees it, **Then** no grant is written.
 4. **Given** "yes, commit auto" typed when no build gate is open, **When** the hook sees it, **Then** no grant is written.
 5. **Given** a pane worker checkout, **When** any prompt arrives, **Then** no grant is written; D153 task text stays the worker rule.
-6. **Given** a Claude tool call that writes the grant record or the gate settings file, **When** the guard sees it, **Then** it denies it, from the main session too.
+6. **Given** a Claude tool call that writes the grant record, the gate settings file or the typed stamp folder `.stratum/typed`, **When** the write lock in `hooks/st-approve.py` sees it, **Then** it denies it, from the main session too.
 
 ### Edge Cases
 
@@ -81,24 +81,24 @@ A grant comes only from a message the user typed, in an exact position. Claude, 
 ### Functional Requirements
 
 - **FR-001**: The prompt hook MUST write a grant only from a turn that the host marks as typed by a person, and never from Skill tool args.
-- **FR-002**: The task-line phrases MUST count only as trailing words on a typed `/stratum:st` lane command line. The gate and grill answers MUST count only as the whole message ("yes, commit auto", "auto gates", "commit auto", "auto gates commit auto", case and spacing as the plan fixes).
+- **FR-002**: The task-line phrases MUST count only as trailing words on a typed `/stratum:st` lane command line. The gate and grill answers MUST count only as the whole message ("yes, commit auto", "auto gates", "commit auto", "auto gates commit auto" or "commit auto auto gates", case and spacing as the plan fixes).
 - **FR-003**: "yes, commit auto" MUST count only while a build gate is open (Inspect gate, or the Fast change-plan gate). The grill answer MUST count only while Define is at its last question.
-- **FR-004**: A commit grant MUST bind to the session and the run, and to the feature when the run has a spec folder (D45). It MUST NOT cover the default branch (`main`, `master` and the branch `origin/HEAD` points to; with no `origin/HEAD`, only `main` and `master`; D40), and MUST NOT apply in the Quick lane, also when `/stratum:st` routes to Quick (D45). It MUST end when the build ends, the run ends (including a refused gate, D43), the session ends or the feature changes. The guard MUST check these on every read, since Claude cannot remove the record.
+- **FR-004**: A commit grant MUST bind to the session, the run and the lane: the record's `lane` MUST equal the state's `lane`, and that lane MUST NOT be `quick` or `design` (D45, D54, D62). It MUST bind to the feature when the run has a spec folder (D45). It MUST NOT cover the default branch (`refs/heads/main`, `refs/heads/master` and the branch `origin/HEAD` points to; with no `origin/HEAD`, only `main` and `master`; a detached HEAD gets no grant; D40, D50), and MUST NOT apply in the Quick or Design lane, also when `/stratum:st` routes to Quick (D45, D54). It MUST end when the build ends, the run ends (including a refused gate, D43), the lane changes, the session ends or the feature changes. The guard MUST check these on every read, since Claude cannot remove the record: the state's `session` MUST be null or the record's session (D77), and the commit's repo MUST have the project's git common dir (D49).
 - **FR-005**: With a valid commit grant and mode `ask`, the guard MUST allow an owned commit on a non-default branch with no prompt. Every other commit check (amend, elsewhere, trailer config, attribution, commit-form deny) MUST stay as today.
 - **FR-006**: When the commit mode is already `auto`, the gates and the grill MUST NOT offer "commit auto", and guard behavior MUST NOT change (D11, D26).
 - **FR-007**: The guard's empty-stage line MUST read "Nothing is staged yet. Files that this command adds are not listed." (D10).
-- **FR-008**: Under "auto gates", the Fast plan gate, Plan choices and the Inspect gate MUST pass on the recommended option after advisor review, unless a stop applies. A `WAIVED` plan review line MUST NOT pass the Inspect gate (D45). The grant MUST end at the run's end, at a lane change (D28) and when the user types any answer other than "yes" or "yes, commit auto" at an open gate (D43).
+- **FR-008**: Under "auto gates", the Fast plan gate, Plan choices and the Inspect gate MUST pass on the recommended option after advisor review, unless a stop applies. A `WAIVED` plan review line MUST NOT pass the Inspect gate (D45). The grant MUST end at the run's end, at a lane change (D28) and when the user types any answer other than "yes" or "yes, commit auto" at an open gate (D43). Each main-thread lane start writes the note `Stratum: auto gates on.` or `off.` (D78). Before each of these gates passes, the skill MUST run the read-only check `python3 <plugin root>/hooks/st-phase.py --gates` and pass only when it prints `auto gates on` (D79).
 - **FR-009**: The floor stops MUST always stop: advisor BLOCKED, an advisor answer that names a HIGH or CRITICAL issue or says to stop, an open HIGH or CRITICAL finding, an Inspect verdict BLOCKED (D45), and the Always rules (push, PR merge, delete, outside audience, new dependency).
 - **FR-010**: The `risk: high` stop and the lane move-up stop MUST be on by default and MUST be turnable off only in a gate settings file in `.stratum/`.
 - **FR-011**: Each "auto gates" choice MUST be written to the feature's `decisions.md` with the tag "auto gates" and listed in the end-of-run reply; a choice the user rejects MUST be undone.
 - **FR-012**: In the Full lane, when the task line has no "auto gates" and the grant would take effect, the grill's last question MUST offer it.
-- **FR-013**: The guard MUST deny Claude tool writes (Edit, Write and the Bash forms it can read) to the grant record and the gate settings file, in the main session too.
+- **FR-013**: The write lock in `hooks/st-approve.py` MUST deny Claude tool writes (Edit, Write, MultiEdit, NotebookEdit and the Bash forms it can read) to the grant record, the gate settings file and the typed stamp folder `.stratum/typed`, in the main session too (D48, D72).
 - **FR-014**: A pane worker checkout MUST write no grant; D153 stays the worker rule.
 - **FR-015**: The Define grill and the spec gate MUST still stop under "auto gates".
 
 ### Key Entities
 
-- **Grant record**: written only by the prompt hook. Holds the session, the feature, which grants (commit, gates), and when it was given.
+- **Grant record**: written only by the prompt hook. Holds the session, the prompt id, the lane, the feature, which grants (commit, gates), each end mark with its reason (`ended_by`), and the UTC time of the last write (data-model E2).
 - **Gate settings file**: written only by the user. Holds the two user-set stops (`risk: high`, lane move-up), each on or off; on when missing.
 
 ## Success Criteria *(mandatory)*
@@ -113,11 +113,11 @@ A grant comes only from a message the user typed, in an exact position. Claude, 
 
 ## Assumptions
 
-- The `UserPromptSubmit` hook input has no sender field, and the turn's transcript line is not written yet when the hook runs (research.md R1). The host's sender mark comes from a plugin module: `hooks/st-typed.mjs` handles `prompt.submit`, takes only `origin.kind` `composer` with no `isMeta`, and writes a one-use typed stamp in `.stratum/`. `hooks/st-phase.py` writes a grant only when the stamp matches this session and this exact prompt (D37, research.md R2). The module API is early access: if it changes, no stamp is written and no grant is made. The user confirms the `composer` mark in one interactive check before Build.
+- The `UserPromptSubmit` hook input has no sender field, and the turn's transcript line is not written yet when the hook runs (research.md R1). The host's sender mark comes from a plugin module: `hooks/st-typed.mjs` handles `prompt.submit` on every prompt and writes a one-use typed stamp for this session at `.stratum/typed/<session id>.json`. The stamp holds the SHA-256 of the prompt only when the origin is `composer` with no `isMeta`, never the text (D69, D72). `hooks/st-phase.py` writes a grant only when the stamp matches this session and this exact prompt (D37, research.md R2). The module API is early access: if it changes, no stamp is written and no grant is made. The `composer` mark was checked in an interactive session before Build (T001, D44).
 - Keys sent into the main session's pane (for example a `herdr send-keys` that an agent runs) get the `composer` mark like typed input, so they could make a grant. This is an accepted limit, as D12 is (D38).
 - A subagent's tool calls (st-git commits) carry the parent session id, so a main-session grant covers them (research.md R3). A resumed session keeps its id, so the grant also ends at `SessionEnd` and at `SessionStart` with source `resume` or `clear` (D39).
-- The Bash write lock matches command strings (`hooks/st-approve.py:126`), so a disguised write can pass it. This is an accepted limit, as D12 is.
+- The Bash write lock (`grant_lock` in `hooks/st-approve.py`) matches command strings, so a disguised write can pass it (D36, D52). This is an accepted limit, as D12 is.
 - The FR-013 branch race of spec 034 stays an accepted limit (D12).
-- If the user leaves a build with no gate open (no refused gate, no `Build done.`, no `Phase: done`), the commit grant stays on until the next typed lane command, a lane change or the session end. The user accepted this limit (D46): the hook has no other signal that the run stopped. The guard still asks on the default branch, in the Quick lane and after `close` or `done`.
+- If the user leaves a build with no gate open (no refused gate, no `Build done.`, no `Phase: done`), the commit grant stays on until the next typed lane command, a lane change or the session end. The user accepted this limit (D46): the hook has no other signal that the run stopped. The guard still asks on the default branch, in the Quick and Design lanes, when the record's lane differs from the state's lane, and after `close` or `done`.
 - At an open gate, only "yes" or "yes, commit auto" keeps the grants. Any other typed answer, an option code such as "064" or a question ends both (D43). Open gates are only the build gate offer and a floor stop under "auto gates" (D47): a grill question, the spec gate, a Plan open decision without auto gates, an Inspect finding question and the Close gate end nothing.
 - Out of scope: the batch 2 follow-ups (Q2), a project file of monitor command forms, Codex runtimes (issue D5).
