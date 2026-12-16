@@ -200,9 +200,8 @@ def main():
         old = state.get("phase")
         loaded = dict(state)
     except Exception:
-        if prompt and os.path.exists(path):
+        if prompt:
             stop(BOTH, "state")
-            keep()
         if not os.path.isdir(os.path.join(d, ".stratum")) and not os.path.isfile(os.path.join(d, ".git")):
             return
         state = None
@@ -217,16 +216,20 @@ def main():
     found = RISK.findall(text)
     said = found[-1][0].lower() if found else None
     risk = [ask.group(1)] if ask else [r for _, r in found]
-    if risk and state is not None:
-        state["risk"] = risk[-1].lower()
-    if state is None:
-        return
-    if DONE.search(text.rpartition(START)[2]):
-        state["phase"] = "done"
+    done, clear = DONE.search(text.rpartition(START)[2]), CLEAR.search(text)
+    if done:
         stop(BOTH, "done")
-    if CLEAR.search(text):
-        state["skill"] = ""
+    if clear:
         stop(("commit",), "build")
+    if state is None:
+        keep()
+        return
+    if risk:
+        state["risk"] = risk[-1].lower()
+    if done:
+        state["phase"] = "done"
+    if clear:
+        state["skill"] = ""
     old = state.get("phase")
     seen = state.get("define_before")
     if event == "PostToolUse" and old == "define" and isinstance(seen, list):
@@ -257,7 +260,8 @@ def main():
             names = [k for k in FIELD if k in n]
             need = [f'"{k}"' for k in names]
             where = lambda: next((s for s in reversed(reply().splitlines()) if "Last question: answer " in s), "")
-        if names and valid() and all(q in where() for q in need) and worker_session is not None \
+        if names and valid() and all(q in where() for q in need) and (task or state.get("session") in (None, sid)) \
+                and worker_session is not None \
                 and not worker_session(data.get("cwd") or d):
             feature = state.get("feature_directory") if n in YES or not task and "define_before" not in state \
                 else None
@@ -299,7 +303,8 @@ def main():
         if phase in ("fast", "quick"):
             state["lane"] = phase
             bind("lane", phase, "lane")
-        elif phase in ("define", "full") or state.get("lane") in (None, "", "none", "design"):
+        elif phase in ("define", "full") or state.get("lane") in (None, "", "none", "design") \
+                or state.get("lane") == "fast" and phase in ("plan", "inspect"):
             state["lane"] = "full"
             bind("lane", "full", "lane")
         if phase in BEFORE and old not in (BEFORE[phase], phase):
@@ -313,6 +318,9 @@ def main():
     else:
         started = False
     if state != loaded:
+        state["session"] = sid
+        if rec is not None and rec.get("session") != sid and "on" in (rec.get("commit"), rec.get("gates")):
+            rec.update({f: "ended" for f in BOTH if rec.get(f) == "on"}, ended_by="session")
         save(path, state)
     keep()
     lane, phase = state.get("lane"), state.get("phase")

@@ -174,7 +174,8 @@ class PhaseHookTest(unittest.TestCase):
         self.write_state(feature_directory="specs/001-x", phase="define", lane="full")
         self.assertEqual(self.context(self.prompt("/stratum:st-plan"), "UserPromptSubmit"),
                          "Start your reply with [Full lane | Plan].")
-        self.assertEqual(self.read_state(), {"feature_directory": "specs/001-x", "phase": "plan", "lane": "full"})
+        self.assertEqual(self.read_state(), {"feature_directory": "specs/001-x", "phase": "plan", "lane": "full",
+                                             "session": "s1"})
 
     def test_skill_sets_phase(self):
         self.write_state(feature_directory="specs/001-x", phase="build", lane="full")
@@ -242,7 +243,7 @@ class PhaseHookTest(unittest.TestCase):
             self.write_state(feature_directory="specs/001-x", phase="done", lane="full")
             self.assertEqual(self.skill("stratum:" + name).strip(), "", name)
             self.assertEqual(self.read_state(), {"feature_directory": "specs/001-x", "phase": "done", "lane": "none",
-                                                 "skill": name, "skill_session": "s1"}, name)
+                                                 "skill": name, "skill_session": "s1", "session": "s1"}, name)
             self.assertEqual(self.context(self.prompt("what next?"), "UserPromptSubmit"),
                              f"Start your reply with [{name}].", name)
             self.assertEqual(self.prompt("what next?", sid="s2").strip(), "", name + " new session")
@@ -294,7 +295,7 @@ class PhaseHookTest(unittest.TestCase):
         keep = {"feature_directory": None, "phase": "done", "keep": 1}
         for x, before, lane, phase in (("fast", "full", "fast", "fast"), ("quick", "full", "quick", "quick"),
                                        ("full", "fast", "full", "done")):
-            want = dict(keep, lane=lane, phase=phase)
+            want = dict(keep, lane=lane, phase=phase, session="s1")
             self.write_state(lane=before, **keep)
             self.prompt("/stratum:st-" + x + " do it")
             self.assertEqual(self.read_state(), want, "prompt " + x)
@@ -302,7 +303,7 @@ class PhaseHookTest(unittest.TestCase):
             self.assertEqual(self.skill("stratum:st-" + x).strip(), "", "skill " + x)
             self.assertEqual(self.read_state(), want, "skill " + x)
         for old in ("fast", "quick"):
-            want = {"feature_directory": None, "phase": None, "lane": "full"}
+            want = {"feature_directory": None, "phase": None, "lane": "full", "session": "s1"}
             self.write_state(feature_directory=None, phase=old, lane=old)
             self.assertEqual(self.prompt("/stratum:st-full do it").strip(), "", "prompt full from " + old)
             self.assertEqual(self.read_state(), want, "prompt full from " + old)
@@ -326,11 +327,12 @@ class PhaseHookTest(unittest.TestCase):
         self.assertEqual(self.read_state().get("lane"), "full", "missing")
         self.write_state(feature_directory="specs/001-x", phase="fast", lane="fast")
         self.skill("stratum:st-close")
-        self.assertEqual(self.read_state(), {"feature_directory": "specs/001-x", "phase": "close", "lane": "fast"})
+        self.assertEqual(self.read_state(), {"feature_directory": "specs/001-x", "phase": "close", "lane": "fast",
+                                             "session": "s1"})
         self.write_state(feature_directory="specs/001-x", phase="fast", lane="fast")
         self.skill("stratum:st-define")
         self.assertEqual(self.read_state(), {"feature_directory": "specs/001-x", "phase": "define", "lane": "full",
-                                             "define_before": []})
+                                             "define_before": [], "session": "s1"})
 
     def test_agents_write_done(self):
         for name in ("st", "st-fast", "st-quick", "st-full", "st-close"):
@@ -533,7 +535,8 @@ class PhaseHookTest(unittest.TestCase):
         rows = {
             "(a) no stamp": lambda: self.submit(line),
             "(b) sha256 null": lambda: (self.stamp(None), self.submit(line))[1],
-            "(c) other session": lambda: (self.stamp(line, sid="s9"), self.submit(line))[1],
+            "(c) other session": lambda: (self.put(self.stamp_file, session="s9", sha256=sha, time=time.time()),
+                                          self.submit(line))[1],
             "(d) wakeup": lambda: (self.stamp(None), self.submit("/stratum:st #160 auto gates"))[1],
             "(e) skill args": lambda: (self.stamp("/stratum:st-define x auto gates commit auto"), self.send(
                 "PreToolUse", tool_name="Skill",
@@ -1038,6 +1041,103 @@ class PhaseHookTest(unittest.TestCase):
                     self.put_grant(**record)
                 self.assertNotIn("auto gates", run())
 
+    def test_grant_state_session(self):
+        """G24 D73: a state change from another session ends the record and blocks its gate grants"""
+        ended = lambda: (self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"])
+        with self.subTest("G24 B's st-inspect start ends A's record"):
+            self.clean()
+            self.write_state(lane="full", phase="plan", feature_directory="specs/001-x", session="s1")
+            self.put_grant(commit=None)
+            self.skill("stratum:st-inspect", sid="s9")
+            self.assertEqual((self.read_state()["phase"], self.read_state()["session"]), ("inspect", "s9"))
+            self.assertEqual(ended(), (None, "ended", "session"))
+            out = self.typed("yes, commit auto", pid="p3", transcript=self.gate_transcript(OFFER))
+            self.assertEqual(ended(), (None, "ended", "session"))
+            self.assertNotIn("grant written", out)
+        for name, fields in (("B's Define end ends A's task-line record", {}),
+                             ("a subagent Define end ends A's task-line record", {"agent_id": "a1"})):
+            with self.subTest("G24 " + name):
+                self.clean()
+                shutil.rmtree(os.path.join(self.proj, "specs"), ignore_errors=True)
+                self.write_state(lane="full", phase="done")
+                self.typed("/stratum:st #160 auto gates")
+                self.assertEqual((self.grant()["feature"], self.grant()["gates"]), (None, "on"))
+                self.write_state(lane="full", phase="define", define_before=[])
+                self.spec_folder("002-y")
+                self.send("PostToolUse", tool_name="Write", tool_input={"file_path": "x"}, session_id="s9", **fields)
+                self.assertEqual(self.read_state()["feature_directory"], "specs/002-y")
+                self.assertEqual(self.read_state()["session"], "s9")
+                self.assertEqual(ended(), (None, "ended", "session"))
+        with self.subTest("G24 B's prompt that changes no state"):
+            self.clean()
+            self.write_state(lane="full", phase="build", feature_directory="specs/001-x", session="s1")
+            self.put_grant()
+            before, state = self.fields(), self.raw()
+            self.prompt("hello", sid="s9")
+            self.assertEqual(self.fields(), before)
+            self.assertEqual(self.raw(), state)
+        with self.subTest("G24 session written only on a change"):
+            self.clean()
+            self.write_state(lane="full", phase="build", feature_directory="specs/001-x")
+            self.prompt("hello")
+            self.assertNotIn("session", self.read_state())
+            self.send("PreToolUse", tool_name="Skill", tool_input={"skill": "stratum:st-close"}, agent_id="a1",
+                      session_id="s9")
+            self.assertEqual((self.read_state()["phase"], self.read_state()["session"]), ("close", "s9"))
+            self.skill("stratum:st-plan")
+            self.assertEqual((self.read_state()["phase"], self.read_state()["session"]), ("plan", "s1"))
+        with self.subTest("G24 task line while the state names another session"):
+            self.clean()
+            self.write_state(lane="full", phase="done", feature_directory="specs/001-x", session="s9")
+            out = self.typed("/stratum:st #160 auto gates")
+            self.assertEqual((self.grant()["session"], self.grant()["gates"]), ("s1", "on"))
+            self.assertIn("Stratum: grant written: auto gates.", out)
+        rows = (("build gate", "yes, commit auto", OFFER, dict(phase="inspect", lane="full")),
+                ("fast plan gate", "yes, commit auto", FAST_GATE, dict(phase="fast", lane="fast")),
+                ("grill last question", "auto gates", 'Last question: answer "auto gates" or "no".',
+                 dict(phase="define", lane="full", define_before=[])))
+        for name, text, reply, state in rows:
+            with self.subTest("G24 " + name + " answer while the state names another session"):
+                self.clean()
+                self.write_state(feature_directory="specs/001-x", session="s9", **state)
+                out = self.typed(text, pid="p3", transcript=self.gate_transcript(reply))
+                self.assertIsNone(self.grant())
+                self.assertNotIn("grant written", out)
+
+    def test_grant_fast_to_full(self):
+        """G25 D74: st-plan or st-inspect during Fast moves the lane to full and ends the Fast grants"""
+        for skill in ("stratum:st-plan", "stratum:st-inspect"):
+            with self.subTest("G25 " + skill):
+                self.clean()
+                self.write_state(lane="fast", phase="fast", feature_directory="specs/001-x")
+                self.put_grant(lane="fast", feature=None)
+                out = self.context(self.pre_skill(skill), "PreToolUse")
+                self.assertEqual(self.read_state()["lane"], "full")
+                self.assertEqual((self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"]),
+                                 ("ended", "ended", "lane"))
+                self.assertIn("Stratum: auto gates off.", out)
+        with self.subTest("G25 control st-close keeps the fast lane"):
+            self.clean()
+            self.write_state(lane="fast", phase="fast", feature_directory="specs/001-x")
+            self.put_grant(lane="fast", feature=None)
+            self.pre_skill("stratum:st-close")
+            self.assertEqual(self.read_state()["lane"], "fast")
+            self.assertEqual(self.grant()["gates"], "on")
+
+    def test_grant_unreadable_state_ends(self):
+        """G26 D75: done markers and a missing state end the grants without a readable state"""
+        rows = (("build done", "Build done.", ("ended", "on", "build")),
+                ("phase done", "Phase: done", ("ended", "ended", "done")),
+                ("control no marker", "Working.", ("on", "on", None)))
+        for name, text, want in rows:
+            with self.subTest("G26 broken state, " + name):
+                self.clean()
+                with open(self.state, "w") as f:
+                    f.write("{bad")
+                self.put_grant()
+                self.stop_event(self.transcript(prompt_line("go"), reply_line(text)))
+                self.assertEqual((self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"]), want)
+
     def test_grant_stamp_per_session(self):
         """G21 D69: a session reads and removes only its own stamp"""
         line = "/stratum:st #160 auto gates commit auto"
@@ -1087,22 +1187,25 @@ class PhaseHookTest(unittest.TestCase):
             self.assertTrue(os.path.exists(self.stamp_path("s9")))
 
     def test_grant_bad_state(self):
-        """G22 D70: an unreadable state file ends the prompting session's grants"""
+        """G22 D70, D75: an unreadable or missing state file ends the prompting session's grants"""
         def broken(text="{bad"):
             self.clean()
             with open(self.state, "w") as f:
                 f.write(text)
             self.put_grant()
-        for name, text in (("broken", "{bad"), ("not an object", "[]")):
+        for name, text in (("broken", "{bad"), ("not an object", "[]"), ("missing state", None)):
             with self.subTest("G22 " + name):
-                broken(text)
+                broken(text or "")
+                if text is None:
+                    os.remove(self.state)
                 self.stamp("hello")
                 self.prompt("hello")
                 self.assertEqual((self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"]),
                                  ("ended", "ended", "state"))
                 self.assertFalse(os.path.exists(self.stamp_file))
         for name, run in (("s9 prompt", lambda: (broken(), self.prompt("hello", sid="s9"))),
-                          ("missing state", lambda: (broken(), os.remove(self.state), self.prompt("hello")))):
+                          ("s9 prompt, missing state",
+                           lambda: (broken(), os.remove(self.state), self.prompt("hello", sid="s9")))):
             with self.subTest("G22 control " + name):
                 run()
                 self.assertEqual(self.grant()["time"], "2026-12-16T00:00:00Z")
