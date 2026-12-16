@@ -1080,6 +1080,15 @@ class PhaseHookTest(unittest.TestCase):
                 return run()
             finally:
                 os.chmod(folder, 0o755)
+
+        def opens():
+            try:
+                os.close(os.open(folder, os.O_RDONLY))
+            except OSError:
+                return False
+            return True
+        if locked_out(opens):
+            self.skipTest("a privileged runner opens a 0300 folder, so the lock failure cannot be simulated")
         line = "/stratum:st #160 auto gates"
         with self.subTest("G33 no grant from a task line"):
             self.clean()
@@ -1102,6 +1111,60 @@ class PhaseHookTest(unittest.TestCase):
             out = locked_out(lambda: self.prompt("/stratum:st-plan"))
             self.assertEqual(self.read_state()["phase"], "plan")
             self.assertIn("Start your reply with [Full lane | Plan].", out)
+
+    def gates_check(self, sid="s1", cwd=None):
+        env = {k: v for k, v in self.hook_env().items() if k != "CLAUDE_CODE_SESSION_ID"}
+        if sid is not None:
+            env["CLAUDE_CODE_SESSION_ID"] = sid
+        files = lambda: sorted((os.path.relpath(os.path.join(r, n), self.proj), open(os.path.join(r, n), "rb").read())
+                               for r, _, names in os.walk(os.path.join(self.proj, ".stratum")) for n in names)
+        before = files()
+        r = subprocess.run([sys.executable, HOOK, "--gates"], cwd=cwd or self.proj, input="", capture_output=True,
+                           text=True, timeout=5, env=env)
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        self.assertEqual(files(), before)
+        return r.stdout
+
+    def test_gates_check(self):
+        """G34 D79 (1): --gates prints the note's check for CLAUDE_CODE_SESSION_ID and writes nothing"""
+        on, off = "auto gates on\n", "auto gates off\n"
+        plan = dict(lane="full", phase="plan", feature_directory="specs/001-x")
+
+        def row(name, want, state=plan, record=None, sid="s1", sub=None, cwd=None):
+            with self.subTest("G34 " + name):
+                self.clean()
+                if state is None:
+                    os.path.exists(self.state) and os.remove(self.state)
+                else:
+                    self.write_state(**state)
+                if record is not None:
+                    self.put_grant(**record)
+                self.stamp("hello")
+                if sub:
+                    sub()
+                self.assertEqual(self.gates_check(sid, cwd), want)
+        row("own live record", on, record={})
+        os.makedirs(os.path.join(self.proj, "a", "b"))
+        row("subfolder cwd finds .stratum", on, record={}, cwd=os.path.join(self.proj, "a", "b"))
+        row("record ended by another session's change", off, record={},
+            sub=lambda: self.skill("stratum:st-inspect", sid="s9"))
+        row("another session's record", off, record=dict(session="s9"))
+        row("state session another", off, state=dict(plan, session="s9"), record={})
+        row("no record", off)
+        row("no state", off, state=None, record={})
+        row("missing session id", off, record={}, sid=None)
+        row("invalid session id", off, record=dict(session="../x"), sid="../x")
+        row("empty session id", off, record=dict(session=""), sid="")
+        with self.subTest("G34 takes no lock"):
+            self.clean()
+            self.write_state(**plan)
+            self.put_grant()
+            fd = os.open(os.path.join(self.proj, ".stratum"), os.O_RDONLY)
+            try:
+                fcntl.flock(fd, fcntl.LOCK_EX)
+                self.assertEqual(self.gates_check(), on)
+            finally:
+                os.close(fd)
 
     def test_grant_build_skill_under_fast(self):
         """G27 D77 (1): an st-build Skill start under Fast moves the lane to full and ends the Fast grants"""

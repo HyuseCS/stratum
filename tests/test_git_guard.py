@@ -1335,7 +1335,13 @@ class GitGuardTest(unittest.TestCase):
         self.set_mode("auto")
         for cmd in ("git symbolic-ref --short HEAD && git commit -m 'fix: x'",
                     "git symbolic-ref -q HEAD; git commit -m 'fix: x'",
-                    "git symbolic-ref --no-recurse -q --short HEAD && git commit -m 'fix: x'"):
+                    "git symbolic-ref --no-recurse -q --short HEAD && git commit -m 'fix: x'",
+                    "git symbolic-ref -q HEAD >/dev/null && git commit -m 'fix: x'",
+                    "git symbolic-ref --short HEAD 2>/dev/null; git commit -m 'fix: x'",
+                    "git symbolic-ref -q HEAD 2>&1 && git commit -m 'fix: x'",
+                    "git symbolic-ref -q HEAD &>/dev/null && git commit -m 'fix: x'",
+                    "git symbolic-ref -q HEAD </dev/null && git commit -m 'fix: x'",
+                    "git symbolic-ref -q HEAD >out.txt && git commit -m 'fix: x'"):
             with self.subTest("GG9 read auto", cmd=cmd):
                 self.assertEqual(self.grant_guard(cmd), (None, ""))
         self.set_mode("ask")
@@ -1346,7 +1352,10 @@ class GitGuardTest(unittest.TestCase):
                     "git symbolic-ref $R && git commit -m 'fix: x'",
                     "git symbolic-ref -d HEAD && git commit -m 'fix: x'",
                     "git symbolic-ref --delete HEAD && git commit -m 'fix: x'",
-                    "git symbolic-ref -qd HEAD && git commit -m 'fix: x'"):
+                    "git symbolic-ref -qd HEAD && git commit -m 'fix: x'",
+                    "git symbolic-ref HEAD refs/heads/main >/dev/null && git commit -m 'fix: x'",
+                    "git symbolic-ref HEAD refs/heads/main 2>&1 && git commit -m 'fix: x'",
+                    "git symbolic-ref -m '>' HEAD refs/heads/main && git commit -m 'fix: x'"):
             with self.subTest("GG9 write grant", cmd=cmd):
                 self.assertEqual(self.grant_guard(cmd)[0], "ask")
 

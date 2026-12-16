@@ -104,6 +104,7 @@ row 47	has	skills/st/SKILL.md	latest `Stratum: auto gates` note
 row 47	has	skills/st/SKILL.md	never read the gates field
 row 48	has	skills/st-define/SKILL.md	has not said `Stratum: auto
 row 49	has	skills/st-define/SKILL.md	Offer "commit auto" when the
+row 50	has	skills/st/SKILL.md	st-phase.py --gates
 EOF
 check "FR-027 row 32 items" '(f=$root/skills/st/SKILL.md; for i in "run no \`st-git\`" "start no lane" "no file in the review"; do log "$f" "$i" item; grep -F -- "While an advisor point runs," "$f" | grep -qF -- "$i" || exit 1; done)'
 exit $fail

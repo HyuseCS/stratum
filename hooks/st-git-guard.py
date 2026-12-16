@@ -140,6 +140,18 @@ def short_has(args, letter):
     return any(a.startswith("-") and not a.startswith("--") and letter in a[1:] for a in args)
 
 
+def unredirect(words):
+    out, it = [], iter(words)
+    for w in it:
+        if set(w) <= set("<>&|") and set(w) & set("<>"):
+            next(it, None)
+            if out and out[-1].isdigit():
+                out.pop()
+        else:
+            out.append(w)
+    return out
+
+
 def abbrev(word, flag):
     name = word.split("=", 1)[0]
     return len(name) >= 3 and flag.startswith(name)
@@ -592,7 +604,7 @@ def main():
                         only and i == 0 and seg[0] == "git" and seg[1:2] == [sub], cwd=cwd,
                         session=data.get("session_id")))
             words = list(opts(args, "m"))
-            ops = [a for _, a, flag in words if not flag]
+            ops = unredirect([a for _, a, flag in words if not flag])
             delete = any(abbrev(o, "--delete") or not o.startswith("--") and "d" in o for _, o, flag in words if flag)
             left = left or sub in ("switch", "checkout") or sub == "symbolic-ref" and (
                 len(ops) != 1 or "$" in ops[0] or delete)

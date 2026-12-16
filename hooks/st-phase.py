@@ -137,6 +137,30 @@ def save(path, state):
     os.replace(tmp, path)
 
 
+def root(d):
+    while not os.path.isdir(os.path.join(d, ".stratum")) and not os.path.exists(os.path.join(d, ".git")) \
+            and os.path.dirname(d) != d:
+        d = os.path.dirname(d)
+    return d
+
+
+def gates_on(rec, state, sid):
+    lane, phase = state.get("lane"), state.get("phase")
+    return rec is not None and bool(sid) and rec.get("session") == sid and rec.get("gates") == "on" \
+        and rec.get("lane") == lane and lane not in (None, "quick", "design") \
+        and rec.get("feature") in (None, state.get("feature_directory")) and phase not in ("close", "done") \
+        and state.get("session") in (None, sid)
+
+
+def gates():
+    d = root(os.getcwd())
+    sid = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
+    state = load(os.path.join(d, ".stratum", "state.json"))
+    on = OWN.fullmatch(sid) and state is not None and gates_on(load(os.path.join(d, ".stratum", "st-grant.json")),
+                                                               state, sid)
+    print("auto gates on" if on else "auto gates off")
+
+
 def main():
     try:
         data = json.load(sys.stdin.buffer)
@@ -150,10 +174,7 @@ def main():
             m = None
     except Exception:
         return
-    d = data.get("cwd") or os.getcwd()
-    while not os.path.isdir(os.path.join(d, ".stratum")) and not os.path.exists(os.path.join(d, ".git")) \
-            and os.path.dirname(d) != d:
-        d = os.path.dirname(d)
+    d = root(data.get("cwd") or os.getcwd())
     sid = data.get("session_id")
     locked = True
     try:
@@ -345,9 +366,7 @@ def main():
     mode = (load(os.path.join(d, ".stratum", "git-guard.json")) or {}).get("commit")
     if mode not in ("auto", "ask", "deny"):
         mode = os.environ.get("CLAUDE_PLUGIN_OPTION_COMMIT", "").strip()
-    on = live() and rec.get("gates") == "on" and rec.get("lane") == lane and lane not in (None, "quick", "design") \
-        and rec.get("feature") in (None, state.get("feature_directory")) and phase not in ("close", "done") \
-        and state.get("session") in (None, sid)
+    on = gates_on(rec, state, sid)
     if prompt and not data.get("agent_id") and on:
         extra.append("Stratum: auto gates on.")
     elif event == "PreToolUse" and started and not data.get("agent_id"):
@@ -360,4 +379,4 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    gates() if sys.argv[1:] == ["--gates"] else main()
