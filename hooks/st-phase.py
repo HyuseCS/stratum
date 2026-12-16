@@ -32,6 +32,7 @@ YES = ("yes", "yes, commit auto", "yes commit auto")
 GRILL = ("auto gates", "commit auto", "auto gates commit auto", "commit auto auto gates")
 FIELD = {"auto gates": "gates", "commit auto": "commit"}
 BOTH = ("commit", "gates")
+NOT_TYPED = ("<command-name>", "<local-command-stdout>", "<local-command-stderr>", "<local-command-caveat>")
 WINDOW = 30  # ponytail: a stamp older than 30 s gives no grant, raise the window if a typed grant is lost
 try:
     _spec = importlib.util.spec_from_file_location(
@@ -59,7 +60,7 @@ def typed(stamp, data, prompt):
     t = stamp.get("time") if stamp else None
     return not data.get("agent_id") and bool(stamp) and bool(data.get("session_id")) \
         and stamp.get("session") == data.get("session_id") \
-        and stamp.get("sha256") == hashlib.sha256(prompt.encode("utf-8")).hexdigest() \
+        and stamp.get("sha256") == hashlib.sha256(prompt.encode("utf-8", "replace")).hexdigest() \
         and isinstance(t, (int, float)) and abs(time.time() - t) <= WINDOW
 
 
@@ -73,6 +74,7 @@ def lane_start(b):
 def turn_text(path, pid, skip=None):
     texts = []
     mine = 0
+    reply = skip is not None
     try:
         with open(path, "rb") as f:
             pos = end = f.seek(0, 2)
@@ -99,9 +101,13 @@ def turn_text(path, pid, skip=None):
                     if kind == "user" and line.get("isMeta") is not True and (isinstance(content, str) or (
                             isinstance(content, list) and any(not isinstance(b, dict) or b.get("type") != "tool_result"
                                                               for b in content))):
-                        if skip is not None and not texts and (content if isinstance(content, str) else "".join(
-                                b.get("text", "") for b in content if isinstance(b, dict)
-                                and b.get("type") == "text")) == skip:
+                        words = content if isinstance(content, str) else "".join(
+                            b.get("text", "") for b in content if isinstance(b, dict) and b.get("type") == "text")
+                        origin = line.get("origin")
+                        if reply and (isinstance(origin, dict) and origin.get("kind") not in (None, "human")
+                                      or words.lstrip().startswith(NOT_TYPED)):
+                            continue
+                        if skip is not None and not texts and words == skip:
                             skip = None
                             continue
                         return "\n".join(reversed(texts))

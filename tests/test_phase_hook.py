@@ -17,6 +17,12 @@ CMD = 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/st-phase.py"'
 MARK = 'Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.'
 OFFER = 'OK to build? Answer "yes", or "yes, commit auto".'
 FAST_GATE = 'Plan: x. Answer "yes", or "yes, commit auto".'
+NOTIFY = [{"type": "user", "origin": {"kind": "task-notification"}, "message": {
+    "role": "user", "content": "<task-notification> <task-id>a1</task-id> <status>completed</status></task-notification>"}},
+          {"type": "assistant", "message": {"role": "assistant", "content": [
+              {"type": "text", "text": "The advisor run is done. Still waiting on your answer."}]}}]
+LOCAL = [{"type": "user", "message": {"role": "user", "content": "<command-name>/context</command-name>"}},
+         {"type": "user", "message": {"role": "user", "content": "<local-command-stdout>ctx</local-command-stdout>"}}]
 
 
 def prompt_line(text, pid="p1"):
@@ -483,8 +489,8 @@ class PhaseHookTest(unittest.TestCase):
         rec = rec if rec is not None else self.grant()
         return {k: v for k, v in rec.items() if k != "time"}
 
-    def gate_transcript(self, reply, prompt=None):
-        lines = [prompt_line("go", "p1"), reply_line(reply)]
+    def gate_transcript(self, reply, prompt=None, extra=()):
+        lines = [prompt_line("go", "p1"), reply_line(reply), *extra]
         if prompt is not None:
             lines.append({"type": "user", "origin": {"kind": "human"},
                           "message": {"role": "user", "content": prompt}})
@@ -554,10 +560,14 @@ class PhaseHookTest(unittest.TestCase):
     def test_grant_build_gate(self):
         """G4 US1 scenario 5, FR-003: the build gate answer grants commit"""
         for written in (False, True):
-            def run(text, reply=OFFER, **state):
+            def run(text, reply=OFFER, extra=(), **state):
                 self.clean()
                 self.write_state(**state)
-                return self.typed(text, pid="p3", transcript=self.gate_transcript(reply, text if written else None))
+                return self.typed(text, pid="p3", transcript=self.gate_transcript(
+                    reply, text if written else None, extra))
+            with self.subTest("G4 after a task notification", written=written):
+                run("yes, commit auto", extra=NOTIFY, phase="inspect", lane="full", feature_directory="specs/001-x")
+                self.assertEqual((self.grant()["commit"], self.grant()["gates"]), ("on", None))
             with self.subTest("G4 inspect gate", written=written):
                 out = self.notes(run("Yes,  commit AUTO", phase="inspect", lane="full",
                                      feature_directory="specs/001-x"))
@@ -584,10 +594,13 @@ class PhaseHookTest(unittest.TestCase):
         one = 'Last question: answer "auto gates" or "no".'
         three = 'Last question: answer "auto gates", "commit auto", "auto gates commit auto" or "no".'
         for written in (False, True):
-            def run(text, reply):
+            def run(text, reply, phase="define"):
                 self.clean()
-                self.write_state(phase="define", lane="full", feature_directory="specs/001-x")
+                self.write_state(phase=phase, lane="full", feature_directory="specs/001-x")
                 return self.typed(text, pid="p3", transcript=self.gate_transcript(reply, text if written else None))
+            with self.subTest("G5 plan phase", written=written):
+                run("auto gates", one, phase="plan")
+                self.assertIsNone(self.grant())
             with self.subTest("G5 auto gates", written=written):
                 out = self.notes(run("auto gates", one))
                 self.assertEqual(self.fields(), {"session": "s1", "prompt_id": "p3", "feature": None,
@@ -629,8 +642,11 @@ class PhaseHookTest(unittest.TestCase):
                 self.write_state(**state)
                 self.put_grant(**record)
                 before = self.fields() if not merged else {**self.fields(), "prompt_id": "p3"}
+                stamp = self.grant()["time"]
                 run()
                 self.assertEqual(self.fields(), before)
+                if not merged:
+                    self.assertEqual(self.grant()["time"], stamp)
 
         def new_spec():
             self.spec_folder("002-y")
@@ -663,6 +679,20 @@ class PhaseHookTest(unittest.TestCase):
         ends("refused fast gate", gate("no"), "ended", None, "refused", state=fast, **fast_record)
         ends("refused mark", mark("B"), "ended", "ended", "refused")
         ends("refused option code", mark("064"), "ended", "ended", "refused")
+        for name, extra in (("task notification", NOTIFY), ("local command", LOCAL)):
+            ends("refused after a " + name, lambda: self.typed("no", pid="p3", transcript=self.gate_transcript(
+                "Pick one: A or B.\n" + MARK, extra=extra)), "ended", "ended", "refused")
+        with self.subTest("G7 new run with a lone surrogate"):
+            line = "/stratum:st x \ud83d auto gates"
+            for stamped in (False, True):
+                self.clean()
+                self.write_state(**base)
+                self.put_grant()
+                if stamped:
+                    self.put(self.stamp_file, session="s1", sha256="0" * 64, time=time.time())
+                self.submit(line, pid="p3")
+                self.assertEqual((self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"]),
+                                 ("ended", "ended", "new run"))
         for text in ("yes", "Yes.", "Yes,  commit AUTO!"):
             same("fast gate " + text, gate(text), state=fast, merged="commit" in text, **fast_record)
         same("grill code", lambda: self.typed("064", pid="p3", transcript=self.gate_transcript(
