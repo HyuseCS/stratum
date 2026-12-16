@@ -1212,6 +1212,108 @@ class GitGuardTest(unittest.TestCase):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.scratch_run(cmd, root)[0], "ask", cmd)
 
+    def granted_repo(self, commit="on", session="s1", feature="specs/001-x", state=None):
+        stratum = os.path.join(self.repo, ".stratum")
+        os.makedirs(stratum, exist_ok=True)
+        with open(os.path.join(stratum, "st-grant.json"), "w") as f:
+            json.dump({"session": session, "prompt_id": "p1", "feature": feature, "lane": "full", "commit": commit,
+                       "gates": None, "ended_by": None, "time": "2026-12-16T00:00:00Z"}, f)
+        with open(os.path.join(stratum, "state.json"), "w") as f:
+            json.dump({"feature_directory": "specs/001-x", "phase": "build", "lane": "full"} if state is None
+                      else state, f)
+        subprocess.run(["git", "-C", self.repo, "symbolic-ref", "HEAD", "refs/heads/feat-x"], check=True)
+        return stratum
+
+    def grant_guard(self, command, session="s1", cwd=None):
+        return self.run_guard(command, cwd=cwd, session=session, env={"CLAUDE_PROJECT_DIR": self.repo})
+
+    def test_grant_allows(self):
+        self.set_mode("ask")
+        self.granted_repo()
+        deep = os.path.join(self.repo, "deep")
+        os.makedirs(deep)
+        for label, cwd in (("GG1 root", None), ("GG1 subfolder", deep)):
+            with self.subTest(label):
+                self.assertEqual(self.grant_guard("git commit -m 'fix: x'", cwd=cwd), (None, ""))
+
+    def test_grant_default_branch(self):
+        self.set_mode("ask")
+        for branch in ("main", "master", "trunk"):
+            with self.subTest(f"GG2 {branch}"):
+                self.granted_repo()
+                if branch == "trunk":
+                    subprocess.run(["git", "-C", self.repo, "symbolic-ref", "refs/remotes/origin/HEAD",
+                                    "refs/remotes/origin/trunk"], check=True)
+                subprocess.run(["git", "-C", self.repo, "symbolic-ref", "HEAD", f"refs/heads/{branch}"], check=True)
+                self.assertEqual(self.grant_guard("git commit -m 'fix: x'")[0], "ask")
+
+    def test_grant_keeps_checks(self):
+        self.set_mode("ask")
+        self.granted_repo()
+        for label, cmd in (("GG3 amend", "git commit --amend -m 'fix: x'"),
+                           ("GG3 other checkout", "git -C sub commit -m 'fix: x'"),
+                           ("GG3 trailer", "git -c trailer.x=y commit -m 'fix: x'"),
+                           ("GG3 other branch", "git switch main && git commit -m 'fix: x'")):
+            with self.subTest(label):
+                self.assertEqual(self.grant_guard(cmd)[0], "ask")
+        with self.subTest("GG3 co-author"):
+            self.assertEqual(self.grant_guard("git commit -m 'fix: x' -m 'Co-Authored-By: A <a@b.c>'")[0], "deny")
+        for cmd in FORM_DENIED:
+            with self.subTest("GG3 form", cmd=cmd):
+                self.assertEqual(self.grant_guard(cmd), ("deny", COMMIT_DENY))
+
+    def test_grant_scope(self):
+        self.set_mode("ask")
+        build = {"feature_directory": "specs/001-x", "phase": "build", "lane": "full"}
+
+        def ask(label, session="s1", drop=None, raw=None, **grant):
+            with self.subTest(label):
+                stratum = self.granted_repo(**grant)
+                if drop:
+                    os.remove(os.path.join(stratum, drop))
+                if raw is not None:
+                    with open(os.path.join(stratum, "st-grant.json"), "w") as f:
+                        f.write(raw)
+                self.assertEqual(self.grant_guard("git commit -m 'fix: x'", session=session)[0], "ask")
+
+        ask("GG4 s9", session="s9")
+        ask("GG4 no session", session=None)
+        ask("GG4 specs/002-y", state={**build, "feature_directory": "specs/002-y"})
+        for phase in ("close", "done"):
+            ask(f"GG4 phase {phase}", state={**build, "phase": phase})
+        ask("GG4 commit ended", commit="ended")
+        ask("GG4 commit null", commit=None)
+        ask("GG4 refused fast gate", state={"phase": "fast", "lane": "fast"},
+            raw=json.dumps({"session": "s1", "prompt_id": "p1", "feature": None, "lane": "fast", "commit": "ended",
+                            "gates": None, "ended_by": "refused", "time": "2026-12-16T00:00:00Z"}))
+        ask("GG4 quick lane", feature=None, state={**build, "phase": None, "lane": "quick"})
+        ask("GG4 bad record", raw="{bad")
+        ask("GG4 no state", drop="state.json")
+        ask("GG4 no record", drop="st-grant.json")
+        with self.subTest("GG4 control"):
+            self.granted_repo(feature=None, state={**build, "feature_directory": "specs/009-z"})
+            self.assertEqual(self.grant_guard("git commit -m 'fix: x'"), (None, ""))
+
+    def test_grant_modes(self):
+        cmd = "git commit -m 'fix: x'"
+        self.set_mode("auto")
+        with self.subTest("GG5 auto no grant"):
+            self.assertEqual(self.grant_guard(cmd), (None, ""))
+        self.granted_repo()
+        with self.subTest("GG5 auto grant"):
+            self.assertEqual(self.grant_guard(cmd), (None, ""))
+        self.set_mode("deny")
+        with self.subTest("GG5 deny grant"):
+            self.assertEqual(self.grant_guard(cmd)[0], "deny")
+
+    def test_staged_empty_line(self):
+        self.set_mode("ask")
+        with self.subTest("GG6 empty stage"):
+            decision, reason = self.grant_guard("git commit -m 'fix: x'")
+            self.assertEqual(decision, "ask")
+            self.assertIn("Nothing is staged yet. Files that this command adds are not listed.", reason)
+            self.assertNotIn("No files are staged.", reason)
+
 
 class CommentBorderTest(unittest.TestCase):
     def setUp(self):
