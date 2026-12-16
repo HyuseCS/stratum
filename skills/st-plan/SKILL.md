@@ -25,6 +25,7 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
    options and your recommendation. When all are answered, resume the **same** subagent with
    `SendMessage` (its agent ID) and the answers. Repeat until it reports no open decisions.
    A `[screen]` task's Design lane mode is an open decision like the others: the user picks autonomous or new look, and custom design only when `skills/st-design/SKILL.md` names a custom mode.
+   Under auto gates (`/stratum:st` section 4), do not grill: for each decision, consult the advisor (`/advisor`) on your recommended option, take it unless a stop applies, and write it to `<feature dir>/decisions.md` as an auto gates line. With no advisor set, grill as above.
 3. **Verify.** Check that `plan.md`, `research.md`, `quickstart.md` and `tasks.md` exist in the
    feature dir, that every FR has a test task before its build task, that every task names exact file paths,
    that every task names its exact test command (`Test:`), that every `[P]` task names the files it owns (`Owns:`) and no two `[P]` tasks in one phase own the same file, and that every `[screen]` task has its mode.
