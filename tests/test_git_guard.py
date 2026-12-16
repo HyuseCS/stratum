@@ -1331,6 +1331,25 @@ class GitGuardTest(unittest.TestCase):
             self.granted_repo(feature=None, state={"phase": "build", "lane": "full"})
             self.assertEqual(self.grant_guard("git commit -m 'fix: x'"), (None, ""))
 
+    def test_grant_symbolic_ref(self):
+        self.set_mode("auto")
+        for cmd in ("git symbolic-ref --short HEAD && git commit -m 'fix: x'",
+                    "git symbolic-ref -q HEAD; git commit -m 'fix: x'",
+                    "git symbolic-ref --no-recurse -q --short HEAD && git commit -m 'fix: x'"):
+            with self.subTest("GG9 read auto", cmd=cmd):
+                self.assertEqual(self.grant_guard(cmd), (None, ""))
+        self.set_mode("ask")
+        self.granted_repo()
+        for cmd in ("git symbolic-ref HEAD refs/heads/main && git commit -m 'fix: x'",
+                    "git symbolic-ref -m why HEAD refs/heads/main && git commit -m 'fix: x'",
+                    "git symbolic-ref -mwhy HEAD refs/heads/main && git commit -m 'fix: x'",
+                    "git symbolic-ref $R && git commit -m 'fix: x'",
+                    "git symbolic-ref -d HEAD && git commit -m 'fix: x'",
+                    "git symbolic-ref --delete HEAD && git commit -m 'fix: x'",
+                    "git symbolic-ref -qd HEAD && git commit -m 'fix: x'"):
+            with self.subTest("GG9 write grant", cmd=cmd):
+                self.assertEqual(self.grant_guard(cmd)[0], "ask")
+
     def test_grant_state_session(self):
         self.set_mode("ask")
         build = {"feature_directory": "specs/001-x", "phase": "build", "lane": "full"}

@@ -155,10 +155,11 @@ def main():
             and os.path.dirname(d) != d:
         d = os.path.dirname(d)
     sid = data.get("session_id")
+    locked = True
     try:
         fcntl.flock(os.open(os.path.join(d, ".stratum"), os.O_RDONLY), fcntl.LOCK_EX)
     except OSError:
-        pass
+        locked = not os.path.isdir(os.path.join(d, ".stratum"))
     grant_path = os.path.join(d, ".stratum", "st-grant.json")
     rec = load(grant_path)
     before = dict(rec) if rec is not None else None
@@ -185,6 +186,8 @@ def main():
             rec["time"] = time.strftime("%Y-%m-%dT%H:%M:%SZ", time.gmtime())
             save(grant_path, rec)
 
+    if not locked:
+        stop(BOTH, "lock")
     stamp = None
     if (prompt or event == "SessionEnd") and isinstance(sid, str) and OWN.fullmatch(sid):
         own = os.path.join(d, ".stratum/typed", sid + ".json")
@@ -264,7 +267,7 @@ def main():
             names = [k for k in FIELD if k in n]
             need = [f'"{k}"' for k in names]
             where = lambda: next((s for s in reversed(reply().splitlines()) if "Last question: answer " in s), "")
-        if names and valid() and all(q in where() for q in need) and (task or state.get("session") in (None, sid)) \
+        if names and locked and valid() and all(q in where() for q in need) and (task or state.get("session") in (None, sid)) \
                 and worker_session is not None \
                 and not worker_session(data.get("cwd") or d):
             feature = state.get("feature_directory") if n in YES or not task and "define_before" not in state \
@@ -347,8 +350,7 @@ def main():
         and state.get("session") in (None, sid)
     if prompt and not data.get("agent_id") and on:
         extra.append("Stratum: auto gates on.")
-    elif event == "PreToolUse" and started and not data.get("agent_id") and rec is not None and bool(sid) \
-            and rec.get("session") == sid and rec.get("gates") in ("on", "ended"):
+    elif event == "PreToolUse" and started and not data.get("agent_id"):
         extra.append(f"Stratum: auto gates {'on' if on else 'off'}.")
     if prompt and mode == "auto":
         extra.append("Stratum: commit mode is auto.")

@@ -18,6 +18,7 @@ CMD = 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/st-phase.py"'
 MARK = 'Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.'
 OFFER = 'OK to build? Answer "yes", or "yes, commit auto".'
 FAST_GATE = 'Plan: x. Answer "yes", or "yes, commit auto".'
+OFF = "Stratum: auto gates off."
 NOTIFY = [{"type": "user", "origin": {"kind": "task-notification"}, "message": {
     "role": "user", "content": "<task-notification> <task-id>a1</task-id> <status>completed</status></task-notification>"}},
           {"type": "assistant", "message": {"role": "assistant", "content": [
@@ -182,13 +183,13 @@ class PhaseHookTest(unittest.TestCase):
 
     def test_skill_sets_phase(self):
         self.write_state(feature_directory="specs/001-x", phase="build", lane="full")
-        self.assertEqual(self.skill("stratum:st-close").strip(), "")
+        self.assertEqual(self.context(self.skill("stratum:st-close"), "PreToolUse"), OFF)
         self.assertEqual(self.read_state()["phase"], "close")
 
     def test_full_order_is_silent(self):
         self.write_state(feature_directory="specs/001-x", phase=None, lane="full")
         for p in ("define", "plan", "plan", "inspect", "build", "build", "close"):
-            self.assertEqual(self.skill("stratum:st-" + p).strip(), "", p)
+            self.assertEqual(self.context(self.skill("stratum:st-" + p), "PreToolUse"), OFF, p)
             self.assertEqual(self.read_state()["phase"], p)
 
     def test_out_of_order_warns_and_sets(self):
@@ -244,7 +245,7 @@ class PhaseHookTest(unittest.TestCase):
     def test_held_skill_labels_until_cleared(self):
         for name in ("st-worker", "st-build"):
             self.write_state(feature_directory="specs/001-x", phase="done", lane="full")
-            self.assertEqual(self.skill("stratum:" + name).strip(), "", name)
+            self.assertEqual(self.context(self.skill("stratum:" + name), "PreToolUse"), OFF, name)
             self.assertEqual(self.read_state(), {"feature_directory": "specs/001-x", "phase": "done", "lane": "none",
                                                  "skill": name, "skill_session": "s1", "session": "s1"}, name)
             self.assertEqual(self.context(self.prompt("what next?"), "UserPromptSubmit"),
@@ -292,7 +293,7 @@ class PhaseHookTest(unittest.TestCase):
     def test_skill_event_never_labels(self):
         self.write_state(feature_directory="specs/001-x", phase="build", lane="full")
         self.assertEqual(self.skill("stratum:st-status").strip(), "")
-        self.assertEqual(self.skill("stratum:st-build").strip(), "")
+        self.assertEqual(self.context(self.skill("stratum:st-build"), "PreToolUse"), OFF)
 
     def test_lane_skills_set_lane_and_phase(self):
         keep = {"feature_directory": None, "phase": "done", "keep": 1}
@@ -303,7 +304,7 @@ class PhaseHookTest(unittest.TestCase):
             self.prompt("/stratum:st-" + x + " do it")
             self.assertEqual(self.read_state(), want, "prompt " + x)
             self.write_state(lane=before, **keep)
-            self.assertEqual(self.skill("stratum:st-" + x).strip(), "", "skill " + x)
+            self.assertEqual(self.context(self.skill("stratum:st-" + x), "PreToolUse"), OFF, "skill " + x)
             self.assertEqual(self.read_state(), want, "skill " + x)
         for old in ("fast", "quick"):
             want = {"feature_directory": None, "phase": None, "lane": "full", "session": "s1"}
@@ -1028,10 +1029,7 @@ class PhaseHookTest(unittest.TestCase):
                 self.assertIn(off, pre(self.pre_agent(self.transcript(*lines))))
                 self.assertIn(off, pre(self.pre_skill(skill, self.transcript(*lines, skill_line(skill)))))
         quick = lambda: self.transcript(prompt_line("go"), reply_line("Lane: Quick, risk low (x)"))
-        rows = (("no record", None, lambda: self.pre_skill("stratum:st-fast")),
-                ("gates not on", dict(gates=None), lambda: self.pre_skill("stratum:st-fast")),
-                ("other session", dict(session="s9"), lambda: self.pre_skill("stratum:st-fast")),
-                ("subagent", dict(), lambda: self.send("PreToolUse", tool_name="Skill", agent_id="a1",
+        rows = (("subagent", dict(), lambda: self.send("PreToolUse", tool_name="Skill", agent_id="a1",
                                                        tool_input={"skill": "stratum:st-fast"})),
                 ("no lane start", dict(), lambda: self.pre_skill("stratum:st-review")),
                 ("after the agent", dict(lane=None), lambda: self.post_tool("Agent", quick())))
@@ -1042,6 +1040,16 @@ class PhaseHookTest(unittest.TestCase):
                 if record is not None:
                     self.put_grant(**record)
                 self.assertNotIn("auto gates", run())
+        for name, record in (("no record", None), ("gates not on", dict(gates=None)),
+                             ("other session", dict(session="s9"))):
+            with self.subTest("G23 off: " + name):
+                self.clean()
+                self.write_state(lane="full", phase="plan", feature_directory="specs/001-x")
+                if record is not None:
+                    self.put_grant(**record)
+                out = pre(self.pre_skill("stratum:st-fast"))
+                self.assertIn(off, out)
+                self.assertNotIn(on, out)
         with self.subTest("G23 gates ended: off"):
             self.clean()
             self.write_state(lane="full", phase="plan", feature_directory="specs/001-x")
@@ -1049,6 +1057,51 @@ class PhaseHookTest(unittest.TestCase):
             out = pre(self.pre_skill("stratum:st-fast"))
             self.assertIn(off, out)
             self.assertNotIn(on, out)
+
+    def test_grant_note_record_replaced(self):
+        """G32 D78 (1): every main-thread lane start says on or off, whoever owns the record"""
+        pre = lambda out: self.context(out, "PreToolUse")
+        self.write_state(lane="full", phase="define", feature_directory="specs/001-x")
+        self.put_grant(commit=None)
+        self.assertIn("Stratum: auto gates on.", pre(self.pre_skill("stratum:st-plan")))
+        self.typed("/stratum:st #161 auto gates", sid="s9", pid="p9")
+        self.assertEqual((self.grant()["session"], self.grant()["gates"]), ("s9", "on"))
+        out = pre(self.pre_skill("stratum:st-inspect"))
+        self.assertIn("Stratum: auto gates off.", out)
+        self.assertNotIn("Stratum: auto gates on.", out)
+
+    def test_lock_failure(self):
+        """G33 D78 (2): a .stratum folder that cannot be locked writes no grant and ends this session's grants"""
+        folder = os.path.join(self.proj, ".stratum")
+
+        def locked_out(run):
+            os.chmod(folder, 0o300)
+            try:
+                return run()
+            finally:
+                os.chmod(folder, 0o755)
+        line = "/stratum:st #160 auto gates"
+        with self.subTest("G33 no grant from a task line"):
+            self.clean()
+            self.write_state(lane="full", phase="done", feature_directory="specs/001-x")
+            self.stamp(line)
+            out = locked_out(lambda: self.prompt(line))
+            self.assertIsNone(self.grant())
+            self.assertNotIn("grant written", out)
+        for name, sid, want in (("own record ends", "s1", ("ended", "ended", "lock")),
+                                ("control: another session's record stays", "s9", ("on", "on", None))):
+            with self.subTest("G33 " + name):
+                self.clean()
+                self.write_state(lane="full", phase="build", feature_directory="specs/001-x")
+                self.put_grant(session=sid)
+                locked_out(lambda: self.prompt("hello"))
+                self.assertEqual((self.grant()["commit"], self.grant()["gates"], self.grant()["ended_by"]), want)
+        with self.subTest("G33 phase and label still run"):
+            self.clean()
+            self.write_state(lane="full", phase="define", feature_directory="specs/001-x")
+            out = locked_out(lambda: self.prompt("/stratum:st-plan"))
+            self.assertEqual(self.read_state()["phase"], "plan")
+            self.assertIn("Start your reply with [Full lane | Plan].", out)
 
     def test_grant_build_skill_under_fast(self):
         """G27 D77 (1): an st-build Skill start under Fast moves the lane to full and ends the Fast grants"""

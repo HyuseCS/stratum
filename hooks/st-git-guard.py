@@ -591,7 +591,11 @@ def main():
                         or away(gitdir) or off_branch(gitdir), conf, None if env or elsewhere else gitdir,
                         only and i == 0 and seg[0] == "git" and seg[1:2] == [sub], cwd=cwd,
                         session=data.get("session_id")))
-            left = left or sub in ("switch", "checkout", "symbolic-ref")
+            words = list(opts(args, "m"))
+            ops = [a for _, a, flag in words if not flag]
+            delete = any(abbrev(o, "--delete") or not o.startswith("--") and "d" in o for _, o, flag in words if flag)
+            left = left or sub in ("switch", "checkout") or sub == "symbolic-ref" and (
+                len(ops) != 1 or "$" in ops[0] or delete)
         return bool(parsed and re.fullmatch(r"[a-z][a-z0-9-]*", parsed[0]))
 
     joined = JOIN.sub(r"\1", command)
