@@ -40,7 +40,7 @@ description: "Task list for 037 goal loop batch 3"
     - `wakeup`, `loop` and `cron` MUST each run. Each must give no module line or a module line with a kind other than `composer`.
     - Only `peer` may be unverified, because the 2.1.337 tool text says "No one outside this session can be reached" (research.md R2). Then the T001 result lists `peer: unverified` for the user to accept before the build.
   Also note any consent or trust question for the plugin's gating hook, and the hook's `line_for_prompt_id`. If any control logs `composer`, or a typed line does not, stop: D37 does not hold, and D37, D27, D28 and D31 go back to the user. If `wakeup`, `loop` or `cron` cannot be made to run, T001 fails and the result goes to the user. This task changes no file. Test: python3 -I /tmp/st037-probe/bin/check.py (quickstart Q0 gives its text; it exits 1 on a fixture with only the two typed lines, on a control that logs `composer`, and on a missing `loop` prompt, and 0 on the full pass fixture).
-- [ ] T002 [P] Local file rows for `.stratum/st-grant.json`, `.stratum/st-typed.json` and `.stratum/st-gates.json`:
+- [X] T002 [P] Local file rows for `.stratum/st-grant.json`, `.stratum/st-typed.json` and `.stratum/st-gates.json`:
   - three lines in `.gitignore`;
   - three entries at the end of `IGNORE` in `scripts/st-update.sh`;
   - the three names added to the U31 `for n in ...` list in `tests/test_st_update.sh`;
