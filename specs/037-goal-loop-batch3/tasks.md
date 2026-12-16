@@ -234,7 +234,7 @@ description: "Task list for 037 goal loop batch 3"
 
 **Independent Test**: `python3 tests/test_approve_hook.py -k grant_lock`.
 
-- [ ] T011 [P] [US3] Write the lock tests in `tests/test_approve_hook.py`, in `ApproveHookTest`. Use `pre` and `pre_bash` with `env={}` and a project folder with `.stratum/` and no worker marker (the main session). Cases:
+- [X] T011 [P] [US3] Write the lock tests in `tests/test_approve_hook.py`, in `ApproveHookTest`. Use `pre` and `pre_bash` with `env={}` and a project folder with `.stratum/` and no worker marker (the main session). Cases:
   - GL1 `test_grant_lock_edit_tools`: deny with the contract C5 reason for:
     - Write, Edit, MultiEdit and NotebookEdit of `.stratum/st-grant.json`, `.stratum/st-typed.json` and `.stratum/st-gates.json`;
     - the absolute path, and `./.stratum/../.stratum/st-grant.json`;
@@ -253,7 +253,7 @@ description: "Task list for 037 goal loop batch 3"
     - the control: Write of `.stratum/other.json` and Bash `cat .stratum/state.json`.
   - GL4 `test_grant_lock_worker`: in a worker session (a `.stratum/worker` file), Write of `.stratum/st-grant.json` is denied with the C5 reason.
   Red: GL1, GL2 and GL4 fail; GL3 passes on the base and must pass after T012. Owns: `tests/test_approve_hook.py`. Test: python3 tests/test_approve_hook.py -k grant_lock.
-- [ ] T012 [US3] Build the lock in `hooks/st-approve.py` (contract C5): a `GRANT_REASON` constant and a check function that reuses the `lock2` word split and `guard_read`. In `main()`, at `PreToolUse`, run it before the worker `lock2` check. `REASON`, `lock2` and the monitor check do not change. Test: python3 tests/test_approve_hook.py.
+- [X] T012 [US3] Build the lock in `hooks/st-approve.py` (contract C5): a `GRANT_REASON` constant and a check function that reuses the `lock2` word split and `guard_read`. In `main()`, at `PreToolUse`, run it before the worker `lock2` check. `REASON`, `lock2` and the monitor check do not change. Test: python3 tests/test_approve_hook.py.
 
 **Checkpoint**: no Claude tool write reaches the three files, in any session.
 
