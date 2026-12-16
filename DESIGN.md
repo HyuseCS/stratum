@@ -211,7 +211,7 @@ dependency.
   | `.stratum/state.json` | own | Each checkout runs its own phase. `st-advisor.sh` reads `risk` from the same checkout's file. |
   | `.stratum/git-guard.json` | own | `st-worker.sh start` writes each worker's own. |
   | `.stratum/st-grant.json` | own | The commit and auto gates grant of this checkout's session. Only `st-phase.py` writes it. |
-  | `.stratum/st-typed.json` | own | The one-use typed stamp of `st-typed.mjs`, a SHA-256 of the typed prompt. `st-phase.py` reads and removes it. |
+  | `.stratum/typed` | own | One typed stamp per session, `<session id>.json`, a SHA-256 of the typed prompt. `st-typed.mjs` writes it, `st-phase.py` reads and removes it. |
   | `.stratum/st-gates.json` | own | The user's gate stop settings. Only the user writes it. |
   | `.stratum/worker` | own | `st-worker.sh start` writes each worker's own. |
   | `.stratum/approve` | own | `st-worker.sh start` writes each worker's own. |

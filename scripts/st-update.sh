@@ -23,7 +23,7 @@ cfg, main, cmd, *args = sys.argv[1:]
 IGNORE = [".stratum/handoff.md", ".stratum/lessons.md", ".stratum/weather.json", ".stratum/powerline.json",
           ".stratum/git-guard.json", ".stratum/worker", ".stratum/models.json", "graphify-out/",
           "**/.claude/settings.local.json", ".stratum/advisor/", ".stratum/approve/", ".stratum/autonomous/", ".hallmark/",
-          ".stratum/st-grant.json", ".stratum/st-typed.json", ".stratum/st-gates.json"]
+          ".stratum/st-grant.json", ".stratum/typed/", ".stratum/st-gates.json"]
 FILES = [".stratum/state.json", ".stratum/git-guard.json", ".stratum/models.json", ".stratum/powerline.json",
          ".stratum/advisor.json", ".stratum/constitution.md"]
 GONE = [".stratum/commit-mode"]

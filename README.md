@@ -151,7 +151,7 @@ The review risk is now saved per checkout: a worktree with no risk of its own ru
 ├── git-guard.json       git guard modes for this repo (git-ignored, per machine)
 ├── models.json         agent model and effort overrides (git-ignored, per machine)
 ├── st-grant.json        commit and auto gates grants of the run (git-ignored)
-├── st-typed.json        typed-prompt stamp for the grant hook (git-ignored)
+├── typed/               typed-prompt stamps, one per session (git-ignored)
 ├── st-gates.json        auto gates stops you set by hand (git-ignored)
 └── weather.json         Token Weather growth and compact point (git-ignored)
 specs/NNN-feature/       spec, plan, research, research/, data model, contracts, quickstart, tasks, checklists/, changes/, advisor.md

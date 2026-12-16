@@ -16,5 +16,5 @@ __pycache__/
 .stratum/autonomous/
 .hallmark/
 .stratum/st-grant.json
-.stratum/st-typed.json
+.stratum/typed/
 .stratum/st-gates.json

@@ -207,8 +207,8 @@ model {
   hooks.st-phase-py -[reads]-> stratum.state-json 'phase, lane, feature directory, skill and define_before'
   hooks.st-phase-py -[reads]-> project.specs 'spec folder names before and after a Define'
   hooks.st-phase-py -[writes]-> stratum.state-json 'phase, lane, skill, skill session, risk, feature_directory, define_before, phase done and the label clear'
-  hooks.st-phase-py -[reads]-> stratum.st-typed-json 'typed stamp on each prompt'
-  hooks.st-phase-py -[writes]-> stratum.st-typed-json 'removes the stamp on each prompt'
+  hooks.st-phase-py -[reads]-> stratum.typed 'typed stamp on each prompt'
+  hooks.st-phase-py -[writes]-> stratum.typed 'removes the stamp on each prompt'
   hooks.st-phase-py -[reads]-> stratum.st-grant-json 'grant record'
   hooks.st-phase-py -[writes]-> stratum.st-grant-json 'grant from typed words, binding and end marks'
   hooks.st-phase-py -[passes]-> claude 'reply label and out-of-order phase warning'
@@ -223,7 +223,7 @@ model {
 
   hooks.token-weather-mjs -[writes]-> stratum.weather-json 'compaction threshold and mean token growth'
 
-  hooks.st-typed-mjs -[writes]-> stratum.st-typed-json 'session, prompt hash and time'
+  hooks.st-typed-mjs -[writes]-> stratum.typed 'session, prompt hash and time'
 
   hooks.ponytail-activate-js -[reads]-> hooks.ponytail-config-js 'module: default mode and Claude config folder'
   hooks.ponytail-activate-js -[reads]-> hooks.ponytail-instructions-js 'module: ponytail rules text'

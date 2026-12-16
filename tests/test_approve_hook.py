@@ -16,7 +16,7 @@ HOOK = os.path.join(PLUGIN, "hooks", "st-approve.py")
 GUARD = os.path.join(PLUGIN, "hooks", "st-git-guard.py")
 ALLOW = '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
 DENY_REASON = ".stratum/approve/, .stratum/autonomous, .stratum/worker and .stratum/git-guard.json are written only by the orchestrator."
-GRANT_REASON = (".stratum/st-grant.json, .stratum/st-typed.json and .stratum/st-gates.json are written only by "
+GRANT_REASON = (".stratum/st-grant.json, .stratum/st-gates.json and .stratum/typed are written only by "
                 "Stratum hooks and the user.")
 COMMIT_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $( or a backslash line break cannot "
                r"be judged by the approve channel. Run it again as git commit -m 'subject' -m 'body': single quotes, "
@@ -484,6 +484,30 @@ class ApproveHookTest(unittest.TestCase):
                  ("Write", {"file_path": ".stratum/other.json", "content": "{}"})]
         for tool, ti in runs:
             with self.subTest("GL3", tool=tool, ti=ti):
+                self.assertSilent(self.pre(tool, ti, folder, env={}))
+
+    def test_grant_lock_typed_session(self):
+        folder = self.main_session()
+        for command in ("rm .stratum/typed/abc.json", "echo x > .stratum/typed/s1.json",
+                        "python3 -c \"open('.stratum/typed/s1.json','w')\"", "rm -r .stratum/typed",
+                        "rm .stratum/typed/*", "cd .stratum/typed && rm s1.json", "rm .stratum/TYPED/s1.json",
+                        "echo x > .stratum/ty''ped/s1.json", "rm .stratum/st-typed.json"):
+            with self.subTest("GL5", command=command):
+                self.assertDenied(self.pre_bash(command, folder, env={}), GRANT_REASON)
+        for path in (".stratum/typed/s1.json", os.path.join(folder, ".stratum", "typed", "s1.json"), ".stratum/typed",
+                     ".stratum/TYPED/S1.json", "./.stratum/../.stratum/typed/s1.json"):
+            for tool, ti in self.edit_inputs(path):
+                with self.subTest("GL5", tool=tool, path=path):
+                    self.assertDenied(self.pre(tool, ti, folder, env={}), GRANT_REASON)
+        for tool, ti in (("Bash", {"command": "cat .stratum/typed/s1.json"}),
+                         ("Bash", {"command": "ls .stratum/typed"}),
+                         ("Bash", {"command": "echo x > src/typed/s1.json"}),
+                         ("Bash", {"command": "echo x > .stratum/typedx/s1.json"}),
+                         ("Read", {"file_path": ".stratum/typed/s1.json"}),
+                         ("Write", {"file_path": ".stratum/typedx/s1.json", "content": "{}"}),
+                         ("Write", {"file_path": "src/typed/s1.json", "content": "{}"}),
+                         ("Write", {"file_path": ".stratum/st-typed.json.bak", "content": "{}"})):
+            with self.subTest("GL5 not locked", tool=tool, ti=ti):
                 self.assertSilent(self.pre(tool, ti, folder, env={}))
 
     def test_grant_lock_worker(self):

@@ -45,7 +45,7 @@ async function run(e, { paths = ["/p/.stratum"], cwd, write, sid } = {}) {
   return writes;
 }
 
-function stamp(writes, path = "/p/.stratum/st-typed.json") {
+function stamp(writes, path = "/p/.stratum/typed/s1.json") {
   assert.equal(writes.length, 1);
   assert.equal(writes[0].path, path);
   assert.ok(writes[0].text.endsWith("\n"));
@@ -86,6 +86,32 @@ for (const kind of ["sdk", "peer", "peer-send-message", "scheduled-trigger", "ta
 await check("TM4 composer isMeta: sha256 null", async () => {
   const s = stamp(await run({ origin: { kind: "composer" }, isMeta: true, text: "hello" }));
   assert.equal(s.sha256, null);
+});
+
+await check("TM14 path holds the session id", async () => {
+  const s = stamp(await run({ origin: { kind: "composer" }, text: "hello" }, { sid: async () => "Ab_9-z" }),
+    "/p/.stratum/typed/Ab_9-z.json");
+  assert.equal(s.session, "Ab_9-z");
+});
+
+for (const [name, id] of [["../x", "../x"], ["empty", ""], ["a/b", "a/b"], ["129 chars", "a".repeat(129)],
+  ["undefined", undefined], ["null", null], ["number", 7]]) {
+  await check(`TM15 session id ${name}: no write`, async () => {
+    assert.deepEqual(await run({ origin: { kind: "composer" }, text: "hello" }, { sid: async () => id }), []);
+  });
+}
+
+await check("TM15 session id 128 chars: write", async () => {
+  const id = "a".repeat(128);
+  stamp(await run({ origin: { kind: "composer" }, text: "hello" }, { sid: async () => id }),
+    `/p/.stratum/typed/${id}.json`);
+});
+
+await check("TM16 two sessions write two files", async () => {
+  const a = await run({ origin: { kind: "composer" }, text: "hello" }, { sid: async () => "s1" });
+  const b = await run({ origin: { kind: "composer" }, text: "hello" }, { sid: async () => "s2" });
+  assert.deepEqual([...a, ...b].map((w) => w.path), ["/p/.stratum/typed/s1.json", "/p/.stratum/typed/s2.json"]);
+  assert.equal(JSON.parse(b[0].text).session, "s2");
 });
 
 await check("TM5 no .stratum: no write", async () => {

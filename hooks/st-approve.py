@@ -12,10 +12,10 @@ import sys
 import time
 
 REASON = ".stratum/approve/, .stratum/autonomous, .stratum/worker and .stratum/git-guard.json are written only by the orchestrator."
-GRANT_REASON = (".stratum/st-grant.json, .stratum/st-typed.json and .stratum/st-gates.json are written only by "
+GRANT_REASON = (".stratum/st-grant.json, .stratum/st-gates.json and .stratum/typed are written only by "
                 "Stratum hooks and the user.")
-GRANT_FILES = ("/.stratum/st-grant.json", "/.stratum/st-typed.json", "/.stratum/st-gates.json")
-GRANT_NAME = re.compile(r"(?<![\w.-])st-(?:grant|typed|gates)\.json(?![\w.-])")
+GRANT_FILES = re.compile(r"/\.stratum/(?:st-(?:grant|typed|gates)\.json|typed(?:/.*)?)$")
+GRANT_NAME = re.compile(r"(?<![\w.-])st-(?:grant|typed|gates)\.json(?![\w.-])|\.stratum/typed(?![\w.-])")
 ALLOW = '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
 RISKY = {"approve", "pass", "autonomous-on", "autonomous-off", "wait", "start", "resend", "followup", "watch", "adopt"}
@@ -158,7 +158,7 @@ def grant_lock(data, cwd):
         value = ti.get(key)
         if isinstance(value, str) and value:
             joined = os.path.join(cwd, value)
-            if any(p.lower().endswith(GRANT_FILES) for p in (os.path.normpath(joined), os.path.realpath(joined))):
+            if any(GRANT_FILES.search(p.lower()) for p in (os.path.normpath(joined), os.path.realpath(joined))):
                 return True
     return False
 

@@ -891,7 +891,7 @@ graph TB
   StratumCommit_standard@{ shape: rectangle, label: ".stratum/commit-standard" }
   StratumHandoff_md@{ shape: rectangle, label: ".stratum/handoff.md" }
   StratumLessons_md@{ shape: rectangle, label: ".stratum/lessons.md" }
-  StratumSt_typed_json@{ shape: rectangle, label: ".stratum/st-typed.json" }
+  StratumTyped@{ shape: rectangle, label: ".stratum/typed" }
   StratumAdvisor_dir@{ shape: rectangle, label: ".stratum/advisor" }
   FeatureChanges@{ shape: rectangle, label: "specs/NNN-feature/changes" }
   FeatureAdvisor_md@{ shape: rectangle, label: "specs/NNN-feature/advisor.md" }
@@ -1099,15 +1099,15 @@ last commits, uncommitted files`" .-> StratumHandoff_md
   HooksSt_handoff_facts_sh -. "`phase, lane and feature directory`" .-> StratumState_json
   HooksSt_models_py -. "`model and effort per agent`" .-> StratumModels_json
   HooksSt_phase_py -. "`[...]`" .-> StratumSt_grant_json
-  HooksSt_phase_py -. "`[...]`" .-> StratumSt_typed_json
   HooksSt_phase_py -. "`[...]`" .-> StratumState_json
+  HooksSt_phase_py -. "`[...]`" .-> StratumTyped
   HooksSt_session_start_sh -. "`worktree link to the main checkout file`" .-> StratumConstitution_md
   HooksSt_session_start_sh -. "`exists check for the subject sentence`" .-> StratumCommit_standard
   HooksSt_session_start_sh -. "`last session handoff`" .-> StratumHandoff_md
   HooksSt_session_start_sh -. "`worktree link to the main checkout file`" .-> StratumLessons_md
   HooksSt_session_start_sh -. "`worktree link to the main checkout 
 folder`" .-> StratumTemplates
-  HooksSt_typed_mjs -. "`session, prompt hash and time`" .-> StratumSt_typed_json
+  HooksSt_typed_mjs -. "`session, prompt hash and time`" .-> StratumTyped
   HooksToken_weather_mjs -. "`compaction threshold and mean token 
 growth`" .-> StratumWeather_json
   HooksSt_handoff_facts_sh -. "`task checkboxes for the done count`" .-> FeatureTasks_md
