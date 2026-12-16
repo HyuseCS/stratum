@@ -60,6 +60,12 @@
             "statusMessage": "Stratum · loading ponytail"
           }
         ]
+      },
+      {
+        "matcher": "resume|clear",
+        "hooks": [
+          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/st-phase.py\"", "timeout": 10 }
+        ]
       }
     ],
     "SubagentStart": [
@@ -90,7 +96,8 @@
     "SessionEnd": [
       {
         "hooks": [
-          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/st-handoff-facts.sh\"", "timeout": 10, "statusMessage": "Stratum · saving handoff facts" }
+          { "type": "command", "command": "bash \"${CLAUDE_PLUGIN_ROOT}/hooks/st-handoff-facts.sh\"", "timeout": 10, "statusMessage": "Stratum · saving handoff facts" },
+          { "type": "command", "command": "python3 \"${CLAUDE_PLUGIN_ROOT}/hooks/st-phase.py\"", "timeout": 10 }
         ]
       }
     ],

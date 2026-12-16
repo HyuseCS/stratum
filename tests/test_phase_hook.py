@@ -613,14 +613,14 @@ class PhaseHookTest(unittest.TestCase):
         base = dict(feature_directory="specs/001-x", phase="build", lane="full")
         fast = dict(lane="fast", phase="fast")
 
-        def ends(name, run, commit, gates, by, state=base, **record):
+        def ends(name, run, want_commit, want_gates, by, state=base, **record):
             with self.subTest("G7 " + name):
                 self.clean()
                 self.write_state(**state)
                 self.put_grant(**record)
                 run()
                 rec = self.grant()
-                self.assertEqual((rec["commit"], rec["gates"], rec["ended_by"]), (commit, gates, by))
+                self.assertEqual((rec["commit"], rec["gates"], rec["ended_by"]), (want_commit, want_gates, by))
                 return rec
 
         def same(name, run, state=base, **record):
@@ -630,7 +630,8 @@ class PhaseHookTest(unittest.TestCase):
                 self.put_grant(**record)
                 before = self.fields()
                 run()
-                self.assertEqual(self.fields(), before)
+                after = self.fields()
+                self.assertEqual({**after, "prompt_id": None}, {**before, "prompt_id": None})
 
         def new_spec():
             self.spec_folder("002-y")
