@@ -261,7 +261,7 @@ description: "Task list for 037 goal loop batch 3"
 
 ## Phase 6: Polish and cross-cutting
 
-- [ ] T013 [P] README (`README.md`):
+- [X] T013 [P] README (`README.md`):
   - In **Project files**, add `st-grant.json`, `st-typed.json` and `st-gates.json`, each with "(git-ignored)".
   - After the **Git guard** bullet, add a **Commit grant and auto gates** bullet with:
     - the three ways to grant (C1);
