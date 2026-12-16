@@ -623,15 +623,14 @@ class PhaseHookTest(unittest.TestCase):
                 self.assertEqual((rec["commit"], rec["gates"], rec["ended_by"]), (want_commit, want_gates, by))
                 return rec
 
-        def same(name, run, state=base, **record):
+        def same(name, run, state=base, merged=False, **record):
             with self.subTest("G7 control " + name):
                 self.clean()
                 self.write_state(**state)
                 self.put_grant(**record)
-                before = self.fields()
+                before = self.fields() if not merged else {**self.fields(), "prompt_id": "p3"}
                 run()
-                after = self.fields()
-                self.assertEqual({**after, "prompt_id": None}, {**before, "prompt_id": None})
+                self.assertEqual(self.fields(), before)
 
         def new_spec():
             self.spec_folder("002-y")
@@ -665,7 +664,7 @@ class PhaseHookTest(unittest.TestCase):
         ends("refused mark", mark("B"), "ended", "ended", "refused")
         ends("refused option code", mark("064"), "ended", "ended", "refused")
         for text in ("yes", "Yes.", "Yes,  commit AUTO!"):
-            same("fast gate " + text, gate(text), state=fast, **fast_record)
+            same("fast gate " + text, gate(text), state=fast, merged="commit" in text, **fast_record)
         same("grill code", lambda: self.typed("064", pid="p3", transcript=self.gate_transcript(
             "Q3. Which store? A: 064  B: 065")), state=dict(phase="define", lane="full"), gates=None)
         same("offer with no gate open", gate("no"), **fast_record)
