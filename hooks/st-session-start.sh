@@ -1,12 +1,6 @@
 #!/usr/bin/env bash
 project="${CLAUDE_PROJECT_DIR:-$(pwd)}"
 plugin="${CLAUDE_PLUGIN_ROOT:-$(dirname "$0")/..}"
-sr="$plugin/sr-opus-5.md"
-
-if [ -f "$sr" ] && ! cmp -s "$sr" "$HOME/.claude/sr-opus-5.md"; then
-  cat "$sr"
-  echo
-fi
 
 top=$(git -C "$project" rev-parse --show-toplevel 2>/dev/null) && common=$(git -C "$project" rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && main=$(dirname "$common") || main=
 if [ -n "$main" ] && [ "$main" != "$top" ] && [ -d "$main/.stratum" ]; then
@@ -20,6 +14,8 @@ if [ -f "$project/.stratum/handoff.md" ]; then
   echo "# Session handoff"
   echo
   cat "$project/.stratum/handoff.md"
+  echo
+  echo "Stratum rule: in the first reply of a new session, right after the reply label, show the user a summary of this handoff in at most 3 lines: what was done, where the work stands, the next step. Do not show it again after a compaction."
 fi
 if [ -d "$project/.stratum" ]; then
   subj=

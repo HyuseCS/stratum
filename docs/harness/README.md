@@ -759,7 +759,7 @@ deny with the file errors, or a warning
 for another agent`" .-> Claude
   Hooks.St_phase_py -. "`reply label and out-of-order phase 
 warning`" .-> Claude
-  Hooks.St_session_start_sh -. "`communication rules, session handoff, 
+  Hooks.St_session_start_sh -. "`session handoff, its summary rule, 
 Stratum reply rules and the 
 background-run rule`" .-> Claude
   Hooks.Ponytail_activate_js -. "`ponytail rules, codebase map and 

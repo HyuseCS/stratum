@@ -190,9 +190,11 @@ dependency.
   points to files; agents read a file before editing it.
 - **D13. Worktrees.** Built-in worktrees for subagents inside a session. `st-worktree.sh` for the
   user's own parallel sessions (for example a big feature in one, ongoing work in another): it
-  creates the worktree and branch and links shared settings and Claude memory. Worktrees and
-  branches stay on the machine until the user says to delete them, even when merged, done, or
-  unused. Agents never delete a remote branch: the user does.
+  creates the worktree and branch and links shared settings and Claude memory. When a
+  branch is merged and no session uses its worktree, the orchestrator removes the worktree and the
+  local branch (`git worktree remove`, `git branch -d`, never forced). Unmerged branches, dirty
+  worktrees and worktrees with open work in their handoff stay until the user says to delete them.
+  Agents never delete a remote branch: the user does.
 - **D13a. Local files in a worktree.** A project can keep `.stratum/` out of git, so a new
   worktree may have none of these files. Each `.stratum/` file that Stratum reads has one row
   here, with how a worktree gets it. `main`: the code reads the main checkout's file when the
@@ -249,8 +251,8 @@ dependency.
   because the statusline cannot read the threshold or keep a history; the mod's session id differs
   from the statusline's, so the file is not keyed by session. When narrow, the bar drops first,
   then the turns.
-- **D16. SR-OPUS-5.** Ships as `sr-opus-5.md`. A SessionStart hook prints it only if it differs
-  from the user's global copy, so it never loads twice.
+- **D16. SR-OPUS-5.** Ships as `sr-opus-5.md`. Each Stratum agent reads it for its report. No hook
+  prints it: the user's own communication rules belong in `~/.claude/CLAUDE.md`.
 - **D17. Commit guard (`st-git-guard`).** A PreToolUse hook on Bash:
   - One plugin option (`userConfig` in `plugin.json`) per command: `commit`, `worktree_remove`,
     `worktree_prune`, `branch_delete`, `reset_hard`, `clean`, `discard` (`checkout .`,
@@ -266,8 +268,8 @@ dependency.
     questions, blockers, exact next step.
   - A SessionEnd and PreCompact hook always appends a facts block: branch, phase, tasks done,
     last 5 commits, uncommitted files.
-  - The SessionStart hook prints the handoff into each new session, and the orchestrator starts
-    from it.
+  - The SessionStart hook prints the handoff into each new session and tells the orchestrator to
+    show a summary of at most 3 lines in its first reply. The orchestrator starts from it.
   - Mid-session st-handoff starts an Agent with subagent_type "fork" (it inherits the
     conversation and runs in the background). When the user says they are done or is ending the
     session, it runs in the main session so it finishes before exit. It starts no second fork

@@ -7,7 +7,7 @@ model {
       summary 'Fires when a tool call needs the user to allow it. It runs st-approve.py so the orchestrator can answer for a worker.'
     }
     session-start = event 'SessionStart' {
-      summary 'Fires on startup, resume, clear and compact. It loads the handoff, the communication rules and the ponytail rules.'
+      summary 'Fires on startup, resume, clear and compact. It loads the handoff and the ponytail rules.'
     }
     subagent-start = event 'SubagentStart' {
       summary 'Fires when Claude Code starts a subagent. It gives the subagent the ponytail rules.'
@@ -79,7 +79,7 @@ model {
       }
     }
     st-session-start-sh = hook 'st-session-start.sh' {
-      summary 'Prints the communication rules, the session handoff and the Stratum reply rules. In a worktree it links the shared .stratum files from the main checkout.'
+      summary 'Prints the session handoff with a 3-line summary rule, and the Stratum reply rules. In a worktree it links the shared .stratum files from the main checkout.'
       metadata {
         path 'hooks/st-session-start.sh'
       }
@@ -220,13 +220,12 @@ model {
   hooks.st-phase-py -[writes]-> stratum.st-grant-json 'grant from typed words, binding and end marks'
   hooks.st-phase-py -[passes]-> claude 'reply label and out-of-order phase warning'
 
-  hooks.st-session-start-sh -[reads]-> plugin.sr-opus-5-md 'communication rules'
   hooks.st-session-start-sh -[reads]-> stratum.handoff-md 'last session handoff'
   hooks.st-session-start-sh -[reads]-> stratum.commit-standard 'exists check for the subject sentence'
   hooks.st-session-start-sh -[writes]-> stratum.constitution-md 'worktree link to the main checkout file'
   hooks.st-session-start-sh -[writes]-> stratum.lessons-md 'worktree link to the main checkout file'
   hooks.st-session-start-sh -[writes]-> stratum.templates 'worktree link to the main checkout folder'
-  hooks.st-session-start-sh -[passes]-> claude 'communication rules, session handoff, Stratum reply rules and the background-run rule'
+  hooks.st-session-start-sh -[passes]-> claude 'session handoff, its summary rule, Stratum reply rules and the background-run rule'
 
   hooks.token-weather-mjs -[writes]-> stratum.weather-json 'compaction threshold and mean token growth'
 

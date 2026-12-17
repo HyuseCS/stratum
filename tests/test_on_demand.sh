@@ -96,8 +96,7 @@ FR-007 never	agents/st-ponytail-debt.md	Ask the user a question.
 FR-007 ledger	agents/st-ponytail-debt.md	the ledger to a file
 EOF
 
-mkdir -p "$tmp/proj/.stratum" "$tmp/plain" "$tmp/home/.claude"
-cp "$root/sr-opus-5.md" "$tmp/home/.claude/sr-opus-5.md"
+mkdir -p "$tmp/proj/.stratum" "$tmp/plain"
 HOME="$tmp/home" CLAUDE_PLUGIN_ROOT="$root" CLAUDE_PROJECT_DIR="$tmp/proj" bash "$root/hooks/st-session-start.sh" > "$tmp/hook.out"
 HOME="$tmp/home" CLAUDE_PLUGIN_ROOT="$root" CLAUDE_PROJECT_DIR="$tmp/plain" bash "$root/hooks/st-session-start.sh" > "$tmp/nohook.out"
 
