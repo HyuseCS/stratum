@@ -303,7 +303,7 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   Mid-session it runs in a background fork that has the whole conversation, so you keep talking.
   When you say you are done, it runs in the main session. A hook adds a facts block (branch,
   phase, tasks done, last commits, uncommitted files) at session end and before compaction. The
-  next session starts by reading it.
+  next session starts by reading it and shows you a summary of at most 3 lines.
 - **Background audits.** Say "run st-ponytail-audit in the background" (or st-ponytail-debt, an
   st-impeccable audit, or st-review). The agent of the same name runs it read-only while you keep talking,
   and its report comes back. Any other skill runs only in the main session.

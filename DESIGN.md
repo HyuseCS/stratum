@@ -249,8 +249,8 @@ dependency.
   because the statusline cannot read the threshold or keep a history; the mod's session id differs
   from the statusline's, so the file is not keyed by session. When narrow, the bar drops first,
   then the turns.
-- **D16. SR-OPUS-5.** Ships as `sr-opus-5.md`. A SessionStart hook prints it only if it differs
-  from the user's global copy, so it never loads twice.
+- **D16. SR-OPUS-5.** Ships as `sr-opus-5.md`. Each Stratum agent reads it for its report. No hook
+  prints it: the user's own communication rules belong in `~/.claude/CLAUDE.md`.
 - **D17. Commit guard (`st-git-guard`).** A PreToolUse hook on Bash:
   - One plugin option (`userConfig` in `plugin.json`) per command: `commit`, `worktree_remove`,
     `worktree_prune`, `branch_delete`, `reset_hard`, `clean`, `discard` (`checkout .`,
@@ -266,8 +266,8 @@ dependency.
     questions, blockers, exact next step.
   - A SessionEnd and PreCompact hook always appends a facts block: branch, phase, tasks done,
     last 5 commits, uncommitted files.
-  - The SessionStart hook prints the handoff into each new session, and the orchestrator starts
-    from it.
+  - The SessionStart hook prints the handoff into each new session and tells the orchestrator to
+    show a summary of at most 3 lines in its first reply. The orchestrator starts from it.
   - Mid-session st-handoff starts an Agent with subagent_type "fork" (it inherits the
     conversation and runs in the background). When the user says they are done or is ending the
     session, it runs in the main session so it finishes before exit. It starts no second fork

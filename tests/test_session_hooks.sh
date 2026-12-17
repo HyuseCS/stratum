@@ -31,10 +31,11 @@ CLAUDE_PROJECT_DIR="$noproj" bash "$root/hooks/st-handoff-facts.sh"
 check "no .stratum, no file" '[ ! -e "$noproj/.stratum" ]'
 
 mkdir -p "$tmp/home/.claude"
-cp "$root/sr-opus-5.md" "$tmp/home/.claude/sr-opus-5.md"
 marker=$(grep -m1 -v '^\s*$' "$root/sr-opus-5.md")
 out=$(HOME="$tmp/home" bash "$root/hooks/st-session-start.sh")
 check "handoff printed" 'grep -q "Session handoff" <<<"$out" && grep -q "Next step: write tests." <<<"$out"'
+sumrule="show the user a summary of this handoff in at most 3 lines"
+check "handoff: first reply shows a summary of at most 3 lines" 'grep -qF -- "$sumrule" <<<"$out"'
 check "orchestrator label rule" 'grep -qF "Stratum rule: begin every reply with the label [Orchestrator]." <<<"$out"'
 touch "$proj/.stratum/worker"
 wk=$(HOME="$tmp/home" bash "$root/hooks/st-session-start.sh")
@@ -54,11 +55,7 @@ for a in "$root"/agents/*.md; do
   n=$(basename "$a" .md)
   check "agents/$n.md starts its report with [$n]" 'grep -qF "\`[$n]\`" "$a"'
 done
-check "sr-opus-5 skipped when identical" '! grep -qF -- "$marker" <<<"$out"'
-
-echo "changed" >> "$tmp/home/.claude/sr-opus-5.md"
-out=$(HOME="$tmp/home" bash "$root/hooks/st-session-start.sh")
-check "sr-opus-5 printed when different" 'grep -qF -- "$marker" <<<"$out"'
+check "sr-opus-5 never printed" '[ -n "$marker" ] && ! grep -qF -- "$marker" <<<"$out"'
 
 out=$(HOME="$tmp/home" CLAUDE_PROJECT_DIR="$noproj" bash "$root/hooks/st-session-start.sh")
 check "no .stratum, no label rule" '! grep -qF "[Orchestrator]" <<<"$out"'
@@ -73,6 +70,7 @@ out=$(HOME="$tmp/home" CLAUDE_PROJECT_DIR="$wt" bash "$root/hooks/st-session-sta
 for f in constitution.md crm-constitution.md lessons.md templates; do
   check "worktree links $f from the main checkout" '[ "$(readlink "$wt/.stratum/$f")" = "$proj/.stratum/$f" ]'
 done
+check "no handoff, no summary rule" '! grep -qF -- "$sumrule" <<<"$out"'
 check "worktree gets the label rule" 'grep -qF "[Orchestrator]" <<<"$out"'
 check "worktree does not link state.json" '[ ! -e "$wt/.stratum/state.json" ]'
 rm "$wt/.stratum/lessons.md"

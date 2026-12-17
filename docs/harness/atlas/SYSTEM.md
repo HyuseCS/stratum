@@ -180,13 +180,13 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **What it does.** At the end of a session, and before Claude Code shrinks its memory, a hook saves the facts: phase, lane, tasks done, branch and recent commits. /st-handoff adds the goal, the decisions and the next step. The next session prints it back at start.
 
-**How it's built.** `skills/st-handoff` and `hooks/st-handoff-facts.sh` (SessionEnd, PreCompact) write `.stratum/handoff.md`. `hooks/st-session-start.sh` prints it with the rules of `sr-opus-5.md`, and in a worktree links the shared .stratum files. Close lessons wait in `.stratum/lessons.md`. LikeC4 ids: `skills.st-handoff`, `hooks.st-handoff-facts-sh`, `hooks.st-session-start-sh`, `stratum.handoff-md`, `stratum.lessons-md`, `plugin.sr-opus-5-md`.
+**How it's built.** `skills/st-handoff` and `hooks/st-handoff-facts.sh` (SessionEnd, PreCompact) write `.stratum/handoff.md`. `hooks/st-session-start.sh` prints it with the rule to show a summary of at most 3 lines, and in a worktree links the shared .stratum files. Close lessons wait in `.stratum/lessons.md`. LikeC4 ids: `skills.st-handoff`, `hooks.st-handoff-facts-sh`, `hooks.st-session-start-sh`, `stratum.handoff-md`, `stratum.lessons-md`, `plugin.sr-opus-5-md`.
 
 **Steps in execution.**
 
 1. **Save facts** — SessionEnd or PreCompact: phase, lane, tasks, branch, commits.
 2. **Write** — /st-handoff: goal, where we are, decisions, next step.
-3. **Print back** — SessionStart: rules and the last handoff.
+3. **Print back** — SessionStart: the last handoff and its summary rule.
 
 ### Agents
 
@@ -282,7 +282,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **Steps in execution.**
 
-1. **SessionStart** — Handoff, communication rules and ponytail rules.
+1. **SessionStart** — Handoff and ponytail rules.
 2. **UserPromptSubmit** — Ponytail mode and the reply label for the phase.
 3. **PreToolUse** — Git guard on Bash, model on Agent, phase on Skill, approve lock on file tools.
 4. **PermissionRequest** — The approve hook answers for a worker.
