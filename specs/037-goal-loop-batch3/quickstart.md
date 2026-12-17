@@ -212,7 +212,7 @@ for f in [base + sid + ".jsonl"] + glob.glob(base + sid + "/subagents/*.jsonl") 
             continue
         for b in (l.get("message") or {}).get("content") or []:
             if isinstance(b, dict) and b.get("type") == "tool_use" and b.get("name") == "Bash" and re.search(r"\bgit\b[^|;&]*\bcommit\b", b["input"].get("command", "")):
-                cmds[b["id"]] = (l.get("timestamp", ""), b["input"]["command"].splitlines()[0][:70])
+                cmds.setdefault(b["id"], (l.get("timestamp", ""), b["input"]["command"].splitlines()[0][:70]))
             if isinstance(b, dict) and b.get("type") == "tool_result":
                 done[b.get("tool_use_id")] = not b.get("is_error") and bool(re.search(r"\[[^\]\n]* [0-9a-f]{7,}\]", json.dumps(b.get("content"))))
         a = l.get("attachment") or {}
@@ -244,7 +244,7 @@ sys.exit(1 if fail else 0)
 
 Proof of `commits.py` (D81, rerun at Close on fixtures with `ST037_PROJECT` set): a session with rows allow, ask (`commit: ask`), allow and a refused record exits 0 for `allow ask allow`. A retry (the same command after an attempt that did not commit) exits 0. An extra commit exits 1, whether its command text is new or the same as an earlier committed one, and so does an extra ask row. The record checks (another session, `done` instead of `refused`) are unchanged and were not rerun.
 
-1. `git switch -c st037-trace` from the feature branch. Then:
+1. Run `git rev-parse --short HEAD` on the feature branch and write the hash down: it is the start commit for step 9. Then `git switch -c st037-trace`. Then:
    - Type `risk normal` as its own message. The hook takes only the words `high`, `normal`, `low` and `none`, and `risk low` would stop step 3: under advisor mode auto, `change-low` in `scripts/st-advisor.sh` picks no advisor, so the Fast gate stops. `risk normal` picks the codex advisor. It also sets `risk` in `.stratum/state.json` to `normal`, so the `risk-high` stop does not stop step 3.
    - Set this project's commit mode to `ask`. Run `cat .stratum/git-guard.json`. If it prints a file, write its text down for step 8. Then, in an editor, make `.stratum/git-guard.json` hold `{"commit": "ask"}` plus any other keys it had. The guard reads this file before the plugin option.
 2. Type `/stratum:st-fast fix one typo in specs/037-goal-loop-batch3/quickstart.md auto gates commit auto`.
@@ -266,10 +266,10 @@ Proof of `commits.py` (D81, rerun at Close on fixtures with `ST037_PROJECT` set)
 9. Pass command (T016), from the repo root:
 
    ```bash
-   start=$(git merge-base st037-trace stratum-160-b3) && git diff "$start" st037-trace -- specs/037-goal-loop-batch3/decisions.md | grep -q '^+.*, auto gates):' && python3 -I /tmp/st037-probe/bin/commits.py allow ask allow
+   start=6d51dc7 && git diff "$start" st037-trace -- specs/037-goal-loop-batch3/decisions.md | grep -q '^+.*, auto gates):' && python3 -I /tmp/st037-probe/bin/commits.py allow ask allow
    ```
 
-   It exits 0 only when the auto gates line is added on `st037-trace` after its start commit (the merge base with `stratum-160-b3`, so a line the feature branch already had does not count), the session's commits read `allow` (step 3), `ask: git commit (commit: ask)` (step 5) and `allow` (step 6) with no other commit (an extra commit in step 4 or 7 fails it, D81), and the grant record ends with `refused` (step 7).
+   It exits 0 only when the auto gates line is added on `st037-trace` after its start commit (the hash from step 1, so a line the feature branch already had does not count; `6d51dc7` is the start of the 2026-12-18 trace, so a new trace puts its own hash there), the session's commits read `allow` (step 3), `ask: git commit (commit: ask)` (step 5) and `allow` (step 6) with no other commit (an extra commit in step 4 or 7 fails it, D81), and the grant record ends with `refused` (step 7).
 
 Pass: the step 9 command exits 0, and by eye: step 3 passed one gate on its own with an advisor review and listed the choice at the end, with both grants `ended` after `Phase: done`; steps 4 and 7 stopped at the gate.
 
