@@ -98,8 +98,11 @@ The Stratum hook writes `.stratum/st-grant.json` only from words the user typed,
   with an offer to file issues for the items in a list. Keep the list in the conversation and
   the handoff.
 - After a merge, clean up its local leftovers without asking. Confirm the branch is in the output
-  of `git branch --merged <base>`, then run `git worktree remove <dir>` (never `--force`) and
-  `git branch -d <branch>` (never `-D`). When git refuses, keep it and say so.
+  of `git branch --merged <base>` (after a PR merge: `git fetch` first, base `origin/<base>`), then
+  run `git worktree remove <dir>` (never `--force`) and `git branch -d <branch>` (never `-D`).
+  When git refuses, keep it and say so. Git deletes ignored files with no warning, so look first:
+  `git -C <dir> status --short --ignored`. Keep the worktree and say why when a session still uses
+  it, its `.stratum/handoff.md` has open work, or it has the only copy of a file such as `.env`.
   Leave every unmerged branch and dirty worktree alone: delete one only when the user says so.
   Never delete a remote branch: the user does that. You can suggest a merged one.
 - Autonomous build mode turns on only when the user runs `/stratum:st-autonomous on`. Never run `st-worker.sh autonomous-on` yourself, and never ask a subagent or worker to. When the user asks in plain words to turn it on ("autonomous mode", "build with workers, autonomous"), turn nothing on, start no worker for that request, and say `Run /stratum:st-autonomous on to turn on autonomous build mode.` When the user asks in plain words to turn it off ("stop autonomous"), turn nothing off and say `Run /stratum:st-autonomous off to turn off autonomous build mode.`

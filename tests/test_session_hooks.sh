@@ -30,7 +30,6 @@ noproj="$tmp/plain"; mkdir -p "$noproj"
 CLAUDE_PROJECT_DIR="$noproj" bash "$root/hooks/st-handoff-facts.sh"
 check "no .stratum, no file" '[ ! -e "$noproj/.stratum" ]'
 
-mkdir -p "$tmp/home/.claude"
 marker=$(grep -m1 -v '^\s*$' "$root/sr-opus-5.md")
 out=$(HOME="$tmp/home" bash "$root/hooks/st-session-start.sh")
 check "handoff printed" 'grep -q "Session handoff" <<<"$out" && grep -q "Next step: write tests." <<<"$out"'

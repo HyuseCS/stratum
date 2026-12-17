@@ -330,8 +330,9 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   soon, with a fill bar and tokens used on the left and the turns left before auto-compaction on
   the right: `☂ Showers ━━━━━━━━━━━━──────── 600k/1M            about 4 turns left`.
 - **Parallel sessions.** `scripts/st-worktree.sh <branch> <name>` makes a sibling worktree that
-  shares this project's local settings and Claude memory. After a merge the
-  orchestrator removes the worktree and its local branch. Unmerged ones stay until you delete them.
+  shares this project's local settings and Claude memory. When the branch
+  is merged and its session is finished, the orchestrator removes the worktree and the local
+  branch. All others stay until you delete them.
 
 ## Statusline colors
 

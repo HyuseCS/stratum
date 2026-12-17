@@ -180,7 +180,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **What it does.** At the end of a session, and before Claude Code shrinks its memory, a hook saves the facts: phase, lane, tasks done, branch and recent commits. /st-handoff adds the goal, the decisions and the next step. The next session prints it back at start.
 
-**How it's built.** `skills/st-handoff` and `hooks/st-handoff-facts.sh` (SessionEnd, PreCompact) write `.stratum/handoff.md`. `hooks/st-session-start.sh` prints it with the rule to show a summary of at most 3 lines, and in a worktree links the shared .stratum files. Close lessons wait in `.stratum/lessons.md`. LikeC4 ids: `skills.st-handoff`, `hooks.st-handoff-facts-sh`, `hooks.st-session-start-sh`, `stratum.handoff-md`, `stratum.lessons-md`, `plugin.sr-opus-5-md`.
+**How it's built.** `skills/st-handoff` and `hooks/st-handoff-facts.sh` (SessionEnd, PreCompact) write `.stratum/handoff.md`. `hooks/st-session-start.sh` prints it with the rule to show a summary of at most 3 lines, and in a worktree links the shared .stratum files. Close lessons wait in `.stratum/lessons.md`. LikeC4 ids: `skills.st-handoff`, `hooks.st-handoff-facts-sh`, `hooks.st-session-start-sh`, `stratum.handoff-md`, `stratum.lessons-md`.
 
 **Steps in execution.**
 
