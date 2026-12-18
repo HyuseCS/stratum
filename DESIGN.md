@@ -261,6 +261,8 @@ dependency.
   - Push, `rebase`, and `commit --amend` always ask.
   - Always blocked: `git config`, `git add -A`, `git add .`, `--no-verify` (and `-n` on commit), remote branch delete (and `--mirror`
     or `--prune` on push).
+  - Blocked by agent: `git add` and `git commit` from a Stratum agent other than `st-git` (the hook input's `agent_type`),
+    when the target shares the git common folder of the session's repo. Another repo follows the rules above.
 - **D18. Handoff.**
   - `st-handoff` writes `.stratum/handoff.md`: goal, decisions, lane, phase and task, open
     questions, blockers, exact next step.
