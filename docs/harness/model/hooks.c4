@@ -226,6 +226,7 @@ model {
   hooks.st-session-start-sh -[writes]-> stratum.lessons-md 'worktree link to the main checkout file'
   hooks.st-session-start-sh -[writes]-> stratum.templates 'worktree link to the main checkout folder'
   hooks.st-session-start-sh -[passes]-> claude 'session handoff, its summary rule, Stratum reply rules and the path of the background-run rule'
+  claude -[reads]-> skills.st 'background.md rule when the user asks for a background run'
 
   hooks.token-weather-mjs -[writes]-> stratum.weather-json 'compaction threshold and mean token growth'
 

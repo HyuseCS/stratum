@@ -601,7 +601,7 @@ number`" .-> AgentsSt_triage
   AgentsSt_build -. "`brief-mode build report`" .-> SkillsSt
   AgentsSt_build -. "`build report: files, tests, findings`" .-> SkillsSt_fast
   AgentsSt_build -. "`brief-mode build report`" .-> SkillsSt_quick
-  AgentsSt_build -. "`build report: files, tests, findings`" .-> SkillsSt_build
+  AgentsSt_build -. "`[...]`" .-> SkillsSt_build
   AgentsSt_build -. "`build report for a shortcut fix`" .-> SkillsSt_close
   AgentsSt_build -. "`Flutter screen task to build`" .-> SkillsSt_ui_ux
   AgentsSt_build -. "`screen task to build`" .-> SkillsSt_emil_design_eng

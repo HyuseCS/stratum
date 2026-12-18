@@ -113,6 +113,7 @@ model {
   agents.st-build -[starts]-> skills.st-mobile-native 'web screen task to build'
   agents.st-build -[starts]-> skills.st-break-ui 'screen task to build'
   agents.st-build -[reads]-> skills.st-pick-ui-library 'library list when the task picks a library'
+  agents.st-build -[reads]-> skills.st-build 'debug.md steps in a debug try'
   agents.st-build -[starts]-> skills.st-animate-expo 'screen task in an Expo project'
   agents.st-build -[reads]-> project.package-json 'expo in the nearest package file'
   agents.st-build -[writes]-> feature.tasks-md 'tick of a green task'
