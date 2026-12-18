@@ -37,6 +37,9 @@ FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $( o
              r"be judged by the approve channel. Run it again as git commit -m 'subject' -m 'body': single quotes, "
              r"and no <<, backticks, $( or backslash line breaks anywhere, not even in the message. Write an "
              r"apostrophe as '\''.")
+AGENT_DENY = ("Only the st-git agent stages and commits in this repo. Run no git add and no git commit. "
+              "List the files you changed in your report: the orchestrator sends them to st-git.")
+COMMON = ["rev-parse", "--path-format=absolute", "--git-common-dir"]
 JOIN = re.compile(r"(?<!\\)((?:\\\\)*)\\\n")
 QUOTED = re.compile(r"""\\.|'[^']*'|"((?:[^"\\]|\\.)*)\"""", re.S)
 SUBJECT = re.compile(r"(feat|fix|refactor|docs|style|test|chore|spec|plan|sync)(\([A-Za-z0-9._-]+\))?: \S.*"
@@ -553,6 +556,10 @@ def main():
     GUARD.update(guard_file(stratum_dir(cwd)))
     decision, reasons = None, []
     home = git(["rev-parse", "--show-toplevel"], cwd)
+    agent = data.get("agent_type")
+    # ponytail: the agent rule sees only a target the guard can resolve to this repo; a cd through a shell variable gets past it, the agent's own Never list covers that
+    shared = isinstance(agent, str) and agent.startswith("stratum:") and agent != "stratum:st-git" \
+        and git(COMMON, cwd)
 
     def away(d):
         return d is None or not home or git(["rev-parse", "--show-toplevel"], d) != home
@@ -599,6 +606,9 @@ def main():
             sub, args, cdir, elsewhere, conf = parsed
             commit = commit or sub == "commit"
             gitdir = resolve(here, cdir) if cdir else here
+            if shared and sub in ("add", "commit") and not env and not elsewhere and gitdir \
+                    and git(COMMON, gitdir) == shared:
+                note("deny", AGENT_DENY)
             note(*judge(sub, args, gitdir or cwd, unknown or env or elsewhere or left
                         or away(gitdir) or off_branch(gitdir), conf, None if env or elsewhere else gitdir,
                         only and i == 0 and seg[0] == "git" and seg[1:2] == [sub], cwd=cwd,

@@ -125,7 +125,8 @@ class GitGuardTest(unittest.TestCase):
     def set_mode(self, mode, key="commit"):
         self.options = {**self.options, f"CLAUDE_PLUGIN_OPTION_{key.upper()}": mode}
 
-    def run_guard(self, command, guard=GUARD, cwd=None, session=None, env=None, no_cwd=False, proc_cwd=None):
+    def run_guard(self, command, guard=GUARD, cwd=None, session=None, env=None, no_cwd=False, proc_cwd=None,
+                  agent=None):
         environ = {k: v for k, v in os.environ.items() if not k.startswith("CLAUDE_PLUGIN_OPTION_")}
         environ.update(self.options)
         for key, value in (env or {}).items():
@@ -138,6 +139,8 @@ class GitGuardTest(unittest.TestCase):
             del payload["cwd"]
         if session is not None:
             payload["session_id"] = session
+        if agent is not None:
+            payload["agent_type"] = agent
         r = subprocess.run([sys.executable, guard], input=json.dumps(payload), env=environ,
                            capture_output=True, text=True, cwd=proc_cwd)
         self.assertEqual(r.returncode, 0, r.stderr)
@@ -1392,6 +1395,49 @@ class GitGuardTest(unittest.TestCase):
             self.assertEqual(decision, "ask")
             self.assertIn("Nothing is staged yet. Files that this command adds are not listed.", reason)
             self.assertNotIn("No files are staged.", reason)
+
+    AGENT_COMMANDS = ("git add src/a.py", "git commit -m 'fix: x'", "git add src/a.py && git commit -m 'fix: x'")
+
+    def test_agent_stage_and_commit_denied(self):
+        self.set_mode("auto")
+        for agent in ("stratum:st-build", "stratum:st-review", "stratum:st-quick"):
+            for command in self.AGENT_COMMANDS:
+                with self.subTest(agent=agent, command=command):
+                    decision, reason = self.run_guard(command, agent=agent)
+                    self.assertEqual(decision, "deny")
+                    self.assertIn("Only the st-git agent stages and commits", reason)
+
+    def test_agent_rule_leaves_other_callers(self):
+        self.set_mode("auto")
+        for agent in ("stratum:st-git", "general-purpose", "stratum", "", None):
+            for command in self.AGENT_COMMANDS:
+                with self.subTest(agent=agent, command=command):
+                    self.assertEqual(self.run_guard(command, agent=agent), (None, ""))
+
+    def test_agent_rule_leaves_read_only_git(self):
+        for command in ("git status --short", "git diff --cached --stat", "git log --oneline -3", "git show HEAD"):
+            with self.subTest(command=command):
+                self.assertEqual(self.run_guard(command, agent="stratum:st-review"), (None, ""))
+
+    def test_agent_rule_leaves_other_repos(self):
+        self.set_mode("auto")
+        for command in ("git -C sub add src/a.txt", "git -C sub commit -m 'fix: x'",
+                        "cd sub && git add src/a.txt && git commit -m 'fix: x'",
+                        'cd "$S" && git add a.txt && git commit -m \'fix: x\'',
+                        "git --git-dir=sub/.git add src/a.txt"):
+            with self.subTest(command=command):
+                self.assertEqual(self.run_guard(command, agent="stratum:st-review"), self.run_guard(command))
+                self.assertNotEqual(self.run_guard(command, agent="stratum:st-review")[0], "deny")
+
+    def test_agent_rule_covers_a_linked_worktree(self):
+        self.set_mode("auto")
+        self.git_setup("commit", "--allow-empty", "-m", "init")
+        wt = os.path.join(self.repo, "wt")
+        self.git_setup("worktree", "add", "-q", wt, "-b", "w")
+        for command, cwd in (("cd wt && git add a.txt", None), ("git -C wt commit -m 'fix: x'", None),
+                             ("git add a.txt", wt), ("git -C .. commit -m 'fix: x'", wt)):
+            with self.subTest(command=command, cwd=cwd):
+                self.assertEqual(self.run_guard(command, cwd=cwd, agent="stratum:st-build")[0], "deny")
 
 
 class CommentBorderTest(unittest.TestCase):
