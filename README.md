@@ -159,7 +159,7 @@ AGENTS.md, CLAUDE.md     point every tool at the constitution
 ```
 
 Templates and scripts stay in the plugin. A file in `.stratum/templates/` overrides the plugin's
-copy for that project only. `scripts/st-lock.sh` runs tests marked `[lock]` one at a time per repo; it is not checked on Windows.
+copy for that project only: to change a template, copy `<name>.md` from the plugin's `templates/` folder there and edit the copy. `scripts/st-lock.sh` runs tests marked `[lock]` one at a time per repo; it is not checked on Windows.
 
 ## Harness diagram
 

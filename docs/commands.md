@@ -24,7 +24,6 @@ Every Stratum skill and agent. The [README](../README.md) shows how to start.
 | `st-handoff` | Write the session handoff. |
 | `st-init` | Set up a project. |
 | `st-update [folder]` | Audit the project's Stratum files in every checkout, then update the install, statusline and harness lines after one OK. |
-| `st-template <name>` | Copy a template into the project to edit it. |
 | `st-constitution` | Amend the project rules. |
 | `st-issues` | Turn tasks into GitHub issues. |
 | `st-pr [base]` | Open a draft PR from git facts and the spec; ready when CI passes. |
