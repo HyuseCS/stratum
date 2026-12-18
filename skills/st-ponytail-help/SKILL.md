@@ -28,12 +28,11 @@ Level sticks until changed or session end.
 | **st-ponytail-review** | `/st-ponytail-review` | Quality review of a diff: bugs, security, load, missing tests, speed, what to cut. Each finding says what goes wrong and how to fix it. |
 | **st-ponytail-audit** | `/st-ponytail-audit` | The same quality review for the whole repo, ranked. |
 | **st-ponytail-debt** | `/st-ponytail-debt` | Harvest `ponytail:` comments into a tracked ledger. |
-| **st-ponytail-gain** | `/st-ponytail-gain` | Measured-impact scoreboard: less code, less cost, more speed. |
 | **st-ponytail-help** | `/st-ponytail-help` | This card. |
 
 In Codex CLI and the IDE extension, invoke skills with `$stratum:st-ponytail`,
 `$stratum:st-ponytail-review`, or `$stratum:st-ponytail-help`. Claude Code and OpenCode use the
-slash-command forms above (OpenCode ships all six as slash commands).
+slash-command forms above (OpenCode ships all five as slash commands).
 
 ## Deactivate
 

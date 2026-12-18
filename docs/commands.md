@@ -33,7 +33,7 @@ Every Stratum skill and agent. The [README](../README.md) shows how to start.
 | `st-ui-ux`, `st-impeccable`, `st-hallmark` | Design build rules for Flutter, design review, new-look engine. `st-ui-ux` is deprecated: `st-build` loads it only for Flutter screen tasks. |
 | `st-emil-design-eng`, `st-mobile-native`, `st-break-ui`, `st-pick-ui-library`, `st-animate-expo` | Screen build rules for web and React Native: UI polish, phone fixes for web apps, worst-case data, a library list (read as a file), Expo motion. |
 | `st-graphify` | Build or query the code graph. |
-| `st-ponytail`, `st-ponytail-review`, `st-ponytail-audit`, `st-ponytail-debt`, `st-ponytail-gain`, `st-ponytail-help` | Minimal-code mode and its reviews. |
+| `st-ponytail`, `st-ponytail-review`, `st-ponytail-audit`, `st-ponytail-debt`, `st-ponytail-help` | Minimal-code mode and its reviews. |
 
 All skills are called as `/stratum:<name>`.
 
