@@ -6,7 +6,7 @@ _Question status: **9 open · 1 resolved**._
 
 ## One paragraph
 
-Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 114 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.
+Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 112 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.
 
 ## Decisions locked
 
@@ -114,7 +114,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **What it does.** Some check work (review, test, debug, triage). Some set up or tune the project (init, update, status, theme). Some run parallel workers. Sixteen come from outside projects: the grill, design helpers, a code graph and the ponytail family that keeps changes small.
 
-**How it's built.** Checks: `skills/st-review`, `st-test`, `st-debug`, `st-triage`, `st-research`. Workers: `skills/st-worker` with `scripts/st-worker.sh` and `scripts/st-worktree.sh`, `st-autonomous` to turn autonomous build mode on and off, and `skills/st-herdr-workspace` with its script. Setup: `st-init`, `st-update` with `scripts/st-update.sh`, `st-status`, `st-sync`, `st-template`, `st-constitution`, `st-model`, `st-shape`, `st-theme`. Vendored: `st-grill`, `st-ui-ux`, `st-impeccable`, `st-graphify`, `st-hallmark`, `st-emil-design-eng`, `st-mobile-native`, `st-break-ui`, `st-pick-ui-library`, `st-animate-expo` and six `st-ponytail` skills. LikeC4 ids: `skills.st-review`, `skills.st-test`, `skills.st-debug`, `skills.st-triage`, `skills.st-research`, `skills.st-worker`, `skills.st-autonomous`, `skills.st-herdr-workspace`, `skills.st-init`, `skills.st-update`, `skills.st-status`, `skills.st-sync`, `skills.st-template`, `skills.st-constitution`, `skills.st-model`, `skills.st-shape`, `skills.st-theme`, `skills.st-grill`, `skills.st-ui-ux`, `skills.st-impeccable`, `skills.st-graphify`, `skills.st-hallmark`, `skills.st-emil-design-eng`, `skills.st-mobile-native`, `skills.st-break-ui`, `skills.st-pick-ui-library`, `skills.st-animate-expo`, `skills.st-ponytail`, `skills.st-ponytail-review`, `skills.st-ponytail-audit`, `skills.st-ponytail-debt`, `skills.st-ponytail-gain`, `skills.st-ponytail-help`, `scripts.st-worker-sh`, `scripts.st-worktree-sh`, `scripts.st-herdr-workspace-sh`, `scripts.st-update-sh`, and the data `project.graphify-out`, `project.graphify-out-graph-report-md`, `project.design-system`, `project.product-md`, `project.hallmark`.
+**How it's built.** Checks: `skills/st-review`, `st-test`, `st-triage`, `st-research`. Workers: `skills/st-worker` with `scripts/st-worker.sh` and `scripts/st-worktree.sh`, `st-autonomous` to turn autonomous build mode on and off, and `skills/st-herdr-workspace` with its script. Setup: `st-init`, `st-update` with `scripts/st-update.sh`, `st-status`, `st-sync`, `st-template`, `st-constitution`, `st-model`, `st-shape`, `st-theme`. Vendored: `st-grill`, `st-ui-ux`, `st-impeccable`, `st-graphify`, `st-hallmark`, `st-emil-design-eng`, `st-mobile-native`, `st-break-ui`, `st-pick-ui-library`, `st-animate-expo` and six `st-ponytail` skills. LikeC4 ids: `skills.st-review`, `skills.st-test`,`skills.st-triage`, `skills.st-research`, `skills.st-worker`, `skills.st-autonomous`, `skills.st-herdr-workspace`, `skills.st-init`, `skills.st-update`, `skills.st-status`, `skills.st-sync`, `skills.st-template`, `skills.st-constitution`, `skills.st-model`, `skills.st-shape`, `skills.st-theme`, `skills.st-grill`, `skills.st-ui-ux`, `skills.st-impeccable`, `skills.st-graphify`, `skills.st-hallmark`, `skills.st-emil-design-eng`, `skills.st-mobile-native`, `skills.st-break-ui`, `skills.st-pick-ui-library`, `skills.st-animate-expo`, `skills.st-ponytail`, `skills.st-ponytail-review`, `skills.st-ponytail-audit`, `skills.st-ponytail-debt`, `skills.st-ponytail-gain`, `skills.st-ponytail-help`, `scripts.st-worker-sh`, `scripts.st-worktree-sh`, `scripts.st-herdr-workspace-sh`, `scripts.st-update-sh`, and the data `project.graphify-out`, `project.graphify-out-graph-report-md`, `project.design-system`, `project.product-md`, `project.hallmark`.
 
 **Questions.**
 
@@ -204,13 +204,13 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **What it does.** One agent writes a test that fails first. Another writes the code until it passes and never commits. A third finds the root cause when a test stays red after two tries. A reviewer reads the diff. The design agent builds a screen from the design file.
 
-**How it's built.** `agents/st-test.md`, `agents/st-build.md`, `agents/st-debug.md`, `agents/st-review.md`, `agents/st-design.md`, `agents/st-monitor.md`. LikeC4 ids: `agents.st-test`, `agents.st-build`, `agents.st-debug`, `agents.st-review`, `agents.st-design`, `agents.st-monitor`.
+**How it's built.** `agents/st-test.md`, `agents/st-build.md`,`agents/st-review.md`, `agents/st-design.md`, `agents/st-monitor.md`. LikeC4 ids: `agents.st-test`, `agents.st-build`,`agents.st-review`, `agents.st-design`, `agents.st-monitor`.
 
 **Steps in execution.**
 
 1. **Test** — st-test writes the task test and shows it fails.
 2. **Build** — st-build writes code until the test passes and ticks the task.
-3. **Debug** — st-debug finds the root cause after 2 red tries.
+3. **Debug** — A new st-build finds the root cause in a debug try after 2 red tries.
 4. **Review** — st-review reads the story diff and lists findings.
 
 **Questions.**
@@ -444,13 +444,13 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 
 **Platform gives:** Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.
 
-**We own:** The 48 skills, 17 agents, 19 hook files, 3 statusline files, 17 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.
+**We own:** The 47 skills, 16 agents, 19 hook files, 3 statusline files, 17 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.
 
 ## Planned filesystem
 
 ```
-skills/           48 skill folders, one SKILL.md each
-agents/           17 agent files
+skills/           47 skill folders, one SKILL.md each
+agents/           16 agent files
 hooks/            commands.json, hooks.json and 9 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json

@@ -25,7 +25,7 @@ overwrite an existing file; report it and move on.
    No: write no `.stratum/models.json`; every agent keeps the model and effort of its agent file.
    Yes: ask for the changes, apply them to `<plugin root>/templates/models.json` with the rules of
    `/stratum:st-model` (allowed values, `model default`, `effort default`, `default`), then
-   write the result to `.stratum/models.json`. Show a table of the 17 agents:
+   write the result to `.stratum/models.json`. Show a table of the 16 agents:
    the default model from the `model:` line in `<plugin root>/agents/*.md`, and the model and
    effort from the file where set. Effort shows `default` where the file does not set it. Say how
    to change it later: `/stratum:st-model`, plain words such as "make st-close use opus", or edit

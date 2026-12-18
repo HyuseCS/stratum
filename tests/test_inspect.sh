@@ -93,7 +93,7 @@ check "one agent" '[ "$n" = 1 ]'
 (cd "$root" && git grep -qwE 'st-(check|validate)' -- . ':!specs'); old_rc=$?
 check "old names gone" '[ "$old_rc" = 1 ]'
 agents=("$root"/agents/*.md); count=${#agents[@]}
-check "17 agents" '[ "$count" = 17 ]'
+check "16 agents" '[ "$count" = 16 ]'
 phrases <<'EOF'
 rename skills/st/SKILL.md:32	skills/st/SKILL.md	`/stratum:st-plan`, `/stratum:st-inspect`, `/stratum:st-build`
 rename skills/st-full/SKILL.md:12	skills/st-full/SKILL.md	3. `/stratum:st-inspect` (gate: user OKs
@@ -102,7 +102,7 @@ rename skills/st-status/SKILL.md:13	skills/st-status/SKILL.md	Inspect → "you O
 rename skills/st-status/SKILL.md:13	skills/st-status/SKILL.md	build"; Build →
 rename skills/st-status/SKILL.md:37	skills/st-status/SKILL.md	stratum:st-inspect
 rename skills/st-model/SKILL.md:35	skills/st-model/SKILL.md	stratum:st-inspect
-rename skills/st-init/SKILL.md:28	skills/st-init/SKILL.md	table of the 17 agents
+rename skills/st-init/SKILL.md:28	skills/st-init/SKILL.md	table of the 16 agents
 rename tests/test_model_files.sh:31	tests/test_model_files.sh	stratum:st-inspect
 rename README.md:75	README.md	| 3 | Inspect | `st-inspect` checks the files agree and the plan can be built | You OK the build |
 rename README.md:90	docs/commands.md	`st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close`

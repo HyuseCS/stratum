@@ -15,7 +15,7 @@ views {
     skills.st-fast -> agents.st-build '(12) test to make pass'
     agents.st-build -> skills.st-fast '(13) green test or 2 failed tries'
     skills.st-fast -> advisor '(14) test red after 2 tries: root cause or rabbit hole'
-    skills.st-fast -> agents.st-debug '(15) red test, failures, advisor answer'
+    skills.st-fast -> agents.st-build '(15) debug try: red test, failures, advisor answer'
     skills.st-fast -> scripts.st-verify-sh '(16) test command and files touched'
     skills.st-fast -> advisor '(17) diff: hidden regressions'
     skills.st-fast -> advisor '(18) small-decision list'

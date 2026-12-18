@@ -49,7 +49,6 @@ row 20	has	skills/st-init/SKILL.md	test red after 2 tries
 row 21	gone	skills/st-sync/SKILL.md	Run the tests in `tests/` and report the result.
 row 22	gone	agents/st-build.md	Then run the other tests that cover the files you touched.
 row 22	gone	agents/st-build.md	design brief
-row 23	gone	agents/st-debug.md	then the other tests that cover the touched files.
 row 25	gone	agents/st-plan.md	Mark tasks that touch no common file `[P]`.
 row 26	gone	procedures/tasks.md	**[P] marker**: Include ONLY if task is parallelizable
 row 27	gone	templates/tasks.md	- [P] tasks = different files, no dependencies

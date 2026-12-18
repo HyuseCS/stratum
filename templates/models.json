@@ -1,6 +1,5 @@
 {
   "st-build": {"model": "opus", "effort": "high"},
-  "st-debug": {"model": "opus", "effort": "high"},
   "st-quick": {"model": "opus", "effort": "high"},
   "st-plan": {"model": "opus", "effort": "high"},
   "st-fast": {"model": "opus", "effort": "high"},

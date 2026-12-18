@@ -30,17 +30,13 @@ suite_bad() {
   done
 }
 check "S1 agents/st-build.md" 'has "$root/agents/st-build.md" "$S1"'
-check "S1 agents/st-debug.md" 'has "$root/agents/st-debug.md" "$S1"'
 check "S2 agents/st-build.md" 'has "$root/agents/st-build.md" "$S2"'
-check "S2 agents/st-debug.md" 'has "$root/agents/st-debug.md" "$S2"'
 check "S2 token agents/st-build.md" 'log "$root/agents/st-build.md" "$S2t" item; grep -F -- "$S2" "$root/agents/st-build.md" | grep -qF -- "$S2t"'
-check "S2 token agents/st-debug.md" 'log "$root/agents/st-debug.md" "$S2t" item; grep -F -- "$S2" "$root/agents/st-debug.md" | grep -qF -- "$S2t"'
 check "S3 skills/st/SKILL.md" 'has "$root/skills/st/SKILL.md" "$S3"'
 check "S4 agents/st-plan.md" 'has "$root/agents/st-plan.md" "$S4"'
 check "S5 procedures/tasks.md" 'has "$root/procedures/tasks.md" "$S5"'
 check "S6 skills/st-sync/SKILL.md" 'has "$root/skills/st-sync/SKILL.md" "$S6"'
 check "S7 agents/st-build.md" 'has "$root/agents/st-build.md" "$S7"'
-check "S7 agents/st-debug.md" 'has "$root/agents/st-debug.md" "$S7"'
 check "S8 skills/st-sync/SKILL.md" 'has "$root/skills/st-sync/SKILL.md" "$S8"'
 check "S9 skills/st-sync/SKILL.md" 'has "$root/skills/st-sync/SKILL.md" "$S9"'
 check "S10 skills/st-pr/SKILL.md" 'has "$root/skills/st-pr/SKILL.md" "$S10"'

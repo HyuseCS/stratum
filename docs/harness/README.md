@@ -157,7 +157,6 @@ graph LR
   FeatureTasks_md@{ shape: rectangle, label: "specs/NNN-feature/tasks.md" }
   ScriptsSt_verify_sh@{ shape: rectangle, label: "st-verify.sh" }
   ScriptsSt_advisor_sh@{ shape: rectangle, label: "st-advisor.sh" }
-  AgentsSt_debug@{ shape: rectangle, label: "st-debug agent" }
   AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   Git@{ shape: rectangle, label: "git repository" }
   SkillsSt_design@{ shape: rectangle, label: "/st-design" }
@@ -172,8 +171,8 @@ graph LR
   ScriptsSt_verify_sh -. "`(7) one PASS or FAIL line`" .-> SkillsSt_build
   SkillsSt_build -. "`(8) test point after 2 red tries, task 
 and both failures`" .-> ScriptsSt_advisor_sh
-  SkillsSt_build -. "`(9) task, test, both failures and 
-advisor answer`" .-> AgentsSt_debug
+  SkillsSt_build -. "`(9) debug try: task, test, both failures 
+and advisor answer`" .-> AgentsSt_build
   SkillsSt_build -. "`(10) task paths, tasks.md and advisor.md`" .-> AgentsSt_git
   AgentsSt_git -. "`(11) task commit`" .-> Git
   SkillsSt_build -. "`(12) screen task and its mode`" .-> SkillsSt_design
@@ -241,7 +240,6 @@ graph LR
   AgentsSt_test@{ shape: rectangle, label: "st-test agent" }
   AgentsSt_build@{ shape: rectangle, label: "st-build agent" }
   Advisor@{ shape: rectangle, label: "/advisor" }
-  AgentsSt_debug@{ shape: rectangle, label: "st-debug agent" }
   ScriptsSt_verify_sh@{ shape: rectangle, label: "st-verify.sh" }
   AgentsSt_review@{ shape: rectangle, label: "st-review agent" }
   AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
@@ -267,7 +265,8 @@ file`" .-> ScriptsSt_advisor_sh
   AgentsSt_build -. "`(13) green test or 2 failed tries`" .-> SkillsSt_fast
   SkillsSt_fast -. "`(14) test red after 2 tries: root cause 
 or rabbit hole`" .-> Advisor
-  SkillsSt_fast -. "`(15) red test, failures, advisor answer`" .-> AgentsSt_debug
+  SkillsSt_fast -. "`(15) debug try: red test, failures, 
+advisor answer`" .-> AgentsSt_build
   SkillsSt_fast -. "`(16) test command and files touched`" .-> ScriptsSt_verify_sh
   SkillsSt_fast -. "`(17) diff: hidden regressions`" .-> Advisor
   SkillsSt_fast -. "`(18) small-decision list`" .-> Advisor
@@ -522,7 +521,6 @@ graph TB
   SkillsSt_research@{ shape: rectangle, label: "/st-research" }
   SkillsSt_review@{ shape: rectangle, label: "/st-review" }
   SkillsSt_test@{ shape: rectangle, label: "/st-test" }
-  SkillsSt_debug@{ shape: rectangle, label: "/st-debug" }
   SkillsSt_git@{ shape: rectangle, label: "/st-git" }
   SkillsSt_triage@{ shape: rectangle, label: "/st-triage" }
   SkillsSt_worker@{ shape: rectangle, label: "/st-worker" }
@@ -539,7 +537,6 @@ graph TB
   AgentsSt_research@{ shape: rectangle, label: "st-research agent" }
   AgentsSt_review@{ shape: rectangle, label: "st-review agent" }
   AgentsSt_test@{ shape: rectangle, label: "st-test agent" }
-  AgentsSt_debug@{ shape: rectangle, label: "st-debug agent" }
   AgentsSt_triage@{ shape: rectangle, label: "st-triage agent" }
   AgentsSt_monitor@{ shape: rectangle, label: "st-monitor agent" }
   SkillsSt_impeccable@{ shape: rectangle, label: "/st-impeccable" }
@@ -558,11 +555,10 @@ graph TB
   AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   SkillsSt -. "`brief, plugin root and project root`" .-> AgentsSt_build
   SkillsSt -. "`exact files to commit`" .-> AgentsSt_git
-  SkillsSt_fast -. "`test to make pass and small review fixes`" .-> AgentsSt_build
+  SkillsSt_fast -. "`test to make pass, small review fixes, 
+and a debug try after 2 red tries`" .-> AgentsSt_build
   SkillsSt_fast -. "`base commit for the drift fix and 
 shortcut list`" .-> AgentsSt_close
-  SkillsSt_fast -. "`test red after 2 tries and the advisor 
-answer`" .-> AgentsSt_debug
   SkillsSt_fast -. "`plugin root, project root, feature dir 
 and change`" .-> AgentsSt_fast
   SkillsSt_fast -. "`exact paths and drift docs`" .-> AgentsSt_git
@@ -578,9 +574,8 @@ and change`" .-> AgentsSt_fast
   SkillsSt_inspect -. "`plugin root, project root and feature 
 dir`" .-> AgentsSt_inspect
   SkillsSt_inspect -. "`fixes to spec, plan or tasks`" .-> AgentsSt_plan
-  SkillsSt_build -. "`build task ids and absolute paths`" .-> AgentsSt_build
-  SkillsSt_build -. "`task, test, both failures and the 
-advisor answer`" .-> AgentsSt_debug
+  SkillsSt_build -. "`build task ids and absolute paths, and a 
+debug try after 2 red tries`" .-> AgentsSt_build
   SkillsSt_build -. "`task paths, tasks.md and advisor.md`" .-> AgentsSt_git
   SkillsSt_build -. "`story diff`" .-> AgentsSt_review
   SkillsSt_build -. "`test task ids and absolute paths`" .-> AgentsSt_test
@@ -596,8 +591,6 @@ tokens and saved design`" .-> AgentsSt_git
 story and range`" .-> AgentsSt_review
   SkillsSt_test -. "`plugin root, project root, feature dir 
 and task IDs`" .-> AgentsSt_test
-  SkillsSt_debug -. "`plugin root, project root, feature dir, 
-task ID, test command and what was tried`" .-> AgentsSt_debug
   SkillsSt_git -. "`plugin root, project root, change and 
 file list`" .-> AgentsSt_git
   SkillsSt_triage -. "`plugin root, project root and one issue 
@@ -608,7 +601,7 @@ number`" .-> AgentsSt_triage
   AgentsSt_build -. "`brief-mode build report`" .-> SkillsSt
   AgentsSt_build -. "`build report: files, tests, findings`" .-> SkillsSt_fast
   AgentsSt_build -. "`brief-mode build report`" .-> SkillsSt_quick
-  AgentsSt_build -. "`build report: files, tests, findings`" .-> SkillsSt_build
+  AgentsSt_build -. "`[...]`" .-> SkillsSt_build
   AgentsSt_build -. "`build report for a shortcut fix`" .-> SkillsSt_close
   AgentsSt_build -. "`Flutter screen task to build`" .-> SkillsSt_ui_ux
   AgentsSt_build -. "`screen task to build`" .-> SkillsSt_emil_design_eng
@@ -619,9 +612,6 @@ library`" .-> SkillsSt_pick_ui_library
   AgentsSt_build -. "`screen task in an Expo project`" .-> SkillsSt_animate_expo
   AgentsSt_close -. "`drift fixes and shortcuts`" .-> SkillsSt_fast
   AgentsSt_close -. "`drift fixes, gaps, shortcuts and lessons`" .-> SkillsSt_close
-  AgentsSt_debug -. "`root cause, fix and test result`" .-> SkillsSt_fast
-  AgentsSt_debug -. "`root cause, fix and test result`" .-> SkillsSt_build
-  AgentsSt_debug -. "`root cause, fix and test result`" .-> SkillsSt_debug
   AgentsSt_design -. "`[...]`" .-> SkillsSt_design
   AgentsSt_fast -. "`change plan path or move up to Full lane`" .-> SkillsSt_fast
   AgentsSt_git -. "`commit hash and files`" .-> SkillsSt
@@ -760,7 +750,7 @@ for another agent`" .-> Claude
   Hooks.St_phase_py -. "`reply label and out-of-order phase 
 warning`" .-> Claude
   Hooks.St_session_start_sh -. "`session handoff, its summary rule, 
-Stratum reply rules and the 
+Stratum reply rules and the path of the 
 background-run rule`" .-> Claude
   Hooks.Ponytail_activate_js -. "`ponytail rules, codebase map and 
 statusline setup note`" .-> Claude
@@ -813,7 +803,6 @@ graph TB
   SkillsSt_review@{ shape: rectangle, label: "/st-review" }
   SkillsSt_advisor@{ shape: rectangle, label: "/st-advisor" }
   SkillsSt_test@{ shape: rectangle, label: "/st-test" }
-  SkillsSt_debug@{ shape: rectangle, label: "/st-debug" }
   SkillsSt_pr@{ shape: rectangle, label: "/st-pr" }
   SkillsSt_issues@{ shape: rectangle, label: "/st-issues" }
   SkillsSt_handoff@{ shape: rectangle, label: "/st-handoff" }
@@ -834,7 +823,6 @@ graph TB
   SkillsSt_hallmark@{ shape: rectangle, label: "/st-hallmark" }
   AgentsSt_build@{ shape: rectangle, label: "st-build agent" }
   AgentsSt_close@{ shape: rectangle, label: "st-close agent" }
-  AgentsSt_debug@{ shape: rectangle, label: "st-debug agent" }
   AgentsSt_fast@{ shape: rectangle, label: "st-fast agent" }
   AgentsSt_inspect@{ shape: rectangle, label: "st-inspect agent" }
   AgentsSt_plan@{ shape: rectangle, label: "st-plan agent" }
@@ -944,7 +932,6 @@ date, created when missing`" .-> StratumApp_constitution_md
   SkillsSt_review -. "`feature directory`" .-> StratumState_json
   SkillsSt_advisor -. "`CodeRabbit section in the review record`" .-> StratumAdvisor_dir
   SkillsSt_test -. "`feature directory`" .-> StratumState_json
-  SkillsSt_debug -. "`feature directory`" .-> StratumState_json
   SkillsSt_pr -. "`feature directory`" .-> StratumState_json
   SkillsSt_pr -. "`project PR template`" .-> StratumTemplates
   SkillsSt_issues -. "`feature directory`" .-> StratumState_json
@@ -979,7 +966,6 @@ questions, blockers and next step`" .-> StratumHandoff_md
   SkillsSt_build -. "`story steps to run`" .-> FeatureQuickstart_md
   SkillsSt_build -. "`[...]`" .-> FeatureTasks_md
   SkillsSt_close -. "`unticked tasks for the gap report choice`" .-> FeatureTasks_md
-  SkillsSt_debug -. "`test command of the task`" .-> FeatureTasks_md
   SkillsSt_pr -. "`FRs`" .-> FeatureSpec_md
   SkillsSt_pr -. "`test steps`" .-> FeatureQuickstart_md
   SkillsSt_pr -. "`ticked tasks`" .-> FeatureTasks_md
@@ -1019,7 +1005,6 @@ questions`" .-> ProjectGraphify_out_graph_report_md
   AgentsSt_build -. "`project rules`" .-> StratumConstitution_md
   AgentsSt_close -. "`project rules`" .-> StratumConstitution_md
   AgentsSt_close -. "`proposed lessons`" .-> StratumLessons_md
-  AgentsSt_debug -. "`project rules`" .-> StratumConstitution_md
   AgentsSt_fast -. "`project rules`" .-> StratumConstitution_md
   AgentsSt_inspect -. "`project rules`" .-> StratumConstitution_md
   AgentsSt_plan -. "`project rules`" .-> StratumConstitution_md
@@ -1040,10 +1025,6 @@ questions`" .-> ProjectGraphify_out_graph_report_md
   AgentsSt_close -. "`quickstart to compare`" .-> FeatureQuickstart_md
   AgentsSt_close -. "`unticked tasks`" .-> FeatureTasks_md
   AgentsSt_close -. "`Fast-lane change plans`" .-> FeatureChanges
-  AgentsSt_debug -. "`plan`" .-> FeaturePlan_md
-  AgentsSt_debug -. "`entities the task touches`" .-> FeatureData_model_md
-  AgentsSt_debug -. "`contracts the task touches`" .-> FeatureContracts
-  AgentsSt_debug -. "`task text`" .-> FeatureTasks_md
   AgentsSt_fast -. "`FRs the change serves`" .-> FeatureSpec_md
   AgentsSt_fast -. "`plan`" .-> FeaturePlan_md
   AgentsSt_fast -. "`data model near the change`" .-> FeatureData_model_md
@@ -1072,7 +1053,6 @@ questions`" .-> ProjectGraphify_out_graph_report_md
   AgentsSt_build -. "`file map`" .-> ProjectGraphify_out_graph_report_md
   AgentsSt_build -. "`expo in the nearest package file`" .-> ProjectPackage_json
   AgentsSt_close -. "`file map`" .-> ProjectGraphify_out_graph_report_md
-  AgentsSt_debug -. "`file map`" .-> ProjectGraphify_out_graph_report_md
   AgentsSt_fast -. "`file map`" .-> ProjectGraphify_out_graph_report_md
   AgentsSt_inspect -. "`file map`" .-> ProjectGraphify_out_graph_report_md
   AgentsSt_inspect -. "`app rules`" .-> ProjectApps_app_ordinance_md

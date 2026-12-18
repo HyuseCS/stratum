@@ -80,7 +80,7 @@ views {
     skills.st-build -> scripts.st-verify-sh '(6) test command and touched files'
     scripts.st-verify-sh -> skills.st-build '(7) one PASS or FAIL line'
     skills.st-build -> scripts.st-advisor-sh '(8) test point after 2 red tries, task and both failures'
-    skills.st-build -> agents.st-debug '(9) task, test, both failures and advisor answer'
+    skills.st-build -> agents.st-build '(9) debug try: task, test, both failures and advisor answer'
     skills.st-build -> agents.st-git '(10) task paths, tasks.md and advisor.md'
     agents.st-git -> git '(11) task commit'
     skills.st-build -> skills.st-design '(12) screen task and its mode'

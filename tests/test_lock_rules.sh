@@ -12,8 +12,8 @@ L2='Never write a wait loop'
 L3='tell the user the line'
 L4='timeout line, stop and report'
 
-for f in agents/st-test.md agents/st-build.md agents/st-debug.md skills/st-build/SKILL.md; do check L1 "$f" "$L1"; check "L1 command" "$f" "$L1c"; done
-for f in agents/st-test.md agents/st-build.md agents/st-debug.md; do check L2 "$f" "$L2"; check L4 "$f" "$L4"; done
+for f in agents/st-test.md agents/st-build.md skills/st-build/SKILL.md; do check L1 "$f" "$L1"; check "L1 command" "$f" "$L1c"; done
+for f in agents/st-test.md agents/st-build.md; do check L2 "$f" "$L2"; check L4 "$f" "$L4"; done
 check L3 skills/st-build/SKILL.md "$L3"
 
 exit $fail
