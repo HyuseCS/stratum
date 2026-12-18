@@ -120,7 +120,7 @@
     <text class="body" x="859" y="626">the spec</text>
     <text class="step" x="284" y="678">Inside Build</text>
     <text class="body" x="284" y="703">Screen tasks → Design. Parallel tasks → worktree agents or /st-worker when requested.</text>
-    <text class="body" x="284" y="726">Test still red after two tries → st-debug. At each story’s end, st-review checks the diff.</text>
+    <text class="body" x="284" y="726">Test still red after two tries → a debug try. At each story’s end, st-review checks the diff.</text>
   </g>
 
   <!-- Design -->

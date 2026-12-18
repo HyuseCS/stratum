@@ -12,12 +12,6 @@ model {
         path 'agents/st-close.md'
       }
     }
-    st-debug = agent 'st-debug agent' {
-      summary 'Finds the root cause of a test that is still red after 2 build tries, proves it and fixes it inside the plan.'
-      metadata {
-        path 'agents/st-debug.md'
-      }
-    }
     st-design = agent 'st-design agent' {
       summary 'Builds one screen from the design file with the lane engine, writes its component tests and runs the engine checks. In custom mode it also draws and saves the design.'
       metadata {
@@ -148,19 +142,6 @@ model {
   agents.st-close -[runs]-> scripts.st-shortcuts-sh 'base'
   agents.st-close -[passes]-> skills.st-close 'drift fixes, gaps, shortcuts and lessons'
   agents.st-close -[passes]-> skills.st-fast 'drift fixes and shortcuts'
-
-  agents.st-debug -[reads]-> plugin.sr-opus-5-md 'report style rules'
-  agents.st-debug -[reads]-> project.graphify-out-graph-report-md 'file map'
-  agents.st-debug -[reads]-> stratum.constitution-md 'project rules'
-  agents.st-debug -[reads]-> feature.plan-md 'plan'
-  agents.st-debug -[reads]-> feature.tasks-md 'task text'
-  agents.st-debug -[reads]-> feature.data-model-md 'entities the task touches'
-  agents.st-debug -[reads]-> feature.contracts 'contracts the task touches'
-  agents.st-debug -[reads]-> git 'recent diff and log'
-  agents.st-debug -[runs]-> scripts.st-lock-sh 'test command of a lock task'
-  agents.st-debug -[passes]-> skills.st-debug 'root cause, fix and test result'
-  agents.st-debug -[passes]-> skills.st-build 'root cause, fix and test result'
-  agents.st-debug -[passes]-> skills.st-fast 'root cause, fix and test result'
 
   agents.st-design -[reads]-> plugin.sr-opus-5-md 'report style rules'
   agents.st-design -[reads]-> skills.st-design 'engine.md and design-tool.md steps'

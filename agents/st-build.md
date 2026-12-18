@@ -66,7 +66,8 @@ Stop when the work needs anything the plan does not name:
 - external integrations or new dependencies
 - a file in another task's scope, or a second feature's code
 
-Also stop when a test is still red after 2 tries. The orchestrator sends it to st-debug.
+Also stop when a test is still red after 2 tries. The orchestrator runs the advisor and starts a debug try.
+Started for a debug try: read `<plugin root>/skills/st-build/debug.md` and follow it for the fix. Its stop rule replaces the 2 tries.
 Never silently deviate. Small naming or placement differences: do them, list them in the report.
 
 In brief mode, also stop when the brief touches a schema or migration, auth or access rules,

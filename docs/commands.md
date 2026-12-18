@@ -10,7 +10,7 @@ Every Stratum skill and agent. The [README](../README.md) shows how to start.
 | `st-full`, `st-fast`, `st-quick` | Force a lane. |
 | `st-design <task>` | Design lane: design file, reference screen or new page, checked before you see it. |
 | `st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close` | Run or resume one Full-lane phase. |
-| `st-review`, `st-test`, `st-debug`, `st-git` | Run one Build-loop agent on demand. A missing feature comes from `.stratum/state.json`, a missing range is `main..HEAD`. |
+| `st-review`, `st-test`, `st-git` | Run one Build-loop agent on demand. A missing feature comes from `.stratum/state.json`, a missing range is `main..HEAD`. |
 | `st-triage <issue#>...` | Check GitHub issues against the code and git history, read-only: verdict, what is built, blocker, next step. |
 | `st-advisor [base \| #PR] [plan file]` | On-demand Codex review of finished work with no spec folder, from the base to HEAD. A PR gets a CodeRabbit review too. |
 | `st-research <words>` | Research on demand: a scope and numbered questions, facts with cites from the code and the web, one research file. No plan or feature needed. |
@@ -46,7 +46,6 @@ All skills are called as `/stratum:<name>`.
 | `st-build` | Opus | Builds tasks or a brief; loads design rules for screens |
 | `st-test` | Sonnet | Writes each test and shows it fails first |
 | `st-review` | Opus | Reviews each finished story |
-| `st-debug` | Opus | Takes over after 2 failed tries |
 | `st-design` | Opus | Design-lane build: one screen, its component tests and the engine's checks |
 | `st-fast` | Sonnet | Fast-lane change plans |
 | `st-quick` | Sonnet | Quick-lane edits (one file) |

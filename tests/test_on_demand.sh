@@ -29,7 +29,7 @@ phrases() {
   report
 }
 
-for s in st-review st-test st-debug st-git st-triage; do
+for s in st-review st-test st-git st-triage; do
   f="$root/skills/$s/SKILL.md"
   n=$(grep -cF -- "(\`stratum:$s\`)" "$f")
   check "FR-001 $s" '[ -f "$f" ] && grep -qx "name: $s" "$f" && grep -q "^# /stratum:$s" "$f" && [ "$n" = 1 ]'
@@ -41,15 +41,12 @@ FR-002 st-review	skills/st-review/SKILL.md	No current feature. Run
 FR-002 st-review	skills/st-review/SKILL.md	main..HEAD
 FR-002 st-test	skills/st-test/SKILL.md	No `feature_directory`
 FR-002 st-test	skills/st-test/SKILL.md	No current feature. Run
-FR-002 st-debug	skills/st-debug/SKILL.md	No `feature_directory`
-FR-002 st-debug	skills/st-debug/SKILL.md	No current feature. Run
 FR-003 st-git	skills/st-git/SKILL.md	git status --porcelain --untracked-files=all
 FR-003 st-git	skills/st-git/SKILL.md	Nothing to commit.
 FR-003 st-git	skills/st-git/SKILL.md	the user which to commit
 FR-004 st-review	skills/st-review/SKILL.md	Check each finding against
 FR-004 st-test	skills/st-test/SKILL.md	Run each test command
 FR-004 st-test	skills/st-test/SKILL.md	fail for the right reason
-FR-004 st-debug	skills/st-debug/SKILL.md	<plugin root>/scripts/st-verify.sh '<test command>' <files it changed>
 FR-004 st-git	skills/st-git/SKILL.md	git log -1 --name-only --format=
 FR-004 st-git	skills/st-git/SKILL.md	list exactly the files given
 EOF
@@ -359,7 +356,7 @@ FR-002 readme	README.md	Stratum no longer uses `~/.local/state/stratum/codex-hom
 #18 L18 commit plan	skills/st-plan/SKILL.md	and `<feature dir>/advisor.md`
 #18 D27 plan advice only	skills/st-plan/SKILL.md	It does not validate;
 #18 L18 commit inspect	skills/st-inspect/SKILL.md	Have `st-git` commit `<feature dir>/advisor.md`
-#18 L19 debug worktree	skills/st-build/SKILL.md	`st-debug` from the main session
+#18 L19 debug worktree	skills/st-build/SKILL.md	debug try from the main
 #18 exit 2	skills/st-build/advisor.md	Exit 2 with a `usage:`
 #18 exit 2	skills/st-build/advisor.md	`cannot hash inputs`	Exit 2 with a `usage:`
 #18 exit 2	skills/st-build/advisor.md	recorded and nothing was sent.

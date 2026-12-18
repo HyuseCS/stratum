@@ -63,7 +63,6 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 | `st-build` | vc execute | Opus | Yes | Builds tasks, or a brief with no plan. Loads the design skills for screen tasks. |
 | `st-test` | vc tester | Sonnet | Yes | Writes each test and shows it fails before the build. |
 | `st-review` | vc code-reviewer | Opus | No | Reviews each finished story. |
-| `st-debug` | vc debugger | Opus | Yes | Takes over after 2 failed tries. |
 | `st-design` | issue #49 | Opus | Yes | Design-lane build: one screen from the design file with hallmark, its component tests and hallmark's checks. |
 | `st-fast` | vc fast-mode | Sonnet | No | Fast-lane change plans. |
 | `st-quick` | vc quick-fix | Sonnet | Yes | Quick-lane edits. |
@@ -99,7 +98,7 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 | `st-template <name>` | Copy a plugin template into `.stratum/templates/` to edit. |
 | `st-handoff` | Write the session handoff. |
 | `st-pr [base]` | Open a PR: facts from git and the spec, one gate, a draft that becomes ready when CI passes. |
-| `st-review`, `st-test`, `st-debug`, `st-git` | Run one Build-loop agent on demand, then the check the orchestrator runs after it in a lane. |
+| `st-review`, `st-test`, `st-git` | Run one Build-loop agent on demand, then the check the orchestrator runs after it in a lane. |
 | `st-triage <issue#>...` | Check GitHub issues against the code and git history: verdict, what is built, blocker, next step. Read-only. |
 | `st-research <words>` | Research on demand: scope and numbered questions, facts with cites from the code and the web, one research file. No plan needed. |
 | `st-herdr-workspace <folder>` | Open a project folder as a new herdr workspace with the full or basic layout, here or on a saved machine. |
@@ -142,7 +141,7 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 
 1. Per task: `st-test` writes the test and shows it fails → `st-build` builds until it passes →
    the orchestrator re-runs the test and checks the diff has no added comments → `st-git` commits.
-2. A test still red after 2 tries goes to `st-debug`.
+2. A test still red after 2 tries goes to the advisor, then to a new `st-build` for a debug try (`skills/st-build/debug.md`).
 3. Per story: `st-review` on the story's diff (correctness, security, plan fit,
    over-engineering), impeccable for screens,
    findings checked against the source, `st-build` fixes the real ones, then the story's quickstart steps run.
