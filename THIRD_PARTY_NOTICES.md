@@ -24,7 +24,7 @@ keeps its original license. Full license texts are in `licenses/`. Pinned upstre
 - **impeccable, ui-ux-pro-max, graphify skill:** renamed to `st-*` skill names and
   given Stratum's navigation and reporting rules. The design guidance itself is unchanged.
 - **ui-ux-pro-max:** the upstream catalog manifests (`data/*.json`), `validate_data.py` and
-  `scripts/tests/` are not shipped. The skill description marks it as deprecated.
+  `scripts/tests/` are not shipped. The skill description marks it as deprecated and has no catalog counts.
 - **graphify skill:** Steps 0 to 9 moved from SKILL.md to `references/build.md`, unchanged.
 - **hallmark:** renamed to `st-hallmark` and given `disable-model-invocation: true`.
   `scripts/install.mjs`, `install-hook.mjs` and `lint-hook.mjs` are not shipped.
@@ -38,7 +38,7 @@ keeps its original license. Full license texts are in `licenses/`. Pinned upstre
   `process/` tree; renamed to `st-*`.
 - **ponytail:** renamed to `st-ponytail*` (`/st-ponytail...` triggers, hooks under `hooks/ponytail/`); the
   shortcut comment marker stays `ponytail:` (upstream uses `shortcut:` since #1068); the gain card
-  cites the upstream benchmark file by URL; the upstream band/board mod is not shipped; the codebase
+  (`ponytail-gain`) is not shipped; the upstream band/board mod is not shipped; the codebase
   map lists tracked files only (no directory walk when `git ls-files` is empty or fails) and reads at
   most 64 KiB of each file; the statusline hook ships and uses only `ponytail-statusline.sh` (the
   upstream `.ps1` script and its Windows branch are dropped).

@@ -28,13 +28,6 @@ model {
         path 'skills/st-ponytail-debt'
       }
     }
-    st-ponytail-gain = skill '/st-ponytail-gain' {
-      #vendored
-      summary 'Shows the ponytail benchmark scoreboard: less code, cost and time. One display, writes nothing.'
-      metadata {
-        path 'skills/st-ponytail-gain'
-      }
-    }
     st-ponytail-help = skill '/st-ponytail-help' {
       #vendored
       summary 'Shows a reference card for the ponytail levels, skills and default mode. One display, writes nothing.'

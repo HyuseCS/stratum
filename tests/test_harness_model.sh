@@ -141,7 +141,7 @@ VIEWS = [
 HEADS = [r[1] for r in VIEWS]
 FEATURE = ["spec.md", "plan.md", "research.md", "data-model.md", "contracts", "quickstart.md", "tasks.md", "checklists", "changes", "decisions.md", "advisor.md", "gaps.md"]
 # ponytail: vendored list copied from data-model.md, edit both when a vendored skill changes
-VENDORED = ["st-ponytail", "st-ponytail-review", "st-ponytail-audit", "st-ponytail-debt", "st-ponytail-gain", "st-ponytail-help", "st-grill", "st-ui-ux", "st-impeccable", "st-graphify", "st-hallmark", "st-emil-design-eng", "st-mobile-native", "st-break-ui", "st-pick-ui-library", "st-animate-expo"]
+VENDORED = ["st-ponytail", "st-ponytail-review", "st-ponytail-audit", "st-ponytail-debt", "st-ponytail-help", "st-grill", "st-ui-ux", "st-impeccable", "st-graphify", "st-hallmark", "st-emil-design-eng", "st-mobile-native", "st-break-ui", "st-pick-ui-library", "st-animate-expo"]
 HARNESS = [
     ("skills", lambda p: os.path.isdir(at(p)), False),
     ("agents", lambda p: p.endswith(".md"), False),

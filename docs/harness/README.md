@@ -809,7 +809,6 @@ graph TB
   SkillsSt_status@{ shape: rectangle, label: "/st-status" }
   SkillsSt_init@{ shape: rectangle, label: "/st-init" }
   SkillsSt_update@{ shape: rectangle, label: "/st-update" }
-  SkillsSt_template@{ shape: rectangle, label: "/st-template" }
   SkillsSt_model@{ shape: rectangle, label: "/st-model" }
   SkillsSt_shape@{ shape: rectangle, label: "/st-shape" }
   SkillsSt_theme@{ shape: rectangle, label: "/st-theme" }
@@ -951,7 +950,6 @@ questions, blockers and next step`" .-> StratumHandoff_md
   SkillsSt_update -. "`guard modes`" .-> StratumGit_guard_json
   SkillsSt_update -. "`[...]`" .-> StratumGit_instructions_kept
   SkillsSt_update -. "`theme, shape and weather`" .-> StratumPowerline_json
-  SkillsSt_template -. "`project copy of the template`" .-> StratumTemplates
   SkillsSt_model -. "`model and effort of the agent`" .-> StratumModels_json
   SkillsSt_shape -. "`shape`" .-> StratumPowerline_json
   SkillsSt_theme -. "`theme`" .-> StratumPowerline_json

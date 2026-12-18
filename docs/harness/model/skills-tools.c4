@@ -84,12 +84,6 @@ model {
         path 'skills/st-sync'
       }
     }
-    st-template = skill '/st-template' {
-      summary 'Copies one plugin template into .stratum/templates so the project can edit it. The project copy then overrides the plugin one.'
-      metadata {
-        path 'skills/st-template'
-      }
-    }
     st-constitution = skill '/st-constitution' {
       summary 'Creates or amends the project rules in .stratum/constitution.md from the words of the user, with a version bump and sync report.'
       metadata {
@@ -235,10 +229,6 @@ model {
   skills.st-sync -[passes]-> user 'changes per source and the combined diff'
   skills.st-sync -[writes]-> plugin.vendor-lock 'new commit, version and synced date'
   skills.st-sync -[passes]-> git 'one sync commit per source'
-
-  skills.st-template -[reads]-> plugin.templates 'template names and template text'
-  skills.st-template -[writes]-> stratum.templates 'project copy of the template'
-  skills.st-template -[passes]-> user 'path of the copy'
 
   skills.st-constitution -[reads]-> procedures.constitution-md 'constitution steps to follow'
   skills.st-constitution -[passes]-> user 'rule questions, version change and summary'

@@ -115,7 +115,7 @@ model {
       }
     }
     templates = datafile '.stratum/templates' {
-      summary 'Project copies of plugin templates that win over the plugin ones. /st-template copies them, resolve-template.sh finds them.'
+      summary 'Project copies of plugin templates that win over the plugin ones. The user copies them, resolve-template.sh finds them.'
       metadata {
         data '.stratum/templates'
       }
@@ -430,7 +430,7 @@ model {
       }
     }
     templates = pluginfile 'templates' {
-      summary 'The plugin template folder. /st-template lists it and copies one template into .stratum/templates.'
+      summary 'The plugin template folder. The user copies one template from it into .stratum/templates to change it.'
       metadata {
         path 'templates'
       }
@@ -493,6 +493,8 @@ model {
   user -[writes]-> stratum.git-guard-json 'git guard modes'
   user -[writes]-> stratum.models-json 'agent model and effort'
   user -[writes]-> stratum.powerline-json 'custom colors'
+  user -[reads]-> plugin.templates 'template to copy'
+  user -[writes]-> stratum.templates 'project copy of a template'
   claude -[reads]-> plugin.claude-plugin-plugin-json 'hook file, figcraft MCP server and git guard options'
   claude -[reads]-> project.claude-md 'AGENTS.md and constitution imports'
   claude -[reads]-> project.agents-md 'project instructions'
