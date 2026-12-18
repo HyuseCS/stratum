@@ -101,21 +101,27 @@ HOME="$tmp/home" CLAUDE_PLUGIN_ROOT="$root" CLAUDE_PROJECT_DIR="$tmp/proj" bash 
 HOME="$tmp/home" CLAUDE_PLUGIN_ROOT="$root" CLAUDE_PROJECT_DIR="$tmp/plain" bash "$root/hooks/st-session-start.sh" > "$tmp/nohook.out"
 
 phrases <<'EOF'
-FR-008 rule	hook	st-impeccable (an audit), st-review, st-ponytail-audit or st-ponytail-debt in the background
-FR-008 rule	hook	start the agent of the same name (stratum:<name>)
-FR-008 rule	hook	note git rev-parse HEAD and git status --porcelain --untracked-files=all
-FR-008 rule	hook	the project root and, for st-impeccable, the target
-FR-008 rule	hook	run both again: any difference is a finding to check
-FR-008 rule	hook	the main session may also have changed files
-FR-008 rule	hook	except st-handoff
-FR-008 rule	hook	it runs only in the main session
-FR-008 rule	hook	For st-review, pass the feature dir and the range
-FR-008 rule	hook	check each finding against the source before you show it
+FR-008 rule	skills/st/background.md	`st-impeccable`
+FR-008 rule	skills/st/background.md	`st-review`
+FR-008 rule	skills/st/background.md	`st-ponytail-audit`
+FR-008 rule	skills/st/background.md	`st-ponytail-debt`
+FR-008 rule	skills/st/background.md	`stratum:<name>`
+FR-008 rule	skills/st/background.md	`git rev-parse HEAD`
+FR-008 rule	skills/st/background.md	`git status --porcelain --untracked-files=all`
+FR-008 rule	skills/st/background.md	for `st-impeccable`, the target
+FR-008 rule	skills/st/background.md	run both again
+FR-008 rule	skills/st/background.md	any difference is a finding
+FR-008 rule	skills/st/background.md	may also have changed files
+FR-008 rule	skills/st/background.md	except `st-handoff`
+FR-008 rule	skills/st/background.md	only in the main session
+FR-008 rule	skills/st/background.md	feature dir and the range
+FR-008 rule	skills/st/background.md	before you show it
 #29 handoff rule	hook	run /stratum:st-handoff in the main session before the last reply
 #29 handoff rule	hook	Do not use auto-memory in place of it
 EOF
-check "FR-008 plugin root" 'grep -qF "plugin root ($root)" "$tmp/hook.out"'
-check "FR-008 no rule outside Stratum" '! grep -qF "start the agent of the same name" "$tmp/nohook.out"'
+check "FR-008 hook points to the rule" 'grep -qF "in the background, read $root/skills/st/background.md first" "$tmp/hook.out"'
+check "FR-008 rule not in the hook" '! grep -qF "start the agent of the same name" "$tmp/hook.out"'
+check "FR-008 no rule outside Stratum" '! grep -qF "background.md" "$tmp/nohook.out"'
 
 phrases <<'EOF'
 FR-009 handoff	skills/st-handoff/SKILL.md	here, in the main session

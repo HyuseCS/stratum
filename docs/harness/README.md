@@ -760,7 +760,7 @@ for another agent`" .-> Claude
   Hooks.St_phase_py -. "`reply label and out-of-order phase 
 warning`" .-> Claude
   Hooks.St_session_start_sh -. "`session handoff, its summary rule, 
-Stratum reply rules and the 
+Stratum reply rules and the path of the 
 background-run rule`" .-> Claude
   Hooks.Ponytail_activate_js -. "`ponytail rules, codebase map and 
 statusline setup note`" .-> Claude
