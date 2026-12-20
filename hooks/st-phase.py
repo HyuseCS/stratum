@@ -19,6 +19,7 @@ LABEL = {p: f"[Full lane | {p.title()}]" for p in ("define", "plan", "inspect", 
 LABEL.update(fast="[Fast lane]", quick="[Quick lane]", design="[Design lane]")
 PHASES = ("define", "plan", "inspect", "build", "close", "fast", "quick", "full")
 HELD = ("build", "worker")
+NO_LABEL = ("ponytail", "ponytail-help", "shape", "theme", "model")
 NAME = re.compile(r"/stratum:st-([a-z][a-z-]*)(?:\s|$)")
 SKILLS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills")
 PRE = r"^(?:\[[^\]\n]*\][ \t]*)?(?:- )?(?:\*\*|`)?"
@@ -361,7 +362,7 @@ def main():
     label = None
     if phase in LABEL:
         label = LABEL[lane] if lane in ("fast", "quick") else LABEL[phase]
-    elif name and name not in PHASES:
+    elif name and name not in PHASES and name not in NO_LABEL:
         label = f"[st-{name}]"
     elif lane == "none" and state.get("skill") and state.get("skill_session") == sid:
         label = f"[{state['skill']}]"
