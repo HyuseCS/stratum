@@ -25,3 +25,6 @@ summary: The proposed hook change is minimal and preserves label precedence and 
 
 ## change | 2026-12-20T15:56:30Z | /advisor
 summary: /advisor: plan sound, no HIGH; both Codex fixes right; build on a branch in a worktree, not on main of the live checkout
+
+## change | 2026-12-20T22:10:56Z | /advisor
+summary: /advisor diff 4d0bf21: correct, no HIGH, no hidden regression; grep stale label text; live check before PR
