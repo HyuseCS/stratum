@@ -269,7 +269,7 @@ closed after the probe. Scratch files: `<scratchpad>/ra/` (R-A) and `<scratchpad
   `<lock>/pid`, removes the folder on exit (`trap`), and frees a lock whose pid fails
   `kill -0`. The lock folder is `<git common dir>/stratum-<name>.lock`
   (`git rev-parse --path-format=absolute --git-common-dir`), so all worktrees of one repo share
-  it (L29). It waits with `sleep 1` up to `--timeout` seconds (default 600), then prints one
+  it (L29). It waits with `sleep 1` up to `--timeout` seconds (default 600 at this research; 540 since change 009), then prints one
   `lock:` line and exits 75 with nothing run.
 - Evidence (live, this machine): eight concurrent `mkdir L` calls printed one `win 1`. A finished
   child's pid gave `gone pid=196499` on `kill -0`. `git rev-parse --path-format=absolute --git-common-dir`

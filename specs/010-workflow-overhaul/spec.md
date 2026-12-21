@@ -76,7 +76,7 @@ a held lock and a short limit and see it stop and report.
 5. **Given** a test run holds the lock, **When** a second run starts, **Then** it waits, and runs
    when the first ends.
 6. **Given** the lock is held past the time limit, **When** a waiting run reaches it, **Then** it
-   stops waiting, runs nothing, and reports to the orchestrator, which tells the user.
+   stops waiting at the time limit (default 540 s) of each try, runs nothing and exits 75. The caller runs it again, at most 2 more times, and after the third timeout in a row it reports to the orchestrator, which tells the user.
 
 ---
 
@@ -273,8 +273,8 @@ line. Run the Plan phase and see no issue question. Search the plugin and see no
   command and its parameters with today's rules; a `git` it cannot read as a full command MUST
   ask (D19).
 - **FR-009**: Stratum MUST give one lock script for test runs that cannot run at the same time:
-  one run per project at a time, the others wait, a time limit (default 10 minutes) after which a
-  waiting run stops, runs nothing and reports; a lock whose owner process is gone MUST be freed.
+  one run per project at a time, the others wait, a time limit (default 540 s, so it ends before the 600 s Bash cap) after which a
+  waiting run stops, runs nothing and reports, and the caller runs it again at most 2 more times before it reports the line; a lock whose owner process is gone MUST be freed.
   Where `flock` is installed it MUST use `flock` on its own regular file (`stratum-<name>.flock`)
   that is never deleted, so the kernel frees the lock when its last holder ends. Without `flock`
   (stock macOS, Git Bash) it MUST fall back to the POSIX `mkdir` folder at the released path
@@ -396,7 +396,7 @@ line. Run the Plan phase and see no issue question. Search the plugin and see no
   runs in a feature where the user did not ask.
 - **SC-003**: In a worker run, 0 stops on "The git guard could not parse the command" for commands
   with no `git`.
-- **SC-004**: Two runs that wait for the test lock never wait longer than the time limit, and the
+- **SC-004**: A run that waits for the test lock never waits longer than the time limit (default 540 s) per try, its caller reports after at most 3 timeouts in a row, and the
   user never has to run `kill` on a wait.
 - **SC-005**: In autonomous build mode, workers stop only for prompts the orchestrator sent to the
   user, and the user gets one short message per such prompt with its tab name.

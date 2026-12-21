@@ -55,7 +55,7 @@ new herdr or claude call (L32).
 
 **Project Type**: Claude Code plugin (skills, agents, hooks, scripts).
 
-**Performance Goals**: a lock wait ends by its limit (default 600 s, SC-004). A herdr Codex review
+**Performance Goals**: a lock wait ends by its limit (default 540 s, SC-004). A herdr Codex review
 ends under the Bash tool's 600 s cap: `st-codex-agent.sh` keeps agent start and review under
 480 s, inside a 540 s `timeout` that starts before the 50 s lock wait (contracts/scripts.md 1.5). Outside the tab path, or after it fails, `codex exec` takes the time left of the 540 s.
 
@@ -288,7 +288,7 @@ the full suite").
 ## Open points for later (not in this feature)
 
 - The parasat constitution's `pgrep -f vitest` wait loop (spec Assumptions). Line to give the user:
-  replace the wait loop with `bash <stratum plugin root>/scripts/st-lock.sh -- <test command>`.
+  replace the wait loop with `bash <stratum plugin root>/scripts/st-lock.sh -- bash -c '<test command>'`.
 
 ## Complexity Tracking
 

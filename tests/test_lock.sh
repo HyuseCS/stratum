@@ -25,6 +25,11 @@ cd "$repo" || exit 1
 mode=both
 check "(i) no pgrep, pkill or ps text in the script" '[ -f "$lock" ] && ! grep -Eq "(^|[^A-Za-z])(pgrep|pkill|ps )" "$lock"'
 check "(i) fallback PATH hides flock" '! PATH="$fb" command -v flock >/dev/null'
+mkdir "$tmp/sf"
+printf '#!/bin/sh\necho "$*" >> %s\ncase " $* " in *" -n "*) exit 1 ;; esac\nexit 75\n' "$tmp/sf/log" > "$tmp/sf/flock"; chmod +x "$tmp/sf/flock"
+PATH="$tmp/sf:$PATH" "$BASH" "$lock" -- touch "$tmp/wran" 2> "$tmp/werr"; wrc=$?
+check "(w) default wait: a stub flock that never frees the lock gets -w 540, exit 75, the \`lock: waited 540 s\` line, nothing ran" '[ "$wrc" = 75 ] && grep -q -- "-w 540 9" "$tmp/sf/log" && grep -q "^lock: waited 540 s for test;" "$tmp/werr" && [ ! -e "$tmp/wran" ]'
+check "(w) the ponytail line names the 27 min wait past the deadline" 'grep -q "ponytail: .*27 min" "$lock"'
 
 modes=fallback; command -v flock >/dev/null && modes="flock fallback"
 for mode in $modes; do
@@ -35,6 +40,10 @@ for mode in $modes; do
   "${R[@]}" -- sh -c 'touch "$1"; exit 7' sh "$d/free"; arc=$?
   check "(a) free lock: command runs and exit 7 passes through" '[ "$arc" = 7 ] && [ -e "$d/free" ]'
   check "(a) no lock folder left" '[ ! -e "$dl" ]'
+  "${R[@]}" -- sh -c 'touch "$1"; exit 75' sh "$d/own75" 2> "$d/own75err"; orc=$?
+  check "(a2) a command that runs and exits 75: exit 75 passes through, no lock diagnostic" '[ "$orc" = 75 ] && [ -e "$d/own75" ] && ! grep -q "^lock: waited .*ran nothing$" "$d/own75err"'
+  "${R[@]}" -- sh -c 'echo "lock: waited for cache, continuing" >&2; exit 75' 2> "$d/near75err"; nrc=$?
+  check "(a2) near-match: a command that prints \`lock: waited for cache, continuing\` and exits 75: exit 75 passes through, and no stderr line is the full lock diagnostic" '[ "$nrc" = 75 ] && grep -qxF "lock: waited for cache, continuing" "$d/near75err" && ! grep -q "^lock: waited .*ran nothing$" "$d/near75err"'
 
   "${R[@]}" -- sh -c 'touch "$1"; sleep 3; date +%s > "$2"' sh "$d/bin" "$d/aend" & apid=$!
   check "(b) holder started" 'upto "$d/bin"'

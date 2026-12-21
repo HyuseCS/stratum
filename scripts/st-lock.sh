@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -u
 usage() { echo "usage: st-lock.sh [--name <name>] [--timeout <seconds>] -- <command> [args...]" >&2; exit 2; }
-name=test timeout=600 sep=0
+name=test timeout=540 sep=0 # ponytail: callers run a timed-out lock again at most 2 more times and the worker brief sets no deadline, so a worker can wait up to 27 min (3 x 540 s) past its deadline while st-worker.sh wait --deadline still ends with budget at the deadline, add a deadline to the retry if that bites
 while [ $# -gt 0 ] && [ "$sep" = 0 ]; do
   case $1 in
     --name) [ $# -ge 2 ] || usage; name=$2; shift 2 ;;
