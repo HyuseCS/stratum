@@ -27,7 +27,8 @@ TP3	skills/st-plan/SKILL.md	on its open decisions.
 TP4	skills/st-full/SKILL.md	user answers its open decisions)
 TP5	skills/st/SKILL.md	go on to lane selection
 TP5	skills/st/SKILL.md	drops out with no stop
-TP5	skills/st/SKILL.md	an unverified `obsolete` verdict
+TP5	skills/st/SKILL.md	For an `obsolete` issue,
+TP5	skills/st/SKILL.md	If triage stops, tell
 TP6	skills/st/SKILL.md	no `Lane:` line
 TP6	skills/st/SKILL.md	Never write `Phase: done`
 TP7	skills/st/SKILL.md	the Refused gate line

@@ -167,16 +167,16 @@ Gone: `design brief` (agents/st-build.md), `Mark tasks that touch no common file
 | TP4 | skills/st-full/SKILL.md | 2. `/stratum:st-plan` (gate: the user answers its open decisions) |
 | TP5 | skills/st/SKILL.md | `still valid` and `partly built` issues go on to lane selection. |
 | TP5 | skills/st/SKILL.md | An `obsolete` issue drops out with no stop only when it is verified: |
-| TP5 | skills/st/SKILL.md | A real blocker, a failed check, an unverified `obsolete` verdict, or a triage stop: |
+| TP5 | skills/st/SKILL.md | For an `obsolete` issue, a real blocker, a failed check or an unverified verdict: |
+| TP5 | skills/st/SKILL.md | If triage stops, tell the user and wait for their word before you pick the lane. |
 | TP6 | skills/st/SKILL.md | When every issue drops out and the task names no other work, show the verdicts and end the turn: no `Lane:` line, no lane, no state write. |
 | TP6 | skills/st/SKILL.md | Never write `Phase: done`: the hook also sets this checkout's phase to done and would end another feature's Build. |
-| TP7 | skills/st/SKILL.md | If the hook said `Stratum: grant written:` in the turn that ran triage, wait instead: say that no issue is left and that `yes` keeps the run grant for your next task in this session until a new typed lane command, and end the reply with the Refused gate line (section 4). |
+| TP7 | skills/st/SKILL.md | If the hook said `Stratum: grant written:` in the turn that ran triage, wait instead: say that no issue is left and that `yes` keeps the run grant (commit auto, auto gates) for your next task in this session until a new typed lane command, and end the reply with the Refused gate line (section 4). |
 | TP8 | skills/st/SKILL.md | Never close, label or comment on the issue. |
 | TP9 | README.md | A verified obsolete issue drops out with no stop. |
 | TP9 | README.md | If every issue drops out, it shows the verdicts and ends with no lane; |
 | TP10 | skills/st/SKILL.md | no `unchecked` claim, each claim `confirmed` or `rejected` with a checked cite, no cite dropped or corrected in `/stratum:st-triage` step 6, a clean `/stratum:st-triage` step-5 check, and `Blocker: none`. |
 | TP11 | agents/st-triage.md | With no blocker, write `Blocker: none`. |
-
 
 Gone: `an issue is done or not valid` (`skills/st/SKILL.md`, `README.md`), `Make GitHub issues from the tasks?` (every `skills/*/SKILL.md`), ``or at the `st-plan` question``
 (skills/st/SKILL.md), `then offer GitHub issues` (skills/st-plan/SKILL.md),
