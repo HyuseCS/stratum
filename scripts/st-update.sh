@@ -470,7 +470,8 @@ elif kind == "gone-file":
 elif kind == "file":
     data = {"feature_directory": None, "phase": None, "lane": None}
 elif kind == "statusline":
-    data["statusLine"] = {"type": "command", "command": slcmd(t)}
+    old = data.get("statusLine")
+    data["statusLine"] = {**(old if isinstance(old, dict) else {}), "type": "command", "command": slcmd(t)}
 elif kind == "plugins-off":
     if not isinstance(data.setdefault("enabledPlugins", {}), dict):
         refuse("skip: enabledPlugins in .claude/settings.json is not an object")

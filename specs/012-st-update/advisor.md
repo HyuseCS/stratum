@@ -47,3 +47,7 @@ summary: The revised plan isolates the writer fixture and covers shared-flag fal
 
 ## diff | 2026-12-03T02:06:22Z | /advisor
 summary: advisor: diff sound; live key check passed; restored two comments, one-line ponytail note, line-2 pattern fix kept
+
+## change | 2026-12-21T05:11:23Z | sha256 d8df2726cef2dc36c65d14aa4780f70a4cd6edabc79b158203f6e2b95c1a5166 | REVISE
+summary: The proposed merge is simple and correct, and existing callers need no changes. One test gap remains for the type override identified in R1.
+- [LOW] specs/012-st-update/changes/004-statusline-keep-keys.md:35-37: T2 should start with a type other than command to verify that the merge overrides it. Evidence: Both object fixtures already have type set to command, and T3 starts with a string. A merge that incorrectly preserves an existing non-command type would pass all three tests. Changing T2's initial type would cover R1 without adding another test.
