@@ -133,6 +133,7 @@ agent rules.
   R17.
 - Change 002 (changes/002-one-ignore-list.md, D1 to D7): `IGNORE` in `scripts/st-update.sh` is the one `ignore` list, 13 names. st-init step 2 reads it through `st-update.sh items`, and the drift test fails on any other backticked span in step 2.
 - Change 003 (changes/003-statusline-fixes.md, D1 to D4): both statusline scripts read the per-project Ponytail mode, and a `.stratum/powerline.json` that is not an object gets the defaults. Outside st-update: `statusline/st-statusline.sh`, `hooks/ponytail/`, `tests/test_statusline.sh`.
+- Change 004 (changes/004-statusline-keep-keys.md, risks R1 and R2): `fix statusline` sets only `type` and `command` inside `statusLine` and keeps its other keys. A `statusLine` that is not an object becomes `{type, command}`. Contract rows U12 and U16.
 - No open decisions.
 
 ## Project Structure
@@ -152,7 +153,8 @@ specs/012-st-update/
 ├── changes/
 │   ├── 001-skip-item-removed-in.md
 │   ├── 002-one-ignore-list.md
-│   └── 003-statusline-fixes.md
+│   ├── 003-statusline-fixes.md
+│   └── 004-statusline-keep-keys.md
 ├── checklists/
 └── tasks.md
 ```
