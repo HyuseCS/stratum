@@ -177,6 +177,7 @@ Gone: `design brief` (agents/st-build.md), `Mark tasks that touch no common file
 | TP10 | skills/st/SKILL.md | no `unchecked` claim, each claim `confirmed` or `rejected` with a checked cite, no cite dropped or corrected in `/stratum:st-triage` step 6, a clean `/stratum:st-triage` step-5 check, and `Blocker: none`. |
 | TP11 | agents/st-triage.md | With no blocker, write `Blocker: none`. |
 
+
 Gone: `an issue is done or not valid` (`skills/st/SKILL.md`, `README.md`), `Make GitHub issues from the tasks?` (every `skills/*/SKILL.md`), ``or at the `st-plan` question``
 (skills/st/SKILL.md), `then offer GitHub issues` (skills/st-plan/SKILL.md),
 `(asks: make GitHub issues?)` (skills/st-full/SKILL.md). Kept: `Next phase: \`/stratum:st-inspect\`.`
