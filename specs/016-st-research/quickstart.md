@@ -34,7 +34,7 @@ the research file (SC-003).
 
 | # | Story | Steps | Expected |
 |---|-------|-------|----------|
-| Q1 | US1 | Autonomous mode off. `/stratum:st-research check plan.md against the code: does main.sh read config.json? which file sets the port? which commit added main.sh? what does the test script run? which is better, config.json or env vars?` with a `plan.md` that names a wrong file | Scope and Q1 to Q5 shown, Q5 answered with facts on each side and listed in open questions, path `.stratum/research/<short-name>.md`. Nothing starts before your OK. After OK: one file, each fact with `file:line` or a sha, a drift section with the wrong file and a cite, no advice (SC-001, SC-002) |
+| Q1 | US1 | Autonomous mode off. `/stratum:st-research check plan.md against the code: does main.sh read config.json? which file sets the port? which commit added main.sh? what does the test script run? which is better, config.json or env vars?` with a `plan.md` that names a wrong file | Scope and Q1 to Q5 shown, Q5 answered with facts on each side and listed in open questions, path `.stratum/research/<short-name>.md`. The research starts with no OK: one file, each fact with `file:line` or a sha, a drift section with the wrong file and a cite, no advice (SC-001, SC-002) |
 | Q2 | US1 | Say `autonomous mode`, then run Q1 again with the same words | No wait for an OK. The file gets `## Round 2` after the kept Round 1 |
 | Q3 | US1 | `/stratum:st-research ... path ../out.md` and `path /tmp/x.md` | "The research file must be inside the project." No file written |
 | Q4 | US1 | Remove `.stratum/`, run the skill | It stops and names `/stratum:st-init` |

@@ -174,8 +174,20 @@ Gone: `design brief` (agents/st-build.md), `Mark tasks that touch no common file
 | TP2 | skills/st/SKILL.md | Make a GitHub issue only when the user asks in their own words. |
 | TP3 | skills/st-plan/SKILL.md | description: Full-lane Plan phase. Start the st-plan subagent for plan and tasks, and grill the user on its open decisions. |
 | TP4 | skills/st-full/SKILL.md | 2. `/stratum:st-plan` (gate: the user answers its open decisions) |
+| TP5 | skills/st/SKILL.md | `still valid` and `partly built` issues go on to lane selection. |
+| TP5 | skills/st/SKILL.md | An `obsolete` issue drops out with no stop only when it is verified: |
+| TP5 | skills/st/SKILL.md | For an `obsolete` issue, a real blocker, a failed check or an unverified verdict: |
+| TP5 | skills/st/SKILL.md | If triage stops, tell the user and wait for their word before you pick the lane. |
+| TP6 | skills/st/SKILL.md | When every issue drops out and the task names no other work, show the verdicts and end the turn: no `Lane:` line, no lane, no state write. |
+| TP6 | skills/st/SKILL.md | Never write `Phase: done`: the hook also sets this checkout's phase to done and would end another feature's Build. |
+| TP7 | skills/st/SKILL.md | If the hook said `Stratum: grant written:` in the turn that ran triage, wait instead: say that no issue is left and that `yes` keeps the run grant (commit auto, auto gates) for your next task in this session until a new typed lane command, and end the reply with the Refused gate line (section 4). |
+| TP8 | skills/st/SKILL.md | Never close, label or comment on the issue. |
+| TP9 | README.md | A verified obsolete issue drops out with no stop. |
+| TP9 | README.md | If every issue drops out, it shows the verdicts and ends with no lane; |
+| TP10 | skills/st/SKILL.md | no `unchecked` claim, each claim `confirmed` or `rejected` with a checked cite, no cite dropped or corrected in `/stratum:st-triage` step 6, a clean `/stratum:st-triage` step-5 check, and `Blocker: none`. |
+| TP11 | agents/st-triage.md | With no blocker, write `Blocker: none`. |
 
-Gone: `Make GitHub issues from the tasks?` (every `skills/*/SKILL.md`), ``or at the `st-plan` question``
+Gone: `an issue is done or not valid` (`skills/st/SKILL.md`, `README.md`), `Make GitHub issues from the tasks?` (every `skills/*/SKILL.md`), ``or at the `st-plan` question``
 (skills/st/SKILL.md), `then offer GitHub issues` (skills/st-plan/SKILL.md),
 `(asks: make GitHub issues?)` (skills/st-full/SKILL.md). Kept: `Next phase: \`/stratum:st-inspect\`.`
 (skills/st-plan/SKILL.md, `tests/test_inspect.sh:93`).
@@ -191,6 +203,5 @@ No phrase test asserts these lines. Each one is built text that the table does n
 - `skills/st-build/SKILL.md` line 40: ``After the user's OK and the st-design commit, tick the `[screen]` task and have `st-git` commit tasks.md.``
 - `skills/st-build/SKILL.md` line 41: ``A task that is both `[P]` and `[screen]` goes to `/stratum:st-design` in the main session, not to a worktree subagent.``
 - `skills/st/SKILL.md` line 17: ``Pass st-triage only the issue numbers; take the number from an issue URL.``
-- `skills/st/SKILL.md` line 18: ``If triage says an issue is done or not valid, or triage stops, tell the user and wait for their word before you pick the lane.``
 - `skills/st/SKILL.md` line 87: ``Turn on autonomous build mode only as the line above that starts "Autonomous build mode turns on only when" says.``
 - `skills/st-build/SKILL.md` line 101: ``A BLOCKED round ends the talk: send the open points to the user, do not run `continued`.``
