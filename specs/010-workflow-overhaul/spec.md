@@ -210,7 +210,7 @@ line. Run the Plan phase and see no issue question. Search the plugin and see no
 **Acceptance Scenarios**:
 
 1. **Given** a task that names issue numbers, **When** `/stratum:st` starts, **Then** it runs
-   `st-triage` on them side by side, shows a short verdict per issue, then picks the lane. It passes triage only the issue numbers. If triage says an issue is done or not valid, or triage stops, it tells the user and waits for their word before it picks the lane.
+   `st-triage` on them side by side, shows a short verdict per issue, then picks the lane. It passes triage only the issue numbers. `still valid` and `partly built` issues go on to lane selection; a verified `obsolete` issue drops out with no stop; for an `obsolete` issue, a real blocker, a failed check or an unverified verdict makes it tell the user and wait for their word before it picks the lane; a triage stop also waits. Nothing left, and no other work named, means the verdicts, no lane, no state write and no `Phase: done`; with a grant written in the turn that ran triage, it waits at the Refused gate line and `yes` keeps the grant for the next task. It never closes, labels or comments on the issue.
 2. **Given** the Plan phase ends, **When** the orchestrator reaches its end, **Then** it does not
    ask to make GitHub issues; issues are made only when the user asks in their own words.
 3. **Given** the plugin, **When** it is searched, **Then** `st-frontend-design` has no folder,
@@ -367,7 +367,7 @@ line. Run the Plan phase and see no issue question. Search the plugin and see no
 **Skills (#51)**
 
 - **FR-028**: When a task names GitHub issue numbers, `/stratum:st` MUST run `st-triage` on them
-  side by side, show a short verdict per issue, then pick the lane (D7). It passes triage only the issue numbers; if triage says an issue is done or not valid, or stops, it waits for the user before it picks the lane.
+  side by side, show a short verdict per issue, then pick the lane (D7). It passes triage only the issue numbers; `still valid` and `partly built` issues go on to lane selection; a verified `obsolete` issue drops out with no stop; for an `obsolete` issue, a real blocker, a failed check or an unverified verdict waits for the user, and so does a triage stop. Nothing left, and no other work named, means the verdicts, no lane, no state write and no `Phase: done`; with a grant written in the turn that ran triage, it waits at the Refused gate line and `yes` keeps the grant for the next task. It never closes, labels or comments on the issue.
 - **FR-029**: The Plan phase MUST NOT ask to make GitHub issues from tasks. Stratum MUST make an
   issue only when the user asks in their own words. `/stratum:st-issues` stays a manual tool (D8).
 - **FR-030**: `st-frontend-design` MUST be removed: its folder, license file, `vendor.lock` entry,

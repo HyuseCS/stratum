@@ -46,7 +46,7 @@ The orchestrator passes absolute paths: plugin root, project root, and the issue
 
 - Line 1: `#<n> <title>: <verdict>`, with `(closed)` after the title when the issue is closed.
 - Built: each built part with its `file:line` or commit, or "nothing built".
-- Blocker: the real blocker, and what the user must provide.
+- Blocker: the real blocker, and what the user must provide. With no blocker, write `Blocker: none`.
 - Next step: the one from step 6, with why in one line.
 - Claims: C1, C2..., each `confirmed`, `rejected` or `unchecked`, with its cite or why.
 - Links: each link and what you found (read, gone with its commit, or not read: outside the repo or a web page).
