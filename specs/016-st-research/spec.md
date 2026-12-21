@@ -15,7 +15,7 @@
 The user types `/stratum:st-research` with loose words, for example "check the phase 3 plan
 against the code". The skill changes the words into a scope and a numbered list of questions
 and shows them. With autonomous build mode on for this session, it starts the research at
-once. With the mode off, it waits for the user's OK. The research agent answers each question
+once. With the mode off, it starts at once when the user's own message gives the scope, and waits for the user's OK when a skill or the orchestrator, except the Define grill, starts the research by itself. The research agent answers each question
 with evidence, writes one research file, and changes no other file. The skill shows a short
 summary and the file path. This works in a project with no feature folder, and with a plan in
 another format (for example a RIPER plan file).
@@ -30,7 +30,7 @@ that `git status` shows no other change.
 
 **Acceptance Scenarios**:
 
-1. **Given** loose words and autonomous build mode off for this session, **When** the user runs the skill, **Then** it shows the scope and numbered questions and starts nothing until the user says OK.
+1. **Given** loose words and autonomous build mode off for this session, **When** the user runs the skill, **Then** it shows the scope and numbered questions and starts the research with no OK. When a skill other than the Define grill, or the orchestrator, starts the research by itself, it starts nothing until the user says OK.
 2. **Given** autonomous build mode on for this session, **When** the user runs the skill, **Then** it shows the scope and questions and starts the research at once.
 3. **Given** a question about the code, **When** the research is done, **Then** its answer cites `file:line` (or a commit) for each fact and gives no advice.
 4. **Given** the user names a plan file, **When** the research is done, **Then** the file has a drift section that lists where the plan and the code do not agree, each with a cite.
@@ -129,7 +129,7 @@ that the code answer has no web cite, and that the library answer cites a URL wi
 ### Functional Requirements
 
 - **FR-001**: Stratum MUST have an `st-research` agent and a `/stratum:st-research` skill that starts it.
-- **FR-002**: The skill MUST change the caller's words into a scope and a numbered list of questions, and show them. With autonomous build mode on for this session it MUST start the agent at once. With the mode off it MUST wait for the user's OK. On a `worker-*` branch the mode counts as on and the skill MUST NOT read the flag, since the worker guard denies that read. The check MUST use the autonomous flag format that is on main at build time (#77 changes it).
+- **FR-002**: The skill MUST change the caller's words into a scope and a numbered list of questions, and show them. With autonomous build mode on for this session it MUST start the agent at once. With the mode off it MUST wait for the user's OK, except that it MUST start the agent at once when the user's own message asked for this research and gives its scope, or when the Define grill starts it (021 D10). On a `worker-*` branch the mode counts as on and the skill MUST NOT read the flag, since the worker guard denies that read. The check MUST use the autonomous flag format that is on main at build time (#77 changes it).
 - **FR-003**: The agent MUST answer each question with evidence: `file:line` or a commit for code facts, URL and read date for web facts. It MUST give facts and no advice or ranking.
 - **FR-004**: The agent MUST write exactly one research file and change no other file. The path is, in order: the path the caller gives; else `<feature folder>/research.md` when the caller names a feature folder; else `.stratum/research/<short-name>.md`. The agent MUST NOT take the feature folder from `state.json`.
 - **FR-005**: The agent MUST NOT write outside the project root.

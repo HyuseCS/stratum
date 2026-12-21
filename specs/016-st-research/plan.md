@@ -11,7 +11,7 @@ the `.stratum/research` element in `data.c4`), D2 = A (`st-init` agent count 15 
 A new skill, `/stratum:st-research`, changes the caller's words into a scope and numbered
 questions. It picks the output path (FR-004 order), checks that the path is inside the project,
 shows everything, and waits for the user's OK unless autonomous build mode is on for this
-session. Then it notes the git state, starts the `st-research` agent, checks the git state
+session or the user's own message asks for the research and gives its scope. Then it notes the git state, starts the `st-research` agent, checks the git state
 again, and shows a short summary. The agent follows a new `procedures/research.md`: facts with
 cites, no advice, one file, fixed sections per round, drift against a plan file, and web
 research only for facts outside the repo. Four short edits connect it to the Full lane: `st-plan`
