@@ -46,7 +46,7 @@ Describe the work. Stratum picks the lane:
 It answers with one line, for example `Lane: full, risk high (privacy and access: new notice to parents).`
 Say `full`, `fast`, `quick` or `design` to override.
 The line also names the risk level, which picks the advisors. Say `risk high`, `risk normal`, `risk low` or `risk none` to change it.
-When the task names GitHub issues (`#51` or an issue URL), `/stratum:st` runs `st-triage` on them first. If an issue is done or not valid, it tells you and waits for your word before it picks the lane.
+When the task names GitHub issues (`#51` or an issue URL), `/stratum:st` runs `st-triage` on them first. A verified obsolete issue drops out with no stop. If every issue drops out, it shows the verdicts and ends with no lane; when a run grant was just written, it asks first whether to keep the grant. A real blocker, a failed check or an unverified obsolete verdict makes it wait for your word before it picks the lane. Stratum never closes, labels or comments on the issue.
 
 Next, answer each gate as the lane reaches it. When the work is done, `/stratum:st-pr` opens its pull request.
 

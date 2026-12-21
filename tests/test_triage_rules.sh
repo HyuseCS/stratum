@@ -25,6 +25,22 @@ TP2	skills/st/SKILL.md	only when the user asks
 TP3	skills/st-plan/SKILL.md	grill the user on its
 TP3	skills/st-plan/SKILL.md	on its open decisions.
 TP4	skills/st-full/SKILL.md	user answers its open decisions)
+TP5	skills/st/SKILL.md	go on to lane selection
+TP5	skills/st/SKILL.md	drops out with no stop
+TP5	skills/st/SKILL.md	an unverified `obsolete` verdict
+TP6	skills/st/SKILL.md	no `Lane:` line
+TP6	skills/st/SKILL.md	Never write `Phase: done`
+TP7	skills/st/SKILL.md	the Refused gate line
+TP7	skills/st/SKILL.md	for your next task
+TP8	skills/st/SKILL.md	Never close, label or comment
+TP9	README.md	drops out with no stop
+TP9	README.md	ends with no lane
+TP10	skills/st/SKILL.md	no `unchecked` claim
+TP10	skills/st/SKILL.md	with a checked cite
+TP10	skills/st/SKILL.md	no cite dropped or corrected
+TP10	skills/st/SKILL.md	step-5 check
+TP10	skills/st/SKILL.md	and `Blocker: none`
+TP11	agents/st-triage.md	With no blocker, write
 EOF
 
 check "gone issue question" '[ -z "$(grep -lF -- "Make GitHub issues from the tasks?" "$root"/skills/*/SKILL.md)" ]'
@@ -34,5 +50,6 @@ check "gone asks issues" '! grep -qF -- "(asks: make GitHub issues?)" "$root/ski
 check "gone readme issues" '[ -f "$root/docs/commands.md" ] && ! grep -qF -- "Asked: make GitHub issues?" "$root/README.md" "$root/docs/commands.md"'
 check "gone design issues" '! grep -qF -- "Orchestrator asks: make GitHub issues?" "$root/DESIGN.md"'
 check "gone status issues" '! grep -qF -- "Plan → \"make GitHub issues?\"" "$root/skills/st-status/SKILL.md"'
+check "gone triage wait" '! grep -qF -- "an issue is done or not valid" "$root/skills/st/SKILL.md" "$root/README.md"'
 
 exit $fail
