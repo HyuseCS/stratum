@@ -285,6 +285,29 @@ class PhaseHookTest(unittest.TestCase):
         self.assertEqual(self.context(self.prompt("/stratum:st-status"), "UserPromptSubmit"),
                          "Start your reply with [Full lane | Build].")
 
+    def test_mode_skill_has_no_label(self):
+        for name in ("ponytail full", "ponytail-help", "shape", "theme", "model"):
+            with self.subTest(name):
+                self.write_state(feature_directory="specs/001-x", phase="done", lane="none")
+                before = self.raw()
+                self.assertEqual(self.prompt("/stratum:st-" + name).strip(), "")
+                self.assertEqual(self.raw(), before)
+        with self.subTest("lane label beats the mode skill"):
+            self.write_state(feature_directory="specs/001-x", phase="build", lane="full")
+            self.assertEqual(self.context(self.prompt("/stratum:st-ponytail full"), "UserPromptSubmit"),
+                             "Start your reply with [Full lane | Build].")
+        with self.subTest("held skill label stays"):
+            self.write_state(feature_directory="specs/001-x", phase="done", lane="none", skill="st-worker",
+                             skill_session="s1")
+            before = self.raw()
+            self.assertEqual(self.context(self.prompt("/stratum:st-ponytail full"), "UserPromptSubmit"),
+                             "Start your reply with [st-worker].")
+            self.assertEqual(self.raw(), before)
+        with self.subTest("exact name, not a prefix"):
+            self.write_state(feature_directory="specs/001-x", phase="done", lane="none")
+            self.assertEqual(self.context(self.prompt("/stratum:st-ponytail-review"), "UserPromptSubmit"),
+                             "Start your reply with [st-ponytail-review].")
+
     def test_no_label_when_no_lane_runs(self):
         for phase in ("done", None, "implement"):
             self.write_state(feature_directory="specs/001-x", phase=phase, lane="full")

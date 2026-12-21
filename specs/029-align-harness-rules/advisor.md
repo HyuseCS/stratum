@@ -17,3 +17,14 @@ summary: diff a0c767f..c955823: no CRITICAL or HIGH; done-feature then Design th
 
 ## decisions | 2026-12-09T01:08:05Z | /advisor
 summary: US1-US5 small decisions read, none needs reversal
+
+## change | 2026-12-20T15:55:19Z | sha256 d5772f9fce0ff5336a37ed07b45f44afcc749d637c79b1eb33aed984e60c0955 | REVISE
+summary: The proposed hook change is minimal and preserves label precedence and state handling. The plan misses a documentation update and a regression test for similarly named skills.
+- [MEDIUM] README.md:315-317; specs/029-align-harness-rules/changes/001-no-label-mode-skills.md:20: Include the README reply-label rule in the change plan. Evidence: README.md promises a skill-specific label for typed Stratum skills. The plan explicitly acknowledges that this rule becomes inaccurate for the five excluded skills but leaves it unchanged. Document the exceptions and fallback behavior to keep the harness rules aligned.
+- [LOW] specs/029-align-harness-rules/changes/001-no-label-mode-skills.md:12-16,21; tests/test_phase_hook.py:276-286: Add a positive regression test for a similarly named skill that must retain its label. Evidence: The proposed tests cover all five exclusions and the existing positive test covers st-status. A prefix-based exclusion of every ponytail skill would pass those tests while incorrectly suppressing st-ponytail-audit, st-ponytail-debt and st-ponytail-review. Assert that at least one of these still receives its own label with no active lane.
+
+## change | 2026-12-20T15:56:30Z | /advisor
+summary: /advisor: plan sound, no HIGH; both Codex fixes right; build on a branch in a worktree, not on main of the live checkout
+
+## change | 2026-12-20T22:10:56Z | /advisor
+summary: /advisor diff 4d0bf21: correct, no HIGH, no hidden regression; grep stale label text; live check before PR

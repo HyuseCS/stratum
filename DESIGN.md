@@ -323,7 +323,8 @@ dependency.
   The `st-quick` skill does it after its check and commit pass.
   With no lane running, `st-build` and `st-worker` set `lane` to `none` and `skill` to their name, and
   the label is `[st-build]` or `[st-worker]` in that session until the skill says `Build done.` at its end and the hook sets `skill` to `""`.
-  Any other Stratum skill typed as a prompt labels that one reply `[st-<name>]`.
+  Any other Stratum skill typed as a prompt labels that one reply `[st-<name>]`, but not the mode and settings
+  skills `st-ponytail`, `st-ponytail-help`, `st-shape`, `st-theme` and `st-model`.
   Else the hook adds nothing, and the session-start line says to start with `[Orchestrator]`.
 - **D22. Verify script (`scripts/st-verify.sh`).** The orchestrator's check after a build: run
   the test command, then check the listed files (tracked diff, or the whole file if new) for
