@@ -38,4 +38,4 @@ All rows go in tests/test_triage_rules.sh. Command: `bash tests/test_triage_rule
 - The hook ends the grant on an answer that is not yes only when `live()` and `valid()` are true (hooks/st-phase.py:284). `live()` does not need a bound lane (:193), so trace 3 should pass. Only the live run proves it.
 - After a `yes` with nothing left, the unbound grant binds to the next skill start (tests/test_phase_hook.py:705). This is the user's opt-in, said in the wait reply.
 - A non-yes answer ends the grant only when the hook sees a typed reply (hooks/st-phase.py:284, tests/test_phase_hook.py:750); an unstamped answer leaves it as is.
-- contracts/phrases.md:185 still quotes the old line 18. No test reads that file. Report it only.
+- contracts/phrases.md:185 quoted the old line 18. Close removed that bullet and added rows TP5 to TP11. No test reads that file.
