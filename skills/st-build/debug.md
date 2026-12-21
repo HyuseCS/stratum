@@ -12,7 +12,7 @@ Work from the error text, not from the verdict of the earlier tries.
 5. Run the failing test until green, by the test rules of your step 4.
 
 Stop and report, with no fix, when the cause is in the plan or the test, not the code: say which,
-and what must change. Stop after 3 tries with no progress and report what you ruled out.
+and what must change. Stop after 3 tries with no progress (a lock timeout is not a try) and report what you ruled out.
 Never add a sleep or a longer timeout without measuring the real time first.
 
 In the report, give the root cause in 1 or 2 sentences with the evidence (`file:line`, quoted
