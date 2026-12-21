@@ -26,7 +26,7 @@ subagent absolute paths: plugin root, project root, feature dir, and its task ID
    `bash <plugin root>/scripts/st-verify.sh '<test command>' <files the task touched>`.
    It re-runs the test, greps the diff for added comment lines, and prints one line. Send any
    `FAIL` back to `st-build`. Then run `bash <plugin root>/scripts/st-shell-writes.sh <the agent's output file>` and read each printed command. Send it back to `st-build` only when the command writes or changes a file; drop a heredoc that writes no file. A send-back resumes the same agent (SendMessage), so check it again on its new lines only: note `wc -l < <file>` before you send it back, then run the script on `<(tail -n +<that count plus 1> <file>)`.
-   A test marked `[lock]` runs only through the test lock: `bash <plugin root>/scripts/st-lock.sh -- <test command>`, as a Bash call with timeout 600000 ms.
+   A test marked `[lock]` runs only through the test lock: `bash <plugin root>/scripts/st-lock.sh -- bash -c '<test command>'`, as a Bash call with timeout 600000 ms.
    A `FAIL test exited 75` whose output holds a `lock: waited ... ran nothing` line is a lock timeout, not a red test: run the same `st-verify.sh` command again under the same cap, at most 2 more times, as the `/stratum:st` verify rule says, and do not send it back to `st-build`. After the third timeout, stop and report the line to the user.
 4. **Two tries.** A lock timeout is not a try. If the test is still red after 2 `st-build` tries, run the advisor (see Advisor): save the task text and both failure outputs to files in your scratchpad, then run
    `bash <plugin root>/scripts/st-advisor.sh test <feature dir> <task file> <test path> <failure 1 file> <failure 2 file>`: root cause or rabbit hole?

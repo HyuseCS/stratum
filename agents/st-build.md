@@ -41,7 +41,7 @@ the constitution and the files the brief names. Read no plan.md or tasks.md.
    test is wrong, not the code.
 3. Build the minimum that makes it pass. Match the code style around it.
 4. Run the test until green.
-   A test marked `[lock]` runs only through the test lock: `bash <plugin root>/scripts/st-lock.sh -- <test command>`, as a Bash call with timeout 600000 ms.
+   A test marked `[lock]` runs only through the test lock: `bash <plugin root>/scripts/st-lock.sh -- bash -c '<test command>'`, as a Bash call with timeout 600000 ms.
    Never write a wait loop of your own. On `lock: waited ... ran nothing` (exit 75), run the same command again, at most 2 more times. A lock timeout is not a try. After the third timeout, stop and report the line.
    Test scope: run the tests of the changed files and of the files that import them (find the importers with grep). Never run the full test suite unless the user asks in their own words.
    If the change touches shared config, test setup, a schema or migration, middleware, or a file more than 20 files import, run no other tests and report `Needs a test choice: <why>`.

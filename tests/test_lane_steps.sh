@@ -54,7 +54,7 @@ row 26	gone	procedures/tasks.md	**[P] marker**: Include ONLY if task is parallel
 row 27	gone	templates/tasks.md	- [P] tasks = different files, no dependencies
 row 27	gone	templates/tasks.md	Can run in parallel (different files, no dependencies)
 row 28	has	README.md	`{"mode": "auto"}` (the default when the file has no `mode`): the risk level picks the advisors at each point.
-row 29	has	scripts/st-worker.sh	- Test lock: if your task is marked [lock], run its test command as `bash <plugin root>/scripts/st-lock.sh -- <test command>`, with the plugin root of the Stratum plugin, as a Bash call with timeout 600000 ms. Never write a wait loop of your own. On `lock: waited ... ran nothing` (exit 75), run the same command again, at most 2 more times. A lock timeout is not a try. After the third timeout, stop and report the line.
+row 29	has	scripts/st-worker.sh	- Test lock: if your task is marked [lock], run its test command as `bash <plugin root>/scripts/st-lock.sh -- bash -c '<test command>'`, with the plugin root of the Stratum plugin, as a Bash call with timeout 600000 ms. Never write a wait loop of your own. On `lock: waited ... ran nothing` (exit 75), run the same command again, at most 2 more times. A lock timeout is not a try. After the third timeout, stop and report the line.
 row 30	has	skills/st/SKILL.md	Write or Edit tool, never
 row 30	has	skills/st/SKILL.md	with a shell write
 row 31	has	skills/st/SKILL.md	`bash <plugin root>/scripts/st-shell-writes.sh <the lane's output file>`

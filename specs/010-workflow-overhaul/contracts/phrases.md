@@ -52,10 +52,10 @@ holds S1, S3, S4, S5 or `Do not run the full suite` (agents/st-quick.md, unchang
 
 | ID | File | Phrase |
 |----|------|--------|
-| L1 | agents/st-test.md, agents/st-build.md, skills/st-build/SKILL.md | A test marked `[lock]` runs only through the test lock: `bash <plugin root>/scripts/st-lock.sh -- <test command>`, as a Bash call with timeout 600000 ms. |
+| L1 | agents/st-test.md, agents/st-build.md, skills/st-build/SKILL.md | A test marked `[lock]` runs only through the test lock: `bash <plugin root>/scripts/st-lock.sh -- bash -c '<test command>'`, as a Bash call with timeout 600000 ms. |
 | L2 | agents/st-test.md, agents/st-build.md | Never write a wait loop of your own. On `lock: waited ... ran nothing` (exit 75), run the same command again, at most 2 more times. A lock timeout is not a try. After the third timeout, stop and report the line. |
 | L3 | skills/st-build/SKILL.md | On a `lock:` timeout line from an agent, tell the user the line and the test that waits, in short words. |
-| B1 | scripts/st-worker.sh (brief Facts) | - Test lock: if your task is marked [lock], run its test command as \`bash <plugin root>/scripts/st-lock.sh -- <test command>\`, with the plugin root of the Stratum plugin, as a Bash call with timeout 600000 ms. Never write a wait loop of your own. On \`lock: waited ... ran nothing\` (exit 75), run the same command again, at most 2 more times. A lock timeout is not a try. After the third timeout, stop and report the line. |
+| B1 | scripts/st-worker.sh (brief Facts) | - Test lock: if your task is marked [lock], run its test command as \`bash <plugin root>/scripts/st-lock.sh -- bash -c '<test command>'\`, with the plugin root of the Stratum plugin, as a Bash call with timeout 600000 ms. Never write a wait loop of your own. On \`lock: waited ... ran nothing\` (exit 75), run the same command again, at most 2 more times. A lock timeout is not a try. After the third timeout, stop and report the line. |
 | L4 | agents/st-test.md, agents/st-build.md, skills/st/SKILL.md, skills/st-build/SKILL.md, skills/st-fast/SKILL.md, skills/st-test/SKILL.md, skills/st-worker/SKILL.md | `at most 2 more times` |
 | L5 | the same seven files as L4 | `After the third timeout` |
 | L6 | agents/st-test.md, agents/st-build.md, skills/st/SKILL.md, skills/st-build/SKILL.md, skills/st-build/debug.md, skills/st-fast/SKILL.md | `is not a try` |

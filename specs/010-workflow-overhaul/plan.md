@@ -288,7 +288,7 @@ the full suite").
 ## Open points for later (not in this feature)
 
 - The parasat constitution's `pgrep -f vitest` wait loop (spec Assumptions). Line to give the user:
-  replace the wait loop with `bash <stratum plugin root>/scripts/st-lock.sh -- <test command>`.
+  replace the wait loop with `bash <stratum plugin root>/scripts/st-lock.sh -- bash -c '<test command>'`.
 
 ## Complexity Tracking
 
