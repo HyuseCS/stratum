@@ -60,6 +60,7 @@ check "FR-001 agent" '[ -f "$a" ] && grep -qx "name: st-research" "$a" && grep -
 
 phrases <<'EOF'
 FR-002 words	skills/st-research/SKILL.md	caller's words into a scope
+FR-002 auto	skills/st-research/SKILL.md	wait for the user's OK
 FR-002 user ask	skills/st-research/SKILL.md	user's own message asked
 FR-002 self start	skills/st-research/SKILL.md	starts research by itself
 FR-003 cite	procedures/research.md	code fact cites `file:line`

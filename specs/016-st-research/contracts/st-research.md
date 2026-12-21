@@ -203,6 +203,7 @@ US1 rows:
 |------|--------|--------|
 | FR-002 words | skills/st-research/SKILL.md | `Change the caller's words into a scope (one or two lines) and numbered questions` |
 | FR-002 auto cmd | skills/st-research/SKILL.md | the autonomous command of section 1 step 4, from `f="$(dirname` to the last `]`, whole |
+| FR-002 auto | skills/st-research/SKILL.md | `On: start the research at once. Off: wait for the user's OK` |
 | FR-002 user ask | skills/st-research/SKILL.md | `user's own message asked` |
 | FR-002 self start | skills/st-research/SKILL.md | `starts research by itself` |
 | FR-003 cite | procedures/research.md | ``A code fact cites `file:line` or a commit sha.`` |
