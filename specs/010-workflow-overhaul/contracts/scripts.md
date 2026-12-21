@@ -221,7 +221,7 @@ st-lock.sh [--name <name>] [--timeout <seconds>] -- <command> [args...]
   version exclude each other. A folder left there never touches the `flock` path. Callers with
   and without `flock` on one machine do not exclude each other (`ponytail:`).
 - A symlink at either path: `lock: <path> is a symlink; ran nothing`, exit 2, nothing removed.
-  `--name` default `test`, `--timeout` default `600`, digits only.
+  `--name` default `test`, `--timeout` default `540`, digits only.
 - Free: take it, run the command as a child, exit with the command's code. The folder path
   removes `pid`, `since` and the folder (`rm -f`, `rmdir`) on exit.
 - Held: print `lock: waiting for <name> (pid <pid>)` once on stderr, then wait (`flock -w`, or
