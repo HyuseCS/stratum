@@ -345,7 +345,7 @@ printf '{"theme": "mine"}\n' > "$u3/.stratum/powerline.json"
 printf '{"enabled": true}\n' > "$u3/.stratum/advisor.json"
 printf '{"st-gone": {"model": "haiku"}, "st-build": {"model": "opus"}}\n' > "$u3/.stratum/models.json"
 printf 'auto\n' > "$u3/.stratum/commit-mode"
-printf '{"env": {"SECRET": "hunter2"}, "statusLine": {"type": "command", "command": "bash %s/statusline/st-statusline.sh"}}\n' "$tmp/cfg/plugins/cache/stratum/stratum/0.1.22" > "$u3/.claude/settings.local.json"
+printf '{"env": {"SECRET": "hunter2"}, "statusLine": {"type": "command", "command": "bash %s/statusline/st-statusline.sh", "padding": 2, "refreshInterval": 7}}\n' "$tmp/cfg/plugins/cache/stratum/stratum/0.1.22" > "$u3/.claude/settings.local.json"
 cat > "$tmp/cfg/plugins/installed_plugins.json" <<EOF
 {"version": 2, "plugins": {"stratum@stratum": [
 {"scope": "local", "projectPath": "$u3", "installPath": "$cache7", "version": "0.7.0"}
@@ -381,11 +381,12 @@ check "U12 settings.json keeps the user allow rule and drops the dead one" [ "$(
 check "U12 settings.json turns the plugin off" [ "$(pyq "$u3/.claude/settings.json" 'd["enabledPlugins"] == {"ponytail@ponytail": False}')" = true ]
 check "U12 settings.local.json keeps env" [ "$(pyq "$u3/.claude/settings.local.json" 'd["env"] == {"SECRET": "hunter2"}')" = true ]
 check "U12 statusLine moves to the record's path" [ "$(pyq "$u3/.claude/settings.local.json" 'd["statusLine"]["command"]')" = "bash $cache7/statusline/st-statusline.sh" ]
+check "U12 statusLine keeps its other keys" [ "$(pyq "$u3/.claude/settings.local.json" '{k: v for k, v in d["statusLine"].items() if k != "command"} == {"type": "command", "padding": 2, "refreshInterval": 7}')" = true ]
 check "U12 models-key keeps the live key" [ "$(pyq "$u3/.stratum/models.json" 'd == {"st-build": {"model": "opus"}}')" = true ]
 audit "$u3"
 check "U12 audit output does not show the env value" [ "$(grep -c hunter2 <<<"$rows")" = 0 ]
 
-printf '{"statusLine": {"type": "command", "command": "bash /opt/mine/statusline.sh"}}\n' > "$u3/.claude/settings.local.json"
+printf '{"statusLine": {"type": "static", "command": "bash /opt/mine/statusline.sh", "padding": 2, "refreshInterval": 7}}\n' > "$u3/.claude/settings.local.json"
 slbefore=$(sha256sum "$u3/.claude/settings.local.json")
 run fix "$u3" statusline statusLine
 check "U16 custom statusLine is refused with exit 3" exits 3 contains "$out" "skip: not a Stratum statusline"
@@ -393,6 +394,11 @@ check "U16 refused statusLine fix writes nothing" [ "$slbefore" = "$(sha256sum "
 run fix "$u3" statusline statusLine --force
 check "U16 statusLine fix with --force exits 0 and changes it" exits 0 contains "$out" "changed .claude/settings.local.json"
 check "U16 --force points statusLine at the record's path" [ "$(pyq "$u3/.claude/settings.local.json" 'd["statusLine"]["command"]')" = "bash $cache7/statusline/st-statusline.sh" ]
+check "U16 --force keeps the other statusLine keys and sets type" [ "$(pyq "$u3/.claude/settings.local.json" '{k: v for k, v in d["statusLine"].items() if k != "command"} == {"type": "command", "padding": 2, "refreshInterval": 7}')" = true ]
+printf '{"statusLine": "x"}\n' > "$u3/.claude/settings.local.json"
+run fix "$u3" statusline statusLine --force
+check "U16 --force on a statusLine that is not an object exits 0" [ "$rc" = 0 ]
+check "U16 --force on a statusLine that is not an object writes type and command" [ "$(pyq "$u3/.claude/settings.local.json" 'd["statusLine"] == {"type": "command", "command": "bash '"$cache7"'/statusline/st-statusline.sh"}')" = true ]
 
 git -C "$u3" worktree add -q -b feat-dirty "$tmp/u3-dirty"
 printf 'user edit\n' >> "$tmp/u3-dirty/CLAUDE.md"

@@ -106,7 +106,7 @@ target is not touched.
 |------|------|--------|
 | `ignore` | the line | Append the line to `<folder>/.gitignore` (create the file if missing). |
 | `pointer` | `@AGENTS.md` or `@.stratum/constitution.md` | Append the line to `<folder>/CLAUDE.md` (create the file if missing). `@AGENTS.md` only when `<folder>/AGENTS.md` exists. The fix never creates `AGENTS.md`. |
-| `statusline` | `statusLine` | Set `statusLine` in `<folder>/.claude/settings.local.json` to `{"type": "command", "command": "bash <installPath>/statusline/st-statusline.sh"}` from the target record (research R8). The script path is shell-quoted (`shlex.quote`), so a path with a space gets single quotes and a path without one is unchanged. `audit` takes a quoted or unquoted path as a Stratum statusline. Create the file with only that key if missing (not in a record subfolder). Refuse, exit 3: the target record's version is not the marketplace version (`skip: install not updated`); the current command is not a Stratum statusline and no `--force` (`skip: not a Stratum statusline`). |
+| `statusline` | `statusLine` | Set `type` to `command` and `command` to `bash <installPath>/statusline/st-statusline.sh` inside `statusLine` in `<folder>/.claude/settings.local.json`, from the target record (research R8), and keep its other keys. A missing `statusLine` or one that is not an object becomes `{"type": "command", "command": ...}`. The script path is shell-quoted (`shlex.quote`), so a path with a space gets single quotes and a path without one is unchanged. `audit` takes a quoted or unquoted path as a Stratum statusline. Create the file with only that key if missing (not in a record subfolder). Refuse, exit 3: the target record's version is not the marketplace version (`skip: install not updated`); the current command is not a Stratum statusline and no `--force` (`skip: not a Stratum statusline`). |
 | `plugins-off` | the plugin key | Set `enabledPlugins.<key>` to `false` in `<folder>/.claude/settings.json`. |
 | `figcraft` | the tool name | Append the name to `permissions.allow` in `<folder>/.claude/settings.json` when it is not there. |
 | `file` | `.stratum/state.json` | Write `{"feature_directory": null, "phase": null, "lane": null}` when missing. Other `file` names are refused, exit 3: the skill writes them after st-init's question. |
@@ -185,11 +185,11 @@ run `claude plugin update` in a folder without its own record, edit `installed_p
 | U9 | `plugin`: the stub is called in the folder with the record's scope; record moves; prints `ok`; a stub that fails: exit 1, message and command; the gone record under a checkout, the gone sibling `<main>-worker-w1a` and a folder with no record: `claude` not called | FR-011 |
 | U10 | stub that updates another record (the fallback in research R4): exit 1 | FR-011 |
 | U11 | `fix statusline` after `plugin`: the record's new path, every other key kept; before `plugin`: exit 3; in a checkout with no `.claude/settings.local.json`: the file is created with only `statusLine` | FR-012 |
-| U12 | `fix` of each kind keeps other lines and keys; user data files byte-equal | FR-013, SC-003 |
+| U12 | `fix` of each kind keeps other lines and keys; `statusLine` keeps its other keys; user data files byte-equal | FR-013, SC-003 |
 | U13 | `fix file .stratum/state.json` writes st-init's value; `fix file .stratum/advisor.json` exit 3 | FR-014 |
 | U14 | `fix models-key st-gone` leaves `st-build`; `fix gone-file .stratum/commit-mode` deletes it; `fix gone-file .stratum/lessons.md` exit 3 | FR-015 |
 | U15 | `audit` with a dirty `CLAUDE.md` in the worktree: each row that would change `CLAUDE.md` there is `skip` with the detail `CLAUDE.md has uncommitted changes`, rows of its other files are not; a detached HEAD in a second worktree: every non-current committed-file row there is `skip` with the detail `detached HEAD, no branch to commit on`, `current` rows stay `current`; `CLAUDE.md` byte-equal | FR-017 |
-| U16 | `fix statusline` with a custom command: exit 3; with `--force`: changed | FR-006, US3 |
+| U16 | `fix statusline` with a custom command: exit 3; with `--force`: changed, other `statusLine` keys kept. A `statusLine` that is not an object becomes `{type, command}` | FR-006, US3 |
 | U17 | full run (stub plugin, every fix), then `audit`: only `current`, `gone`, `listed` | SC-001 |
 | U18 | `claude` not on `PATH`: `plugin` prints the command, exit 1; `fix` still works | Edge case |
 | U19 | script runs no `git add`, `git commit`, `git push` (grep of the script) | FR-016 |
