@@ -32,7 +32,7 @@ description: "Task list for 038 approve-hook test allow list"
 
 ## Phase 1: Setup
 
-- [ ] T001 Baseline: on the branch base, run each test file this feature touches or that greps a touched skill, one at a time. Each must exit 0. If one does not, stop and report it. This task changes no file. Test: python3 tests/test_approve_hook.py && bash tests/test_st_worker.sh && bash tests/test_worker_rules.sh && bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_lock_rules.sh && bash tests/test_state.sh && bash tests/test_pin_unique.sh && bash tests/test_harness_model.sh && python3 tests/test_git_guard.py && python3 tests/test_phase_hook.py.
+- [X] T001 Baseline: on the branch base, run each test file this feature touches or that greps a touched skill, one at a time. Each must exit 0. If one does not, stop and report it. This task changes no file. Test: python3 tests/test_approve_hook.py && bash tests/test_st_worker.sh && bash tests/test_worker_rules.sh && bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_lock_rules.sh && bash tests/test_state.sh && bash tests/test_pin_unique.sh && bash tests/test_harness_model.sh && python3 tests/test_git_guard.py && python3 tests/test_phase_hook.py.
 
 ---
 
