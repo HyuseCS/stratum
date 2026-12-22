@@ -5,8 +5,8 @@ FRs: FR-014 (AskUserQuestion screens count as a question, also when herdr says d
 Impact area: core runtime
 
 ## Files
-- scripts/st-worker.sh:258 - in `anchor()`, keep `/Enter to select/` unchanged. Add a second match for the exact witnessed footer line only: `/^[[:space:]]*↑\/↓ to navigate · ←\/→ to switch · enter to select · esc to cancel[[:space:]]*$/ { a = NR }`. No optional prefix.
-- scripts/st-worker.sh:833 - in the `--text` matcher, change `Type something\.` to `Type something(\.| else\.?)`. It accepts "Type something.", "Type something else." and "Type something else". Bare "Type something" does not match. Line 834 error text stays.
+- scripts/st-worker.sh:259 (`/Enter to select/` stays at :258) - in `anchor()`, keep `/Enter to select/` unchanged. Add a second match for the exact witnessed footer line only: `/^[[:space:]]*↑\/↓ to navigate · ←\/→ to switch · enter to select · esc to cancel[[:space:]]*$/ { a = NR }`. No optional prefix.
+- scripts/st-worker.sh:834 - in the `--text` matcher, change `Type something\.` to `Type something(\.| else\.?)`. It accepts "Type something.", "Type something else." and "Type something else". Bare "Type something" does not match. Line 834 error text stays.
 - specs/018-autonomous-sessions/spec.md FR-014 - amend (in the Build, not by this plan): intermediate question tabs of a multi-tab dialog (lowercase footer `↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel`) count as a question; the `wait` screen hash is the block ending at that footer; the free-text option labels are "Type something.", "Type something else." and "Type something else" (no period).
 - tests/test_st_worker.sh - add the lowercase-footer hash helper `mqhash` next to `qhash` (line 339). Add fixture `mtpane` (verbatim worker-p2 capture, unchanged). Add the tests MT1-MT6 in the AQ group (AQ1 at line 932, AQ2 at line 936). Reuse mk, states, run, check, cnt, hascall.
 
