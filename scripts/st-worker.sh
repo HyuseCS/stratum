@@ -256,6 +256,8 @@ anchor() {
   awk '{ l[NR] = $0 }
     /^[[:space:]]*Review your answers[[:space:]]*$/ { h = NR; c++ }
     /Enter to select/ { a = NR }
+    /^[[:space:]]*↑\/↓ to navigate( · ←\/→ to switch)? · enter to select · esc to cancel[[:space:]]*$/ && !d { a = u = NR }
+    /^[[:space:]]*Ask[[:space:]].*[[:space:]]Submit[[:space:]]*$/ && l[NR - 1] ~ /^(─)+[[:space:]]*$/ { g = NR; b++ }
     /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/ { a = NR; d++ }
     END {
       if (c > 1 || d > 1) exit 1
@@ -270,7 +272,12 @@ anchor() {
       if (r && l[i] !~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/) exit 1
       for (i = a + 1; !r && i <= NR; i++) if (l[i] ~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/) exit 1
       for (i = a - 1; !r && i > 1 && l[i] !~ /^([[:space:]]|│)*(❯[[:space:]]*)?[0-9]+\.[[:space:]]/; i--);
-      if (!r && i > 1 && l[i] ~ /^([[:space:]]|❯)*2\. Cancel[[:space:]]*$/ && l[i - 1] ~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/) exit 1
+      if (!r && i > 1 && l[i] ~ /^([[:space:]]|❯)*2\. Cancel[[:space:]]*$/ && l[i - 1] ~ /^([[:space:]]|❯)*1\. Submit answers[[:space:]]*$/) {
+        if (a != u || b != 1 || g > i - 2) exit 1
+        for (f = g + 1; f < i - 1; f++) if (l[f] ~ /^([[:space:]]|│)*❯/) exit 1
+        print i - 1, "review", g
+        exit
+      }
       print a, (r ? "ready" : "question")
     }' <<<"$1"
 }
@@ -288,6 +295,7 @@ qblock() {
   SH=${SH:0:12}
 }
 live() { awk -v n="$1" 'NR > n && /^([[:space:]]|│)*❯/ && !/^([[:space:]]|│)*❯[[:space:]]*[0-9]+\.[[:space:]]/ { f = 1 } END { exit f }' <<<"$2"; }
+field() { awk -v k="$k" '/^[[:space:]]*❯/ { o = $0 ~ ("^[[:space:]]*❯[[:space:]]*" k "[.][[:space:]]") && !/[0-9]\. Type something(\.| else\.?)[[:space:]]*$/; f = 0 } /^[[:space:]]*enter to submit · (ctrl\+g to edit in .+ · )?esc to cancel[[:space:]]*$/ { f = o } END { exit !f }' <<<"$SC"; }
 readpane() { "${H[@]}" agent read "$N" --source visible >"$t" 2>/dev/null; }
 unsent() { readpane && grep -a '^❯' "$t" | tail -n 1 | grep -qaE '^❯.{0,2}/goal '; }
 question() {
@@ -835,13 +843,13 @@ answer)
     ! rsign "$SC" || fail "The pane shows the review screen. Answer it with --keys. Nothing sent."
     if [ -n "$q" ]; then
       if [ -n "${scr+x}" ]; then k=$BT; else readpane || fail "Cannot read the pane of $N."; k=$(<"$t"); ! rsign "$k" || fail "The pane shows the review screen. Answer it with --keys. Nothing sent."; fi
-      k=$(sed -nE 's/^[^0-9]*([0-9]+)\. Type something\.[[:space:]]*$/\1/p' <<<"$k" | tail -n 1)
+      k=$(sed -nE 's/^[^0-9]*([0-9]+)\. Type something(\.| else\.?)[[:space:]]*$/\1/p' <<<"$k" | tail -n 1)
       [ -n "$k" ] || fail "The question has no \"Type something.\" option. Answer with --keys."
       h agent send-keys "$N" "$k"
     fi
     h pane send-text "$PANE" "$text"
     sleep 1 # ponytail: fixed 1 s for pasted text to settle before Enter (live T013 lost the Enter with none), raise it if a live run loses it again
-    screen && [ -z "$VIS" ] && ! rsign "$SC" && { [ -z "$q" ] || { ! perm && qblock; }; } || fail "Text sent, Enter not sent: the question closed."
+    screen && [ -z "$VIS" ] && ! rsign "$SC" && { [ -z "$q" ] || { ! perm && { qblock || field; }; }; } || fail "Text sent, Enter not sent: the question closed."
     h pane send-keys "$PANE" enter
     a="text $text"
   fi
