@@ -166,6 +166,7 @@ LOCK2_TEST = [
     ("", "echo x > .stratum/$'\\x61pprove'/test"),
     ("", "echo x > .stratum/$'\\141pprove'/test"),
     ("", "ls .stratum/*"),
+    (".stratum", "\x00; echo x > approve/test"),
 ]
 
 LOCK2_SILENT = [
@@ -259,6 +260,9 @@ DROPS = [
     ("unjudgeable", None, "gi\\\nt commit -a -m $'x\\'y'", {}, "gi\\?t commit -a -m $'x\\'y'"),
     ("unjudgeable", None, "git add 'src/a\\\n.py' && git commit -m x", {}, "git add 'src/a\\?.py' && git commit -m x"),
     ("unjudgeable", None, 'git add "src/a\\\n.py" && git commit -m x', {}, 'git add "src/a\\?.py" && git commit -m x'),
+    ("unjudgeable", None, "git add src/a.py <(src/a.py) && git commit -m x", {}),
+    ("unjudgeable", None, "git commit -m x > >(src/a.py)", {}),
+    ("unjudgeable", None, "git commit -m x > $(src/a.py)", {}),
     ("segment", "make", "make build && git commit -m x", {}),
     ("segment", "bash", "bash tests/x.sh && git commit -m x", {}),
     ("segment", "env", "env git commit -m x", {}),

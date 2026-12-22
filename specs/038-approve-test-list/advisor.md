@@ -14,3 +14,9 @@ summary: Three changes would shorten the build schedule and reduce duplicate mai
 summary: W15c now compares the README directly with the contract. Two further changes would reduce build time without dropping checks.
 - [MEDIUM] specs/038-approve-test-list/tasks.md:183: Let T010 start as soon as T006 passes. Keep the T007 dependency on T011, which tests the documentation. Evidence: T010 adds dialog cases to tests/test_st_worker.sh and exercises the worker script from T006. T007 updates documentation and rebuilds the harness page. The shared dependency at line 183 makes the worker tests wait for that rebuild even when their inputs are ready.
 - [LOW] specs/038-approve-test-list/tasks.md:170: Run each suite once at the final gate. Use test_pin_unique.sh for its five constituent suites and count the full hook run as the Q2 negative-control check. Evidence: T014 lists five shell suites individually before test_pin_unique.sh. That runner lists all five at tests/test_pin_unique.sh:7, executes each at line 79 and reports failures. T014 also requests Q2 after Q1, although quickstart.md:28 confirms that Q1 already runs TL9. The focused commands remain available for diagnosing failures.
+
+## decisions | 2026-12-22T06:02:45Z | /advisor
+summary: US1 and US2 decisions: accepted; NUL item changed to a fail-closed catch in lock2 with a pin; process-substitution commit forms probed (dropped as unjudgeable) and to be pinned; end-of-Build diff from 01c2065 so 3cd560e is reviewed
+
+## decisions | 2026-12-22T06:14:34Z | /advisor
+summary: US3 decisions: accepted; folder removal turns off autonomous mode for answer and goal (named to user, not under D20 text); TW16 vacuous check fixed in final round

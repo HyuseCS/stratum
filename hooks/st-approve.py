@@ -156,7 +156,10 @@ def lock2(data, cwd):
         if any((w == "st-worker.sh" or w.endswith("/st-worker.sh")) and nxt.replace("$", "") in RISKY
                for w, nxt in zip(words, words[1:])):
             return True
-        return any(locked_path(os.path.realpath(os.path.join(cwd, w))) for w in words)
+        try:
+            return any(locked_path(os.path.realpath(os.path.join(cwd, w))) for w in words)
+        except ValueError:
+            return True
     if tool not in EDIT_TOOLS + ("Read", "Grep", "Glob"):
         return False
     keys = {"Grep": ("path", "glob"), "Glob": ("path", "pattern")}.get(tool, ("file_path", "notebook_path"))

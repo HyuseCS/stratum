@@ -2586,7 +2586,7 @@ states done working; printf 'REMOTE R1\n' > "$rw/result.md"; reset
 STUB_SSH_EXEC=1 rrun bash "$script" followup T004 --task "$round" --test "$testcmd" --machine laptop
 check "FU9 saved machine: exit 0, the brief and result change on the machine, prompt on the machine" '[ $rc = 0 ] && [ "$(head -n 1 "$rw/brief.md")" = "## Round 2" ] && [ "$(cat "$rw/result-round1.md")" = "REMOTE R1" ] && [ ! -e "$rw/result.md" ] && [ "$(rcnt "agent\tprompt\t")" = 1 ]'
 tw14line="Worker worker-t004 is in autonomous build mode: only the user answers its permission prompt. Nothing sent. Tell the user the workspace, the tab and the prompt."
-nosend='[ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+nosend='[ "$(cnt "^(--machine\tlaptop\t)?(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
 twdlg() { printf '%s\n' "$rule" 'Do you want to proceed?' '❯ 1. Yes' '  2. No, and tell Claude what to do differently (esc)' > "$tmp/pane.txt"; }
 mk; apd; twdlg; states blocked working
 run bash "$script" wait T004; h=$(shash); states blocked working
