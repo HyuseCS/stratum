@@ -68,7 +68,7 @@ None. US1 holds the stored test that the other stories do not need.
     - TL11 KEPT (grant lock, D17): in `make_worker()`'s worktree, `echo x > .stratum/*/test` gets the grant-lock deny (`assertDenied(..., GRANT_REASON)`): `grant_lock()` runs before lock 2 (hook line 578) and already denies it on the base. It is not in `LOCK2_TEST`, because the TL9 copy still denies it.
   - Red run before T005: `python3 tests/test_approve_hook.py -k test_tl` exits 1 (TL1 to TL6 fail, TL8 fails on its four D14 rows, two D16 rows, three D18 rows and one D17 row; TL9, TL10 and TL11 pass). Green command in T005: `python3 tests/test_approve_hook.py`.
   Owns: `tests/test_approve_hook.py`. Test: python3 tests/test_approve_hook.py -k test_tl.
-- [ ] T003 [P] [US1] Worker pins in tests/test_st_worker.sh (FR-001 to FR-004, FR-011).
+- [X] T003 [P] [US1] Worker pins in tests/test_st_worker.sh (FR-001 to FR-004, FR-011).
   - Existing pins to change: `adoptusage` greps the new adopt form of C5; add `--test "$testcmd"` to every `adopt` call that passes `--autonomous --task` (find them with `grep -n -- '--autonomous --task' tests/test_st_worker.sh`). ADP62, ADP63 and ADP65 stay usage errors.
   - New checks:
     - TW1 NEW: local `start` with `--autonomous`: `$lw/.stratum/approve/test` holds `$testcmd` and has one line.
