@@ -48,7 +48,7 @@ None. US1 holds the stored test that the other stories do not need.
 
 **Independent Test**: `python3 tests/test_approve_hook.py`, `bash tests/test_st_worker.sh`, `bash tests/test_worker_rules.sh`, `bash tests/test_on_demand.sh`.
 
-- [ ] T002 [P] [US1] Hook pins in tests/test_approve_hook.py (FR-005, FR-006, FR-007, FR-008).
+- [X] T002 [P] [US1] Hook pins in tests/test_approve_hook.py (FR-005, FR-006, FR-007, FR-008).
   - Helpers: `make_approve` gets `test="bash tests/x.sh\n"` and writes it to `<folder>/.stratum/approve/test` (`None` writes no file). `run_hook`, `pre` and `pre_bash` get `hook=HOOK` and run that file. Remove the `dropped` file before each case that reads it, as `test_dropped_names_the_rule_that_refused_a_commit` does.
   - Existing tests to change (they assume any command is sent):
     - `test_non_ascii_command_is_sent_under_cp1252`: store `echo café > notes.txt\n` first.
