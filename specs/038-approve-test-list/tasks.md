@@ -158,7 +158,7 @@ None. US1 holds the stored test that the other stories do not need.
 
 ## Phase 7: User Story 3 build (green). Each task starts after its own red run (T012 after T010, T013 after T011)
 
-- [ ] T012 [P] [US3] Build the refusal in scripts/st-worker.sh `answer` (C5 "autonomous worker", C6): when the chosen key is a one-time yes (`y` set), run `find_worker`, then refuse with the C6 line when the worktree has `.stratum/approve`. This check runs before the never check. "No" and `--text` do not reach it. Depends on T010. Owns: `scripts/st-worker.sh`. Test: bash tests/test_st_worker.sh.
+- [X] T012 [P] [US3] Build the refusal in scripts/st-worker.sh `answer` (C5 "autonomous worker", C6): when the chosen key is a one-time yes (`y` set), run `find_worker`, then refuse with the C6 line when the worktree has `.stratum/approve`. This check runs before the never check. "No" and `--text` do not reach it. Depends on T010. Owns: `scripts/st-worker.sh`. Test: bash tests/test_st_worker.sh.
 - [X] T013 [P] [US3] Update the docs (C9 d and e, C10): skills/st-worker/SKILL.md, agents/st-monitor.md, and the same text in the fenced block of specs/022-worker-monitors/contracts/monitor-agent.md. Depends on T011. Owns: `skills/st-worker/SKILL.md`, `agents/st-monitor.md`, `specs/022-worker-monitors/contracts/monitor-agent.md`. Test: bash tests/test_worker_rules.sh && bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_lock_rules.sh && bash tests/test_state.sh && bash tests/test_pin_unique.sh.
 
 **Checkpoint**: US3 works on its own.

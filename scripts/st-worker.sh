@@ -813,6 +813,8 @@ answer)
     } && ! sed -n "$((${l%%:*} + 1))p" <<<"$b" | grep -qavE '^[[:space:]]*$|^([[:space:]]|│)*(❯[[:space:]]*)?[0-9]+\.[[:space:]]' || fail "Option $k is not a one-time yes. Nothing sent. Tell the user the workspace, the tab and the prompt."
     [ "$BM" = block ] || [ -z "$y" ] || fail "The top of the dialog is not on the screen, so only its No can be sent. Nothing sent. Tell the user the workspace, the tab and the prompt."
     if [ -n "$y" ]; then
+      find_worker
+      rx "[ ! -e $Q/.stratum/approve ] && [ ! -L $Q/.stratum/approve ]" || fail "Worker $N is in autonomous build mode: only the user answers its permission prompt. Nothing sent. Tell the user the workspace, the tab and the prompt."
       python3 "$(cd "$(dirname "$0")/.." && pwd)/hooks/st-approve.py" --never <<<"$BT" >/dev/null 2>&1 && c=0 || c=$?
       [ "$c" != 0 ] || fail "The dialog's action is on the never list. Nothing sent. Tell the user the workspace, the tab and the prompt."
       [ "$c" = 4 ] || fail "The never check did not run. Nothing sent. Tell the user the workspace, the tab and the prompt."

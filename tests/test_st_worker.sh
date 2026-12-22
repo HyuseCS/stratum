@@ -1515,7 +1515,7 @@ CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$task" --tes
 check "TW7 start --autonomous with a two-line --test: exit 1, the one-line message, no herdr call, no worktree" '[ $rc = 1 ] && [ "$out" = "Test command must be one line with no ( or )." ] && [ ! -s "$tmp/calls" ] && [ ! -e "$lw" ]'
 fresh; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-none.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
-check "B5no Owns line: exit 1, the line, no herdr call" '[ $rc = 1 ] && [ "$out" = "The task has no Owns: paths. Autonomous mode needs them." ] && [ ! -s "$tmp/calls" ]'
+check "B5 no Owns line: exit 1, the line, no herdr call" '[ $rc = 1 ] && [ "$out" = "The task has no Owns: paths. Autonomous mode needs them." ] && [ ! -s "$tmp/calls" ]'
 for bad in 'src/*.py' 'src/a?.py' 'src/[ab].py' '/abs/a.py' '~/a.py' './src/a.py' 'src/../a.py' '../a.py' 'src//a.py' 'src/./a.py' '' 'src/a b.py' $'src/a\tb.py'; do
   printf 'TASK BODY\nOwns: `%s`.\n' "$bad" > "$tmp/task-bad.md"
   fresh; autoset "$sid"
