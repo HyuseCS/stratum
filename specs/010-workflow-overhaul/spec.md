@@ -145,7 +145,7 @@ recorded.
    **Then** it sends them to `st-worker`; without those words it uses subagents as today.
 3. **Given** a worker starts, **When** its workspace opens, **Then** it has the user's full
    template layout with the worker agent in the Main tab.
-4. **Given** autonomous build mode, **When** a worker's prompt is small and safe (a test, a lint,
+4. **Given** autonomous build mode, **When** a worker's prompt is small and safe (its test command,
    an edit in its own worktree), **Then** the orchestrator approves it one time only and records
    it.
 5. **Given** autonomous build mode, **When** a worker's prompt is risky or on the never-approve
@@ -319,8 +319,8 @@ line. Run the Plan phase and see no issue question. Search the plugin and see no
   a run, MUST be shown as one line and in the status line, MUST end with that run or on "stop
   autonomous", and a new session MUST NOT start in it (D21).
 - **FR-019**: In autonomous build mode each worker MUST start with a Stratum permission hook that
-  sends its prompts to the orchestrator. The orchestrator MUST approve small, safe prompts (a
-  test, a lint, an edit in the worker's own worktree, or a commit in the worker's own worktree,
+  sends its prompts to the orchestrator. The orchestrator MUST approve small, safe prompts (the
+  worker's test command word for word (feature 038), an edit in the worker's own worktree, or a commit in the worker's own worktree,
   on its own branch, that stages only files its task owns and has no `--amend` and no
   `--no-verify`) one time only, and MUST send all others to
   the user with the tab name in short, simple words. It MUST never approve: push, force-push,
