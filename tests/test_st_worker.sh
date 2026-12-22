@@ -338,7 +338,7 @@ unsentpane() { printf '%s\n' '' "$rule" "❯$nb$P" "$rule" '  [PONYTAIL]' '  ⏵
 sentpane() { printf '%s\n' "❯$nb$P" '● Working on it.' "$rule" "❯$nb" "$rule" '  ⏵⏵ auto mode on (shift+tab to cycle)'; }
 dialogpane() { printf '%s\n' ' ☐ Worker folder' '│ Which folder holds the brief.md?' '❯ 1. Newest brief.md folder (Recommended)' '     I pick the newest one.' '  2. I will type the path' '  3. Type something.' "$rule" '  4. Chat about this' 'Enter to select · ↑/↓ to navigate · Esc to cancel'; }
 qhash() { awk '{ print } /Enter to select/ { exit }' "$1" | tail -n 15 | sha256sum | cut -c1-12; }
-mqhash() { awk '{ print } /↑\/↓ to navigate · ←\/→ to switch · enter to select · esc to cancel/ { exit }' "$1" | tail -n 15 | sha256sum | cut -c1-12; }
+mqhash() { awk '{ print } /↑\/↓ to navigate( · ←\/→ to switch)? · enter to select · esc to cancel/ { exit }' "$1" | tail -n 15 | sha256sum | cut -c1-12; }
 paneshown() { grep -qxF 'pane text:' <<<"$out" && grep -qxF "STUB PANE $(rnd)" <<<"$out"; }
 
 prej() {
@@ -1009,6 +1009,54 @@ run bash "$script" wait T004; h7=$(shash); rc7=$rc; n7=$(grep -c "^screen" <<<"$
 states done working; { reviewpane; printf '%s\n' "$mtfoot"; } > "$tmp/pane.txt"
 run bash "$script" answer T004 --screen "$h7" --keys 1
 check "MT7 Ready screen with the lowercase footer below 2. Cancel: wait exit 4 with one screen line, answer --screen --keys 1 sends key 1" '[ $rc7 = 4 ] && [ "$n7" = 1 ] && [ -n "$h7" ] && [ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t1"'
+dend='───────────────────────────────────────────────────────────────── worker-mt1 ─'
+subtab() { printf '%s\n' '● [Worker] Starting it now.' '' "$rule" '  Ask  Color ✔   Size ✔   Submit' '' '  Color:  Teal' '  Size:   Small' '' '  ❯ 1. Submit answers' '    2. Cancel' '' "  $mtfoot" '' "$dend"; }
+onepane() { printf '%s\n' '● [Worker] Asking the fruit question now.' '' "$rule" '  Ask · Fruit' '' '  Which fruit?' '  ❯ 1. Apple' '       Pick Apple.' '    2. Pear' '       Pick Pear.' '    3. Type something else' '' '  ↑/↓ to navigate · enter to select · esc to cancel' "$dend"; }
+fieldpane() { onepane | sed -e 's/❯ 1\./  1./' -e "s/^    3\. .*/  ❯ 3. $1/" -e 's/^  ↑.*/  enter to submit · ctrl+g to edit in VS Code · esc to cancel/'; }
+subhash() { sed -n '/^  Ask .*Submit$/,/^    2\. Cancel$/p' | sha256sum | cut -c1-12; }
+closedline='Text sent, Enter not sent: the question closed.'
+noenter() { [ "$(cnt "^pane\tsend-keys\t[^\t]*\tenter$")" = 0 ]; }
+mk; states done; subtab > "$tmp/pane.txt"; mtdone
+run bash "$script" wait T004; h8=$(shash)
+check "MT8 Submit tab with no Ready line, done, result file: exit 4, one screen line, hash = the tab bar through 2. Cancel" '[ $rc = 4 ] && [ "$(grep -c "^screen" <<<"$out")" = 1 ] && [ "$h8" = "$(subtab | subhash)" ]'
+states done working; reset
+run bash "$script" answer T004 --screen "$h8" --keys 1
+check "MT8b answer --screen --keys 1 on the Submit tab sends key 1" '[ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t1"'
+mk; states done working; subtab | sed 's/Teal/Red/' > "$tmp/pane.txt"
+run bash "$script" answer T004 --screen "$h8" --keys 1
+check "MT8c Submit tab with a changed answer, the old hash: exit 1, the other-prompt line, nothing sent" '[ -n "$h8" ] && [ $rc = 1 ] && [[ $out == "The pane shows another prompt."* ]] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
+mk; states done working; subtab > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "MT8d Submit tab, --keys 1 with no --screen: exit 1, the no-screen-hash line, nothing sent" '[ $rc = 1 ] && [[ $out == "The pane shows a review screen with no screen hash."* ]] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
+mk; states done working; subtab | sed 's/Teal/3. Type something else/' > "$tmp/pane.txt"
+run bash "$script" answer T004 --screen "$(subhash < "$tmp/pane.txt")" --text "x"
+check "MT8e Submit tab, --screen --text: exit 1, the review-screen line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The pane shows the review screen. Answer it with --keys. Nothing sent." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+for v in 1,4d 3d '/Color:/i\  Ask  a   Submit' '/Color:/i\❯ hello'; do
+  mk; states done; subtab | sed "$v" | { [[ $v != *Ask* ]] && cat || sed "/^  Ask  a/i\\$rule"; } > "$tmp/pane.txt"; mtdone
+  run bash "$script" wait T004
+  check "MT8f Submit tab changed by sed $v: exit 4, no screen line" '[ $rc = 4 ] && ! grep -q "^screen" <<<"$out"'
+done
+mk; states done; onepane > "$tmp/pane.txt"; mtdone
+run bash "$script" wait T004; h9=$(shash)
+check "MT9 one question, lowercase footer, done, result file: exit 4, one screen line with the mqhash block hash" '[ $rc = 4 ] && [ "$(grep -c "^screen" <<<"$out")" = 1 ] && [ "$h9" = "$(mqhash <(onepane))" ]'
+states done working; reset
+run bash "$script" answer T004 --screen "$h9" --keys 2
+check "MT9b answer --screen --keys 2 on one question sends key 2" '[ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t2"'
+for f in 'ctrl+g to edit in VS Code · ' 'ctrl+g to edit in Nvim · ' ''; do
+  mk; states done working; onepane > "$tmp/pane.txt"; fieldpane Plum | sed "s/ctrl+g to edit in VS Code · /$f/" > "$tmp/keys.after"
+  run bash "$script" answer T004 --text "Plum"
+  check "MT10 the text field with footer part '$f' opens after key 3: text and Enter sent, exit 0" '[ $rc = 0 ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\nagent\tsend-keys\tworker-t004\t3\npane\tsend-text\t%s\tPlum\npane\tsend-keys\t%s\tenter\nagent\twait\tworker-t004\t--until\tworking\t--timeout\t5000\nagent\tget\tworker-t004" "$(pane)" "$(pane)")" ]'
+done
+fbad() {
+  mk; states done working; onepane > "$tmp/pane.txt"; cat > "$tmp/keys.after"
+  run bash "$script" answer T004 --text "Plum"
+  check "$1: exit 1, the closed line, no Enter" '[ $rc = 1 ] && [ "$out" = "$closedline" ] && noenter'
+}
+fieldpane 'Type something else' | fbad "MT11 the text field is still empty"
+fieldpane Plum | sed 's/3\. Plum/2. Plum/' | fbad "MT11b the text field is on another option"
+{ fieldpane Plum; printf '%s\n' ' Do you want to proceed?' '❯ 1. Yes' '  2. No'; } | fbad "MT11c a permission dialog below the text field"
+{ fieldpane Plum; printf '%s\n' '❯ '; } | fbad "MT11d an input box below the text field"
+printf '%s\n' 'Done.' '❯ 3. Plum' 'Press enter to submit · esc to cancel' | fbad "MT11e prose with enter to submit"
 mk; states done working; reviewpane > "$tmp/pane.txt"
 run bash "$script" answer T004 --keys 1
 check "AQ6 review screen while done, --keys 1 with no --screen: exit 1, the no-screen-hash line, nothing sent (QD18 sends it with --screen)" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'

@@ -274,8 +274,10 @@ F1, F2, F3
 Change 002 (#105, D38): the wait runs in 10 s slices (`ponytail:` fixed slice), so a `working`
 worker is checked every 10 s. The slice count stops a hot loop when `agent wait` returns a
 timeout at once. A live dialog is a permission dialog with a head and an option line (`BM` is
-`block` or `cut`), or an open question (`Enter to select`, the whole lowercase multi-tab footer line
-`↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel` (spec 018 FR-014, change 002),
+`block` or `cut`), or an open question (`Enter to select`, the whole lowercase footer line
+`↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel`, with no `←/→ to switch · ` for
+one question (spec 018 FR-014, changes 002 and 003), the Submit tab (its tab bar line `Ask … Submit`,
+then `1. Submit answers` / `2. Cancel`, then that footer),
 `Ready to submit your answers`, or
 the real review form: a lone `Review your answers` heading with the `1. Submit answers` /
 `2. Cancel` options below it),
@@ -330,10 +332,12 @@ Change 006 (research R7): when herdr refuses `recent-unwrapped`, the screen of `
 `blocked`, the same lines and exit 4 as `wait`. Its seen key is `blocked <block hash>` for a
 permission dialog with a whole block (`BM` is `block`), else `blocked <cksum of the visible screen>`.
 
-A typed answer to an AskUserQuestion dialog is two `answer` calls. Live T008 (research R7): the
+A typed answer to an AskUserQuestion dialog is one `answer <id> --text <text>` call. The
 dialog lists numbered options, then `Type something.` (`answer --text` also accepts `Type something else.` and `Type something else`) and `Chat about this`; a digit key picks
-an option. So first `answer <id> --keys <number of "Type something.">`, which is expected to leave
-the worker `blocked` at the text field (exit 4; not yet seen live), then `answer <id> --text <text>`.
+an option. `answer` sends the key of that option, types the text, and reads the screen again. It sends
+Enter only when the question still shows, or when the text field shows: that option selected with text
+in it, above the footer `enter to submit · … · esc to cancel` (spec 018 change 003). Else it prints
+`Text sent, Enter not sent: the question closed.`, exit 1.
 
 `result`:
 
