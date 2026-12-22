@@ -60,5 +60,5 @@ All skills are called as `/stratum:<name>`.
 The Model column is the plugin default, and an agent keeps it unless `.stratum/models.json` changes
 it. See **Model overrides** under [Built in](../README.md#built-in).
 
-Every agent reads the SR-OPUS-5 communication contract first and finds files graph first, then
-search, then read. Code-writing agents carry the ponytail rule and add no explanatory comments.
+Every agent finds files graph first, then search, then read. Code-writing agents carry the ponytail
+rule and add no explanatory comments.

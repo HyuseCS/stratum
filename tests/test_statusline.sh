@@ -38,7 +38,6 @@ ws="\"workspace\":{\"current_dir\":\"$tmp/home/proj\"}"
 check "thinking level in the model segment" '[[ "$(runi 200 "{$ws,\"effort\":{\"level\":\"xhigh\"},\"thinking\":{\"enabled\":true}}" | plain | sed -n 2p)" == " ✱ Opus 5.5 xhigh "*" Ponytail "* ]]'
 check "thinking off" 'runi 200 "{$ws,\"effort\":{\"level\":\"high\"},\"thinking\":{\"enabled\":false}}" | plain | grep -q " ✱ Opus 5.5 off "'
 check "no thinking data: model alone" 'grep -q " ✱ Opus 5.5 " <<<"$wide" && ! grep -qE "Opus 5.5 (off|on|high)" <<<"$wide"'
-check "no SR-OPUS-5" '! grep -q "SR" <<<"$wide"'
 runp() { printf '%s' "$1" | HOME="$tmp/home" CLAUDE_CONFIG_DIR= bash "$tmp/home/.claude/ponytail-statusline.sh"; }
 cp "$root/hooks/ponytail/ponytail-statusline.sh" "$tmp/home/.claude/"
 check "per-project ponytail mode beats the shared flag" 'echo lite > "$pf"; echo ultra > "$tmp/home/.claude/.ponytail-active"; out=$(run 200 | plain); echo full > "$pf"; rm "$tmp/home/.claude/.ponytail-active"; sed -n 2p <<<"$out" | grep -q "Ponytail lite"'

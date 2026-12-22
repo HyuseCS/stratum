@@ -75,7 +75,7 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 | `st-research` | issue #80 | Opus | Research file only | Answers numbered research questions with cites. Writes one research file. |
 | `st-monitor` | issue #51 | Opus | Record file only | Watches one pane worker and settles its routine events; sends the rest up. |
 
-- **D8. Rules every agent carries.** Read `sr-opus-5.md` first. Navigate graph, then search,
+- **D8. Rules every agent carries.** Navigate graph, then search,
   then read. Agents that write code also carry the `[PONYTAIL]` directive and the no-comments
   rule in their own file, so the rules hold even if the orchestrator forgets to pass them.
 
@@ -238,7 +238,7 @@ dependency.
   `slanted`, `blocks`, or `flat`. Powerline gives branch, session length
   and model; the script draws the rest (also without bunx) and reads the ponytail level from its
   state file. Each line fits the terminal width by shortening, then dropping segments; branch and
-  commit mode always stay. SR-OPUS-5 is not shown. Colors come from a theme or custom
+  commit mode always stay. Colors come from a theme or custom
   colors in `statusline/powerline.json`, with `.stratum/powerline.json` merged over it per project.
   Stratum's segments take theme colors from `statusline/themes.json`, copied from claude-powerline.
 - **D15. Token Weather.** The context forecast, drawn as the statusline's third line. It replaces
@@ -249,8 +249,6 @@ dependency.
   because the statusline cannot read the threshold or keep a history; the mod's session id differs
   from the statusline's, so the file is not keyed by session. When narrow, the bar drops first,
   then the turns.
-- **D16. SR-OPUS-5.** Ships as `sr-opus-5.md`. Each Stratum agent reads it for its report. No hook
-  prints it: the user's own communication rules belong in `~/.claude/CLAUDE.md`.
 - **D17. Commit guard (`st-git-guard`).** A PreToolUse hook on Bash:
   - One plugin option (`userConfig` in `plugin.json`) per command: `commit`, `worktree_remove`,
     `worktree_prune`, `branch_delete`, `reset_hard`, `clean`, `discard` (`checkout .`,

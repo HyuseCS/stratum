@@ -215,7 +215,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **Questions.**
 
-- **Q-B1** **Q-B1** The st-build agent gives the Fast-lane path as `changes/NNN-name.md` with no feature folder (`agents/st-build.md:20`), but /st-fast and the st-fast agent put it under `specs/<feature>/changes/` (`skills/st-fast/SKILL.md:14`, `agents/st-fast.md:40`). Which path is right?
+- **Q-B1** **Q-B1** The st-build agent gives the Fast-lane path as `changes/NNN-name.md` with no feature folder (`agents/st-build.md:19`), but /st-fast and the st-fast agent put it under `specs/<feature>/changes/` (`skills/st-fast/SKILL.md:14`, `agents/st-fast.md:39`). Which path is right?
 
 #### C · Lane and close agents
 
@@ -435,7 +435,7 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 - **Q-T4** (T) **Q-T4** /st-ponytail-help tells you to update and read the upstream ponytail plugin, not Stratum (`skills/st-ponytail-help/SKILL.md:64,70`). Should it point at Stratum?
 - **Q-F1** (F) **Q-F1** The model declares `specs/NNN-feature/gaps.md` (`docs/harness/model/data.c4:168`), but no skill, agent, procedure, script, hook or template names it. The gap report comes back as findings instead (`procedures/converge.md:29`, `agents/st-close.md:47`). Should a harness file write gaps.md?
 - **Q-R1** (R) **Q-R1** The specify steps use "the checklist template structure" with no path and no resolve-template.sh call (`procedures/specify.md:80`). Only the spec template is resolved (`procedures/specify.md:38`), though `templates/checklist.md` exists. Should it resolve the checklist template too?
-- **Q-B1** (B) **Q-B1** The st-build agent gives the Fast-lane path as `changes/NNN-name.md` with no feature folder (`agents/st-build.md:20`), but /st-fast and the st-fast agent put it under `specs/<feature>/changes/` (`skills/st-fast/SKILL.md:14`, `agents/st-fast.md:40`). Which path is right?
+- **Q-B1** (B) **Q-B1** The st-build agent gives the Fast-lane path as `changes/NNN-name.md` with no feature folder (`agents/st-build.md:19`), but /st-fast and the st-fast agent put it under `specs/<feature>/changes/` (`skills/st-fast/SKILL.md:14`, `agents/st-fast.md:39`). Which path is right?
 - **Q-C1** (C) **Q-C1** /st-close says it records defer and drop in spec.md (`skills/st-close/SKILL.md:32`), but the st-close agent only returns the list and has no record step (`agents/st-close.md:47-48`). Who writes the record?
 - ~~**Q-N1**~~ (N) ✓ 2026-12-11: the `.ps1` copy is gone. ponytail-activate.js copies only `ponytail-statusline.sh` (`hooks/ponytail/ponytail-activate.js:104`, `:123`).
 - **Q-N2** (N) **Q-N2** `ponytail-statusline.sh` is only copied (`hooks/ponytail/ponytail-activate.js:125`). Nothing in the repo runs it, and `statusline/st-statusline.sh:43` reads `.ponytail-active` itself. Keep it or remove it?

@@ -30,7 +30,6 @@ noproj="$tmp/plain"; mkdir -p "$noproj"
 CLAUDE_PROJECT_DIR="$noproj" bash "$root/hooks/st-handoff-facts.sh"
 check "no .stratum, no file" '[ ! -e "$noproj/.stratum" ]'
 
-marker=$(grep -m1 -v '^\s*$' "$root/sr-opus-5.md")
 out=$(HOME="$tmp/home" bash "$root/hooks/st-session-start.sh")
 check "handoff printed" 'grep -q "Session handoff" <<<"$out" && grep -q "Next step: write tests." <<<"$out"'
 sumrule="show the user a summary of this handoff in at most 3 lines"
@@ -54,7 +53,6 @@ for a in "$root"/agents/*.md; do
   n=$(basename "$a" .md)
   check "agents/$n.md starts its report with [$n]" 'grep -qF "\`[$n]\`" "$a"'
 done
-check "sr-opus-5 never printed" '[ -n "$marker" ] && ! grep -qF -- "$marker" <<<"$out"'
 
 out=$(HOME="$tmp/home" CLAUDE_PROJECT_DIR="$noproj" bash "$root/hooks/st-session-start.sh")
 check "no .stratum, no label rule" '! grep -qF "[Orchestrator]" <<<"$out"'

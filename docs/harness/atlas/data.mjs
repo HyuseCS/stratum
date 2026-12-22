@@ -121,7 +121,7 @@ export const NODES = [
     how: '<code>agents/st-test.md</code>, <code>agents/st-build.md</code>,<code>agents/st-review.md</code>, <code>agents/st-design.md</code>, <code>agents/st-monitor.md</code>. LikeC4 ids: <code>agents.st-test</code>, <code>agents.st-build</code>,<code>agents.st-review</code>, <code>agents.st-design</code>, <code>agents.st-monitor</code>.',
     steps: [['Test', 'st-test writes the task test and shows it fails.'], ['Build', 'st-build writes code until the test passes and ticks the task.'], ['Debug', 'A new st-build finds the root cause in a debug try after 2 red tries.'], ['Review', 'st-review reads the story diff and lists findings.']],
     cond: [
-      { q: '<b>Q-B1</b> The st-build agent gives the Fast-lane path as <code>changes/NNN-name.md</code> with no feature folder (<code>agents/st-build.md:20</code>), but /st-fast and the st-fast agent put it under <code>specs/&lt;feature&gt;/changes/</code> (<code>skills/st-fast/SKILL.md:14</code>, <code>agents/st-fast.md:40</code>). Which path is right?' },
+      { q: '<b>Q-B1</b> The st-build agent gives the Fast-lane path as <code>changes/NNN-name.md</code> with no feature folder (<code>agents/st-build.md:19</code>), but /st-fast and the st-fast agent put it under <code>specs/&lt;feature&gt;/changes/</code> (<code>skills/st-fast/SKILL.md:14</code>, <code>agents/st-fast.md:39</code>). Which path is right?' },
     ] },
 
   { id: 'C', code: 'C', name: 'Lane and close agents', short: 'LANE AGENTS', group: 'agents', gx: 12, gy: 12, w: 2, d: 2, h: 40, kind: 'box',

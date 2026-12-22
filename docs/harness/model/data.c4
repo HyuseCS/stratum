@@ -411,12 +411,6 @@ model {
         path 'vendor.lock'
       }
     }
-    sr-opus-5-md = pluginfile 'sr-opus-5.md' {
-      summary 'The report style rules. Each Stratum agent reads it first and follows it in its report.'
-      metadata {
-        path 'sr-opus-5.md'
-      }
-    }
     third-party-notices-md = pluginfile 'THIRD_PARTY_NOTICES.md' {
       summary 'The license notice of each forked or vendored upstream and the Stratum files it maps to.'
       metadata {

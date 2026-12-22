@@ -72,13 +72,10 @@ for a in st-impeccable st-ponytail-audit st-ponytail-debt st-triage; do
 done
 
 phrases <<'EOF'
-FR-006 body	agents/st-impeccable.md	Read `<plugin root>/sr-opus-5.md` first
 FR-006 body	agents/st-impeccable.md	in the background and report
 FR-006 body	agents/st-impeccable.md	skill (Skill tool)
-FR-006 body	agents/st-ponytail-audit.md	Read `<plugin root>/sr-opus-5.md` first
 FR-006 body	agents/st-ponytail-audit.md	in the background and report
 FR-006 body	agents/st-ponytail-audit.md	skill (Skill tool)
-FR-006 body	agents/st-ponytail-debt.md	Read `<plugin root>/sr-opus-5.md` first
 FR-006 body	agents/st-ponytail-debt.md	in the background and report
 FR-006 body	agents/st-ponytail-debt.md	skill (Skill tool)
 FR-006 audit only	agents/st-impeccable.md	Run its `audit` command
@@ -168,7 +165,6 @@ phrases <<'EOF'
 #15 report data	skills/st-triage/SKILL.md	7 to 40 hex characters
 #15 report data	skills/st-triage/SKILL.md	is not a symlink
 #15 input	skills/st-triage/SKILL.md	one or more issue numbers.
-#15 rule agent	agents/st-triage.md	Read `<plugin root>/sr-opus-5.md` first
 #15 FR-001 agent	agents/st-triage.md	gh issue view <n> --json number,title,body,state,comments,url
 #15 FR-001 links	agents/st-triage.md	git log --oneline -- '<path>'
 #15 FR-001 links	agents/st-triage.md	gh issue view <N> --json number,title,body,state
