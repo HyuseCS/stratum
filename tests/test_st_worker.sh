@@ -120,6 +120,7 @@ case "$1 $2" in
   if [ "$5" = visible ]; then cat "$f" 2>/dev/null || printf 'STUB PANE %s\n' "$X"
   elif [ -e "$f" ]; then tail -n "$7" "$f"; else printf 'STUB PANE %s\n' "$X"; fi ;;
 "agent send-keys")
+  [ ! -e "$T/keys.after" ] || mv "$T/keys.after" "$T/pane.txt"
   echo '{"result":{}}' ;;
 "pane send-keys")
   [ ! -e "$T/pane.after" ] || [ "${*: -1}" != enter ] || mv "$T/pane.after" "$T/pane.txt"
@@ -290,7 +291,7 @@ sargs=(T004 --task "$task" --test "$testcmd" --lane "$lane" --roster "$roster")
 reset() { : > "$tmp/calls"; : > "$tmp/gh_calls"; }
 states() { rm -f "$tmp/n_get"; printf '%s\n' "$@" > "$tmp/states"; }
 fresh() {
-  rm -rf "$tmp"/repo-worker-* "$tmp"/rrepo-worker-* "$tmp"/repo-t00* "$tmp"/repo-9* "$tmp"/repo-autonomous_sessions "$tmp"/repo-fix_* "$tmp"/repo-real_* "$tmp"/repo-abc* "$tmp"/parasat-* "$tmp"/myrepo-* "$tmp"/rrepo-t00* "$tmp/rmarker" "$tmp/rguard" "$tmp"/n_* "$tmp/closed" "$tmp/resume_result" "$tmp/tc.json" "$tmp/s2" "$tmp/pane.txt" "$tmp/pane.after" "$tmp/pane.prompt" "$tmp"/pane.worker-*.txt "$tmp/swap.after" "$tmp/swap.at" "$tmp/made" "$tmp/order"
+  rm -rf "$tmp"/repo-worker-* "$tmp"/rrepo-worker-* "$tmp"/repo-t00* "$tmp"/repo-9* "$tmp"/repo-autonomous_sessions "$tmp"/repo-fix_* "$tmp"/repo-real_* "$tmp"/repo-abc* "$tmp"/parasat-* "$tmp"/myrepo-* "$tmp"/rrepo-t00* "$tmp/rmarker" "$tmp/rguard" "$tmp"/n_* "$tmp/closed" "$tmp/resume_result" "$tmp/tc.json" "$tmp/s2" "$tmp/pane.txt" "$tmp/pane.after" "$tmp/keys.after" "$tmp/pane.prompt" "$tmp"/pane.worker-*.txt "$tmp/swap.after" "$tmp/swap.at" "$tmp/made" "$tmp/order"
   printf 'x%s\n' "$RANDOM$RANDOM" > "$tmp/x"
   printf 'TASK BODY %s\nOwns: `src/a.py`.\n' "$(cat "$tmp/x")" > "$task"
   jq -nc '[{workspace_id:"w1P",label:"orchestrator"},{workspace_id:"stubDecoyWS",label:"notaworker"},{workspace_id:"stubMainWS",label:"main"}]' > "$tmp/ws.json"
@@ -337,6 +338,7 @@ unsentpane() { printf '%s\n' '' "$rule" "❯$nb$P" "$rule" '  [PONYTAIL]' '  ⏵
 sentpane() { printf '%s\n' "❯$nb$P" '● Working on it.' "$rule" "❯$nb" "$rule" '  ⏵⏵ auto mode on (shift+tab to cycle)'; }
 dialogpane() { printf '%s\n' ' ☐ Worker folder' '│ Which folder holds the brief.md?' '❯ 1. Newest brief.md folder (Recommended)' '     I pick the newest one.' '  2. I will type the path' '  3. Type something.' "$rule" '  4. Chat about this' 'Enter to select · ↑/↓ to navigate · Esc to cancel'; }
 qhash() { awk '{ print } /Enter to select/ { exit }' "$1" | tail -n 15 | sha256sum | cut -c1-12; }
+mqhash() { awk '{ print } /↑\/↓ to navigate · ←\/→ to switch · enter to select · esc to cancel/ { exit }' "$1" | tail -n 15 | sha256sum | cut -c1-12; }
 paneshown() { grep -qxF 'pane text:' <<<"$out" && grep -qxF "STUB PANE $(rnd)" <<<"$out"; }
 
 prej() {
@@ -936,6 +938,58 @@ check "AQ1b --text waits sleep 1 after the send-text and before the Enter" '[ "$
 mk; states done working; dialogpane > "$tmp/pane.txt"
 run bash "$script" answer T004 --keys 2
 check "AQ2 open question while done: --keys sends the key" '[ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t2"'
+mtfoot='↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel'
+mtpane() {
+  cat <<'EOF'
+───────────────────────────────────────────────────────────────────────────────
+  Ask  Shared rule   Headless   Submit
+
+  │ P2 (lock retry): Codex says skills/st/SKILL.md (the shared verify rule,
+  │ used by the Quick lane too) still says 'Send back any FAIL', so a lock
+  │ timeout in Quick goes back to st-build. That file is not in the agreed
+  │ file list. What do I do?
+  ❯ 1. Add 1 line to st/SKILL.md (Recommended)
+       One exception line in the shared verify rule: a FAIL test exited 75
+       with a 'lock: waited' line is re-run, not sent back. Covers Full, Fast
+       and Quick in one place. One more file, one more pin.
+    2. Keep the agreed file list
+       The rule stays only in st-build and st-fast skills. The Quick lane
+       keeps today's behavior. I name the gap on the Open line of result.md.
+    3. Type something else
+
+  ↑/↓ to navigate · ←/→ to switch · enter to select · esc to cancel
+─────────────────────────────────────────────────────────────────── worker-p2 ─
+EOF
+}
+mtpane2() { printf '%s\n' '←  ☒ Folder  ☐ Branch  ✔ Submit  →' '' 'Which branch do you want?' '' '❯ 1. main' '  2. develop' '  3. Type something else' "$rule" '  4. Chat about this' '' "$mtfoot"; }
+mtlook() { mtpane | sed 's/^    3\. Type something else$/&\n    4. Type something/'; }
+mtdone() { printf 'RESULT FILE %s\n' "$(rnd)" > "$(wt)/result.md"; }
+mk; states done working; mtpane > "$tmp/pane.txt"
+run bash "$script" answer T004 --keys 1
+check "MT1 multi-tab question while done: --keys sends the key" '[ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t1"'
+mk; states done; mtpane > "$tmp/pane.txt"; mtdone
+run bash "$script" wait T004
+check "MT2 multi-tab question, done, result file: exit 4, state blocked, one screen line with the mqhash block hash" '[ $rc = 4 ] && hasline "state\tblocked\tworker-t004\t%s" "$(pane)" && [ "$(grep -c "^screen" <<<"$out")" = 1 ] && [ "$(shash)" = "$(mqhash "$tmp/pane.txt")" ] && ! grep -q "^state	finished" <<<"$out"'
+mk; states done working; mtlook > "$tmp/pane.txt"
+run bash "$script" answer T004 --text "x"
+check "MT3 --text on Type something else picks 3, not the lookalike 4: types, Enter, exit 0" '[ $rc = 0 ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\nagent\tsend-keys\tworker-t004\t3\npane\tsend-text\t%s\tx\npane\tsend-keys\t%s\tenter\nagent\twait\tworker-t004\t--until\tworking\t--timeout\t5000\nagent\tget\tworker-t004" "$(pane)" "$(pane)")" ]'
+mk; states done; mtpane > "$tmp/pane.txt"; mtdone
+mtpane2 > "$tmp/keys.after"
+run bash "$script" answer T004 --keys 1
+rc1=$rc
+run bash "$script" wait T004; h2=$(shash)
+check "MT4 tab 2 after the tab-1 key: wait is blocked with the tab-2 hash" '[ $rc1 = 0 ] && [ $rc = 4 ] && hasline "state\tblocked\tworker-t004\t%s" "$(pane)" && [ "$h2" = "$(mqhash <(mtpane2))" ] && [ "$h2" != "$(mqhash <(mtpane))" ]'
+reset
+run bash "$script" answer T004 --screen "$h2" --keys 2
+check "MT4b answer --screen with the tab-2 hash sends key 2" '[ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t2"'
+mk; states done working; mtpane | sed 's/3. Type something else$/3. Type something else./' > "$tmp/pane.txt"
+run bash "$script" answer T004 --text "x"
+check "MT5 --text on 3. Type something else (period) picks 3" '[ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t3" && hascall "pane\tsend-text\t%s\tx" "$(pane)"'
+mk; states done; printf '%s\n' 'Done. Ran the tests.' 'Keyboard help · enter to select · esc to cancel' 'Press enter to select the next item in the menu.' > "$tmp/pane.txt"; mtdone
+run bash "$script" wait T004
+check "MT6 no dialog, done, result file: wait says finished, exit 0, no screen line" '[ $rc = 0 ] && grep -q "^state	finished" <<<"$out" && [ "$(grep -c "^screen" <<<"$out")" = 0 ]'
+run bash "$script" answer T004 --keys 1
+check "MT6b answer says not blocked: done, sends nothing" '[ $rc = 1 ] && [ "$out" = "not blocked: done" ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'
 mk; states done; dialogpane | grep -v 'Type something' > "$tmp/pane.txt"
 run bash "$script" answer T004 --text "use main"
 check "AQ3 no Type something option: exit 1, the line, nothing sent" '[ $rc = 1 ] && [ "$out" = "The question has no \"Type something.\" option. Answer with --keys." ] && [ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
@@ -950,6 +1004,11 @@ truncreview() { enterreview | sed 1,6d; }
 typereview() { realreview | sed 's/→ Add the line (Recommended)/→ 1. Type something./'; }
 typeready() { reviewpane | sed 's/→ Newest brief.md folder/→ 1. Type something./'; }
 rhash() { sed -n '/^Review your answers$/,/^  2\. Cancel$/p' "$1" | sha256sum | cut -c1-12; }
+mk; states done; { reviewpane; printf '%s\n' "$mtfoot"; } > "$tmp/pane.txt"
+run bash "$script" wait T004; h7=$(shash); rc7=$rc; n7=$(grep -c "^screen" <<<"$out")
+states done working; { reviewpane; printf '%s\n' "$mtfoot"; } > "$tmp/pane.txt"
+run bash "$script" answer T004 --screen "$h7" --keys 1
+check "MT7 Ready screen with the lowercase footer below 2. Cancel: wait exit 4 with one screen line, answer --screen --keys 1 sends key 1" '[ $rc7 = 4 ] && [ "$n7" = 1 ] && [ -n "$h7" ] && [ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t1"'
 mk; states done working; reviewpane > "$tmp/pane.txt"
 run bash "$script" answer T004 --keys 1
 check "AQ6 review screen while done, --keys 1 with no --screen: exit 1, the no-screen-hash line, nothing sent (QD18 sends it with --screen)" '[ $rc = 1 ] && [ "$out" = "The pane shows a review screen with no screen hash. Answer it in the worker pane. Nothing sent." ] && [ "$(cnt "^(agent|pane)\tsend-keys\t")" = 0 ]'

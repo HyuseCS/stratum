@@ -256,6 +256,7 @@ anchor() {
   awk '{ l[NR] = $0 }
     /^[[:space:]]*Review your answers[[:space:]]*$/ { h = NR; c++ }
     /Enter to select/ { a = NR }
+    /^[[:space:]]*↑\/↓ to navigate · ←\/→ to switch · enter to select · esc to cancel[[:space:]]*$/ && !d { a = NR }
     /^[[:space:]]*Ready to submit your answers\?[[:space:]]*$/ { a = NR; d++ }
     END {
       if (c > 1 || d > 1) exit 1
@@ -830,7 +831,7 @@ answer)
     ! rsign "$SC" || fail "The pane shows the review screen. Answer it with --keys. Nothing sent."
     if [ -n "$q" ]; then
       if [ -n "${scr+x}" ]; then k=$BT; else readpane || fail "Cannot read the pane of $N."; k=$(<"$t"); ! rsign "$k" || fail "The pane shows the review screen. Answer it with --keys. Nothing sent."; fi
-      k=$(sed -nE 's/^[^0-9]*([0-9]+)\. Type something\.[[:space:]]*$/\1/p' <<<"$k" | tail -n 1)
+      k=$(sed -nE 's/^[^0-9]*([0-9]+)\. Type something(\.| else\.?)[[:space:]]*$/\1/p' <<<"$k" | tail -n 1)
       [ -n "$k" ] || fail "The question has no \"Type something.\" option. Answer with --keys."
       h agent send-keys "$N" "$k"
     fi
