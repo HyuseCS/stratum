@@ -74,7 +74,7 @@ model {
   skills.st -[reads]-> stratum.handoff-md 'last session handoff'
   skills.st -[reads]-> project.graphify-out-graph-report-md 'impact areas of the task'
   skills.st -[starts]-> skills.st-triage 'issue numbers'
-  skills.st -[passes]-> hooks.st-phase-py 'Lane line with the risk level'
+  skills.st -[passes]-> hooks.st-phase-py 'Lane line with the risk level, also in the skill args or agent prompt'
   skills.st -[passes]-> user 'lane and risk line, big decisions and the small-decision list'
   skills.st -[starts]-> skills.st-define 'feature description'
   skills.st -[starts]-> skills.st-plan 'feature in state.json'

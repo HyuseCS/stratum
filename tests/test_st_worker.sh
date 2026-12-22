@@ -3231,10 +3231,10 @@ states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script"
 spr2=$rc; spd2=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out"); spf2=$(cat "$bt.progress" 2>/dev/null)
 check "SP3 run 1 leaves <digest> 1" '[ "$spr1" = 3 ] && [ -n "$spd1" ] && [ "$spf1" = "$spd1 1" ]'
 check "SP3 one more commit: exit 3, a new progress digest, the count file is <new digest> 0" '[ "$spr2" = 3 ] && [ -n "$spd2" ] && [ "$spd2" != "$spd1" ] && [ "$spf2" = "$spd2 0" ]'
-mk; rm -f "$bt" "$bt.progress"; states working; printf '%s\n' '✻ Working… (12s · esc to interrupt)' '1234 tokens' > "$tmp/pane.txt"
+mk; rm -f "$bt" "$bt.progress"; states working; printf '%s\n' '✻ Lollygagging… (10m 29s · ↓ 12.2k tokens)' '1234 tokens' > "$tmp/pane.txt"
 STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
 spr1=$rc; spd1=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
-printf '%s\n' '✶ Pondering… (57s · esc to interrupt)' '5678 tokens' > "$tmp/pane.txt"
+printf '%s\n' '✽ Lollygagging… (12m 8s · ↓ 16.3k tokens)' '5678 tokens' > "$tmp/pane.txt"
 states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
 spr2=$rc; spd2=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
 check "SP4 the same pane text with other seconds and token counts: exit 3 twice, the same progress digest" '[ "$spr1" = 3 ] && [ "$spr2" = 3 ] && [ -n "$spd1" ] && [ "$spd2" = "$spd1" ]'

@@ -10,7 +10,9 @@ items() { local f=$root/$1 lead=$2 ok=0 i; has "$f" "$lead" || ok=1; shift 2; fo
 while IFS='|' read -r id file phrase; do
   check "$id" 'has "$root/$file" "$phrase"'
 done <<'TABLE'
-R1|skills/st/SKILL.md|`Lane: <lane>, risk <level>
+R1|skills/st/SKILL.md|`Lane: <lane>, risk <level> (<area>:
+R1|skills/st/SKILL.md|args of the lane skill
+R1|skills/st/SKILL.md|the prompt of the agent:
 R2|skills/st/SKILL.md|Risk level: High for privacy
 R5|skills/st-build/advisor.md|`advisors: both`: Codex runs,
 R6|skills/st-build/advisor.md|tries | Codex, then both

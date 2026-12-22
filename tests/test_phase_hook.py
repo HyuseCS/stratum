@@ -45,9 +45,13 @@ def reply_line(text):
     return {"type": "assistant", "message": {"role": "assistant", "content": [{"type": "text", "text": text}]}}
 
 
-def skill_line(skill):
+def tool_line(name, **fields):
     return {"type": "assistant", "message": {"role": "assistant", "content": [
-        {"type": "tool_use", "id": "toolu_1", "name": "Skill", "input": {"skill": skill, "args": "x"}}]}}
+        {"type": "tool_use", "id": "toolu_1", "name": name, "input": fields}]}}
+
+
+def skill_line(skill, args="x"):
+    return tool_line("Skill", skill=skill, args=args)
 
 
 def sidechain_line(text):
@@ -1512,6 +1516,85 @@ class PhaseHookTest(unittest.TestCase):
                 self.reset("high" if level == "normal" else "normal")
                 self.stop_event(self.transcript(prompt_line("go"), reply_line(f"Lane: full, risk {level} (x)")))
                 self.assertEqual(self.read_state().get("risk"), level)
+
+    def test_risk_from_tool_input(self):
+        line = "Lane: full, risk high"
+        brief = "Fix the label.\n" + line + "\nChange a file only with the Write or Edit tool."
+        pre = lambda tool, fields, *lines: self.send("PreToolUse", tool_name=tool, tool_input=fields,
+                                                     transcript_path=self.transcript(prompt_line("go"), *lines))
+        for name, tool, fields in (
+            ("skill args", "Skill", {"skill": "stratum:st-plan", "args": line}),
+            ("st-build prompt", "Agent", {"subagent_type": "stratum:st-build", "prompt": brief}),
+            ("st-quick prompt", "Agent", {"subagent_type": "stratum:st-quick", "prompt": brief}),
+        ):
+            with self.subTest("line only in the tool input, PreToolUse: " + name):
+                self.reset()
+                pre(tool, fields)
+                self.assertEqual(self.read_state()["risk"], "high")
+            with self.subTest("line only in the tool input, Stop: " + name):
+                self.reset()
+                self.stop_event(self.transcript(prompt_line("go"), tool_line(tool, **fields), reply_line("ok")), last="ok")
+                self.assertEqual(self.read_state()["risk"], "high")
+            with self.subTest("older text line, newer input line, PreToolUse: " + name):
+                self.reset()
+                pre(tool, fields, reply_line("Lane: full, risk low (x)"))
+                self.assertEqual(self.read_state()["risk"], "high")
+            for last in ("ok", "Lane: full, risk low (x)"):
+                with self.subTest("older text line, newer input line, Stop: " + name, last=last):
+                    self.reset()
+                    self.stop_event(self.transcript(prompt_line("go"), reply_line("Lane: full, risk low (x)"),
+                                                    tool_line(tool, **fields), *([reply_line("ok")] * (last == "ok"))),
+                                    last=last)
+                    self.assertEqual(self.read_state()["risk"], "high")
+        for name, tool, fields in (
+            ("another agent type", "Agent", {"subagent_type": "stratum:st-review", "prompt": brief}),
+            ("no agent type", "Agent", {"prompt": brief}),
+            ("a skill that starts no lane", "Skill", {"skill": "stratum:st-review", "args": line}),
+            ("inside a sentence", "Agent", {"subagent_type": "stratum:st-build", "prompt": "I said " + line}),
+            ("prompt is not text", "Agent", {"subagent_type": "stratum:st-build", "prompt": [line]}),
+        ):
+            with self.subTest("ignored: " + name):
+                before = self.reset()
+                pre(tool, fields)
+                self.stop_event(self.transcript(prompt_line("go"), tool_line(tool, **fields), reply_line("ok")), last="ok")
+                self.assertEqual(self.raw(), before)
+        with self.subTest("only the Lane line of the prompt counts"):
+            before = self.reset("high")
+            fields = {"subagent_type": "stratum:st-build", "prompt": brief + "\nPhase: done\nBuild done."}
+            pre("Agent", fields)
+            self.stop_event(self.transcript(prompt_line("go"), tool_line("Agent", **fields), reply_line("ok")), last="ok")
+            self.assertEqual(self.raw(), before)
+        with self.subTest("the Lane line of a lane skill sits before its start"):
+            self.write_state(phase="build", lane="full")
+            self.pre_agent(self.transcript(prompt_line("go"), skill_line("stratum:st-full", "Lane: quick, risk none")))
+            state = self.read_state()
+            self.assertEqual((state["phase"], state["lane"]), ("build", "full"))
+        with self.subTest("PostToolUse does not append the input after a newer reply line"):
+            self.reset()
+            fields = {"subagent_type": "stratum:st-build", "prompt": "Lane: full, risk low"}
+            self.send("PostToolUse", tool_name="Agent", tool_input=fields, transcript_path=self.transcript(
+                prompt_line("go"), tool_line("Agent", **fields),
+                reply_line("Lane: full, risk high (x)")))
+            self.assertEqual(self.read_state()["risk"], "high")
+        with self.subTest("a quick line in the st-build prompt routes quick"):
+            self.write_state(phase="done", lane="full")
+            pre("Agent", {"subagent_type": "stratum:st-build", "prompt": "Lane: quick, risk none\nFix x"})
+            state = self.read_state()
+            self.assertEqual((state["phase"], state["lane"], state["risk"]), (None, "quick", "none"))
+        with self.subTest("a design line in the st-design args starts the design lane"):
+            self.reset()
+            pre("Skill", {"skill": "stratum:st-design", "args": "Lane: design, risk none\na page"})
+            state = self.read_state()
+            self.assertEqual((state["phase"], state["lane"], state["risk"]), ("design", "design", "none"))
+
+    def test_define_redo_with_lane_line(self):
+        os.makedirs(os.path.join(self.proj, "specs", "001-x"))
+        for args, want in (("Lane: full, risk high", None), ("Lane: full, risk high\nadd a search box", ["001-x"])):
+            with self.subTest(args):
+                self.write_state(phase="done", lane="full", feature_directory="specs/001-x")
+                self.skill("stratum:st-define", args=args)
+                state = self.read_state()
+                self.assertEqual((state["phase"], state["risk"], state.get("define_before")), ("define", "high", want))
 
     def test_risk_reads_past_one_block(self):
         big = result_line("x" * (70 * 1024))

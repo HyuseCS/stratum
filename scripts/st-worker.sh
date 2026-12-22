@@ -224,7 +224,7 @@ screen() { SC=; paneread || return; SC=$(sed $'s/\e\\[[0-9;]*[A-Za-z]//g' <<<"$P
 digest() {
   screen || PT=
   rx "git --no-optional-locks -C $Q rev-parse HEAD; git --no-optional-locks -C $Q status --porcelain --untracked-files=all; git --no-optional-locks -C $Q diff HEAD | git hash-object --stdin; { cd $Q && git --no-optional-locks ls-files -o --exclude-standard -z | xargs -0 -r sha256sum -- 2>/dev/null; }" >"$t" || :
-  D=$(printf '%s\n' "$(grep -av 'esc to interrupt' <<<"$SC" | tr -d 0-9)" "$(cat -- "$t")" | sha256sum)
+  D=$(printf '%s\n' "$(LC_ALL=C.UTF-8 grep -avE 'esc to interrupt|^[[:space:]]*[^[:space:]] [^(]*… \(([^)]* )?[0-9]+[hms]' <<<"$SC" | tr -d 0-9)" "$(cat -- "$t")" | sha256sum)
   D=${D:0:16}
 }
 count() { [ -f "$bf.progress" ] && [ ! -L "$bf.progress" ] && CC=$(cat -- "$bf.progress" 2>/dev/null) && [[ $CC =~ ^([0-9a-f]{16})\ ([0-9]+)$ ]]; }
