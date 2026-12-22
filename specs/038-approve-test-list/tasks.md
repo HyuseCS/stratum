@@ -168,7 +168,7 @@ None. US1 holds the stored test that the other stories do not need.
 ## Phase 8: Polish
 
 - [X] T014 Run quickstart.md Q1 and Q2 on the merged result of all stories. Expect each file exit 0 and TL9 `OK`. Changes no file. Test: python3 tests/test_approve_hook.py && bash tests/test_st_worker.sh && bash tests/test_worker_rules.sh && bash tests/test_on_demand.sh && bash tests/test_lane_steps.sh && bash tests/test_lock_rules.sh && bash tests/test_state.sh && bash tests/test_pin_unique.sh && bash tests/test_harness_model.sh && python3 tests/test_git_guard.py && python3 tests/test_phase_hook.py.
-- [ ] T015 Operator check, **gate: the first release that ships this change**. The orchestrator runs quickstart.md Q3 (L1 to L4) after the build and before the PR merge, in a `claude --plugin-dir /home/hyuse/Desktop/stratum-161_p3` session with the user's own `/stratum:st-autonomous on`, and records the result in the PR body (SC-003). A builder does not run it; it goes on the Open line of `result.md`. Changes no file. Test: quickstart.md Q3 pass lines L1 to L4, read by the orchestrator.
+- [X] T015 Operator check, **gate: the first release that ships this change**. The orchestrator runs quickstart.md Q3 (L1 to L4) after the build and before the PR merge, in a `claude --plugin-dir /home/hyuse/Desktop/stratum-161_p3` session with the user's own `/stratum:st-autonomous on`, and records the result in the PR body (SC-003). A builder does not run it; it goes on the Open line of `result.md`. Changes no file. Test: quickstart.md Q3 pass lines L1 to L4, read by the orchestrator.
 
 ---
 
