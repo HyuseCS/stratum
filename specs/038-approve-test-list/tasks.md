@@ -85,7 +85,7 @@ None. US1 holds the stored test that the other stories do not need.
     - TW13 NEW: the brief of an autonomous `start` holds the C7 line once (`grep -cxF`); the brief of a `start` without `--autonomous` holds it zero times.
   - Red run before T006: `bash tests/test_st_worker.sh` exits 1 (the TW NEW checks and the changed ADP checks fail, since the base `adopt` refuses `--test`). Green command in T006: the same command, exit 0.
   Owns: `tests/test_st_worker.sh`. Test: bash tests/test_st_worker.sh.
-- [ ] T004 [P] [US1] Doc pins in tests/test_worker_rules.sh and tests/test_on_demand.sh (FR-012, US1 part).
+- [X] T004 [P] [US1] Doc pins in tests/test_worker_rules.sh and tests/test_on_demand.sh (FR-012, US1 part).
   - W15 NEW: the phrase becomes only `In autonomous build mode a worker's permission prompt goes to the orchestrator, which approves only the worker's test command`.
   - W15c NEW (advisor AF2): like D1 at tests/test_worker_rules.sh:366, `diff` the README.md line that starts `- **Autonomous build mode.** ` with the line in the ```` ```text ```` block under `## C8.` of `specs/038-approve-test-list/contracts/interfaces.md`, read with `awk` at run time. The test holds no copy of the C8 text. It prints `ok   W15c ...` or `FAIL W15c ...` and sets `fail=1`.
   - W3b NEW: in its items row, replace `a test|a lint` with `the worker's test command|in the test lock form`.

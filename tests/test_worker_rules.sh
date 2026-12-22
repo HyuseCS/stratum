@@ -35,7 +35,13 @@ W11|skills/st-worker/SKILL.md|sends a phase's `[P]` tasks
 W12|skills/st/SKILL.md|open workspaces for agents
 W13|skills/st-herdr-workspace/SKILL.md|This is a manual tool.
 W14|skills/st-worker/SKILL.md|its own herdr workspace
-W15|README.md|In autonomous build mode a worker's permission prompt goes to the orchestrator, which approves only a test, a lint, an edit inside the worker's worktree, or a commit of the task's own files on the worker's own branch with no `--amend` and no `--no-verify`, one time. Never put `st-worker.sh` on a permission allow list: each `approve` call names the full command it approves, and your permission check must see it. The hook acts only while autonomous build mode is on for the orchestrator's session (the main checkout's `.stratum/autonomous/` folder holds an entry named with the session id in the worker's session file). For a commit it checks that the command's git parts are only `git add` and `git commit`, the branch is the worker's, every staged file is one the task owns, and there is no `--amend`, no `--no-verify` and no option it does not know. A commit on the worker's own branch runs with no prompt (`commit: auto`), so it is checked at the review, not here. In a worker session, a check before every Bash command, Edit, Write, Read, Grep and Glob blocks any that touches `.stratum/approve/`, `.stratum/autonomous` or `.stratum/worker`, and any Bash command that runs `st-worker.sh` with `approve`, `pass`, `autonomous-on`, `autonomous-off`, `wait`, `start`, `resend`, `followup`, `watch` or `adopt`. It also blocks an Edit, Write, MultiEdit or NotebookEdit of `.stratum/git-guard.json`, and a Bash command that names that file unless each of its commands is a read (`cat`, `head`, `tail`, `jq`, `grep`, `wc`, `ls`, `stat` or `diff`) with no redirect other than to `/dev/null`. Workers run as the same OS user as you, so this is a guard against mistakes and simple prompt injection, not a wall: a worker that works around it on purpose, for example by building that path at run time, is not stopped. A write outside the worker's worktree still prompts and goes to the user.
+W15|README.md|In autonomous build mode a worker's permission prompt goes to the orchestrator, which approves only the worker's test command
+TD2|specs/010-workflow-overhaul/spec.md|small and safe (its test command,
+TD3|specs/010-workflow-overhaul/spec.md|worker's test command word for word (feature 038)
+TD5|skills/st-worker/SKILL.md|kept the command out
+TD7|docs/harness/model/hooks.c4|a request only for the worker test command
+TD8|docs/harness/model/data.c4|the session id and the test command
+TD9|docs/harness/model/scripts.c4|owns, session and test files
 W16|skills/st-worker/SKILL.md|is small and safe only
 W16a|skills/st-worker/SKILL.md|Any other commit goes
 W17|skills/st-worker/SKILL.md|a fifth roster field
@@ -312,7 +318,7 @@ W29|skills/st-worker/SKILL.md|Name the dialog's action|in the Bash description|t
 W1a|skills/st-worker/SKILL.md|Never pick an option|"don't ask again"|"this session"|"in the future"
 W1b|skills/st-worker/SKILL.md|No one-time yes, an action|on the never list|worker's own classifier blocked|one you do not recognise|send no key|the exact dialog text
 W2|skills/st-worker/SKILL.md|A normal-mode dialog has no|`branch` or `staged` line|check the commit rule|take the staged paths|from its `git add`|the dialog to the user|does not show a part
-W3b|skills/st-worker/SKILL.md|Approve it one time only|small and safe|a test|a lint|an edit inside|the worker's own worktree|commit as the next line|`bash <plugin root>/scripts/st-worker.sh approve <id> --request <rid> --input-hash <hash> --record <approvals file> [--machine <m>]`|the `inputhash` line
+W3b|skills/st-worker/SKILL.md|Approve it one time only|small and safe|the worker's test command|in the test lock form|an edit inside|the worker's own worktree|commit as the next line|`bash <plugin root>/scripts/st-worker.sh approve <id> --request <rid> --input-hash <hash> --record <approvals file> [--machine <m>]`|the `inputhash` line
 W3d|skills/st-worker/SKILL.md|A request for an action|the worker's own classifier blocked|goes to the user
 W16|skills/st-worker/SKILL.md|is small and safe only|when all are true|are only `git add <paths>`|and `git commit`|in the worker's own worktree|on the worker's own branch|stages only files|its task owns|every path on the `staged`|no `--amend`|no `--no-verify`
 W16a|skills/st-worker/SKILL.md|Any other commit goes|to the user.
@@ -364,6 +370,7 @@ done
 log "$mon" '- A small work question'
 if [ -f "$mon" ] && [ "$(grep -cF -e '- A permission dialog that shows' -e '- A dialog that does not show' "$mon")" = 2 ] && ! grep -F -A1 -e '- A permission dialog that shows' -e '- A dialog that does not show' "$mon" | grep -qF advisor && grep -F -A1 -e '- A small work question' "$mon" | grep -qF 'call `advisor` first'; then echo "ok   M21 no advisor for a permission dialog"; else echo "FAIL M21 no advisor for a permission dialog"; fail=1; fi
 if [ -f "$mon" ] && diff <(awk '/^````$/{c=0} c; /^````markdown$/{c=1}' "$root/specs/022-worker-monitors/contracts/monitor-agent.md") "$mon" >/dev/null; then echo "ok   D1 agent file equals the fenced block of contracts/monitor-agent.md"; else echo "FAIL D1 agent file equals the fenced block of contracts/monitor-agent.md"; fail=1; fi
+if diff <(grep -F -- '- **Autonomous build mode.** ' "$root/README.md") <(awk '/^## C8\./{s=1} s&&/^```$/{c=0} c; s&&/^```text$/{c=1}' "$root/specs/038-approve-test-list/contracts/interfaces.md") >/dev/null; then echo "ok   W15c README bullet equals the C8 block"; else echo "FAIL W15c README bullet equals the C8 block"; fail=1; fi
 if [ "$(grep -cF 'Never approve a push' "$root/skills/st-worker/SKILL.md")" = 1 ]; then echo "ok   O1 never list once"; else echo "FAIL O1 never list once"; fail=1; fi
 if [ "$(grep -cF -- '`worker-<id> has no monitor: this session watches it.`' "$root/skills/st-worker/SKILL.md")" = 2 ]; then echo "ok   K17"; else echo "FAIL K17"; fail=1; fi
 off=$(grep -nF 'autonomous build mode is on for this session: before you write' "$root/skills/st-handoff/SKILL.md" | cut -d: -f1)
@@ -374,6 +381,9 @@ while IFS='|' read -r id file phrase; do
   if [ -f "$root/$file" ] && ! grep -qF -- "$phrase" "$root/$file"; then echo "ok   $id gone"; else echo "FAIL $id gone"; fail=1; fi
 done <<'TABLE'
 G2|skills/st-worker/SKILL.md|a tool permission for the task's own command
+TD1|README.md|which approves only a test, a lint
+TD4|specs/010-workflow-overhaul/spec.md|a lint
+TD10|skills/st-worker/SKILL.md|(a test, a lint,
 G3|skills/st-worker/SKILL.md|The build loop (/stratum:st-build) does not use workers.
 G4|skills/st/SKILL.md|rm -f "$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")/.stratum/autonomous"
 G5|skills/st-worker/SKILL.md|is never yours to answer in normal mode
