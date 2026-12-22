@@ -19,7 +19,7 @@ the hook writes `drop(root, "not-test", "", command)`, writes nothing to stdout 
 "The command is the stored test" means one of:
 
 - `command == test`, or
-- the lock form (D15): `m = re.match(r"bash (\S+)", command)` matches; `W = m.group(1).strip("'\"")` holds only `[\w./~+-]` characters (`re.fullmatch`, so no `$(...)`, backtick, `;`, `&` or `|` hides in the path word) and resolves to `LOCK` (`os.path.realpath(os.path.join(cwd, os.path.expanduser(W))) == LOCK`). `is_lock(cwd, w)` does both checks, for `request()` and for the lead word of `bash_ok()`; and `command[m.end():] == " -- bash -c '" + test.replace("'", "'\\''") + "'"` exactly. A double-quoted inner part, an extra space, flag, redirect, pipe or trailing word means no match.
+- the lock form (D15): `m = re.match(r"bash (\S+)", command)` matches; `W = m.group(1).strip("'\"")` holds only `[\w./+-]` characters and does not start with `-` (`re.fullmatch`, so no `$(...)`, backtick, `;`, `&` or `|` hides in the path word, and bash cannot read it as an option); a leading `~/` is accepted only when the word has no quotes, because bash does not expand a quoted `~`; and the word resolves to `LOCK` (`os.path.realpath(os.path.join(cwd, os.path.expanduser(W))) == LOCK`). `is_lock(cwd, w)` does both checks, for `request()` and for the lead word of `bash_ok()`; and `command[m.end():] == " -- bash -c '" + test.replace("'", "'\\''") + "'"` exactly. A double-quoted inner part, an extra space, flag, redirect, pipe or trailing word means no match.
 
 A commit that `bash_ok()` stops still writes `never-list` (as today). Edit tools are unchanged.
 

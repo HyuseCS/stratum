@@ -787,9 +787,16 @@ class ApproveHookTest(unittest.TestCase):
         rel = os.path.relpath(LOCK_SH, self.root)
         rest = " -- bash -c 'bash tests/x.sh'"
         self.assertSent(self.bash(f"bash {rel}{rest}"))
-        for word in [f"$(id)/../{rel}", f"`id`/../{rel}", f"x;id;/../{rel}"]:
+        for word in [f"$(id)/../{rel}", f"`id`/../{rel}", f"x;id;/../{rel}", f"-/../{rel}", f"'-/../{rel}'"]:
             with self.subTest(word=word):
                 self.not_test(f"bash {word}{rest}")
+        home = os.path.dirname(os.path.dirname(LOCK_SH))
+        env = {"HOME": home}
+        tilde = "~/" + os.path.relpath(LOCK_SH, home)
+        self.assertSent(self.bash(f"bash {tilde}{rest}", env=env))
+        for word in [f"'{tilde}'", f'"{tilde}"']:
+            with self.subTest(word=word):
+                self.not_test(f"bash {word}{rest}", env=env)
 
     def test_tl4_a_test_runner_is_sent_when_it_is_the_stored_test(self):
         for command in TEST_RUNNERS:

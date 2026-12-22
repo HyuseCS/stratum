@@ -20,3 +20,6 @@ summary: US1 and US2 decisions: accepted; NUL item changed to a fail-closed catc
 
 ## decisions | 2026-12-22T06:14:34Z | /advisor
 summary: US3 decisions: accepted; folder removal turns off autonomous mode for answer and goal (named to user, not under D20 text); TW16 vacuous check fixed in final round
+
+## diff | 2026-12-22T07:00:56Z | /advisor
+summary: End-of-Build diff from 01c2065: split_commands, lock2 catch and answer check read correct; quoted ~ and leading - in the lock path word fixed in is_lock with pins; vacuous --never row removed

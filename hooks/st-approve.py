@@ -228,8 +228,9 @@ def edit_ok(root, cwd, path):
 
 
 def is_lock(cwd, w):
-    w = w.strip("'\"")
-    return bool(re.fullmatch(r"[\w./~+-]+", w)) and os.path.realpath(os.path.join(cwd, os.path.expanduser(w))) == LOCK
+    s = w.strip("'\"")
+    return bool(re.fullmatch(r"(~/)?(?!-)[\w./+-]+" if s == w else r"(?!-)[\w./+-]+", s)) \
+        and os.path.realpath(os.path.join(cwd, os.path.expanduser(s))) == LOCK
 
 
 def bash_ok(root, cwd, command):
