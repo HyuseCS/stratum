@@ -35,7 +35,7 @@ A new page that also needs API, data or sign-in work goes to Full.
 
 Before the first lane skill or agent starts, Quick too, say it in one line: `Lane: <lane>, risk <level> (<area>: <why>). Say "full", "fast", "quick" or "design" to override. Say "risk high", "risk normal" or "risk low" to change the risk.`
 Risk level: High for privacy and access, the data model, contracts, secrets, money, or work that cannot be undone. Normal for other Full work. Low for Fast. None for Quick and Design.
-Also put `Lane: <lane>, risk <level>` on its own line in the args of the lane skill, or in the prompt of the agent: the Stratum hook writes the risk from it. On the user's "risk <level>", say the `Lane:` line again with the new level.
+Also put `Lane: <lane>, risk <level>` alone on the first line of the args of the lane skill, or of the prompt of the agent: the Stratum hook writes the risk from it. On the user's "risk <level>", say the `Lane:` line again with the new level.
 Then run the lane. If the user overrides, use their lane.
 
 ## 2. Run the lane

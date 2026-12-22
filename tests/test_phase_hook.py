@@ -1519,13 +1519,14 @@ class PhaseHookTest(unittest.TestCase):
 
     def test_risk_from_tool_input(self):
         line = "Lane: full, risk high"
-        brief = "Fix the label.\n" + line + "\nChange a file only with the Write or Edit tool."
+        brief = line + "\nFix the label.\nChange a file only with the Write or Edit tool."
         pre = lambda tool, fields, *lines: self.send("PreToolUse", tool_name=tool, tool_input=fields,
                                                      transcript_path=self.transcript(prompt_line("go"), *lines))
         for name, tool, fields in (
             ("skill args", "Skill", {"skill": "stratum:st-plan", "args": line}),
             ("st-build prompt", "Agent", {"subagent_type": "stratum:st-build", "prompt": brief}),
             ("st-quick prompt", "Agent", {"subagent_type": "stratum:st-quick", "prompt": brief}),
+            ("blank lines before the line", "Agent", {"subagent_type": "stratum:st-build", "prompt": "\n\n  " + brief}),
         ):
             with self.subTest("line only in the tool input, PreToolUse: " + name):
                 self.reset()
@@ -1551,6 +1552,8 @@ class PhaseHookTest(unittest.TestCase):
             ("no agent type", "Agent", {"prompt": brief}),
             ("a skill that starts no lane", "Skill", {"skill": "stratum:st-review", "args": line}),
             ("inside a sentence", "Agent", {"subagent_type": "stratum:st-build", "prompt": "I said " + line}),
+            ("quoted below the first line", "Agent", {"subagent_type": "stratum:st-build",
+                                                      "prompt": "T004: the reply must be:\n- `Lane: quick, risk none`"}),
             ("prompt is not text", "Agent", {"subagent_type": "stratum:st-build", "prompt": [line]}),
         ):
             with self.subTest("ignored: " + name):
@@ -1558,6 +1561,16 @@ class PhaseHookTest(unittest.TestCase):
                 pre(tool, fields)
                 self.stop_event(self.transcript(prompt_line("go"), tool_line(tool, **fields), reply_line("ok")), last="ok")
                 self.assertEqual(self.raw(), before)
+        with self.subTest("a line below the first line of the args does not count"):
+            self.reset()
+            pre("Skill", {"skill": "stratum:st-build", "args": "T004\n" + line})
+            self.assertEqual(self.read_state()["risk"], "normal")
+        with self.subTest("a quoted line below the real first line does not count"):
+            before = self.reset("high")
+            fields = {"subagent_type": "stratum:st-build", "prompt": brief + "\nThe reply must be:\nLane: quick, risk none"}
+            pre("Agent", fields)
+            self.stop_event(self.transcript(prompt_line("go"), tool_line("Agent", **fields), reply_line("ok")), last="ok")
+            self.assertEqual(self.raw(), before)
         with self.subTest("only the Lane line of the prompt counts"):
             before = self.reset("high")
             fields = {"subagent_type": "stratum:st-build", "prompt": brief + "\nPhase: done\nBuild done."}

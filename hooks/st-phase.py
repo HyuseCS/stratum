@@ -91,8 +91,8 @@ def lane_input(b):
         words = i.get("prompt")
     else:
         return []
-    return [f"Lane: {lane}, risk {level}{INPUT}" for lane, level in RISK.findall(words)] \
-        if isinstance(words, str) else []
+    said = isinstance(words, str) and RISK.match(words.lstrip())
+    return [f"Lane: {said[1]}, risk {said[2]}{INPUT}"] if said else []
 
 
 def block_text(b):

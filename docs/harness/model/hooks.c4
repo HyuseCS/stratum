@@ -211,7 +211,7 @@ model {
 
   hooks.st-phase-py -[reads]-> stratum.state-json 'phase, lane, feature directory, skill and define_before'
   hooks.st-phase-py -[reads]-> project.specs 'spec folder names before and after a Define'
-  hooks.st-phase-py -[writes]-> stratum.state-json 'phase, lane, skill, skill session, risk from the Lane line in the reply, skill args or agent prompt, feature_directory, define_before, phase done and the label clear'
+  hooks.st-phase-py -[writes]-> stratum.state-json 'phase, lane, skill, skill session, risk from the Lane line in the reply or on the first line of the skill args or agent prompt, feature_directory, define_before, phase done and the label clear'
   hooks.st-phase-py -[reads]-> stratum.typed 'typed stamp on each prompt'
   hooks.st-phase-py -[writes]-> stratum.typed 'removes the stamp on each prompt'
   hooks.st-phase-py -[reads]-> stratum.st-grant-json 'grant record'

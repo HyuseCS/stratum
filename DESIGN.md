@@ -287,10 +287,11 @@ dependency.
     `st-full` or `st-design` starts (the user types `/stratum:st-<name>` or the model starts the skill), it
     writes `.stratum/state.json` and keeps the other keys. The skills make no tool call for it.
   - It writes `risk` to its own checkout's file from a `Lane: <lane>, risk <level>` line in the
-    current turn's reply, in the args of a lane skill or in the prompt of an `st-build` or
-    `st-quick` agent, or from a `risk <level>` prompt. It writes `phase: done` from a `Phase: done`
-    line and `skill: ""` from a `Build done.` line, both from the reply text only. Only the main
-    session's turn after the last user prompt counts, and the newest `Lane:` line wins.
+    current turn's reply, from the first line of the args of a lane skill or of the prompt of an
+    `st-build` or `st-quick` agent, or from a `risk <level>` prompt. A `Lane:` line lower in the args
+    or prompt is quoted text and does not count. It writes `phase: done` from a `Phase: done` line
+    and `skill: ""` from a `Build done.` line, both from the reply text only. Only the main session's
+    turn after the last user prompt counts, and the newest `Lane:` line wins.
   - It writes `feature_directory` for a new Define. A Define with a description stores
     `define_before`, the sorted folder names in `specs/`. While `phase` is `define`, after a tool
     call, the new folder that has a `spec.md` and a name that fully matches `[A-Za-z0-9._-]+` becomes
