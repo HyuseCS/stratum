@@ -264,6 +264,8 @@ DROPS = [
     ("segment", "env", "env git commit -m x", {}),
     ("segment", "FOO=1", "FOO=1 git commit -m x", {}),
     ("segment", "./git", "./git add src/a.py && ./git commit -m x", {}),
+    ("segment", "src/a.py", "git add src/a.py ;>o src/a.py && git commit -m x", {}),
+    ("segment", "src/a.py", "git add src/a.py &&>o src/a.py && git commit -m x", {}),
 ]
 
 
@@ -776,6 +778,14 @@ class ApproveHookTest(unittest.TestCase):
         for command in commands:
             with self.subTest(command=command):
                 self.not_test(command)
+
+    def test_tl3_a_lock_path_with_shell_code_is_silent_with_not_test(self):
+        rel = os.path.relpath(LOCK_SH, self.root)
+        rest = " -- bash -c 'bash tests/x.sh'"
+        self.assertSent(self.bash(f"bash {rel}{rest}"))
+        for word in [f"$(id)/../{rel}", f"`id`/../{rel}", f"x;id;/../{rel}"]:
+            with self.subTest(word=word):
+                self.not_test(f"bash {word}{rest}")
 
     def test_tl4_a_test_runner_is_sent_when_it_is_the_stored_test(self):
         for command in TEST_RUNNERS:

@@ -133,7 +133,7 @@ def stratum_part(p):
     return ".stratum" in p or bool(GLOB.search(p) and p.startswith(".") and fnmatch.fnmatchcase(".stratum", p))
 
 
-# ponytail: lock 2 is a text check, not a wall (workers run as the same OS user); run-time paths (a variable or command output), escape codes that spell .stratum, brace splits inside a name, interpreters and a Grep over the whole root get past it, only OS isolation (a sandbox) is a real wall, move there if workers turn hostile
+# ponytail: lock 2 is a text check, not a wall (workers run as the same OS user); shell tricks get past it, for example run-time paths (a variable or command output), escape codes that spell .stratum, brace splits inside a name, interpreters, a glob after a cd, a ~ path through a symlink, a rename of the whole .stratum folder and a Grep over the whole root, only OS isolation (a sandbox) is a real wall, move there if workers turn hostile
 def lock2(data, cwd):
     tool = data.get("tool_name")
     ti = data.get("tool_input") or {}
@@ -224,9 +224,14 @@ def edit_ok(root, cwd, path):
     return True
 
 
+def is_lock(cwd, w):
+    w = w.strip("'\"")
+    return bool(re.fullmatch(r"[\w./~+-]+", w)) and os.path.realpath(os.path.join(cwd, os.path.expanduser(w))) == LOCK
+
+
 def bash_ok(root, cwd, command):
     lead = re.match(r"\s*(?:bash\s+)?(\S+)\s", command)
-    if lead and os.path.realpath(os.path.join(cwd, os.path.expanduser(lead.group(1).strip("'\"")))) == LOCK:
+    if lead and is_lock(cwd, lead.group(1)):
         command = command[lead.end():]
     if NEVER.search(command) or NEVER.search(strip_quotes(command)):
         return False
@@ -280,9 +285,13 @@ def split_commands(command):
     while i < len(tokens):
         tok = tokens[i]
         if tok and set(tok) <= set("&|;()<>") and ("<" in tok or ">" in tok):
-            if cur and cur[-1].isdigit():
+            if tok not in ("<", ">", ">>", "<<", "<<<", "&>", "&>>", ">&", "<&", ">|", "<>"):
+                if cur:
+                    commands.append((cur, heredoc))
+                cur, heredoc = [], False
+            elif cur and cur[-1].isdigit():
                 cur.pop()
-            heredoc = heredoc or tok in ("<<", "<<<")
+            heredoc = heredoc or tok.lstrip("&|;()") in ("<<", "<<<")
             i += 2
             continue
         if tok and set(tok) <= set("&|;()"):
@@ -424,8 +433,7 @@ def request(data, cwd):
         if not commit:
             test = stored_test(root)
             m = re.match(r"bash (\S+)", command)
-            if not (ok and test is not None and (command == test or m and os.path.realpath(
-                    os.path.join(cwd, os.path.expanduser(m.group(1).strip("'\"")))) == LOCK
+            if not (ok and test is not None and (command == test or m and is_lock(cwd, m.group(1))
                     and command[m.end():] == " -- bash -c '" + test.replace("'", "'\\''") + "'")):
                 drop(root, "not-test", "", command)
                 return
