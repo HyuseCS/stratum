@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage() { echo "usage: st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file> [--machine <m> --repo <path>] [--model <name>] [--autonomous [--push]] [--project <p>] [--env <e>] [--issue <n> [--issue-task]] | adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>] | goal <id> --test <cmd> [--machine <m>] | resend <id> [--machine <m>] [--record <file>] | followup <id> --task <file> --test <cmd> [--machine <m>] | wait <id> [--machine <m>] [--beat <file>] [--deadline <epoch>] | answer <id> [--machine <m>] [--screen <hash>] [--record <file>] --keys <key>... | --text <text> | result <id> [--machine <m>] | close <id> [--machine <m>] | list [--machine <m>] | headless <id> --task <file> --test <cmd> [--model <name>] | approve <id> --request <rid> --input-hash <hash> --record <file> [--machine <m>] | pass <id> --request <rid> [--record <file>] [--machine <m>] | autonomous-on | autonomous-off [--roster <file>] | watch --roster <file> | stale <beat file>..." >&2; exit 2; }
+usage() { echo "usage: st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file> [--machine <m> --repo <path>] [--model <name>] [--autonomous [--push]] [--project <p>] [--env <e>] [--issue <n> [--issue-task]] | adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file> --test <cmd>] | goal <id> --test <cmd> [--machine <m>] | resend <id> [--machine <m>] [--record <file>] | followup <id> --task <file> --test <cmd> [--machine <m>] | wait <id> [--machine <m>] [--beat <file>] [--deadline <epoch>] | answer <id> [--machine <m>] [--screen <hash>] [--record <file>] --keys <key>... | --text <text> | result <id> [--machine <m>] | close <id> [--machine <m>] | list [--machine <m>] | headless <id> --task <file> --test <cmd> [--model <name>] | approve <id> --request <rid> --input-hash <hash> --record <file> [--machine <m>] | pass <id> --request <rid> [--record <file>] [--machine <m>] | autonomous-on | autonomous-off [--roster <file>] | watch --roster <file> | stale <beat file>..." >&2; exit 2; }
 fail() { echo "$1" >&2; exit 1; }
 [ $# -gt 0 ] || usage
 cmd=$1; shift
@@ -41,7 +41,7 @@ while [ $# -gt 0 ]; do
       [[ $2 =~ ^[A-Za-z0-9][A-Za-z0-9:_-]{0,63}$ ]] || usage
       apane=$2
       ;;
-    "start --test" | "goal --test" | "followup --test" | "headless --test") test=$2 ;;
+    "start --test" | "goal --test" | "followup --test" | "headless --test" | "adopt --test") test=$2 ;;
     "start --lane") lane=$2 ;;
     "start --roster" | "adopt --roster" | "autonomous-off --roster" | "watch --roster") roster=$2 ;;
     "approve --request" | "pass --request") rid=$2 ;;
@@ -80,7 +80,7 @@ while [ $# -gt 0 ]; do
 done
 case $cmd in
   start) [ -n "${task+x}" ] && [ -n "${test+x}" ] && [ -n "${lane+x}" ] && [ -n "${roster+x}" ] && { [ -z "$repo" ] || [ -n "$m" ]; } && { [ -z "$itask" ] || [ -n "${issue+x}" ]; } || usage ;;
-  adopt) [ -n "${apane+x}" ] && [ -n "${roster+x}" ] && [ "$auto" = "${task+1}" ] || usage ;;
+  adopt) [ -n "${apane+x}" ] && [ -n "${roster+x}" ] && [ "$auto" = "${task+1}" ] && [ "$auto" = "${test+1}" ] || usage ;;
   goal) [ -n "${test+x}" ] || usage ;;
   headless | followup) [ -n "${task+x}" ] && [ -n "${test+x}" ] || usage ;;
   answer) [ "${text+x}${keys+x}" = x ] || usage ;;
@@ -110,7 +110,7 @@ fi
 if [ "$cmd" = start ] || [ "$cmd" = followup ] || [ "$cmd" = headless ] || [ -n "$auto" ]; then
   [ -f "$task" ] && [ -s "$task" ] || fail "Task file not found or empty: $task"
 fi
-if [ "$cmd" = start ] || [ "$cmd" = goal ] || [ "$cmd" = followup ] || [ "$cmd" = headless ]; then
+if [ "$cmd" = start ] || [ "$cmd" = goal ] || [ "$cmd" = followup ] || [ "$cmd" = headless ] || { [ "$cmd" = adopt ] && [ -n "$auto" ]; }; then
   [[ -n $test && $test != *$'\n'* && $test != *[\(\)]* ]] || fail "Test command must be one line with no ( or )."
 fi
 [ "$cmd" != headless ] || [[ $test != *\** ]] || fail "Test command must not contain * for headless."
@@ -423,6 +423,7 @@ brief() {
   printf '%s\n' "- Test command: \`$test\`" "- Test lock: if your task is marked [lock], run its test command as \`bash <plugin root>/scripts/st-lock.sh -- bash -c '<test command>'\`, with the plugin root of the Stratum plugin, as a Bash call with timeout 600000 ms. Never write a wait loop of your own. On \`lock: waited ... ran nothing\` (exit 75), run the same command again, at most 2 more times. A lock timeout is not a try. After the third timeout, stop and report the line." '- Files: change a file only with the Write or Edit tool, never with a shell write in Bash (`<<`, `cat >`, `tee`, `sed -i`, an echo or printf redirect).' "- Lane: $lane. If it names a skill, start it with the Skill tool. Run only task $id; skip every other task, ticked or not." "- Branch: $BR" "- Model: ${model:-default}"
   [ -n "$m" ] || printf '%s\n' "- Plugin root: $(cd "$(dirname "$0")/.." && pwd)"
   printf '%s\n' "- Your machine: ${m:-local}. \`local\` is the orchestrator's machine." "- Result file: $WT/result.md"
+  [ -z "$auto" ] || printf '%s\n' "- Test command rule: in autonomous build mode the orchestrator gets only the test command of the round, the one in the /goal condition, word for word or in the test lock form above, with each \`'\` of the test command written as \`'\\''\` inside the lock form. Run it as it is, as one Bash call: add no \`cd\`, pipe, redirect, \`2>&1\` or \`| tail\`. Any other command waits for the user."
   printf '\n%s\n\n%s\n%s\n' '## Roster' '| Name | Machine | Branch | Task |' '|------|---------|--------|------|'
   printf '| %s | %s | %s | %s |\n' "${R[@]}"
   printf '\n%s\n\n' '## Team rules'
@@ -529,7 +530,7 @@ start)
     printf '%s\n' "$G" >"$WT/.stratum/git-guard.json" || stop "cannot write the commit guard file in $WT/.stratum"
     printf '%s\n' "${id,,}" > "$WT/.stratum/worker" || stop "cannot write $WT/.stratum/worker"
     [ ! -f "$repo/.stratum/models.json" ] || [ -e "$WT/.stratum/models.json" ] || cp -- "$repo/.stratum/models.json" "$WT/.stratum/models.json" || stop "cannot copy .stratum/models.json to $WT"
-    [ -z "$auto" ] || { mkdir "$WT/.stratum/approve" && owns >"$WT/.stratum/approve/owns" && printf '%s\n' "$SID" >"$WT/.stratum/approve/session"; } || stop "cannot write $WT/.stratum/approve"
+    [ -z "$auto" ] || { mkdir "$WT/.stratum/approve" && owns >"$WT/.stratum/approve/owns" && printf '%s\n' "$SID" >"$WT/.stratum/approve/session" && printf '%s\n' "$test" >"$WT/.stratum/approve/test"; } || stop "cannot write $WT/.stratum/approve"
   else
     quote "$WT"
     A=
@@ -537,7 +538,7 @@ start)
       mapfile -t O < <(owns)
       A=": >"
       [ ${#O[@]} = 0 ] || A="printf '%s\n'$(printf ' %q' "${O[@]}") >"
-      A=" && mkdir $Q/.stratum/approve && $A $Q/.stratum/approve/owns && printf '%s\n' $(printf %q "$SID") > $Q/.stratum/approve/session"
+      A=" && mkdir $Q/.stratum/approve && $A $Q/.stratum/approve/owns && printf '%s\n' $(printf %q "$SID") > $Q/.stratum/approve/session && printf '%s\n' $(printf %q "$test") > $Q/.stratum/approve/test"
     fi
     qw=$Q
     quote "$repo"
@@ -648,7 +649,7 @@ adopt)
   ra= rt=
   quote "$WT"
   A=
-  [ -z "$auto" ] || A=" && mkdir $Q/.stratum/approve && printf '%s\n'$(printf ' %q' "${O[@]}") > $Q/.stratum/approve/owns && printf '%s\n' $(printf %q "$SID") > $Q/.stratum/approve/session"
+  [ -z "$auto" ] || A=" && mkdir $Q/.stratum/approve && printf '%s\n'$(printf ' %q' "${O[@]}") > $Q/.stratum/approve/owns && printf '%s\n' $(printf %q "$SID") > $Q/.stratum/approve/session && printf '%s\n' $(printf %q "$test") > $Q/.stratum/approve/test"
   rx "$L && mkdir -p $Q/.stratum && rm -rf $Q/.stratum/approve && rm -f $Q/.stratum/git-guard.json $Q/.stratum/worker && printf '%s\n' $(printf %q "$G") > $Q/.stratum/git-guard.json && printf '%s\n' ${id,,} > $Q/.stratum/worker$A" || { [ $? != 3 ] || fail "$(head -1 "$e")"; undo "$(head -1 "$e")"; }
   [ "$an" = "$N" ] || { "${H[@]}" agent rename "$apane" "$N" >/dev/null 2>"$e" || undo "$(head -1 "$e")"; ra=1; }
   [ "$tl" = "$N" ] || { "${H[@]}" tab rename "$TAB" "$N" >/dev/null 2>"$e" || undo "$(head -1 "$e")"; rt=1; }
@@ -659,6 +660,7 @@ adopt)
   ;;
 goal)
   find_worker
+  rx "[ ! -e $Q/.stratum/approve ] && [ ! -L $Q/.stratum/approve ]" || [ "$(rx "cat -- $Q/.stratum/approve/test")" = "$test" ] || fail "Test command differs from the one stored for $N. Goal refused."
   goalp "$BR"
   ! unsent || fail "The /goal prompt is still in the input box of $N. Run resend."
   prompt
@@ -699,6 +701,7 @@ followup)
     printf '\n'
   } | rx "[ ! -L $Q/brief.md ] && [ ! -L $Q/result.md ] && [ ! -e $Q/brief.new ] && [ ! -e $Q/result-round$((r - 1)).md ] && mv -- $Q/result.md $Q/result-round$((r - 1)).md && { cat; cat -- $Q/brief.md; } >$Q/brief.new && mv -- $Q/brief.new $Q/brief.md" || stop "cannot write the round $r brief in $WT"
   [ ${#O[@]} = 0 ] || printf '%s\n' "${O[@]}" | rx "[ ! -L $Q/.stratum/approve/owns ] && cat >>$Q/.stratum/approve/owns" || stop "cannot add the Owns paths to $WT/.stratum/approve/owns"
+  [ ${#O[@]} = 0 ] || printf '%s\n' "$test" | rx "[ ! -L $Q/.stratum/approve/test ] && cat >$Q/.stratum/approve/test" || stop "cannot write the test command in $WT"
   printf 'round\t%s\t%s\n' "$N" "$r"
   prompt
   look
@@ -810,6 +813,8 @@ answer)
     } && ! sed -n "$((${l%%:*} + 1))p" <<<"$b" | grep -qavE '^[[:space:]]*$|^([[:space:]]|│)*(❯[[:space:]]*)?[0-9]+\.[[:space:]]' || fail "Option $k is not a one-time yes. Nothing sent. Tell the user the workspace, the tab and the prompt."
     [ "$BM" = block ] || [ -z "$y" ] || fail "The top of the dialog is not on the screen, so only its No can be sent. Nothing sent. Tell the user the workspace, the tab and the prompt."
     if [ -n "$y" ]; then
+      find_worker
+      rx "[ ! -e $Q/.stratum/approve ] && [ ! -L $Q/.stratum/approve ]" || fail "Worker $N is in autonomous build mode: only the user answers its permission prompt. Nothing sent. Tell the user the workspace, the tab and the prompt."
       python3 "$(cd "$(dirname "$0")/.." && pwd)/hooks/st-approve.py" --never <<<"$BT" >/dev/null 2>&1 && c=0 || c=$?
       [ "$c" != 0 ] || fail "The dialog's action is on the never list. Nothing sent. Tell the user the workspace, the tab and the prompt."
       [ "$c" = 4 ] || fail "The never check did not run. Nothing sent. Tell the user the workspace, the tab and the prompt."

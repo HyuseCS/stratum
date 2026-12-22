@@ -49,7 +49,7 @@ model {
       }
     }
     st-approve-py = hook 'st-approve.py' {
-      summary 'Denies worker access to the approve folder and the autonomous folder. In an autonomous run it writes each permission request to a file and allows it when the orchestrator answers ok.'
+      summary 'Denies worker access to the approve and autonomous folders. In an autonomous run it writes a request only for the worker test command, an edit or a commit, and allows it on an ok answer.'
       metadata {
         path 'hooks/st-approve.py'
       }
@@ -191,7 +191,7 @@ model {
   events.session-end -[runs]-> hooks.st-phase-py 'no matcher, session end'
   events.pre-compact -[runs]-> hooks.st-handoff-facts-sh 'no matcher, before compaction'
 
-  hooks.st-approve-py -[reads]-> stratum.approve 'session id, owned paths, ok and user answer files'
+  hooks.st-approve-py -[reads]-> stratum.approve 'session id, owned paths, test command, ok and user answer files'
   hooks.st-approve-py -[writes]-> stratum.approve 'permission request file'
   hooks.st-approve-py -[reads]-> stratum.autonomous 'autonomous session id from the main checkout'
   hooks.st-approve-py -[reads]-> stratum.git-guard-json 'guarded branch'
