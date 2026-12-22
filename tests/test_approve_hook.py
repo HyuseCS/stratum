@@ -259,6 +259,11 @@ DROPS = [
     ("unjudgeable", None, "gi\\\nt commit -a -m $'x\\'y'", {}, "gi\\?t commit -a -m $'x\\'y'"),
     ("unjudgeable", None, "git add 'src/a\\\n.py' && git commit -m x", {}, "git add 'src/a\\?.py' && git commit -m x"),
     ("unjudgeable", None, 'git add "src/a\\\n.py" && git commit -m x', {}, 'git add "src/a\\?.py" && git commit -m x'),
+    ("segment", "make", "make build && git commit -m x", {}),
+    ("segment", "bash", "bash tests/x.sh && git commit -m x", {}),
+    ("segment", "env", "env git commit -m x", {}),
+    ("segment", "FOO=1", "FOO=1 git commit -m x", {}),
+    ("segment", "./git", "./git add src/a.py && ./git commit -m x", {}),
 ]
 
 

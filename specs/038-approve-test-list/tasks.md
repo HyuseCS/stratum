@@ -119,7 +119,7 @@ None. US1 holds the stored test that the other stories do not need.
 
 **Goal**: FR-009. **Independent Test**: `python3 tests/test_approve_hook.py -k test_dropped_names_the_rule_that_refused_a_commit`.
 
-- [ ] T008 [P] [US2] Pins in tests/test_approve_hook.py: add `DROPS` rows, each NEW (sent on the base):
+- [X] T008 [P] [US2] Pins in tests/test_approve_hook.py: add `DROPS` rows, each NEW (sent on the base):
   - `("segment", "make", "make build && git commit -m x", {})`
   - `("segment", "bash", "bash tests/x.sh && git commit -m x", {})`
   - `("segment", "env", "env git commit -m x", {})`
