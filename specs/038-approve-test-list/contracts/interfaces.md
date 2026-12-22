@@ -95,7 +95,7 @@ US1 (T007):
 US3 (T013):
 
 - d. In the K15 sentence, replace `(it stays the user's even when they say yes), or the user's typed answer` with `(it stays the user's even when they say yes), it is a permission dialog of a worker in autonomous build mode, or the user's typed answer`.
-- e. In the normal-mode dialog paragraph, right after ``Normal mode has no request id, so `approve` and `pass` are not used.``, add: ``A permission dialog of a worker in autonomous build mode (its worktree has `.stratum/approve`) gets no one-time yes: `answer` refuses it and sends only its No or the rerun text, so tell the user the worker's workspace, the tab and the exact dialog text.``
+- e. In the normal-mode dialog paragraph, right after ``Normal mode has no request id, so `approve` and `pass` are not used.``, add: ``A permission dialog of a worker in autonomous build mode (its worktree has `.stratum/approve`) never gets a one-time yes: `answer` refuses it and sends only its No or the rerun text, so tell the user the worker's workspace, the tab and the exact dialog text.``
 
 ## C10. `agents/st-monitor.md` and the fenced block of `specs/022-worker-monitors/contracts/monitor-agent.md` (same edits in both, pin D1)
 
