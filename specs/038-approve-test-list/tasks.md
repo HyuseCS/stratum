@@ -145,7 +145,7 @@ None. US1 holds the stored test that the other stories do not need.
   - AN10 and AN14 (normal mode one-time yes, local and remote) stay as they are (KEPT, US3 scenario 3).
   - Red run before T012: `bash tests/test_st_worker.sh` exits 1 (TW14, TW16; TW15 and TW17 pass). Green command in T012: the same command, exit 0.
   Depends on T006 and T007. Owns: `tests/test_st_worker.sh`. Test: bash tests/test_st_worker.sh.
-- [ ] T011 [P] [US3] Pins in tests/test_worker_rules.sh:
+- [X] T011 [P] [US3] Pins in tests/test_worker_rules.sh:
   - K15 NEW: add the item `worker in autonomous build mode` to its items row.
   - TD11 NEW: `skills/st-worker/SKILL.md|` + `` `answer` refuses it and sends ``.
   - TD12 NEW: `agents/st-monitor.md|and so does a permission`.
