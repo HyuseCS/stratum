@@ -14,7 +14,7 @@
 - Removed: with the whole `approve` folder by `close` and by the `adopt` undo, as today.
 - Validation (hook side, FR-007): missing, unreadable, empty, only white space, or more than one line after the final `\n` is removed: no test, so no Bash request that is not a commit.
 - Validation (script side, FR-004): `--test` must be non-empty, one line, with no `(` or `)`. `start`, `goal`, `followup` and `headless` check this today; `adopt --autonomous` joins them. The refusal comes before any herdr call or file write.
-- Guard: lock 2 (`lock2()`) denies, in a worker session, an Edit, Write, MultiEdit or NotebookEdit of any path under `.stratum/approve/`, and a Bash command with a word that holds `.stratum/approve` (FR-006). Known limit (D13): a path built at run time gets past it.
+- Guard: lock 2 (`lock2()`) denies, in a worker session, an Edit, Write, MultiEdit or NotebookEdit of any path under `.stratum/approve/`, and a Bash command with a word that holds `.stratum/approve`, or that names `.stratum` and `approve` in separate words or word parts, or by a glob or brace part, or that names `.stratum` and holds `$'`, or with a word whose real path from the hook's cwd is under `.stratum/approve/` (FR-006, D14, D16, D17, D18, contract C3b). Known limit (D13, D16): only a path built at run time (a variable or command output) gets past lock 2.
 
 ## E2. `dropped` line
 

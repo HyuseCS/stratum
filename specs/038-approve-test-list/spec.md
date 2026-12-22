@@ -6,7 +6,7 @@
 
 **Status**: Draft
 
-**Input**: User description: "Issue #161 part P3 (L5): approve-hook test allow list." Brief: `.stratum/brief-161-p3.md` (untracked). Decisions: `decisions.md` D1 to D13 (D10 and D11 are changed by D12).
+**Input**: User description: "Issue #161 part P3 (L5): approve-hook test allow list." Brief: `.stratum/brief-161-p3.md` (untracked). Decisions: `decisions.md` D1 to D18 (D10 and D11 are changed by D12).
 
 ## Context
 
@@ -69,7 +69,7 @@ When the hook sends no request, the worker pane shows a Claude Code permission d
 
 ### Edge Cases
 
-- A test command with quotes: the lock form compares shell words, so `bash -c '<test>'` matches when its one argument equals the stored text.
+- A test command with quotes: the lock form must hold the stored text in single quotes, with each `'` written as `'\''` (D15). A double-quoted lock form gets no request, because the outer shell would expand `$` and backticks in it.
 - A worker that wraps the test (`cd`, a pipe, `2>&1`, `| tail`): no request; the brief tells the worker to run the command word for word (D6).
 - A test command that itself hits the never list (for example names `.stratum`): never approved; the user answers.
 - A remote worker (`--machine`): the store is written on that machine's worktree, like `owns` and `session` today.
@@ -84,8 +84,8 @@ When the hook sends no request, the worker pane shows a Claude Code permission d
 - **FR-002**: `followup` of an autonomous worker MUST replace the stored test with its `--test`, never append (D1).
 - **FR-003**: `goal` of an autonomous worker MUST stop with no prompt sent when `--test` differs from the stored test (D1).
 - **FR-004**: `start --autonomous`, `adopt --autonomous` and an autonomous `followup` MUST refuse, before any change, a `--test` with a line break (D1).
-- **FR-005**: For a non-commit Bash command, the hook MUST write a request only when the never list and path check pass, and the command equals the stored test exactly, or its shell words are exactly `bash <plugin st-lock.sh> -- bash -c <stored test>` (D2, D3, D12). There is no runner list.
-- **FR-006**: In a worker session the hook MUST deny every Edit, Write, MultiEdit and NotebookEdit of `.stratum/approve/test` and every Bash command that names that path, and pins MUST show this goes red when the lock-2 check is removed (D12, D13).
+- **FR-005**: For a non-commit Bash command, the hook MUST write a request only when the never list and path check pass, and the command equals the stored test exactly, or it is exactly `bash <plugin st-lock.sh> -- bash -c '<stored test>'` with each `'` of the stored test written as `'\''` (D2, D3, D12, D15). There is no runner list.
+- **FR-006**: In a worker session the hook MUST deny every Edit, Write, MultiEdit and NotebookEdit of `.stratum/approve/test` and every Bash command that names that path, in one word or with `.stratum` and `approve` in separate words or by a glob or brace part (D14, D17), or by a path that reaches it through a symlink or from the current folder (D16), and every Bash command that names `.stratum` and holds `$'` (D18), and pins MUST show this goes red when the lock-2 check is removed (D12, D13).
 - **FR-007**: A missing, empty or multi-line stored test MUST give no request (fail closed) (D1).
 - **FR-008**: A non-commit command that FR-005 keeps out MUST get no request and no answer, and the hook MUST write a `dropped` line with rule `not-test`. It MUST never answer "deny" (D2).
 - **FR-009**: A commit request MUST be written only when every command segment starts with `git add` or `git commit` with `git` as its first word; else no request and a `dropped` line with rule `segment` (D4).
@@ -113,5 +113,5 @@ When the hook sends no request, the worker pane shows a Claude Code permission d
 - The allow list limits the command line, not the code it runs: a worker can edit a test file in its worktree and then run the allowed test. That is the task's own work and is checked at the review (D8).
 - Lint is approved only when it is part of `--test` (D7).
 - Workers run as the same OS user as the orchestrator; the hook is a guard against mistakes and simple prompt injection, not a wall (as README says today).
-- Lock 2 is a text match (D13): a Bash command that builds the path `.stratum/approve/test` at run time gets past it. Such a command is not the stored test, so it reaches the user, unless Claude Code runs it with no prompt (an allow rule or the worker's own classifier). The `owns` file has the same limit today.
+- Lock 2 is a text match (D13, D14, D16, D17, D18): it denies a Bash command that names `.stratum` and `approve` in one word, in separate words, or by a glob or brace part, one that names `.stratum` and holds `$'`, and one whose words lead to `.stratum/approve/` through a symlink or from the current folder. Only a path built at run time (a variable or command output) gets past lock 2. Such a command is not the stored test, so it reaches the user, unless Claude Code runs it with no prompt (an allow rule or the worker's own classifier). The `owns` file has the same limit today.
 - The live traces need autonomous mode on, which only the user's `/stratum:st-autonomous on` turns on.

@@ -16,6 +16,8 @@ bash tests/test_lock_rules.sh
 bash tests/test_state.sh
 bash tests/test_pin_unique.sh
 bash tests/test_harness_model.sh
+python3 tests/test_git_guard.py
+python3 tests/test_phase_hook.py
 ```
 
 Expect exit 0 and no `FAIL` line from each. `tests/test_harness_model.sh` prints `SKIP validate` and `SKIP rebuild` when node is below 22.22.3 or `npx` is missing; that is not a pass of those two checks.
@@ -23,13 +25,13 @@ Expect exit 0 and no `FAIL` line from each. `tests/test_harness_model.sh` prints
 ## Q2. Negative controls (SC-001)
 
 - New pins: each test task runs its file on the base before the build and sees the case IDs that tasks.md marks NEW fail. The build task then sees them pass.
-- FR-006 (stored test write guard): the TL8 pins pass on the base because lock 2 already exists. Their negative control is the repeatable case TL9, which runs in every `python3 tests/test_approve_hook.py`:
+- FR-006 (stored test write guard): the TL8 pins for one-word paths pass on the base because lock 2 already exists. Its four D14 rows (split names, glob, brace, symlink in the same command), two D16 rows (cwd `<wt>/.stratum`, a symlink from an earlier call), three D18 rows (`$'approve'`, `$'\x61pprove'`, `$'\141pprove'`) and one D17 row (`ls .stratum/*`) fail on the base and pass after T005. Their negative control is the repeatable case TL9, which runs in every `python3 tests/test_approve_hook.py`:
 
   ```bash
-  python3 tests/test_approve_hook.py -k test_tl8 -k test_tl9
+  python3 tests/test_approve_hook.py -k test_tl8 -k test_tl9 -k test_tl10 -k test_tl11
   ```
 
-  Expect `OK`. TL9 copies `hooks/st-approve.py` to a temp plugin folder, makes `lock2` return `False` in the copy, and checks that every TL8 pin gives no deny from the copy; TL8 checks that the real hook denies each one. If someone removes or weakens lock 2 in `hooks/st-approve.py`, TL8 fails.
+  Expect `OK`. TL9 copies `hooks/st-approve.py` to a temp plugin folder, makes `lock2` return `False` in the copy, and runs every TL8 pin against the copy only, with the same cwd and symlink: each gives no deny. TL8 checks that the real hook denies each one. TL10 checks that the real hook still lets `ls .stratum`, `cat .stratum/state.json`, `bash tests/test_st_worker.sh`, `grep -r approve src`, `ls src/*`, `cat .stratum/state.json && ls src/*` and `printf $'a\tb\n'` through. TL11 checks that the grant lock still denies `echo x > .stratum/*/test`. If someone removes or weakens lock 2 in `hooks/st-approve.py`, TL8 fails; if the C3b rule matches too much, TL10 fails.
 
 ## Q3. Live traces (SC-003). Operator check, gate: the first release that ships this change
 
@@ -65,6 +67,7 @@ Why `adopt`: `st-worker.sh start` launches the worker with no `--plugin-dir`, so
 
    Expect exit 0 and one `worker` line for `worker-tr1`. Read `/home/hyuse/Desktop/stratum-038-trace/.stratum/approve/test` with the Read tool: one line, `bash tests/test_pin_unique.sh`.
 7. The orchestrator starts one `stratum:st-monitor` for `worker-tr1` as `skills/st-worker/SKILL.md` step 6 says for autonomous build mode, with its own record file.
+8. One hook check, before L1. The user types `/hooks` in the worker pane and opens the `PermissionRequest` event. Pass: exactly one entry runs `st-approve.py`, and its path is under `/home/hyuse/Desktop/stratum-161_p3/hooks/`. Fail and stop: two entries (the installed plugin copy also runs, for example from `~/.claude/plugins/`), or one entry from a path outside this branch. Also stop if the menu does not show the command path. Report it to the user and run no L step.
 
 ### L1. The test command reaches the monitor and runs
 

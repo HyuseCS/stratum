@@ -3,7 +3,7 @@
 ## Sources
 
 - No `research/` folder and no st-research file for this feature. Facts below come from reading the code at the branch base (commit 922b834, the parent of 97d604d) and from probes run in the planner's scratchpad.
-- Inputs: `spec.md`, `decisions.md` (D1 to D13, D10 and D11 changed by D12), `.stratum/161-plan.md` section P3 inputs 2 to 5 (input 1 overruled by D12).
+- Inputs: `spec.md`, `decisions.md` (D1 to D18, D10 and D11 changed by D12), `.stratum/161-plan.md` section P3 inputs 2 to 5 (input 1 overruled by D12).
 
 ## Facts checked in the code
 
@@ -24,9 +24,10 @@
   - Rationale: FR-007 needs a two-line file to give no test. `first_line()` takes line 1 and strips it, so it would accept a two-line file.
   - Alternatives: `first_line()` (rejected, above).
 - R2. Lock form match.
-  - Decision: the command matches when it equals the test, or when `shell_tokens(command)` is exactly six words `bash`, `<W>`, `--`, `bash`, `-c`, `<test>`, where `<W>` resolves to `LOCK` the way `bash_ok()` resolves its first word (`os.path.realpath(os.path.join(cwd, os.path.expanduser(W)))`). A `ValueError` from `shell_tokens` gives no match.
-  - Rationale: D3 fixes the form. Shell words make `bash -c '<test>'` and `bash -c "<test>"` match when the word equals the test (spec edge case). `punctuation_chars` makes any redirect, pipe, `;`, `&` or extra word a mismatch (F-c).
-  - Alternatives: a text compare with `shlex.quote` (rejected: `shlex.quote` leaves a plain word unquoted, so it does not give the brief's `'<test>'` form).
+  - Decision (changed by D15, Inspect F3): the command matches when it equals the test, or when it is `bash <W>` followed by exactly ` -- bash -c '` + the test with each `'` written as `'\''` + `'`, where `<W>` (quotes stripped) resolves to `LOCK` the way `bash_ok()` resolves its first word (contract C2).
+  - Rationale: D3 fixes the form. A text compare with the single-quoted inner part means the outer shell expands nothing, so the inner `bash -c` gets the stored text unchanged. Any redirect, pipe, `;`, `&`, flag or extra word is a mismatch.
+  - Alternatives: shell words through `shell_tokens` (rejected by D15: a double-quoted inner part has the same words but the outer shell expands `$` and backticks in it). A text compare with `shlex.quote` (rejected: it leaves a plain word unquoted, so it does not give the brief's `'<test>'` form).
+  - Limit: a plugin root path with white space in it never matches the lock form (`\S+`); the exact form still works.
 - R3. A never-list non-commit command writes a `dropped` line with rule `not-test`.
   - Decision: every non-commit Bash command that gets no request writes `not-test` (empty detail). A commit that the never list stops keeps rule `never-list` as today.
   - Rationale: FR-008 says "a non-commit command that FR-005 keeps out", and FR-005 keeps out never-list commands too. One rule for all non-commit drops is the smallest code. The line holds only the command text, which the pane dialog shows anyway.
@@ -57,4 +58,8 @@
   - Decision: no symlink check in the hook. `followup` refuses to write through a symlink, as it does for `owns`.
   - Rationale: a worker can make that symlink only by getting past lock 2, and then it can write the file itself (D13 limit). A check adds code and no guard.
 - R11. FR-004 for `adopt` joins the existing one-line check, with its message. That check also refuses `(` and `)`, as it does for `start`.
+- R13. Lock 2 for split names, real paths and `$'` (D14, D16, D17, D18, Inspect F1).
+  - Decision: lock 2 also splits each Bash word on `/`, `{`, `}` and `,`, and denies when one piece names `.stratum` and one piece names `approve`, `autonomous` or `worker`, by equality or by a glob piece; a glob piece with no letters counts only right after a `.stratum` piece in the same word (D17). It also resolves each word with `os.path.realpath(os.path.join(cwd, w))` and denies when `locked_path()` is true (D16 a). It denies any command whose raw text holds `$'` and that has a piece naming `.stratum` (D18, replaces the `$'`-as-quote step of D16). Contract C3b.
+  - Rationale: probes of the base hook showed no deny for `cd .stratum && echo x > approve/test`, `echo x > .stratum/appr*/test`, `echo x > .stratum/{approve,x}/test`, `ln -s .stratum s && echo x > s/approve/test`, `echo x > approve/test` with cwd `<wt>/.stratum`, `echo x > s/approve/test` with `s` a symlink to `.stratum`, `echo x > .stratum/$'approve'/test`, `echo x > .stratum/$'\x61pprove'/test`, `echo x > .stratum/$'\141pprove'/test` and `ls .stratum/*`. With O3 (D12) a write to the stored test makes any command the approved test, so these must be denied. A draft of the rule, run in a scratch copy, denied all of them and let `ls .stratum`, `cat .stratum/state.json`, `bash tests/test_st_worker.sh`, `grep -r approve src`, `ls src/*`, `cat .stratum/state.json && ls src/*` and `printf $'a\tb\n'` through. In the same scratch copy, `tests/test_approve_hook.py` failed the same 59 subtests with and without the draft (12 methods name the real plugin path, so they cannot run against a copy).
+  - Alternatives: OS-level isolation (rejected for now: the existing lock-2 ponytail says to move there only if workers turn hostile). O8, keep the code and widen the limit text (rejected by D16). O9 and O10 (rejected by D17). O13, decode the escapes inside `$'...'` (rejected by D18).
 - R12. Existing pins that change. Hook: `make_approve` gets a `test` argument with default `bash tests/x.sh\n`; `test_non_ascii_command_is_sent_under_cp1252`, `test_test_runners_are_sent`, `test_test_lock_from_the_plugin_root_is_judged_by_its_rest` and `test_quoted_hash_commit_and_commented_command_are_sent` change as tasks.md T002 says. Worker: `adoptusage` and each `adopt ... --autonomous --task` call gain `--test`. Docs: W15, W3b and K15 items, `#153 adopt` in `tests/test_on_demand.sh`.
