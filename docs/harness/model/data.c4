@@ -196,7 +196,7 @@ model {
       }
     }
     checklists = datafile 'specs/NNN-feature/checklists' {
-      summary 'The requirement quality checklists. procedures/specify.md writes requirements.md and procedures/checklist.md writes the others.'
+      summary 'The requirement quality checklists. procedures/specify.md writes requirements.md.'
       metadata {
         data 'specs/NNN-feature/checklists'
       }
@@ -357,12 +357,6 @@ model {
   }
 
   extend plugin {
-    templates-checklist-md = pluginfile 'templates/checklist.md' {
-      summary 'The plugin checklist template. resolve-template.sh returns it when the project has no own copy.'
-      metadata {
-        path 'templates/checklist.md'
-      }
-    }
     templates-constitution-md = pluginfile 'templates/constitution.md' {
       summary 'The plugin constitution template. resolve-template.sh returns it when the project has no own copy.'
       metadata {

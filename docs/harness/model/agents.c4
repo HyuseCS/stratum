@@ -181,7 +181,6 @@ model {
   agents.st-inspect -[reads]-> feature.data-model-md 'data model'
   agents.st-inspect -[reads]-> feature.contracts 'contracts'
   agents.st-inspect -[reads]-> feature.quickstart-md 'quickstart'
-  agents.st-inspect -[reads]-> procedures.analyze-md 'analysis steps'
   agents.st-inspect -[writes]-> feature.plan-md 'Validate section'
   agents.st-inspect -[passes]-> skills.st-inspect 'verdict, findings and coverage line'
 

@@ -61,7 +61,7 @@ model {
       }
     }
     st-handoff-facts-sh = hook 'st-handoff-facts.sh' {
-      summary 'Writes a facts block into the handoff file: phase, lane, tasks done, branch, last commits and uncommitted files.'
+      summary 'Writes a facts block into the handoff file: branch, last commits and uncommitted files.'
       metadata {
         path 'hooks/st-handoff-facts.sh'
       }
@@ -204,9 +204,7 @@ model {
   hooks.st-git-guard-py -[reads]-> stratum.state-json 'feature, phase and lane for the commit grant'
   hooks.st-git-guard-py -[passes]-> claude 'ask or deny decision with the reason'
 
-  hooks.st-handoff-facts-sh -[reads]-> stratum.state-json 'phase, lane and feature directory'
-  hooks.st-handoff-facts-sh -[reads]-> feature.tasks-md 'task checkboxes for the done count'
-  hooks.st-handoff-facts-sh -[writes]-> stratum.handoff-md 'facts block: phase, lane, tasks, branch, last commits, uncommitted files'
+  hooks.st-handoff-facts-sh -[writes]-> stratum.handoff-md 'facts block: branch, last commits, uncommitted files'
 
   hooks.st-models-py -[reads]-> stratum.models-json 'model and effort per agent'
   hooks.st-models-py -[passes]-> claude 'model and effort for the Agent call, a deny with the file errors, or a warning for another agent'

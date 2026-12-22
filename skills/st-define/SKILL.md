@@ -1,6 +1,6 @@
 ---
 name: st-define
-description: Full-lane Define phase. Grill the user, write the feature spec, clarify gaps, run the checklist, and stop at the gate "user agrees the spec".
+description: Full-lane Define phase. Grill the user, write the feature spec, clarify gaps, and stop at the gate "user agrees the spec".
 ---
 
 # /stratum:st-define <feature description>
@@ -49,8 +49,6 @@ In every procedure file, `<PLUGIN_ROOT>` means this plugin root.
 3. **Clarify, only if gaps remain.** If the spec still has `[NEEDS CLARIFICATION]` markers or
    failing items in `checklists/requirements.md`, follow `<plugin root>/procedures/clarify.md`.
    Otherwise skip it and say so in one line.
-4. **Checklist.** Follow `<plugin root>/procedures/checklist.md`. Input: the feature's highest
-   impact areas (for example privacy, access, offline, screens).
 
 ## Gate: user agrees the spec
 

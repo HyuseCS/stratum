@@ -2,11 +2,11 @@
 
 _**This file is generated from `docs/harness/atlas/data.mjs`.** The interactive atlas is built from the same data. The facts come from the LikeC4 model in `docs/harness/model/` and `docs/harness/views/`._
 
-_Question status: **9 open · 1 resolved**._
+_Question status: **8 open · 1 resolved**._
 
 ## One paragraph
 
-Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 110 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.
+Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 108 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.
 
 ## Decisions locked
 
@@ -102,7 +102,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **Steps in execution.**
 
-1. **Define** — Grill, write the spec, clarify, checklist. Gate: you agree the spec.
+1. **Define** — Grill, write the spec, clarify. Gate: you agree the spec.
 2. **Plan** — st-plan agent writes plan and tasks. Gate: you answer each open decision.
 3. **Inspect** — st-inspect agent checks spec, plan and tasks. Gate: OK to build.
 4. **Build** — Per task: failing test, build, verify, commit. Review each story.
@@ -166,25 +166,21 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **In one line.** The step files and templates that skills and agents follow to write the feature files.
 
-**What it does.** A procedure is a recipe: how to write a spec, a plan, the tasks, a checklist or a gap report. Templates give each file its shape. A project can keep its own copy of a template, and that copy wins.
+**What it does.** A procedure is a recipe: how to write a spec, a plan, the tasks or a gap report. Templates give each file its shape. A project can keep its own copy of a template, and that copy wins.
 
-**How it's built.** `procedures/`: `specify.md`, `clarify.md`, `checklist.md`, `plan.md`, `tasks.md`, `analyze.md`, `converge.md`, `constitution.md`, `issues.md`, `research.md`. `templates/` with project overrides in `.stratum/templates`, found by `scripts/resolve-template.sh`. `scripts/check-prerequisites.sh` finds the feature folder. `scripts/common.sh` holds shared shell functions. LikeC4 ids: `procedures.specify-md`, `procedures.clarify-md`, `procedures.checklist-md`, `procedures.plan-md`, `procedures.tasks-md`, `procedures.analyze-md`, `procedures.converge-md`, `procedures.constitution-md`, `procedures.issues-md`, `procedures.research-md`, `scripts.resolve-template-sh`, `scripts.check-prerequisites-sh`, `scripts.common-sh`, and the data `plugin.templates`, `plugin.templates-spec-md`, `plugin.templates-plan-md`, `plugin.templates-tasks-md`, `plugin.templates-checklist-md`, `plugin.templates-constitution-md`, `plugin.templates-models-json`, `stratum.templates`.
-
-**Questions.**
-
-- **Q-R1** **Q-R1** The specify steps use "the checklist template structure" with no path and no resolve-template.sh call (`procedures/specify.md:80`). Only the spec template is resolved (`procedures/specify.md:38`), though `templates/checklist.md` exists. Should it resolve the checklist template too?
+**How it's built.** `procedures/`: `specify.md`, `clarify.md`, `plan.md`, `tasks.md`, `converge.md`, `constitution.md`, `issues.md`, `research.md`. `templates/` with project overrides in `.stratum/templates`, found by `scripts/resolve-template.sh`. `scripts/check-prerequisites.sh` finds the feature folder. `scripts/common.sh` holds shared shell functions. LikeC4 ids: `procedures.specify-md`, `procedures.clarify-md`, `procedures.plan-md`, `procedures.tasks-md`, `procedures.converge-md`, `procedures.constitution-md`, `procedures.issues-md`, `procedures.research-md`, `scripts.resolve-template-sh`, `scripts.check-prerequisites-sh`, `scripts.common-sh`, and the data `plugin.templates`, `plugin.templates-spec-md`, `plugin.templates-plan-md`, `plugin.templates-tasks-md`, `plugin.templates-constitution-md`, `plugin.templates-models-json`, `stratum.templates`.
 
 #### M · Handoff
 
 **In one line.** The note that lets the next session start where this one stopped.
 
-**What it does.** At the end of a session, and before Claude Code shrinks its memory, a hook saves the facts: phase, lane, tasks done, branch and recent commits. /st-handoff adds the goal, the decisions and the next step. The next session prints it back at start.
+**What it does.** At the end of a session, and before Claude Code shrinks its memory, a hook saves the facts: branch, recent commits and uncommitted files. /st-handoff adds the goal, the decisions and the next step. The next session prints it back at start.
 
 **How it's built.** `skills/st-handoff` and `hooks/st-handoff-facts.sh` (SessionEnd, PreCompact) write `.stratum/handoff.md`. `hooks/st-session-start.sh` prints it with the rule to show a summary of at most 3 lines, and in a worktree links the shared .stratum files. Close lessons wait in `.stratum/lessons.md`. LikeC4 ids: `skills.st-handoff`, `hooks.st-handoff-facts-sh`, `hooks.st-session-start-sh`, `stratum.handoff-md`, `stratum.lessons-md`.
 
 **Steps in execution.**
 
-1. **Save facts** — SessionEnd or PreCompact: phase, lane, tasks, branch, commits.
+1. **Save facts** — SessionEnd or PreCompact: branch, commits, uncommitted files.
 2. **Write** — /st-handoff: goal, where we are, decisions, next step.
 3. **Print back** — SessionStart: the last handoff and its summary rule.
 
@@ -196,7 +192,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **What it does.** The plan agent writes the plan and the tasks, and stops with the decisions it cannot settle. The inspect agent checks that spec, plan and tasks agree. The triage agent checks a GitHub issue against the code. The research agent finds facts in the code and on the web and writes them to one research file.
 
-**How it's built.** `agents/st-plan.md` follows `procedures/plan.md` and `procedures/tasks.md`. `agents/st-inspect.md` follows `procedures/analyze.md` and writes only the Validate section of `plan.md`. `agents/st-triage.md` reads the issue with `gh issue view`. `agents/st-research.md` follows `procedures/research.md`. LikeC4 ids: `agents.st-plan`, `agents.st-inspect`, `agents.st-triage`, `agents.st-research`.
+**How it's built.** `agents/st-plan.md` follows `procedures/plan.md` and `procedures/tasks.md`. `agents/st-inspect.md` writes only the Validate section of `plan.md`. `agents/st-triage.md` reads the issue with `gh issue view`. `agents/st-research.md` follows `procedures/research.md`. LikeC4 ids: `agents.st-plan`, `agents.st-inspect`, `agents.st-triage`, `agents.st-research`.
 
 #### B · Build agents
 
@@ -434,7 +430,6 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 - **Q-T3** (T) **Q-T3** /st-impeccable names `.claude/skills/st-impeccable/scripts` (`skills/st-impeccable/SKILL.md:19,82`), which is not this plugin's layout, and calls /impeccable, not /st-impeccable (`:84,86`). Should the paths and the command name change?
 - **Q-T4** (T) **Q-T4** /st-ponytail-help tells you to update and read the upstream ponytail plugin, not Stratum (`skills/st-ponytail-help/SKILL.md:64,70`). Should it point at Stratum?
 - **Q-F1** (F) **Q-F1** The model declares `specs/NNN-feature/gaps.md` (`docs/harness/model/data.c4:168`), but no skill, agent, procedure, script, hook or template names it. The gap report comes back as findings instead (`procedures/converge.md:29`, `agents/st-close.md:47`). Should a harness file write gaps.md?
-- **Q-R1** (R) **Q-R1** The specify steps use "the checklist template structure" with no path and no resolve-template.sh call (`procedures/specify.md:80`). Only the spec template is resolved (`procedures/specify.md:38`), though `templates/checklist.md` exists. Should it resolve the checklist template too?
 - **Q-B1** (B) **Q-B1** The st-build agent gives the Fast-lane path as `changes/NNN-name.md` with no feature folder (`agents/st-build.md:19`), but /st-fast and the st-fast agent put it under `specs/<feature>/changes/` (`skills/st-fast/SKILL.md:14`, `agents/st-fast.md:39`). Which path is right?
 - **Q-C1** (C) **Q-C1** /st-close says it records defer and drop in spec.md (`skills/st-close/SKILL.md:32`), but the st-close agent only returns the list and has no record step (`agents/st-close.md:47-48`). Who writes the record?
 - ~~**Q-N1**~~ (N) ✓ 2026-12-11: the `.ps1` copy is gone. ponytail-activate.js copies only `ponytail-statusline.sh` (`hooks/ponytail/ponytail-activate.js:104`, `:123`).
@@ -444,7 +439,7 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 
 **Platform gives:** Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.
 
-**We own:** The 45 skills, 16 agents, 19 hook files, 3 statusline files, 17 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.
+**We own:** The 45 skills, 16 agents, 19 hook files, 3 statusline files, 17 scripts, 8 procedures and the templates. The lanes, gates and advisor points live in those files.
 
 ## Planned filesystem
 
@@ -455,8 +450,8 @@ hooks/            commands.json, hooks.json and 9 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
 scripts/          17 shell scripts
-procedures/       10 step files
-templates/        spec, plan, tasks, checklist, constitution, pr, models.json
+procedures/       8 step files
+templates/        spec, plan, tasks, constitution, pr, models.json
 docs/harness/     the LikeC4 model and views, and this atlas
 ```
 

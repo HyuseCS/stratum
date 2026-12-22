@@ -29,8 +29,7 @@ Read:
 
 ## Analysis
 
-Follow `<plugin root>/procedures/analyze.md`. It finds gaps, it does not fix them.
-Its read-only rule covers the analysis. Writing the `## Validate` section of plan.md is the one allowed edit.
+Find gaps, do not fix them. Writing the `## Validate` section of plan.md is the one allowed edit.
 
 Look for at least:
 - Duplicate requirements: two requirements that say the same thing.
@@ -96,6 +95,10 @@ F1. <file:line> <finding> -> <fix or decision needed>
 - Line 1: the net verdict (PASS, CONDITIONAL, BLOCKED) and counts ("Inspect: CONDITIONAL, 1 high, 2 low").
 - One finding list F1, F2... for the analysis and the validate checks. Each finding: severity, `file:line`, its analysis category or validate check, what is wrong, and whether it needs a user decision.
 - Severity: critical, high, medium, low.
+  - **CRITICAL**: Violates constitution MUST, missing core spec artifact, or requirement with zero coverage that blocks baseline functionality
+  - **HIGH**: Duplicate or conflicting requirement, ambiguous security/performance attribute, untestable acceptance criterion
+  - **MEDIUM**: Terminology drift, missing non-functional task coverage, underspecified edge case
+  - **LOW**: Style/wording improvements, minor redundancy not affecting execution order
 - Coverage line: requirements covered by tasks / total, by tests / total.
 - List the per-check verdict (PASS, CONCERN, FAIL) of each validate check.
 - Say plainly what you could not check or verify and why.

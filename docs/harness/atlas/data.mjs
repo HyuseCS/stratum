@@ -4,21 +4,21 @@ export const META = {
   artifactUrl: '',
   sourcePath: 'docs/harness/atlas/data.mjs',
   buildCmd: 't=$(mktemp -d) && cp ~/.claude/skills/system-atlas/assets/build.mjs ~/.claude/skills/system-atlas/assets/template.html docs/harness/atlas/data.mjs "$t" && node "$t/build.mjs" && cp "$t/atlas.html" "$t/SYSTEM.md" docs/harness/atlas/ && rm -rf "$t"',
-  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '110' }, { k: 'Lanes', v: '4' }],
+  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '108' }, { k: 'Lanes', v: '4' }],
   intro: `_**This file is generated from \`docs/harness/atlas/data.mjs\`.** The interactive atlas is built from the same data. The facts come from the LikeC4 model in \`docs/harness/model/\` and \`docs/harness/views/\`._`,
-  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 110 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 9 open questions are gaps between harness files.`,
+  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 108 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.`,
   costModel: [],
   deepDive: '',
   platformGives: 'Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.',
-  weOwn: 'The 45 skills, 16 agents, 19 hook files, 3 statusline files, 17 scripts, 10 procedures and the templates. The lanes, gates and advisor points live in those files.',
+  weOwn: 'The 45 skills, 16 agents, 19 hook files, 3 statusline files, 17 scripts, 8 procedures and the templates. The lanes, gates and advisor points live in those files.',
   filesystem: `skills/           45 skill folders, one SKILL.md each
 agents/           16 agent files
 hooks/            commands.json, hooks.json and 9 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
 scripts/          17 shell scripts
-procedures/       10 step files
-templates/        spec, plan, tasks, checklist, constitution, pr, models.json
+procedures/       8 step files
+templates/        spec, plan, tasks, constitution, pr, models.json
 docs/harness/     the LikeC4 model and views, and this atlas`,
 };
 
@@ -76,7 +76,7 @@ export const NODES = [
     one: 'The five steps of the Full lane: Define, Plan, Inspect, Build and Close.',
     what: 'Define turns your idea into a spec you agree. Plan writes the plan and the tasks. Inspect checks they fit. Build runs each task test first. Close fixes drift between the docs and the code, and asks before a push.',
     how: '<code>skills/st-define</code>, <code>skills/st-plan</code>, <code>skills/st-inspect</code>, <code>skills/st-build</code>, <code>skills/st-close</code>. Each phase starts its agent, and the Full-lane view opens one phase view per phase (<code>full-define</code> to <code>full-close</code>). LikeC4 ids: <code>skills.st-define</code>, <code>skills.st-plan</code>, <code>skills.st-inspect</code>, <code>skills.st-build</code>, <code>skills.st-close</code>.',
-    steps: [['Define', 'Grill, write the spec, clarify, checklist. Gate: you agree the spec.'], ['Plan', 'st-plan agent writes plan and tasks. Gate: you answer each open decision.'], ['Inspect', 'st-inspect agent checks spec, plan and tasks. Gate: OK to build.'], ['Build', 'Per task: failing test, build, verify, commit. Review each story.'], ['Close', 'Drift fixes, gaps, lessons, shortcuts. Gate: push.']] },
+    steps: [['Define', 'Grill, write the spec, clarify. Gate: you agree the spec.'], ['Plan', 'st-plan agent writes plan and tasks. Gate: you answer each open decision.'], ['Inspect', 'st-inspect agent checks spec, plan and tasks. Gate: OK to build.'], ['Build', 'Per task: failing test, build, verify, commit. Review each story.'], ['Close', 'Drift fixes, gaps, lessons, shortcuts. Gate: push.']] },
 
   { id: 'T', code: 'T', name: 'Tool skills', short: 'TOOLS', group: 'loop', gx: 8, gy: 12, w: 2, d: 2, h: 30, kind: 'cards',
     one: 'Slash commands any lane, or you, can call for one job.',
@@ -104,16 +104,13 @@ export const NODES = [
 
   { id: 'R', code: 'R', name: 'Procedures and templates', short: 'PROCEDURES', group: 'mem', gx: 16, gy: 12, w: 2, d: 2, h: 30, kind: 'cards',
     one: 'The step files and templates that skills and agents follow to write the feature files.',
-    what: 'A procedure is a recipe: how to write a spec, a plan, the tasks, a checklist or a gap report. Templates give each file its shape. A project can keep its own copy of a template, and that copy wins.',
-    how: '<code>procedures/</code>: <code>specify.md</code>, <code>clarify.md</code>, <code>checklist.md</code>, <code>plan.md</code>, <code>tasks.md</code>, <code>analyze.md</code>, <code>converge.md</code>, <code>constitution.md</code>, <code>issues.md</code>, <code>research.md</code>. <code>templates/</code> with project overrides in <code>.stratum/templates</code>, found by <code>scripts/resolve-template.sh</code>. <code>scripts/check-prerequisites.sh</code> finds the feature folder. <code>scripts/common.sh</code> holds shared shell functions. LikeC4 ids: <code>procedures.specify-md</code>, <code>procedures.clarify-md</code>, <code>procedures.checklist-md</code>, <code>procedures.plan-md</code>, <code>procedures.tasks-md</code>, <code>procedures.analyze-md</code>, <code>procedures.converge-md</code>, <code>procedures.constitution-md</code>, <code>procedures.issues-md</code>, <code>procedures.research-md</code>, <code>scripts.resolve-template-sh</code>, <code>scripts.check-prerequisites-sh</code>, <code>scripts.common-sh</code>, and the data <code>plugin.templates</code>, <code>plugin.templates-spec-md</code>, <code>plugin.templates-plan-md</code>, <code>plugin.templates-tasks-md</code>, <code>plugin.templates-checklist-md</code>, <code>plugin.templates-constitution-md</code>, <code>plugin.templates-models-json</code>, <code>stratum.templates</code>.',
-    cond: [
-      { q: '<b>Q-R1</b> The specify steps use "the checklist template structure" with no path and no resolve-template.sh call (<code>procedures/specify.md:80</code>). Only the spec template is resolved (<code>procedures/specify.md:38</code>), though <code>templates/checklist.md</code> exists. Should it resolve the checklist template too?' },
-    ] },
+    what: 'A procedure is a recipe: how to write a spec, a plan, the tasks or a gap report. Templates give each file its shape. A project can keep its own copy of a template, and that copy wins.',
+    how: '<code>procedures/</code>: <code>specify.md</code>, <code>clarify.md</code>, <code>plan.md</code>, <code>tasks.md</code>, <code>converge.md</code>, <code>constitution.md</code>, <code>issues.md</code>, <code>research.md</code>. <code>templates/</code> with project overrides in <code>.stratum/templates</code>, found by <code>scripts/resolve-template.sh</code>. <code>scripts/check-prerequisites.sh</code> finds the feature folder. <code>scripts/common.sh</code> holds shared shell functions. LikeC4 ids: <code>procedures.specify-md</code>, <code>procedures.clarify-md</code>, <code>procedures.plan-md</code>, <code>procedures.tasks-md</code>, <code>procedures.converge-md</code>, <code>procedures.constitution-md</code>, <code>procedures.issues-md</code>, <code>procedures.research-md</code>, <code>scripts.resolve-template-sh</code>, <code>scripts.check-prerequisites-sh</code>, <code>scripts.common-sh</code>, and the data <code>plugin.templates</code>, <code>plugin.templates-spec-md</code>, <code>plugin.templates-plan-md</code>, <code>plugin.templates-tasks-md</code>, <code>plugin.templates-constitution-md</code>, <code>plugin.templates-models-json</code>, <code>stratum.templates</code>.' },
 
   { id: 'A', code: 'A', name: 'Plan and check agents', short: 'PLAN AGENTS', group: 'agents', gx: 12, gy: 4, w: 2, d: 2, h: 40, kind: 'box',
     one: 'Agents that write the plan, check it, or check an issue, and report back.',
     what: 'The plan agent writes the plan and the tasks, and stops with the decisions it cannot settle. The inspect agent checks that spec, plan and tasks agree. The triage agent checks a GitHub issue against the code. The research agent finds facts in the code and on the web and writes them to one research file.',
-    how: '<code>agents/st-plan.md</code> follows <code>procedures/plan.md</code> and <code>procedures/tasks.md</code>. <code>agents/st-inspect.md</code> follows <code>procedures/analyze.md</code> and writes only the Validate section of <code>plan.md</code>. <code>agents/st-triage.md</code> reads the issue with <code>gh issue view</code>. <code>agents/st-research.md</code> follows <code>procedures/research.md</code>. LikeC4 ids: <code>agents.st-plan</code>, <code>agents.st-inspect</code>, <code>agents.st-triage</code>, <code>agents.st-research</code>.' },
+    how: '<code>agents/st-plan.md</code> follows <code>procedures/plan.md</code> and <code>procedures/tasks.md</code>. <code>agents/st-inspect.md</code> writes only the Validate section of <code>plan.md</code>. <code>agents/st-triage.md</code> reads the issue with <code>gh issue view</code>. <code>agents/st-research.md</code> follows <code>procedures/research.md</code>. LikeC4 ids: <code>agents.st-plan</code>, <code>agents.st-inspect</code>, <code>agents.st-triage</code>, <code>agents.st-research</code>.' },
 
   { id: 'B', code: 'B', name: 'Build agents', short: 'BUILD AGENTS', group: 'agents', gx: 12, gy: 8, w: 2, d: 2, h: 40, kind: 'box',
     one: 'Agents that write the failing test, make it pass, fix it, review it, or build a screen.',
@@ -177,9 +174,9 @@ export const NODES = [
 
   { id: 'M', code: 'M', name: 'Handoff', short: 'HANDOFF', group: 'mem', gx: 0, gy: 4, w: 2, d: 2, h: 28, kind: 'store',
     one: 'The note that lets the next session start where this one stopped.',
-    what: 'At the end of a session, and before Claude Code shrinks its memory, a hook saves the facts: phase, lane, tasks done, branch and recent commits. /st-handoff adds the goal, the decisions and the next step. The next session prints it back at start.',
+    what: 'At the end of a session, and before Claude Code shrinks its memory, a hook saves the facts: branch, recent commits and uncommitted files. /st-handoff adds the goal, the decisions and the next step. The next session prints it back at start.',
     how: '<code>skills/st-handoff</code> and <code>hooks/st-handoff-facts.sh</code> (SessionEnd, PreCompact) write <code>.stratum/handoff.md</code>. <code>hooks/st-session-start.sh</code> prints it with the rule to show a summary of at most 3 lines, and in a worktree links the shared .stratum files. Close lessons wait in <code>.stratum/lessons.md</code>. LikeC4 ids: <code>skills.st-handoff</code>, <code>hooks.st-handoff-facts-sh</code>, <code>hooks.st-session-start-sh</code>, <code>stratum.handoff-md</code>, <code>stratum.lessons-md</code>.',
-    steps: [['Save facts', 'SessionEnd or PreCompact: phase, lane, tasks, branch, commits.'], ['Write', '/st-handoff: goal, where we are, decisions, next step.'], ['Print back', 'SessionStart: the last handoff and its summary rule.']] },
+    steps: [['Save facts', 'SessionEnd or PreCompact: branch, commits, uncommitted files.'], ['Write', '/st-handoff: goal, where we are, decisions, next step.'], ['Print back', 'SessionStart: the last handoff and its summary rule.']] },
 
   { id: 'N', code: 'N', name: 'Statusline and ponytail', short: 'STATUSLINE', group: 'guard', gx: 0, gy: 16, w: 2, d: 2, h: 36, kind: 'screen',
     one: 'The status bar under the prompt, and the ponytail rules that keep changes small.',
@@ -303,7 +300,7 @@ export const CH = [
   { id: 'memory', title: 'Memory across sessions', reveal: ['M', 'N'],
     lede: `When a session ends, the next one starts where it stopped.`,
     story: `<p>A hook saves a facts block into .stratum/handoff.md at session end and before compaction, and /st-handoff adds the goal and the next step. At start, a hook prints the handoff back. <mark>The status line shows the state at a glance</mark>, with the ponytail level and the Token Weather line.</p>`,
-    flow: [['O', 'M', 'session end: /st-handoff', { next: 'run /st-inspect' }], ['E', 'M', 'SessionEnd: facts block', { phase: 'plan', tasks: '0/12' }], ['E', 'M', 'SessionStart', { matcher: 'startup' }], ['M', 'E', 'the last handoff and its summary rule', { lines: 40 }], ['E', 'N', 'status line command from settings: session JSON on stdin', { model: 'opus' }], ['N', 'E', 'status line text', { ponytail: 'full' }]] },
+    flow: [['O', 'M', 'session end: /st-handoff', { next: 'run /st-inspect' }], ['E', 'M', 'SessionEnd: facts block', { branch: 'main', commits: 5 }], ['E', 'M', 'SessionStart', { matcher: 'startup' }], ['M', 'E', 'the last handoff and its summary rule', { lines: 40 }], ['E', 'N', 'status line command from settings: session JSON on stdin', { model: 'opus' }], ['N', 'E', 'status line text', { ponytail: 'full' }]] },
   { id: 'ship', title: 'Shipping', reveal: ['Z', 'I', 'GH'],
     lede: `Work leaves the session as commits and a pull request.`,
     story: `<p>Only the st-git agent commits, and only the exact paths it is given. /st-pr pushes the branch and opens a draft pull request after one gate. <mark>Nothing is pushed until you say so.</mark></p>`,

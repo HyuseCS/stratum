@@ -50,7 +50,6 @@ graph LR
   HooksSt_phase_py@{ shape: rectangle, label: "st-phase.py" }
   StratumState_json@{ shape: rectangle, label: ".stratum/state.json" }
   ProceduresClarify_md@{ shape: rectangle, label: "procedures/clarify.md" }
-  ProceduresChecklist_md@{ shape: rectangle, label: "procedures/checklist.md" }
   AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   Git@{ shape: rectangle, label: "git repository" }
   SkillsSt -. "`(1) feature description`" .-> SkillsSt_define
@@ -66,11 +65,9 @@ privacy and done-criteria`" .-> SkillsSt_grill
   SkillsSt_define -. "`(9) spec with open markers, only if gaps 
 remain`" .-> ProceduresClarify_md
   ProceduresClarify_md -. "`(10) clarified spec`" .-> FeatureSpec_md
-  SkillsSt_define -. "`(11) highest impact areas`" .-> ProceduresChecklist_md
-  ProceduresChecklist_md -. "`(12) impact-area checklist`" .-> FeatureChecklists
-  SkillsSt_define -. "`(13) gate: you agree the spec`" .-> User
-  SkillsSt_define -. "`(14) spec file paths`" .-> AgentsSt_git
-  AgentsSt_git -. "`(15) spec commit`" .-> Git
+  SkillsSt_define -. "`(11) gate: you agree the spec`" .-> User
+  SkillsSt_define -. "`(12) spec file paths`" .-> AgentsSt_git
+  AgentsSt_git -. "`(13) spec commit`" .-> Git
 ```
 
 ### Full lane: Plan
@@ -129,18 +126,16 @@ graph LR
   SkillsSt@{ shape: rectangle, label: "/st" }
   SkillsSt_inspect@{ shape: rectangle, label: "/st-inspect" }
   AgentsSt_inspect@{ shape: rectangle, label: "st-inspect agent" }
-  ProceduresAnalyze_md@{ shape: rectangle, label: "procedures/analyze.md" }
   FeaturePlan_md@{ shape: rectangle, label: "specs/NNN-feature/plan.md" }
   ScriptsSt_advisor_sh@{ shape: rectangle, label: "st-advisor.sh" }
   User@{ shape: rectangle, label: "User" }
   SkillsSt -. "`(1) feature dir`" .-> SkillsSt_inspect
   SkillsSt_inspect -. "`(2) plugin root, project root, feature 
 dir`" .-> AgentsSt_inspect
-  AgentsSt_inspect -. "`(3) analysis steps to follow`" .-> ProceduresAnalyze_md
-  AgentsSt_inspect -. "`(4) Validate section`" .-> FeaturePlan_md
-  AgentsSt_inspect -. "`(5) findings and verdict`" .-> SkillsSt_inspect
-  SkillsSt_inspect -. "`(6) check plan, stale or approved`" .-> ScriptsSt_advisor_sh
-  SkillsSt_inspect -. "`(7) gate: OK to build`" .-> User
+  AgentsSt_inspect -. "`(3) Validate section`" .-> FeaturePlan_md
+  AgentsSt_inspect -. "`(4) findings and verdict`" .-> SkillsSt_inspect
+  SkillsSt_inspect -. "`(5) check plan, stale or approved`" .-> ScriptsSt_advisor_sh
+  SkillsSt_inspect -. "`(6) gate: OK to build`" .-> User
 ```
 
 ### Full lane: Build
@@ -699,13 +694,13 @@ graph TB
     Scripts.St_codex_agent_sh@{ shape: rectangle, label: "st-codex-agent.sh" }
   end
   Codex@{ shape: rectangle, label: "Codex" }
-  Claude@{ shape: rectangle, label: "Claude Code" }
   Advisor@{ shape: rectangle, label: "/advisor" }
   subgraph Stratum["`.stratum files`"]
     Stratum.State_json@{ shape: rectangle, label: ".stratum/state.json" }
     Stratum.Advisor_json@{ shape: rectangle, label: ".stratum/advisor.json" }
     Stratum.Advisor_dir@{ shape: rectangle, label: ".stratum/advisor" }
   end
+  Claude@{ shape: rectangle, label: "Claude Code" }
   Events.Pre_tool_use -. "`matcher 
 Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob`" .-> Hooks.St_approve_py
   Events.Pre_tool_use -. "`matcher Bash`" .-> Hooks.St_git_guard_py
@@ -776,7 +771,6 @@ findings`" .-> Scripts.St_advisor_sh
 the Codex tab`" .-> Scripts.St_codex_agent_sh
   Hooks.St_git_guard_py -. "`feature, phase and lane for the commit 
 grant`" .-> Stratum.State_json
-  Hooks.St_handoff_facts_sh -. "`phase, lane and feature directory`" .-> Stratum.State_json
   Hooks.St_phase_py -. "`[...]`" .-> Stratum.State_json
   Scripts.St_advisor_sh -. "`risk level of its own checkout`" .-> Stratum.State_json
   Scripts.St_advisor_sh -. "`mode, model and effort, from the 
@@ -850,8 +844,6 @@ graph TB
   ScriptsSt_figcraft_sh@{ shape: rectangle, label: "st-figcraft.sh" }
   ScriptsSt_lock_sh@{ shape: rectangle, label: "st-lock.sh" }
   ScriptsSt_worktree_sh@{ shape: rectangle, label: "st-worktree.sh" }
-  ProceduresAnalyze_md@{ shape: rectangle, label: "procedures/analyze.md" }
-  ProceduresChecklist_md@{ shape: rectangle, label: "procedures/checklist.md" }
   ProceduresClarify_md@{ shape: rectangle, label: "procedures/clarify.md" }
   ProceduresConstitution_md@{ shape: rectangle, label: "procedures/constitution.md" }
   ProceduresConverge_md@{ shape: rectangle, label: "procedures/converge.md" }
@@ -1074,9 +1066,8 @@ guarded branch`" .-> StratumGit_guard_json
   HooksSt_git_guard_py -. "`commit grant for a commit in mode ask`" .-> StratumSt_grant_json
   HooksSt_git_guard_py -. "`feature, phase and lane for the commit 
 grant`" .-> StratumState_json
-  HooksSt_handoff_facts_sh -. "`facts block: phase, lane, tasks, branch, 
-last commits, uncommitted files`" .-> StratumHandoff_md
-  HooksSt_handoff_facts_sh -. "`phase, lane and feature directory`" .-> StratumState_json
+  HooksSt_handoff_facts_sh -. "`facts block: branch, last commits, 
+uncommitted files`" .-> StratumHandoff_md
   HooksSt_models_py -. "`model and effort per agent`" .-> StratumModels_json
   HooksSt_phase_py -. "`[...]`" .-> StratumSt_grant_json
   HooksSt_phase_py -. "`[...]`" .-> StratumState_json
@@ -1090,7 +1081,6 @@ folder`" .-> StratumTemplates
   HooksSt_typed_mjs -. "`session, prompt hash and time`" .-> StratumTyped
   HooksToken_weather_mjs -. "`compaction threshold and mean token 
 growth`" .-> StratumWeather_json
-  HooksSt_handoff_facts_sh -. "`task checkboxes for the done count`" .-> FeatureTasks_md
   HooksSt_phase_py -. "`spec folder names before and after a 
 Define`" .-> ProjectSpecs
   ScriptsCheck_prerequisites_sh -. "`feature_directory`" .-> StratumState_json
@@ -1143,9 +1133,6 @@ later rounds`" .-> ProjectBrief_md
   ScriptsSt_figcraft_sh -. "`design folder that FigCraft may write in`" .-> ProjectDesign
   ScriptsSt_lock_sh -. "`[...]`" .-> ProjectGit_stratum_name_lock
   ScriptsSt_worktree_sh -. "`link to the main checkout file`" .-> ProjectClaude_settings_local_json
-  ProceduresAnalyze_md -. "`principles to check against`" .-> StratumConstitution_md
-  ProceduresChecklist_md -. "`project principles`" .-> StratumConstitution_md
-  ProceduresChecklist_md -. "`project checklist template, if set`" .-> StratumTemplates
   ProceduresClarify_md -. "`project principles`" .-> StratumConstitution_md
   ProceduresConstitution_md -. "`[...]`" .-> StratumConstitution_md
   ProceduresConstitution_md -. "`project constitution template, if set`" .-> StratumTemplates
@@ -1158,15 +1145,6 @@ later rounds`" .-> ProjectBrief_md
   ProceduresSpecify_md -. "`project spec template, if set`" .-> StratumTemplates
   ProceduresTasks_md -. "`project principles`" .-> StratumConstitution_md
   ProceduresTasks_md -. "`project tasks template, if set`" .-> StratumTemplates
-  ProceduresAnalyze_md -. "`requirements, success criteria, user 
-stories`" .-> FeatureSpec_md
-  ProceduresAnalyze_md -. "`stack choices, phases, constraints`" .-> FeaturePlan_md
-  ProceduresAnalyze_md -. "`task ids, phases, file paths`" .-> FeatureTasks_md
-  ProceduresChecklist_md -. "`requirements and scope`" .-> FeatureSpec_md
-  ProceduresChecklist_md -. "`technical details, if present`" .-> FeaturePlan_md
-  ProceduresChecklist_md -. "`tasks, if present`" .-> FeatureTasks_md
-  ProceduresChecklist_md -. "`domain checklist of CHK items, new or 
-appended`" .-> FeatureChecklists
   ProceduresClarify_md -. "`[...]`" .-> FeatureSpec_md
   ProceduresClarify_md -. "`requirements.md checkbox states`" .-> FeatureChecklists
   ProceduresConverge_md -. "`requirements and acceptance scenarios`" .-> FeatureSpec_md

@@ -25,7 +25,7 @@ model {
       }
     }
     st-define = skill '/st-define' {
-      summary 'Full-lane Define phase. Grills the user, has the spec written, clarifies gaps, runs the checklist and stops at the gate: user agrees the spec.'
+      summary 'Full-lane Define phase. Grills the user, has the spec written, clarifies gaps and stops at the gate: user agrees the spec.'
       metadata {
         path 'skills/st-define'
       }
@@ -127,7 +127,6 @@ model {
   skills.st-define -[starts]-> skills.st-grill 'feature description'
   skills.st-define -[reads]-> procedures.specify-md 'steps to write the spec'
   skills.st-define -[reads]-> procedures.clarify-md 'steps to clear open markers'
-  skills.st-define -[reads]-> procedures.checklist-md 'checklist steps for the impact areas'
   skills.st-define -[passes]-> user 'spec in short form and the agree question'
   skills.st-define -[starts]-> agents.st-git 'spec files to commit'
 

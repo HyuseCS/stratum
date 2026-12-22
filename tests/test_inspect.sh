@@ -44,6 +44,10 @@ C6	agent	conflicting requirements
 C7	agent	placed after its build task
 C7	agent	that touch the same file
 C8	agent	Severity: critical, high, medium, low
+C8 levels	agent	**CRITICAL**: Violates constitution MUST
+C8 levels	agent	**HIGH**: Duplicate or conflicting requirement
+C8 levels	agent	**MEDIUM**: Terminology drift
+C8 levels	agent	**LOW**: Style/wording improvements
 C9	agent	requirements covered by tasks
 C10	agent	fix, never apply it
 C10	agent	decision or goes to st-plan

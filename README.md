@@ -67,7 +67,7 @@ The lane follows the highest impact area the change touches.
 
 | # | Phase | What happens | Gate |
 |---|-------|--------------|------|
-| 1 | Define | Grilling, then the spec, then clarify (if needed) and checklist | You agree the spec |
+| 1 | Define | Grilling, then the spec, then clarify (if needed) | You agree the spec |
 | 2 | Plan | `st-plan` writes the plan and tasks. Open decisions come to you one at a time. | You answer its open decisions |
 | 3 | Inspect | `st-inspect` checks the files agree and the plan can be built | You OK the build |
 | 4 | Build | Per task: failing test, build, check, commit. Per story: one `st-review` pass, design review for screens. | None unless blocked |
@@ -303,7 +303,7 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
 - **Session handoff.** `st-handoff` writes the goal, decisions, open questions, and next step.
   Mid-session it runs in a background fork that has the whole conversation, so you keep talking.
   When you say you are done, it runs in the main session. A hook adds a facts block (branch,
-  phase, tasks done, last commits, uncommitted files) at session end and before compaction. The
+  last commits, uncommitted files) at session end and before compaction. The
   next session starts by reading it and shows you a summary of at most 3 lines.
 - **Background audits.** Say "run st-ponytail-audit in the background" (or st-ponytail-debt, an
   st-impeccable audit, or st-review). The agent of the same name runs it read-only while you keep talking,

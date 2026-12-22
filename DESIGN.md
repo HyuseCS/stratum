@@ -130,7 +130,7 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 
 | # | Phase | Steps | Gate after |
 |---|-------|-------|------------|
-| 1 | Define (orchestrator) | grill → specify → clarify only if gaps remain → checklist | User agrees the spec |
+| 1 | Define (orchestrator) | grill → specify → clarify only if gaps remain | User agrees the spec |
 | 2 | Plan (`st-plan`) | plan → tasks. Open decisions return to the orchestrator and are grilled one at a time, then `st-plan` resumes. | User answers its open decisions |
 | 3 | Inspect (`st-inspect`) | analyze and validate in one pass. Findings that need a decision go to the user. | User OKs the build |
 | 4 | Build | See the build loop | None unless blocked or a decision falls outside the plan |
@@ -264,8 +264,7 @@ dependency.
 - **D18. Handoff.**
   - `st-handoff` writes `.stratum/handoff.md`: goal, decisions, lane, phase and task, open
     questions, blockers, exact next step.
-  - A SessionEnd and PreCompact hook always appends a facts block: branch, phase, tasks done,
-    last 5 commits, uncommitted files.
+  - A SessionEnd and PreCompact hook always appends a facts block: branch, last 5 commits, uncommitted files.
   - The SessionStart hook prints the handoff into each new session and tells the orchestrator to
     show a summary of at most 3 lines in its first reply. The orchestrator starts from it.
   - Mid-session st-handoff starts an Agent with subagent_type "fork" (it inherits the
