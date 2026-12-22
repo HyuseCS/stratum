@@ -20,6 +20,7 @@ GRANT_NAMES = ("st-grant.json", "st-gates.json", "st-typed.json")
 GLOB = re.compile(r"[*?\[\]]")
 ALLOW = '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{"behavior":"allow"}}}'
 EDIT_TOOLS = ("Edit", "Write", "MultiEdit", "NotebookEdit")
+LOCKED_NAMES = ("approve", "autonomous", "worker")
 RISKY = {"approve", "pass", "autonomous-on", "autonomous-off", "wait", "start", "resend", "followup", "watch", "adopt"}
 SECRET_NAMES = (".env*", "*.pem", "*.key", "id_rsa*", "id_ed25519*", ".npmrc", ".netrc")
 DEPENDENCY_NAMES = ("package.json", "package-lock.json", "pnpm-lock.yaml", "yarn.lock", "bun.lockb",
@@ -83,6 +84,16 @@ def first_line(path):
         return ""
 
 
+def stored_test(root):
+    try:
+        with open(os.path.join(root, ".stratum", "approve", "test"), encoding="utf-8", errors="replace", newline="") as f:
+            test = f.read()
+    except (OSError, ValueError):
+        return None
+    test = test[:-1] if test.endswith("\n") else test
+    return test if test.strip() and "\n" not in test else None
+
+
 def find_root(cwd):
     d = cwd
     while not os.path.exists(os.path.join(d, ".stratum")) and not os.path.exists(os.path.join(d, ".git")) \
@@ -118,21 +129,34 @@ def locked_path(p):
     return "/.stratum/approve/" in p + "/" or "/.stratum/autonomous/" in p + "/" or "/.stratum/worker/" in p + "/"
 
 
-# ponytail: lock 2 is a text match, not a wall (workers run as the same OS user); run-time paths, brace and glob forms and a Grep over the whole root get past it, move to OS-level isolation if workers turn hostile
+def stratum_part(p):
+    return ".stratum" in p or bool(GLOB.search(p) and p.startswith(".") and fnmatch.fnmatchcase(".stratum", p))
+
+
+# ponytail: lock 2 is a text check, not a wall (workers run as the same OS user); run-time paths (a variable or command output), escape codes that spell .stratum, brace splits inside a name, interpreters and a Grep over the whole root get past it, only OS isolation (a sandbox) is a real wall, move there if workers turn hostile
 def lock2(data, cwd):
     tool = data.get("tool_name")
     ti = data.get("tool_input") or {}
     if tool == "Bash":
         command = str(ti.get("command") or "")
-        words = [posixpath.normpath(w) for w in re.split(r"[\s;&|()<>`]+",
-                                                          strip_quotes(command + "\n" + JOIN.sub(r"\1", command))) if w]
+        text = command + "\n" + JOIN.sub(r"\1", command)
+        words = [posixpath.normpath(w) for w in re.split(r"[\s;&|()<>`]+", strip_quotes(text)) if w]
         if any(".stratum/approve" in w or ".stratum/autonomous" in w
                or re.search(r"\.stratum/worker(?![\w.-])", w) for w in words):
             return True
         if any("git-guard.json" in w.lower() for w in words) and not guard_read(command):
             return True
-        return any((w == "st-worker.sh" or w.endswith("/st-worker.sh")) and nxt.replace("$", "") in RISKY
-                   for w, nxt in zip(words, words[1:]))
+        pieces = [[p for p in re.split(r"[/{},]", w) if p] for w in words]
+        marks = [[stratum_part(p) for p in ps] for ps in pieces]
+        if any(map(any, marks)) and ("$'" in text or any(
+                p in LOCKED_NAMES or GLOB.search(p) and any(fnmatch.fnmatchcase(n, p) for n in LOCKED_NAMES)
+                and (re.search(r"[A-Za-z]", p) or i and ms[i - 1])
+                for ps, ms in zip(pieces, marks) for i, p in enumerate(ps))):
+            return True
+        if any((w == "st-worker.sh" or w.endswith("/st-worker.sh")) and nxt.replace("$", "") in RISKY
+               for w, nxt in zip(words, words[1:])):
+            return True
+        return any(locked_path(os.path.realpath(os.path.join(cwd, w))) for w in words)
     if tool not in EDIT_TOOLS + ("Read", "Grep", "Glob"):
         return False
     keys = {"Grep": ("path", "glob"), "Glob": ("path", "pattern")}.get(tool, ("file_path", "notebook_path"))
@@ -162,8 +186,7 @@ def grant_lock(data, cwd):
         text = command + "\n" + JOIN.sub(r"\1", command)
         words = re.split(r"[\s;&|()<>`]+", strip_quotes(text)) + re.split(r"[\s;&|()<>`'\"\\]+", text)
         parts = [p for w in words for p in re.split(r"[=/]", w.lower())]
-        stratum = any(".stratum" in p or GLOB.search(p) and p.startswith(".") and fnmatch.fnmatchcase(".stratum", p)
-                      for p in parts)
+        stratum = any(stratum_part(p) for p in parts)
         return any(GRANT_NAME.search(w.lower()) or GLOB.search(w) and any(grant_glob(p, stratum) for p in w.lower().split("="))
                    for w in words) and not guard_read(command)
     if tool not in EDIT_TOOLS:
@@ -394,11 +417,19 @@ def request(data, cwd):
             return
         commands = commit_words(command)
         commit = any(is_git(w) and "commit" in words[i + 1:] for words, _ in commands for i, w in enumerate(words))
-        if not (bash_ok(root, cwd, command) and bash_ok(root, cwd, JOIN.sub(r"\1", command))):
-            if commit:
-                drop(root, "never-list", "", command)
+        ok = bash_ok(root, cwd, command) and bash_ok(root, cwd, JOIN.sub(r"\1", command))
+        if not commit:
+            test = stored_test(root)
+            m = re.match(r"bash (\S+)", command)
+            if not (ok and test is not None and (command == test or m and os.path.realpath(
+                    os.path.join(cwd, os.path.expanduser(m.group(1).strip("'\"")))) == LOCK
+                    and command[m.end():] == " -- bash -c '" + test.replace("'", "'\\''") + "'")):
+                drop(root, "not-test", "", command)
+                return
+        elif not ok:
+            drop(root, "never-list", "", command)
             return
-        if commit:
+        else:
             extra = commit_check(root, cwd, command, commands)
             if extra is None:
                 return
