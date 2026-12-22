@@ -1612,6 +1612,14 @@ CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start "${oargs[@]}"
 check "B4 flag matches: exit 0" '[ $rc = 0 ]'
 check "B4 approve folder, session holds the session id" '[ -d "$lw/.stratum/approve" ] && [ "$(cat "$lw/.stratum/approve/session")" = "$sid" ]'
 check "B4 owns holds the backticked Owns paths, one per line" '[ "$(cat "$lw/.stratum/approve/owns")" = "$(printf "src/a.py\ntests/t.sh")" ]'
+check "TW1 autonomous start: the store holds the test command, one line" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/test")" = "$testcmd" ] && [ "$(wc -l < "$lw/.stratum/approve/test")" = 1 ]'
+c7="- Test command rule: in autonomous build mode the orchestrator gets only the test command of the round, the one in the /goal condition, word for word or in the test lock form above, with each \`'\` of the test command written as \`'\\''\` inside the lock form. Run it as it is, as one Bash call: add no \`cd\`, pipe, redirect, \`2>&1\` or \`| tail\`. Any other command waits for the user."
+check "TW13 autonomous brief holds the test command rule once" '[ "$(grep -cxF -- "$c7" "$lw/brief.md")" = 1 ]'
+fresh; run bash "$script" start "${sargs[@]}"
+check "TW13 brief without --autonomous holds the test command rule zero times" '[ $rc = 0 ] && [ -s "$lw/brief.md" ] && [ "$(grep -cxF -- "$c7" "$lw/brief.md")" = 0 ]'
+fresh; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$task" --test $'a\nb' --lane "$lane" --roster "$roster" --autonomous
+check "TW7 start --autonomous with a two-line --test: exit 1, the one-line message, no herdr call, no worktree" '[ $rc = 1 ] && [ "$out" = "Test command must be one line with no ( or )." ] && [ ! -s "$tmp/calls" ] && [ ! -e "$lw" ]'
 fresh; autoset "$sid"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" start T004 --task "$tmp/task-none.md" --test "$testcmd" --lane "$lane" --roster "$roster" --autonomous
 check "B5 no Owns line: exit 1, the line, no herdr call" '[ $rc = 1 ] && [ "$out" = "The task has no Owns: paths. Autonomous mode needs them." ] && [ ! -s "$tmp/calls" ]'
@@ -1768,6 +1776,7 @@ rm -f "$repo/.stratum/git-guard.json"
 ax; autoset "$sid"
 axrun --push
 check "PK4 autonomous saved-machine start: exit 0, the worker guard file on the machine is exactly commit auto, the branch, push auto, the pane and the url digest" '[ $rc = 0 ] && [ "$(jq -S -c . "$rw/.stratum/git-guard.json")" = "$(jq -S -c -n --arg p "$(pane)" --arg u "$(urlh "$rw")" "{commit:\"auto\",branch:\"rrepo-t004\",push:\"auto\",pane:\$p,url:\$u}")" ]'
+check "TW2 autonomous saved-machine start: the store on the machine holds the test command" '[ $rc = 0 ] && [ "$(cat "$rw/.stratum/approve/test")" = "$testcmd" ]'
 check "PU3 autonomous saved-machine start: url is the sha256 of the exact get-url output of the fake origin, run in the worktree on the machine" '[ $rc = 0 ] && [ "$(jq -r ".url | strings" "$rw/.stratum/git-guard.json")" = "$(urlh "$rw")" ]'
 ax; autoset "$sid"
 STUB_NO_ORIGIN=1 axrun --push
@@ -2662,10 +2671,46 @@ check "FU11 a round path under a symlink folder: exit 1, the symlink line, resul
 mk; states done; printf 'R\n' > "$lw/result.md"; apd; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"; printf 'Fix it.\nOwns: `.claude/settings.json`.\n' > "$tmp/round-claude.md"
 CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" followup T004 --task "$tmp/round-claude.md" --test "$testcmd"
 check "FU12 a round path in a protected folder: exit 1, the protected line, result kept, never 0 0" '[ $rc = 1 ] && [ "$out" = "Owns path .claude/settings.json names a protected folder." ] && [ -e "$lw/result.md" ] && never 0 0'
+mk; states done working; printf 'R\n' > "$lw/result.md"; apd; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"; printf 'src/a.py\n' > "$lw/.stratum/approve/owns"; printf '%s\n' "$testcmd" > "$lw/.stratum/approve/test"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" followup T004 --task "$round" --test 'bash tests/other.sh'
+check "TW8 followup on an autonomous worker: exit 0, the store holds only the new test command, one line" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/test")" = "bash tests/other.sh" ] && [ "$(wc -l < "$lw/.stratum/approve/test")" = 1 ]'
+mk; states done working; printf 'R\n' > "$lw/result.md"; apd; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"; printf 'src/a.py\n' > "$lw/.stratum/approve/owns"; printf '%s\n' "$testcmd" > "$lw/.stratum/approve/test"
+cp "$lw/brief.md" "$tmp/brief.before"; cp "$lw/result.md" "$tmp/result.before"; cp "$lw/.stratum/approve/test" "$tmp/store.before"
+CLAUDE_CODE_SESSION_ID="$sid" run bash "$script" followup T004 --task "$round" --test $'a\nb'
+check "TW9 followup with a two-line --test: exit 1, the one-line message, store, brief.md and result.md unchanged, never 0 0" '[ $rc = 1 ] && [ "$out" = "Test command must be one line with no ( or )." ] && cmp -s "$lw/.stratum/approve/test" "$tmp/store.before" && cmp -s "$lw/brief.md" "$tmp/brief.before" && cmp -s "$lw/result.md" "$tmp/result.before" && never 0 0'
+tdiff="Test command differs from the one stored for worker-t004. Goal refused."
+mk; apd; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"; printf '%s\n' "$testcmd" > "$lw/.stratum/approve/test"
+run bash "$script" goal T004 --test 'bash tests/other.sh'
+check "TW10 goal --test differs from the store: exit 1, the differs line, never 0 0" '[ $rc = 1 ] && [ "$out" = "$tdiff" ] && never 0 0'
+reset
+run bash "$script" goal T004 --test "$testcmd"
+check "TW11 goal --test equal to the store: exit 0, one agent prompt" '[ $rc = 0 ] && [ "$(cnt "^agent\tprompt\t")" = 1 ] && never 0 1'
+mk; apd; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"
+run bash "$script" goal T004 --test "$testcmd"
+check "TW12 goal on an autonomous worker with no test file: exit 1, the differs line, never 0 0" '[ $rc = 1 ] && [ "$out" = "$tdiff" ] && never 0 0'
 rfresh; xsetup; STUB_SSH_EXEC=1 rrun bash "$script" start "${rxargs[@]}"
 states done working; printf 'REMOTE R1\n' > "$rw/result.md"; reset
 STUB_SSH_EXEC=1 rrun bash "$script" followup T004 --task "$round" --test "$testcmd" --machine laptop
 check "FU9 saved machine: exit 0, the brief and result change on the machine, prompt on the machine" '[ $rc = 0 ] && [ "$(head -n 1 "$rw/brief.md")" = "## Round 2" ] && [ "$(cat "$rw/result-round1.md")" = "REMOTE R1" ] && [ ! -e "$rw/result.md" ] && [ "$(rcnt "agent\tprompt\t")" = 1 ]'
+tw14line="Worker worker-t004 is in autonomous build mode: only the user answers its permission prompt. Nothing sent. Tell the user the workspace, the tab and the prompt."
+nosend='[ "$(cnt "^(--machine\tlaptop\t)?(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+twdlg() { printf '%s\n' "$rule" 'Do you want to proceed?' '❯ 1. Yes' '  2. No, and tell Claude what to do differently (esc)' > "$tmp/pane.txt"; }
+mk; apd; twdlg; states blocked working
+run bash "$script" wait T004; h=$(shash); states blocked working
+run bash "$script" answer T004 --screen "$h" --keys 1
+check "TW14 autonomous worker, permission dialog, --keys 1 (one-time yes): exit 1, the autonomous-build-mode line, nothing sent" '[ $rc = 1 ] && [ "$out" = "$tw14line" ] && eval "$nosend"'
+mk; apd; twdlg; states blocked working
+run bash "$script" wait T004; h=$(shash); states blocked working
+run bash "$script" answer T004 --screen "$h" --keys 2
+check "TW15 autonomous worker, permission dialog, --keys 2 (No): exit 0, key 2 sent" '[ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t2"'
+rfresh; xsetup; STUB_SSH_EXEC=1 rrun bash "$script" start "${rxargs[@]}"
+mkdir -p "$rw/.stratum/approve"; twdlg; states blocked working; reset
+STUB_SSH_EXEC=1 rrun bash "$script" wait T004 --machine laptop; h=$(shash); states blocked working
+STUB_SSH_EXEC=1 rrun bash "$script" answer T004 --machine laptop --screen "$h" --keys 1
+check "TW16 remote autonomous worker, permission dialog, --keys 1: exit 1, the autonomous-build-mode line, nothing sent" '[ $rc = 1 ] && [ "$out" = "$tw14line" ] && eval "$nosend"'
+mk; states blocked working; apd; printf '%s\n' 'Interrupted. What should Claude do instead?' '❯ ' > "$tmp/pane.txt"
+run bash "$script" answer T004 --text "run bash tests/x.sh again"
+check "TW17 autonomous worker, no dialog, --text after a No: exit 0, send-text with the text, then send-keys enter" '[ $rc = 0 ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\npane\tsend-text\t%s\trun bash tests/x.sh again\npane\tsend-keys\t%s\tenter\nagent\twait\tworker-t004\t--until\tworking\t--timeout\t5000\nagent\tget\tworker-t004" "$(pane)" "$(pane)")" ]'
 
 fresh; run bash "$script" start "${sargs[@]}"
 check "LY1 exit 0" '[ $rc = 0 ]'
@@ -3370,7 +3415,7 @@ arun() { run bash "$script" adopt T004 --pane wA:p1 --roster "$roster" "$@"; }
 nowrite() { [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/git-guard.json" ] && [ ! -e "$lw/.stratum/approve" ]; }
 adoptrej() { local c=$2 m=$3; check "$1" '[ $rc = "$c" ] && [ "$out" = "$m" ] && [ ! -s "$tmp/calls" ] && nowrite'; }
 adoptfail() { local c=$2 m=$3; check "$1" '[ $rc = "$c" ] && [ "$out" = "$m" ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && nowrite'; }
-adoptusage() { check "$1" '[ $rc = 2 ] && grep -qF "adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file>]" <<<"$out" && [ ! -s "$tmp/calls" ]'; }
+adoptusage() { check "$1" '[ $rc = 2 ] && grep -qF "adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file> --test <cmd>]" <<<"$out" && [ ! -s "$tmp/calls" ]'; }
 
 adoptset; arun
 check "ADP1 exit 0" '[ $rc = 0 ]'
@@ -3401,8 +3446,9 @@ check "ADP13 quoted folder: no pwned file in the main checkout, in the folder or
 rm -rf "$sp"
 
 adoptset; autoset "$sid"
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task" --test "$testcmd"
 check "ADP14 --autonomous: exit 0, owns is src/a.py, session is this session id" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/owns")" = src/a.py ] && [ "$(cat "$lw/.stratum/approve/session")" = "$sid" ]'
+check "TW4 adopt --autonomous: the store holds the test command" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/test")" = "$testcmd" ]'
 check "ADP15 --autonomous: the guard file has no push key" '[ $rc = 0 ] && jq -e "has(\"push\") | not" "$lw/.stratum/git-guard.json" >/dev/null'
 check "PU5 adopt --autonomous: the guard file has no url key" '[ $rc = 0 ] && jq -e "has(\"url\") | not" "$lw/.stratum/git-guard.json" >/dev/null'
 mkreq "$rid" 'echo hi'
@@ -3413,7 +3459,7 @@ check "ADP16 --autonomous: the request is approved and the .ok file is written" 
 autoclr
 
 adoptset; autoclr
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task" --test "$testcmd"
 adoptrej "ADP17 mode off: exit 1, the off line, no herdr call, no worker file" 1 "Autonomous build mode is off for this session."
 
 adoptset; mkdir -p "$lw/.stratum/approve"; printf '%s\n' "$sid" > "$lw/.stratum/approve/session"; printf 'src/a.py\n' > "$lw/.stratum/approve/owns"
@@ -3433,10 +3479,10 @@ git -C "$repo" worktree remove --force "$tmp/repo-w9"; git -C "$repo" branch -q 
 git -C "$repo" worktree remove --force "$tmp/repo-m9"; git -C "$repo" branch -q -D repo-m9
 
 adoptset; autoset "$sid"; rm -f "$tmp/none.md"
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/none.md"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/none.md" --test "$testcmd"
 adoptrej "ADP21 A3 task file missing: exit 1, the task line, no herdr call" 1 "Task file not found or empty: $tmp/none.md"
 adoptset; autoset "$sid"; : > "$tmp/empty.md"
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/empty.md"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/empty.md" --test "$testcmd"
 adoptrej "ADP22 A3 task file empty: exit 1, the task line, no herdr call" 1 "Task file not found or empty: $tmp/empty.md"
 
 printf 'worker-t005\tlocal\tworker-t005\tT005\n' > "$tmp/roster-no4"
@@ -3454,19 +3500,19 @@ adoptrej "ADP26 A7 the session's own pane: exit 1, the line, no herdr call" 1 "P
 
 printf 'TASK BODY\nOwns: `../x`.\n' > "$tmp/task-dotdot.md"
 adoptset; autoset "$sid"
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/task-dotdot.md"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/task-dotdot.md" --test "$testcmd"
 adoptrej "ADP27 A8 Owns path ../x: exit 1, the chkowns line, no herdr call" 1 "Owns path ../x must be repo-relative, with no glob."
 printf 'TASK BODY\nOwns: `.husky/h`.\n' > "$tmp/task-husky.md"
 adoptset; autoset "$sid"
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/task-husky.md"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/task-husky.md" --test "$testcmd"
 adoptrej "ADP99 A8 Owns path .husky/h: exit 1, the protected line, no herdr call" 1 "Owns path .husky/h names a protected folder."
 printf 'TASK BODY\nOwns: `lnk/a.py`.\n' > "$tmp/task-link.md"
 adoptset; autoset "$sid"; ln -s "$tmp" "$lw/lnk"
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/task-link.md"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/task-link.md" --test "$testcmd"
 adoptfail "ADP100 A8 Owns path lnk/a.py under a symlink folder: exit 1, the symlink line, no rename" 1 "Owns path lnk/a.py: a parent folder is a symlink."
 rm -rf "$sp"; rm -f "$repo/pwned" "$tmp/pwned"
 adoptset "$sp"; autoset "$sid"; mkdir "$sp/lnk"
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/task-link.md"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$tmp/task-link.md" --test "$testcmd"
 check "ADP100c A8 Owns path lnk/a.py under a real folder of a quoted worktree: exit 0, owns is lnk/a.py, no pwned file" '[ $rc = 0 ] && [ "$(cat "$sp/.stratum/approve/owns")" = lnk/a.py ] && [ ! -e "$repo/pwned" ] && [ ! -e "$sp/pwned" ] && [ ! -e "$tmp/pwned" ]'
 rm -rf "$sp"
 
@@ -3503,13 +3549,13 @@ check "ADP39 A14 .stratum/worker is a symlink: exit 1, the symlink line, the tar
 adoptset; ln -s "$tmp/symf" "$lw/.stratum/git-guard.json"; arun
 check "ADP40 A14 .stratum/git-guard.json is a symlink: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/git-guard.json is a symlink. Adopt refused." ] && [ "$(cat "$tmp/symf")" = KEEP ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/approve" ]'
 adoptset; autoset "$sid"; ln -s "$tmp/symd" "$lw/.stratum/approve"
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task" --test "$testcmd"
 check "ADP41 A14 .stratum/approve is a symlink with --autonomous: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/approve is a symlink. Adopt refused." ] && [ "$(ls -A "$tmp/symd")" = keep ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/git-guard.json" ]'
 adoptset; autoset "$sid"; mkdir -p "$lw/.stratum/approve"; ln -s "$tmp/symf" "$lw/.stratum/approve/owns"
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task" --test "$testcmd"
 check "ADP42 A14 .stratum/approve/owns is a symlink with --autonomous: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/approve/owns is a symlink. Adopt refused." ] && [ "$(cat "$tmp/symf")" = KEEP ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/git-guard.json" ] && [ "$(ls -A "$lw/.stratum/approve")" = owns ]'
 adoptset; autoset "$sid"; mkdir -p "$lw/.stratum/approve"; ln -s "$tmp/symf" "$lw/.stratum/approve/session"
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task" --test "$testcmd"
 check "ADP43 A14 .stratum/approve/session is a symlink with --autonomous: exit 1, the symlink line, the target unchanged, no rename" '[ $rc = 1 ] && [ "$out" = "$lw/.stratum/approve/session is a symlink. Adopt refused." ] && [ "$(cat "$tmp/symf")" = KEEP ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && [ ! -e "$lw/.stratum/worker" ] && [ ! -e "$lw/.stratum/git-guard.json" ] && [ "$(ls -A "$lw/.stratum/approve")" = session ]'
 
 adoptset; printf 't005\n' > "$lw/.stratum/worker"; arun
@@ -3565,6 +3611,12 @@ adoptset; arun --lane x
 adoptusage "ADP64 usage: --lane x: exit 2, the usage line, no herdr call"
 adoptset; arun --test x
 adoptusage "ADP65 usage: --test x: exit 2, the usage line, no herdr call"
+adoptset; CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"
+adoptusage "TW5 usage: --autonomous --task with no --test: exit 2, the usage line, no herdr call"
+adoptset; autoset "$sid"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task" --test $'a\nb'
+adoptrej "TW6 adopt --autonomous with a two-line --test: exit 1, the one-line message, no herdr call, no worker file" 1 "Test command must be one line with no ( or )."
+autoclr
 
 vroster4="$tmp/vroster4"; vroster5="$tmp/vroster5"
 printf 'worker-t004\tlaptop\trepo-t004\tT004\nworker-t005\tlocal\tworker-t005\tT005\n' > "$vroster4"
@@ -3573,16 +3625,17 @@ rfresh; xsetup; MAINP='~/proj' adoptset
 STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster4" --machine laptop
 check "ADP66 saved machine: exit 0, the worker line with laptop, every herdr call has --machine laptop, the worker files are in the folder" '[ $rc = 0 ] && [ "$out" = "$(printf "worker\tworker-t004\tlaptop\twA:t1\twA:p1\trepo-t004\t%s" "$tmp/repo-t004")" ] && mach && [ "$(cat "$lw/.stratum/worker")" = t004 ] && [ "$(jq -S -c . "$lw/.stratum/git-guard.json")" = "$(jq -S -c -n "{commit:\"auto\",branch:\"repo-t004\"}")" ]'
 rfresh; xsetup; autoset "$sid"; MAINP=$rrepo adoptset
-CLAUDE_CODE_SESSION_ID="$sid" STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster5" --machine laptop --autonomous --task "$task"
+CLAUDE_CODE_SESSION_ID="$sid" STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster5" --machine laptop --autonomous --task "$task" --test "$testcmd"
 check "ADP67 saved machine --autonomous: exit 0, every herdr call has --machine laptop, the autonomous entry is on the main checkout, the approve session is the id" '[ $rc = 0 ] && mach && [ -e "$rrepo/.stratum/autonomous/$sid" ] && [ "$(cat "$lw/.stratum/approve/session")" = "$sid" ] && [ "$(cat "$lw/.stratum/worker")" = t004 ]'
+check "TW4 saved machine --autonomous adopt: the store holds the test command" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/test")" = "$testcmd" ]'
 rfresh; xsetup; autoset "$sid"; MAINP=$tmp/other adoptset
-CLAUDE_CODE_SESSION_ID="$sid" STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster5" --machine laptop --autonomous --task "$task"
+CLAUDE_CODE_SESSION_ID="$sid" STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster5" --machine laptop --autonomous --task "$task" --test "$testcmd"
 check "ADP68 saved machine A21: exit 1, the not-a-worktree line for the row repo path, no worker file, no autonomous entry, no rename" '[ $rc = 1 ] && [ "$out" = "$tmp/repo-t004 is not a worktree of $rrepo. Adopt refused." ] && nowrite && [ ! -e "$rrepo/.stratum/autonomous/$sid" ] && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ]'
 rfresh; xsetup; autoset "$sid"; adoptset
-CLAUDE_CODE_SESSION_ID="$sid" rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster4" --machine laptop --autonomous --task "$task"
+CLAUDE_CODE_SESSION_ID="$sid" rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster4" --machine laptop --autonomous --task "$task" --test "$testcmd"
 adoptrej "ADP69 A5 saved machine --autonomous with a four-field row: exit 1, the fifth-field line, no herdr call" 1 "Roster row for worker-t004 needs the repo path as a fifth field."
 rfresh; xsetup; autoset "$sid"; MAINP=$rrepo adoptset; ln -s "$tmp" "$lw/lnk"
-CLAUDE_CODE_SESSION_ID="$sid" STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster5" --machine laptop --autonomous --task "$tmp/task-link.md"
+CLAUDE_CODE_SESSION_ID="$sid" STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster5" --machine laptop --autonomous --task "$tmp/task-link.md" --test "$testcmd"
 check "ADP100r saved machine A8 Owns path lnk/a.py under a symlink folder of the worktree: exit 1, the symlink line, every herdr call has --machine laptop, no rename" '[ $rc = 1 ] && [ "$out" = "Owns path lnk/a.py: a parent folder is a symlink." ] && mach && [ "$(cnt "^(agent\trename|tab\trename)\t")" = 0 ] && nowrite'
 
 adoptset
@@ -3637,11 +3690,11 @@ adoptkeep "ADP77 A27 a waiting .req in the approve folder: exit 1, the request l
 adoptset; apd; printf 'livesess\n' | tee "$tmp/session.before" > "$lw/.stratum/approve/session"; autoset livesess; arun
 adoptkeep "ADP78 A28 the session file names another session with a live entry: exit 1, the live-session line, no rename, no worker file, the session file kept" "$lw is in the autonomous run of session livesess, which is still on. Adopt refused." "session "
 adoptset; apd; printf 'livesess\n' | tee "$tmp/session.before" > "$lw/.stratum/approve/session"; autoset livesess; autoset "$sid"
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task" --test "$testcmd"
 adoptkeep "ADP79 A28 --autonomous does not take the approve channel of a live session: exit 1, the live-session line, the session file kept" "$lw is in the autonomous run of session livesess, which is still on. Adopt refused." "session "
 autoclr
 adoptset; autoset "$sid"; apd; printf 'deadsess\n' > "$lw/.stratum/approve/session"; printf 'src/old.py\n' > "$lw/.stratum/approve/owns"
-CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task"
+CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task" --test "$testcmd"
 check "ADP80 leftover files of a dead worker (session with no live entry, no .req): exit 0, the session file is this session, owns is the task's" '[ $rc = 0 ] && [ "$(cat "$lw/.stratum/approve/session")" = "$sid" ] && [ "$(cat "$lw/.stratum/approve/owns")" = src/a.py ] && [ "$(cat "$lw/.stratum/worker")" = t004 ]'
 autoclr
 rfresh; xsetup; MAINP='~/proj' adoptset; mkreq "$rid" 'echo hi'; rm -f "$tmp/session.before"
@@ -3729,7 +3782,7 @@ adoptfail "ADP95 a result.md FIFO in the worktree: exit 1, the move line, no ren
 rfresh; xsetup; MAINP='~/proj' adoptset; printf 'OLD\n' > "$lw/result.md"
 STUB_SSH_EXEC=1 rrun bash "$script" adopt T004 --pane wA:p1 --roster "$vroster4" --machine laptop
 adoptfail "ADP96 saved machine, an old result.md in the worktree: exit 1, the move line, no rename, no worker file" 1 "$mres"
-adoptset; CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task" --push
+adoptset; CLAUDE_CODE_SESSION_ID="$sid" arun --autonomous --task "$task" --test "$testcmd" --push
 adoptusage "ADP98 usage: adopt --autonomous --push: exit 2, the usage line, no herdr call"
 
 if command -v zsh >/dev/null 2>&1; then

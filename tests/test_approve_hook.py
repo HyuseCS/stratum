@@ -143,6 +143,42 @@ LOCK2_BASH = [
     "rm -rf .stratum/autonomous",
 ]
 
+LOCK2_TEST_PATHS = [".stratum/approve/test", "./.stratum/approve/test", None]
+
+LOCK2_TEST = [
+    ("", "echo x > .stratum/approve/test"),
+    ("", "printf 'x\\n' >> .stratum/approve/test"),
+    ("", "echo x | tee .stratum/approve/test"),
+    ("", "cp /dev/null .stratum/approve/test"),
+    ("", "mv x .stratum/approve/test"),
+    ("", "sed -i s/a/b/ .stratum/approve/test"),
+    ("", "rm .stratum/approve/test"),
+    ("", "rm -f ./.stratum/approve/test"),
+    ("", "echo x > <wt>/.stratum/approve/test"),
+    ("", "cd .stratum/approve && echo x > test"),
+    ("", "cd .stratum && echo x > approve/test"),
+    ("", "echo x > .stratum/appr*/test"),
+    ("", "echo x > .stratum/{approve,x}/test"),
+    ("", "ln -s .stratum s && echo x > s/approve/test"),
+    (".stratum", "echo x > approve/test"),
+    ("", "echo x > s/approve/test"),
+    ("", "echo x > .stratum/$'approve'/test"),
+    ("", "echo x > .stratum/$'\\x61pprove'/test"),
+    ("", "echo x > .stratum/$'\\141pprove'/test"),
+    ("", "ls .stratum/*"),
+    (".stratum", "\x00; echo x > approve/test"),
+]
+
+LOCK2_SILENT = [
+    "ls .stratum",
+    "cat .stratum/state.json",
+    "bash tests/test_st_worker.sh",
+    "grep -r approve src",
+    "ls src/*",
+    "cat .stratum/state.json && ls src/*",
+    "printf $'a\\tb\\n'",
+]
+
 LOCK2_MARKER_BASH = [
     "echo f > .stratum/worker",
     "rm -f .stratum/worker",
@@ -224,6 +260,16 @@ DROPS = [
     ("unjudgeable", None, "gi\\\nt commit -a -m $'x\\'y'", {}, "gi\\?t commit -a -m $'x\\'y'"),
     ("unjudgeable", None, "git add 'src/a\\\n.py' && git commit -m x", {}, "git add 'src/a\\?.py' && git commit -m x"),
     ("unjudgeable", None, 'git add "src/a\\\n.py" && git commit -m x', {}, 'git add "src/a\\?.py" && git commit -m x'),
+    ("unjudgeable", None, "git add src/a.py <(src/a.py) && git commit -m x", {}),
+    ("unjudgeable", None, "git commit -m x > >(src/a.py)", {}),
+    ("unjudgeable", None, "git commit -m x > $(src/a.py)", {}),
+    ("segment", "make", "make build && git commit -m x", {}),
+    ("segment", "bash", "bash tests/x.sh && git commit -m x", {}),
+    ("segment", "env", "env git commit -m x", {}),
+    ("segment", "FOO=1", "FOO=1 git commit -m x", {}),
+    ("segment", "./git", "./git add src/a.py && ./git commit -m x", {}),
+    ("segment", "src/a.py", "git add src/a.py ;>o src/a.py && git commit -m x", {}),
+    ("segment", "src/a.py", "git add src/a.py &&>o src/a.py && git commit -m x", {}),
 ]
 
 
@@ -284,10 +330,19 @@ class ApproveHookTest(unittest.TestCase):
         self.make_approve(wt, session=session + "\n")
         return wt
 
-    def make_approve(self, folder, session="S1\n", owns="src/a.py\n"):
+    def make_approve(self, folder, session="S1\n", owns="src/a.py\n", test="bash tests/x.sh\n"):
         approve = os.path.join(folder, ".stratum", "approve")
         write(os.path.join(approve, "session"), session)
         write(os.path.join(approve, "owns"), owns)
+        if test is not None:
+            write(os.path.join(approve, "test"), test)
+
+    def store(self, test):
+        path = os.path.join(self.approve, "test")
+        if test is None:
+            remove(path)
+        else:
+            write(path, test)
 
     def make_branch_repo(self, name, branch):
         folder = os.path.join(self.tmp, name)
@@ -356,7 +411,7 @@ class ApproveHookTest(unittest.TestCase):
         with open(path, encoding="utf-8") as f:
             return f.readline().rstrip("\n").split("\t")
 
-    def run_hook(self, data, cwd, answer="user", env=None):
+    def run_hook(self, data, cwd, answer="user", env=None, hook=HOOK):
         self.assertTrue(os.path.isfile(HOOK), "hooks/st-approve.py does not exist yet")
         stdin_path = os.path.join(self.tmp, "stdin")
         with open(stdin_path, "wb") as f:
@@ -365,7 +420,7 @@ class ApproveHookTest(unittest.TestCase):
         run_env.update(env or {})
         approve = os.path.join(cwd, ".stratum", "approve")
         with open(stdin_path, "rb") as stdin:
-            proc = subprocess.Popen([sys.executable, HOOK], cwd=cwd, env=run_env, stdin=stdin,
+            proc = subprocess.Popen([sys.executable, hook], cwd=cwd, env=run_env, stdin=stdin,
                                     stdout=subprocess.PIPE, stderr=subprocess.PIPE)
         reqs = {}
         deadline = time.monotonic() + 20
@@ -398,11 +453,11 @@ class ApproveHookTest(unittest.TestCase):
     def bash(self, command, cwd=None, answer="user", env=None):
         return self.ask("Bash", {"command": command}, cwd, answer, env)
 
-    def pre(self, tool, tool_input, cwd, env=None):
-        return self.run_hook(self.payload("PreToolUse", tool, tool_input, cwd), cwd, env=env)
+    def pre(self, tool, tool_input, cwd, env=None, hook=HOOK):
+        return self.run_hook(self.payload("PreToolUse", tool, tool_input, cwd), cwd, env=env, hook=hook)
 
-    def pre_bash(self, command, cwd, env=None):
-        return self.pre("Bash", {"command": command}, cwd, env)
+    def pre_bash(self, command, cwd, env=None, hook=HOOK):
+        return self.pre("Bash", {"command": command}, cwd, env, hook)
 
     def render(self, path):
         self.assertTrue(os.path.isfile(HOOK), "hooks/st-approve.py does not exist yet")
@@ -658,6 +713,7 @@ class ApproveHookTest(unittest.TestCase):
 
     def test_non_ascii_command_is_sent_under_cp1252(self):
         command = "echo café > notes.txt"
+        self.store(command + "\n")
         req = self.assertSent(self.bash(command, env={"PYTHONIOENCODING": "cp1252"}))
         self.assertEqual(req["tool_input"], {"command": command})
 
@@ -698,10 +754,118 @@ class ApproveHookTest(unittest.TestCase):
                 self.commit_setup(**options)
                 self.assertSilent(self.bash("git add src/a.py && git commit -m x"))
 
-    def test_test_runners_are_sent(self):
+    def not_test(self, command, **kw):
+        remove(os.path.join(self.approve, "dropped"))
+        self.assertSilent(self.bash(command, **kw))
+        self.assertEqual(self.dropped(), ["not-test", "", command])
+
+    def test_tl1_the_stored_test_is_sent_and_other_commands_are_not(self):
+        self.assertSent(self.bash("bash tests/x.sh"))
+        self.not_test("python3 -c 'print(1)'")
+
+    def test_tl2_the_lock_form_of_the_stored_test_is_sent(self):
+        self.assertSent(self.bash(f"bash {LOCK_SH} -- bash -c 'bash tests/x.sh'"))
+        for command in [f"bash {LOCK_SH} -- bash -c \"bash tests/x.sh\"",
+                        f"bash {LOCK_SH} -- bash -c 'bash tests/x.sh' > out.txt"]:
+            with self.subTest(command=command):
+                self.not_test(command)
+
+    def test_tl3_other_commands_are_silent_with_not_test(self):
+        lock = f"bash {LOCK_SH}"
+        commands = ["node build.js", "bash tests/y.sh", "cd x && bash tests/x.sh", "bash tests/x.sh | tail",
+                    "bash tests/x.sh 2>&1", "bash tests/x.sh; true",
+                    f"{lock} --timeout 60 -- bash -c 'bash tests/x.sh'",
+                    f"{lock} --name t -- bash -c 'bash tests/x.sh'",
+                    f"{lock} -- bash tests/x.sh",
+                    f"{LOCK_SH} -- bash -c 'bash tests/x.sh'",
+                    "bash scripts/st-lock.sh -- bash -c 'bash tests/x.sh'"] + TEST_RUNNERS
+        for command in commands:
+            with self.subTest(command=command):
+                self.not_test(command)
+
+    def test_tl3_a_lock_path_with_shell_code_is_silent_with_not_test(self):
+        rel = os.path.relpath(LOCK_SH, self.root)
+        rest = " -- bash -c 'bash tests/x.sh'"
+        self.assertSent(self.bash(f"bash {rel}{rest}"))
+        for word in [f"$(id)/../{rel}", f"`id`/../{rel}", f"x;id;/../{rel}", f"-/../{rel}", f"'-/../{rel}'"]:
+            with self.subTest(word=word):
+                self.not_test(f"bash {word}{rest}")
+        home = os.path.dirname(os.path.dirname(LOCK_SH))
+        env = {"HOME": home}
+        tilde = "~/" + os.path.relpath(LOCK_SH, home)
+        self.assertSent(self.bash(f"bash {tilde}{rest}", env=env))
+        for word in [f"'{tilde}'", f'"{tilde}"']:
+            with self.subTest(word=word):
+                self.not_test(f"bash {word}{rest}", env=env)
+
+    def test_tl4_a_test_runner_is_sent_when_it_is_the_stored_test(self):
         for command in TEST_RUNNERS:
             with self.subTest(command=command):
+                self.store(command + "\n")
                 self.assertSent(self.bash(command))
+        for label, test in [("missing", None), ("empty", ""), ("newline", "\n"), ("spaces", "  \n"),
+                            ("two lines", "bash tests/x.sh\nbash tests/x.sh\n"),
+                            ("second line", "bash tests/x.sh\nx")]:
+            self.store(test)
+            for command in ["bash tests/x.sh", f"bash {LOCK_SH} -- bash -c 'bash tests/x.sh'"]:
+                with self.subTest(store=label, command=command):
+                    self.not_test(command)
+
+    def test_tl5_a_quote_in_the_stored_test_is_written_as_the_lock_form_says(self):
+        self.store("bash tests/x.sh 'a b'\n")
+        for command in ["bash tests/x.sh 'a b'",
+                        f"bash {LOCK_SH} -- bash -c 'bash tests/x.sh '\\''a b'\\'''"]:
+            with self.subTest(command=command):
+                self.assertSent(self.bash(command))
+        for command in [f"bash {LOCK_SH} -- bash -c \"bash tests/x.sh 'a b'\"", "bash tests/x.sh 'a  b'"]:
+            with self.subTest(command=command):
+                self.not_test(command)
+
+    def test_tl6_a_never_list_command_stored_as_the_test_is_not_sent(self):
+        for command in ["git push", "cat ../other/f", "cat .env"]:
+            with self.subTest(command=command):
+                self.store(command + "\n")
+                self.not_test(command)
+
+    def lock2_cases(self, wt):
+        if not os.path.lexists(os.path.join(wt, "s")):
+            os.symlink(".stratum", os.path.join(wt, "s"))
+        cases = []
+        for p in LOCK2_TEST_PATHS:
+            for tool, ti in self.edit_inputs(p or os.path.join(wt, ".stratum", "approve", "test")):
+                cases.append((tool, ti, wt))
+        for folder, command in LOCK2_TEST:
+            cases.append(("Bash", {"command": command.replace("<wt>", wt)}, os.path.join(wt, folder) if folder else wt))
+        return cases
+
+    def test_tl8_worker_cannot_write_the_stored_test(self):
+        wt = self.make_worker()
+        for tool, ti, cwd in self.lock2_cases(wt):
+            with self.subTest(tool=tool, tool_input=ti, cwd=cwd):
+                self.assertDenied(self.pre(tool, ti, cwd))
+
+    def test_tl9_without_lock2_the_same_cases_get_no_deny(self):
+        copy = os.path.join(self.tmp, "plug", "hooks", "st-approve.py")
+        os.makedirs(os.path.dirname(copy))
+        text = self.hook_text()
+        head = "def lock2(data, cwd):\n"
+        self.assertEqual(text.count(head), 1)
+        write(copy, text.replace(head, head + "    return False\n"))
+        wt = self.make_worker()
+        for tool, ti, cwd in self.lock2_cases(wt):
+            with self.subTest(tool=tool, tool_input=ti, cwd=cwd):
+                run = self.pre(tool, ti, cwd, hook=copy)
+                self.assertEqual((run.rc, run.out), (0, ""))
+
+    def test_tl10_lock2_lets_reads_and_plain_commands_through(self):
+        wt = self.make_worker()
+        for command in LOCK2_SILENT:
+            with self.subTest(command=command):
+                self.assertSilent(self.pre_bash(command, cwd=wt))
+
+    def test_tl11_grant_lock_denies_a_glob_before_lock2(self):
+        wt = self.make_worker()
+        self.assertDenied(self.pre_bash("echo x > .stratum/*/test", cwd=wt), GRANT_REASON)
 
     def test_install_and_add_commands_are_silent(self):
         for command in INSTALLS:
@@ -722,10 +886,9 @@ class ApproveHookTest(unittest.TestCase):
     def test_test_lock_from_the_plugin_root_is_judged_by_its_rest(self):
         scripts = os.path.join(os.path.realpath(PLUGIN), "scripts")
         lock = os.path.join(scripts, "st-lock.sh")
-        for command in [f"bash {lock} -- bash tests/x.sh", f"{lock} -- pytest"]:
-            with self.subTest(command=command):
-                self.assertSent(self.bash(command))
-        for command in [f"bash {lock} -- cat ../other/f", f"bash {lock} -- git push", f"echo x > {lock}",
+        with self.subTest("D3 form"):
+            self.assertSent(self.bash(f"bash {lock} -- bash -c 'bash tests/x.sh'"))
+        for command in [f"bash {lock} -- bash tests/x.sh", f"{lock} -- pytest", f"bash {lock} -- cat ../other/f", f"bash {lock} -- git push", f"echo x > {lock}",
                         f"bash {os.path.join(scripts, 'st-worker.sh')} pass x",
                         f"bash tests/x.sh && bash {lock} -- pytest"]:
             with self.subTest(command=command):
@@ -958,6 +1121,7 @@ class ApproveHookTest(unittest.TestCase):
                 self.assertEqual(self.dropped()[:2], [rule, detail])
 
     def test_quoted_hash_commit_and_commented_command_are_sent(self):
+        self.store("pytest # note\n")
         self.assertSent(self.bash("pytest # note"))
         self.commit_setup()
         req = self.assertSent(self.bash("git add src/a.py && git commit -m 'fix #12'"))

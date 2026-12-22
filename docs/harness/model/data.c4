@@ -13,7 +13,7 @@ model {
       }
     }
     approve = datafile '.stratum/approve' {
-      summary 'A worker folder with the files it owns and the session id. st-worker.sh start writes it, st-approve.py reads it.'
+      summary 'A worker folder with the files it owns, the session id and the test command. st-worker.sh start, adopt and followup write it, st-approve.py reads it.'
       metadata {
         data '.stratum/approve'
       }
