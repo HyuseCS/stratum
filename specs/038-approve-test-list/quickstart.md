@@ -55,10 +55,10 @@ Why `adopt`: `st-worker.sh start` launches the worker with no `--plugin-dir`, so
 5. The user opens a new herdr tab (not in the orchestrator's tab). In it, the user runs:
 
    ```bash
-   cd /home/hyuse/Desktop/stratum-038-trace && claude --plugin-dir /home/hyuse/Desktop/stratum-161_p3
+   cd /home/hyuse/Desktop/stratum-038-trace && claude --plugin-dir /home/hyuse/Desktop/stratum-161_p3 --permission-mode default
    ```
 
-   No `--permission-mode` flag: the session must ask for each Bash command. In that session the user types `! echo $HERDR_PANE_ID` and gives the pane id to the orchestrator.
+   `--permission-mode default` is needed: the session must ask for each Bash command, and a new session can start in auto mode. In that session the user types `! echo $HERDR_PANE_ID` and gives the pane id to the orchestrator.
 6. The orchestrator runs:
 
    ```bash
