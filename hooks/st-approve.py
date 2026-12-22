@@ -360,6 +360,9 @@ def commit_check(root, cwd, command, commands):
             elif a not in COMMIT_FLAGS:
                 return drop(root, "flag", a, command)
             j += 1
+    for words, _ in commands:
+        if words[0] != "git":
+            return drop(root, "segment", words[0], command)
     branch = git(["symbolic-ref", "--short", "HEAD"], root)
     try:
         with open(os.path.join(root, ".stratum", "git-guard.json"), encoding="utf-8") as f:
