@@ -10,7 +10,7 @@
 
 ## Context
 
-In autonomous build mode a worker's permission prompt goes through `hooks/st-approve.py`. For a Bash command that is not a commit, the hook checks only a never list and paths outside the worktree (`bash_ok`, :204-217), so `python3 -c ...`, `node build.js` or `make anything` reach the orchestrator or monitor as a request. The rule "approve only a test or a lint" is prompt text only (README.md:275). Two more paths go around the hook: a commit request skips non-git command segments and the words before `git` (:314-316), and when the hook stays silent the worker pane shows a dialog that `st-worker.sh answer` can still answer with a one-time yes.
+In autonomous build mode a worker's permission prompt goes through `hooks/st-approve.py`. For a Bash command that is not a commit, the hook checks only a never list and paths outside the worktree (`bash_ok()`), so `python3 -c ...`, `node build.js` or `make anything` reach the orchestrator or monitor as a request. The rule "approve only a test or a lint" is prompt text only (README.md:275). Two more paths go around the hook: a commit request skips non-git command segments and the words before `git` (`commit_check()`), and when the hook stays silent the worker pane shows a dialog that `st-worker.sh answer` can still answer with a one-time yes.
 
 This feature closes those three gaps. Widening autonomous mode to more cases (the second half of L5) is out of scope (D9): a subagent build in the main session has no approval channel (`specs/014-prompt-answers/research.md` facts 2, 7 and 8).
 
