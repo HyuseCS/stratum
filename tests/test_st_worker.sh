@@ -2585,6 +2585,25 @@ rfresh; xsetup; STUB_SSH_EXEC=1 rrun bash "$script" start "${rxargs[@]}"
 states done working; printf 'REMOTE R1\n' > "$rw/result.md"; reset
 STUB_SSH_EXEC=1 rrun bash "$script" followup T004 --task "$round" --test "$testcmd" --machine laptop
 check "FU9 saved machine: exit 0, the brief and result change on the machine, prompt on the machine" '[ $rc = 0 ] && [ "$(head -n 1 "$rw/brief.md")" = "## Round 2" ] && [ "$(cat "$rw/result-round1.md")" = "REMOTE R1" ] && [ ! -e "$rw/result.md" ] && [ "$(rcnt "agent\tprompt\t")" = 1 ]'
+tw14line="Worker worker-t004 is in autonomous build mode: only the user answers its permission prompt. Nothing sent. Tell the user the workspace, the tab and the prompt."
+nosend='[ "$(cnt "^(agent\tsend-keys|pane\tsend-(text|keys))\t")" = 0 ]'
+twdlg() { printf '%s\n' "$rule" 'Do you want to proceed?' '❯ 1. Yes' '  2. No, and tell Claude what to do differently (esc)' > "$tmp/pane.txt"; }
+mk; apd; twdlg; states blocked working
+run bash "$script" wait T004; h=$(shash); states blocked working
+run bash "$script" answer T004 --screen "$h" --keys 1
+check "TW14 autonomous worker, permission dialog, --keys 1 (one-time yes): exit 1, the autonomous-build-mode line, nothing sent" '[ $rc = 1 ] && [ "$out" = "$tw14line" ] && eval "$nosend"'
+mk; apd; twdlg; states blocked working
+run bash "$script" wait T004; h=$(shash); states blocked working
+run bash "$script" answer T004 --screen "$h" --keys 2
+check "TW15 autonomous worker, permission dialog, --keys 2 (No): exit 0, key 2 sent" '[ $rc = 0 ] && hascall "agent\tsend-keys\tworker-t004\t2"'
+rfresh; xsetup; STUB_SSH_EXEC=1 rrun bash "$script" start "${rxargs[@]}"
+mkdir -p "$rw/.stratum/approve"; twdlg; states blocked working; reset
+STUB_SSH_EXEC=1 rrun bash "$script" wait T004 --machine laptop; h=$(shash); states blocked working
+STUB_SSH_EXEC=1 rrun bash "$script" answer T004 --machine laptop --screen "$h" --keys 1
+check "TW16 remote autonomous worker, permission dialog, --keys 1: exit 1, the autonomous-build-mode line, nothing sent" '[ $rc = 1 ] && [ "$out" = "$tw14line" ] && eval "$nosend"'
+mk; states blocked working; apd; printf '%s\n' 'Interrupted. What should Claude do instead?' '❯ ' > "$tmp/pane.txt"
+run bash "$script" answer T004 --text "run bash tests/x.sh again"
+check "TW17 autonomous worker, no dialog, --text after a No: exit 0, send-text with the text, then send-keys enter" '[ $rc = 0 ] && [ "$(sendlog)" = "$(printf "agent\tget\tworker-t004\npane\tsend-text\t%s\trun bash tests/x.sh again\npane\tsend-keys\t%s\tenter\nagent\twait\tworker-t004\t--until\tworking\t--timeout\t5000\nagent\tget\tworker-t004" "$(pane)" "$(pane)")" ]'
 
 fresh; run bash "$script" start "${sargs[@]}"
 check "LY1 exit 0" '[ $rc = 0 ]'

@@ -137,7 +137,7 @@ None. US1 holds the stored test that the other stories do not need.
 
 **Goal**: pins for FR-010 and the US3 part of FR-012. **Independent Test**: `bash tests/test_st_worker.sh`, `bash tests/test_worker_rules.sh`.
 
-- [ ] T010 [P] [US3] Pins in tests/test_st_worker.sh:
+- [X] T010 [P] [US3] Pins in tests/test_st_worker.sh:
   - TW14 NEW: `mk`, then make `$lw/.stratum/approve`; pane with the dialog `"$rule"`, `Do you want to proceed?`, `❯ 1. Yes`, `  2. No, and tell Claude what to do differently (esc)`; `wait`, then `answer T004 --screen <hash> --keys 1`: exit 1, the C6 answer line for `worker-t004`, no `send-keys` call.
   - TW15 KEPT: the same worker and dialog, `--keys 2`: exit 0, `agent send-keys worker-t004 2` called.
   - TW16 NEW: the FU9 setup (`rfresh; xsetup; STUB_SSH_EXEC=1 rrun ... start "${rxargs[@]}"`), then make `$rw/.stratum/approve`, the TW14 dialog, `STUB_SSH_EXEC=1` `wait` and `answer T004 --machine laptop --screen <hash> --keys 1`: exit 1, the C6 answer line, no `send-keys` call.
