@@ -14,7 +14,7 @@
 ## Clarity
 
 - [ ] CHK005 Is "equals the stored test" defined as an exact string match, and is the lock form defined by its exact shell words? [Clarity, FR-005]
-- [ ] CHK006 Is the guard on the stored test (FR-006) stated with its proof (pins that go red when lock 2 is removed) and its known limit (a text check, not a wall: run-time paths, escape codes, brace splits and interpreters get past it, D19)? [Clarity, FR-006, D13, D19]
+- [ ] CHK006 Is the guard on the stored test (FR-006) stated with its proof (pins that go red when lock 2 is removed) and its known limit (a text check, not a wall: shell tricks get past it, for example run-time paths, escape codes, brace splits, interpreters, a glob after a `cd`, a `~` path through a symlink, and a rename or copy of the whole `.stratum` folder, D19, D20)? [Clarity, FR-006, D13, D19, D20]
 - [ ] CHK007 Is it clear that the hook never answers "deny" and only stays silent? [Clarity, FR-008]
 
 ## Consistency
