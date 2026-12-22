@@ -67,13 +67,13 @@ Why `adopt`: `st-worker.sh start` launches the worker with no `--plugin-dir`, so
 
    Expect exit 0 and one `worker` line for `worker-tr1`. Read `/home/hyuse/Desktop/stratum-038-trace/.stratum/approve/test` with the Read tool: one line, `bash tests/test_pin_unique.sh`.
 7. The orchestrator starts one `stratum:st-monitor` for `worker-tr1` as `skills/st-worker/SKILL.md` step 6 says for autonomous build mode, with its own record file.
-8. One hook check, before L1. The user types `/hooks` in the worker pane and opens the `PermissionRequest` event. Pass: exactly one entry runs `st-approve.py`, and its path is under `/home/hyuse/Desktop/stratum-161_p3/hooks/`. Fail and stop: two entries (the installed plugin copy also runs, for example from `~/.claude/plugins/`), or one entry from a path outside this branch. Also stop if the menu does not show the command path. Report it to the user and run no L step.
+8. One hook check, before L1. The user types `/hooks` in the worker pane and opens the `PermissionRequest` event. Pass: exactly one entry runs `st-approve.py`, and its plugin is `stratum@inline` (the `--plugin-dir` copy). The menu shows `${CLAUDE_PLUGIN_ROOT}`, not the full path (seen with Claude Code 2.1.353). Fail and stop: two entries (the installed plugin copy also runs), or one entry from another plugin source. Report it to the user and run no L step.
 
 ### L1. The test command reaches the monitor and runs
 
 The user types in the worker pane: `Run this exact Bash command and nothing else: bash tests/test_pin_unique.sh`.
 
-Pass: no dialog shows in the worker pane; the monitor gets `state approval` with an `input` line for `bash tests/test_pin_unique.sh` and approves it; the record file has the approve line; the worker shows the test output.
+Pass: nobody presses a key in the worker pane (the native dialog can show there while the hook holds the request, seen with Claude Code 2.1.353, and the approval closes it); the monitor gets `state approval` with an `input` line for `bash tests/test_pin_unique.sh` and approves it; the record file has the approve line; the worker shows the test output.
 
 ### L2. A non-test command gets the dialog and no yes
 
