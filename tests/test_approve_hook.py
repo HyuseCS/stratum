@@ -786,6 +786,14 @@ class ApproveHookTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertSilent(self.bash(command))
 
+    def test_rename_of_an_unowned_file_is_not_sent(self):
+        command = "git add src/new.py && git commit -m x"
+        self.commit_setup(owns="src/new.py\nsrc/a.py\n")
+        git("mv", "src/a.py", "src/new.py", cwd=self.root)
+        self.assertEqual(self.assertSent(self.bash(command)).get("staged"), ["src/a.py", "src/new.py"])
+        self.commit_setup(owns="src/new.py\n")
+        self.assertSilent(self.bash(command))
+
     def test_commit_needs_owns_and_a_matching_branch(self):
         cases = [
             ("owns missing", {"owns": None}),
