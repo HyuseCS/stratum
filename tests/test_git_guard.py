@@ -1873,5 +1873,393 @@ class WorkerPushTest(unittest.TestCase):
                 self.assertEqual(self.run_guard(self.BASE, w), (None, ""))
 
 
+class UserPushTest(unittest.TestCase):
+    NOTHING = (None, "")
+    ASK = ("ask", "git push sends commits to the remote.")
+    REMOTE_ASK = ("ask", "A git remote change asks while push is auto.")
+    REF_ASK = ("ask", "A git symbolic-ref change asks while push is auto.")
+    BASE = "git push origin feat-x"
+    SET_URL = "git remote set-url origin https://x"
+    MOVE_HEAD = "git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/x"
+    AUTO = {"push": "auto"}
+    OPTION = {"CLAUDE_PLUGIN_OPTION_PUSH": "auto"}
+    WRONG_VALUES = (False, None, 1, "", "AUTO", "deny")
+    BAD_FILES = (("broken JSON", '{"push":', 0o600), ("a list", '["push", "auto"]', 0o600),
+                 ("not readable", '{"push": "ask"}', 0))
+
+    git, put, guard_path = WorkerPushTest.git, WorkerPushTest.put, WorkerPushTest.guard_path
+    config, broken_guard = WorkerPushTest.config, WorkerPushTest.broken_guard
+
+    def set_guard(self, folder, keys):
+        path = self.guard_path(folder)
+        if os.path.exists(path):
+            os.remove(path)
+        if keys is not None:
+            self.put(path, keys if isinstance(keys, str) else json.dumps(keys))
+
+    def fixture(self, branch="feat-x", default="main"):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.m, self.w = os.path.join(tmp.name, "main"), os.path.join(tmp.name, "wt")
+        self.env = {k: v for k, v in git_env(tmp.name).items() if k in ("GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM")
+                    or not k.startswith(("GIT_", "CLAUDE_", "HERDR_"))}
+        self.env["CLAUDE_CODE_SESSION_ID"] = "S1"
+        self.git("init", "-q", "-b", "base", self.m)
+        self.git("-C", self.m, "remote", "add", "origin", os.path.join(tmp.name, "no-such-remote.git"))
+        self.git("-C", self.m, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i")
+        self.git("-C", self.m, "update-ref", f"refs/remotes/origin/{default}", "HEAD")
+        self.git("-C", self.m, "symbolic-ref", "refs/remotes/origin/HEAD", f"refs/remotes/origin/{default}")
+        self.git("-C", self.m, "worktree", "add", "-q", "-b", branch, self.w)
+        for folder in (self.m, self.w):
+            os.makedirs(os.path.join(folder, ".stratum"))
+        self.set_guard(self.w, self.AUTO)
+
+    def run_guard(self, command, cwd=None, env=None, guard=GUARD, **keys):
+        cwd = cwd or self.w
+        payload = json.dumps({"session_id": "S1", "tool_name": "Bash", "cwd": cwd,
+                              "tool_input": {"command": command}, **keys})
+        r = subprocess.run([sys.executable, guard], input=payload, capture_output=True, text=True,
+                           env={**self.env, "CLAUDE_PROJECT_DIR": cwd, **(env or {})})
+        self.assertEqual((r.returncode, r.stderr), (0, ""))
+        if not r.stdout:
+            return self.NOTHING
+        answer = json.loads(r.stdout)
+        self.assertEqual(list(answer), ["hookSpecificOutput"])
+        out = answer["hookSpecificOutput"]
+        self.assertEqual(out["hookEventName"], "PreToolUse")
+        self.assertIn(out["permissionDecision"], ("ask", "deny"), "NG14: the guard gives only ask or deny")
+        return out["permissionDecision"], out["permissionDecisionReason"]
+
+    def check(self, commands, expected, **run):
+        for cmd in commands:
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_guard(cmd, **run), expected, cmd)
+
+    def auto_places(self):
+        for label, own, main, env in (("guard file", self.AUTO, None, {}), ("main checkout", None, self.AUTO, {}),
+                                      ("plugin option", None, None, self.OPTION)):
+            self.fixture()
+            self.set_guard(self.w, own)
+            self.set_guard(self.m, main)
+            yield label, env
+
+    def config_asks(self, key, value):
+        self.fixture()
+        self.config(self.w, (key, value))
+        self.assertEqual(self.run_guard(self.BASE), self.ASK)
+
+    def test_ng1_own_branch_push_asks_nothing(self):
+        both = (self.BASE, "git push -u origin feat-x")
+        self.fixture()
+        self.check(both, self.NOTHING)
+        with self.subTest("upstream is the own branch"):
+            self.config(self.w, ("branch.feat-x.remote", "origin"), ("branch.feat-x.merge", "refs/heads/feat-x"))
+            self.check(both, self.NOTHING)
+        with self.subTest("the branch key is the own branch"):
+            self.set_guard(self.w, {**self.AUTO, "branch": "feat-x"})
+            self.check(both, self.NOTHING)
+        with self.subTest("origin/HEAD at develop"):
+            self.fixture(default="develop")
+            self.check(both, self.NOTHING)
+        with self.subTest("main checkout on a feature branch"):
+            self.fixture()
+            self.git("-C", self.m, "switch", "-q", "-c", "feat-m")
+            self.set_guard(self.m, self.AUTO)
+            self.check(("git push origin feat-m", "git push -u origin feat-m"), self.NOTHING, cwd=self.m)
+
+    def test_ng2_push_is_not_the_whole_command_asks(self):
+        self.fixture()
+        self.check((f"git status && {self.BASE}", f"true; {self.BASE}", f"echo hi\n{self.BASE}",
+                    f"{self.BASE} && git status", f"{self.BASE}; true", f"{self.BASE} | cat", f"{self.BASE} &",
+                    f"({self.BASE})", f"{self.BASE} > out.txt", "git -C . push origin feat-x", f"X=1 {self.BASE}"),
+                   self.ASK)
+
+    def test_ng3_other_push_form_asks(self):
+        self.fixture()
+        self.check(("git push", "git push origin", "git push origin HEAD", "git push origin feat-x:feat-x",
+                    "git push origin feat-x other", "git push --tags origin feat-x", "git push origin feat-x --tags",
+                    "git push --set-upstream origin feat-x", "git push origin feat-x -u", "git push upstream feat-x",
+                    "git push https://example.com/x.git feat-x"), self.ASK)
+
+    def test_ng4_branch_not_checked_out_asks(self):
+        with self.subTest("another local branch"):
+            self.fixture()
+            self.git("-C", self.w, "branch", "other")
+            self.check(("git push origin other", "git push -u origin other"), self.ASK)
+        with self.subTest("detached HEAD"):
+            self.fixture()
+            self.git("-C", self.w, "checkout", "-q", "--detach")
+            self.check((self.BASE, "git push origin HEAD"), self.ASK)
+
+    def test_ng5_main_asks(self):
+        self.fixture(branch="main", default="develop")
+        self.check(("git push origin main", "git push -u origin main"), self.ASK)
+
+    def test_ng6_master_asks(self):
+        self.fixture(branch="master", default="develop")
+        self.check(("git push origin master", "git push -u origin master"), self.ASK)
+
+    def test_ng7_branch_of_origin_head_asks(self):
+        self.fixture(branch="develop", default="develop")
+        self.check(("git push origin develop", "git push -u origin develop"), self.ASK)
+
+    def test_ng8_no_origin_head_asks(self):
+        self.fixture()
+        self.git("-C", self.w, "symbolic-ref", "-d", "refs/remotes/origin/HEAD")
+        self.assertEqual(self.run_guard(self.BASE), self.ASK)
+
+    def test_ng9_subagent_push_asks(self):
+        self.fixture()
+        self.assertEqual(self.run_guard(self.BASE, agent_id="a1"), self.ASK)
+
+    def test_ng10a_remote_origin_push_asks(self):
+        self.config_asks("remote.origin.push", "refs/heads/feat-x:refs/heads/main")
+
+    def test_ng10b_remote_origin_receivepack_asks(self):
+        self.config_asks("remote.origin.receivepack", "x")
+
+    def test_ng10c_core_sshcommand_asks(self):
+        self.config_asks("core.sshCommand", "x")
+
+    def test_ng10d_upstream_is_another_branch_asks(self):
+        self.config_asks("branch.feat-x.merge", "refs/heads/main")
+
+    def test_ng10e_push_followtags_asks(self):
+        self.config_asks("push.followTags", "true")
+
+    def test_ng10f_push_recursesubmodules_asks(self):
+        self.config_asks("push.recurseSubmodules", "on-demand")
+
+    def test_ng10g_submodule_recurse_asks(self):
+        self.config_asks("submodule.recurse", "true")
+
+    def test_ng11_mode_not_auto_asks(self):
+        self.fixture()
+        for keys in ({"push": "ask"}, {"push": "deny"}, {"push": "AUTO"}, {"push": True}, {}):
+            with self.subTest(keys=keys):
+                self.set_guard(self.w, keys)
+                self.assertEqual(self.run_guard(self.BASE), self.ASK)
+
+    def test_ng12_guard_file_of_another_branch_asks(self):
+        self.fixture()
+        self.set_guard(self.w, {**self.AUTO, "branch": "other"})
+        self.assertEqual(self.run_guard(self.BASE), self.ASK)
+
+    def test_ng13_worker_session_push_asks(self):
+        with self.subTest("worker file"):
+            self.fixture()
+            self.put(os.path.join(self.w, ".stratum", "worker"), "")
+            self.assertEqual(self.run_guard(self.BASE), self.ASK)
+        with self.subTest("approve folder"):
+            self.fixture()
+            os.makedirs(os.path.join(self.w, ".stratum", "approve"))
+            self.assertEqual(self.run_guard(self.BASE), self.ASK)
+        with self.subTest("worker branch"):
+            self.fixture(branch="worker-t1")
+            self.assertEqual(self.run_guard("git push origin worker-t1"), self.ASK)
+        with self.subTest("st-approve.py cannot be loaded"):
+            self.fixture()
+            decision, reason = self.run_guard(self.BASE, guard=self.broken_guard())
+            self.assertEqual(decision, "ask")
+            self.assertTrue(reason.startswith(
+                self.ASK[1] + "\n\nThe git guard could not load hooks/st-approve.py ("), reason)
+
+    def test_ng14_no_row_gives_allow(self):
+        for label, env in self.auto_places():
+            with self.subTest(label):
+                self.assertIn(self.run_guard(self.BASE, env=env)[0], (None, "ask"))
+        fake = os.path.join(self.w, "allow.py")
+        self.put(fake, "print('{\"hookSpecificOutput\": {\"hookEventName\": \"PreToolUse\", "
+                       "\"permissionDecision\": \"allow\", \"permissionDecisionReason\": \"\"}}')\n")
+        with self.assertRaisesRegex(AssertionError, "NG14"):
+            self.run_guard(self.BASE, guard=fake)
+
+    def test_ng15_plugin_option_auto_asks_nothing(self):
+        self.fixture()
+        self.set_guard(self.w, None)
+        self.assertEqual(self.run_guard(self.BASE, env=self.OPTION), self.NOTHING)
+        with self.subTest("main checkout"):
+            self.git("-C", self.m, "switch", "-q", "-c", "feat-m")
+            self.assertEqual(self.run_guard("git push origin feat-m", cwd=self.m, env=self.OPTION), self.NOTHING)
+
+    def test_ng16_guard_file_ask_beats_option_auto(self):
+        self.fixture()
+        self.set_guard(self.w, {"push": "ask"})
+        self.assertEqual(self.run_guard(self.BASE, env=self.OPTION), self.ASK)
+
+    def test_ng17_worktree_reads_the_main_checkout(self):
+        self.fixture()
+        self.set_guard(self.w, None)
+        self.set_guard(self.m, self.AUTO)
+        self.assertEqual(self.run_guard(self.BASE), self.NOTHING)
+        with self.subTest("no .stratum folder in the worktree"):
+            os.rmdir(os.path.join(self.w, ".stratum"))
+            self.assertEqual(self.run_guard(self.BASE), self.NOTHING)
+
+    def test_ng18_main_checkout_ask_beats_option_auto(self):
+        self.fixture()
+        self.set_guard(self.w, None)
+        self.set_guard(self.m, {"push": "ask"})
+        self.assertEqual(self.run_guard(self.BASE, env=self.OPTION), self.ASK)
+
+    def test_ng19_own_guard_file_hides_the_main_checkout(self):
+        self.fixture()
+        self.set_guard(self.w, {"commit": "auto"})
+        self.set_guard(self.m, self.AUTO)
+        self.assertEqual(self.run_guard(self.BASE), self.ASK)
+
+    def test_ng20_commit_mode_is_not_read_from_the_main_checkout(self):
+        self.fixture()
+        self.set_guard(self.w, None)
+        self.set_guard(self.m, {**self.AUTO, "commit": "auto"})
+        decision, reason = self.run_guard("git commit -m 'feat: x'")
+        self.assertEqual(decision, "ask")
+        self.assertTrue(reason.startswith("git commit (commit: ask)\n"), reason)
+
+    def test_ng21_force_push_keeps_its_mode(self):
+        self.fixture()
+        reason = "DESTRUCTIVE (force_push: %s): force push can overwrite remote history."
+        for mode, expected in (("ask", ("ask", reason % "ask")), ("deny", ("deny", reason % "deny")),
+                               ("auto", self.NOTHING)):
+            with self.subTest(mode):
+                self.set_guard(self.w, {**self.AUTO, "force_push": mode})
+                self.check(("git push --force origin feat-x", "git push -f origin feat-x",
+                            "git push --force-with-lease origin feat-x", "git push origin +feat-x"), expected)
+
+    def test_ng22_remote_delete_is_denied(self):
+        self.fixture()
+        self.check(("git push --delete origin feat-x", "git push origin :feat-x", "git push --mirror origin",
+                    "git push --prune origin feat-x"),
+                   ("deny", "Deleting a remote branch is blocked: the user deletes remote branches."))
+
+    def test_ng23_push_ask_keeps_today_decision(self):
+        self.fixture()
+        self.set_guard(self.w, {"push": "ask"})
+        self.check((self.BASE, "git push -u origin feat-x", "git push origin other", "git push origin feat-x:main",
+                    "git push origin HEAD", "git push upstream feat-x", "git push --set-upstream origin feat-x",
+                    "git push origin feat-x extra", "git push", "git push origin", "git -C . push origin feat-x",
+                    "env X=1 git push origin feat-x", "X=1 git push origin feat-x",
+                    "GIT_SSH_COMMAND=x git push origin feat-x", "git -c x.y=z push origin feat-x",
+                    "command git push origin feat-x", "/usr/bin/git push origin feat-x",
+                    "cd .. && git push origin feat-x",
+                    "export GIT_CONFIG_COUNT=1 GIT_CONFIG_KEY_0=remote.origin.url GIT_CONFIG_VALUE_0=x; "
+                    "git push origin feat-x",
+                    'git() { command git "$@"; }; git push origin feat-x', "true; git push origin feat-x",
+                    "git status && git push origin feat-x", "echo hi\ngit push origin feat-x",
+                    "git push origin feat-x; true", "git push origin feat-x &", "git push origin feat-x;",
+                    "(git push origin feat-x)"), self.ASK)
+        self.check(("git push -f origin feat-x", "git push --force origin feat-x", "git push origin +feat-x",
+                    "git push -u origin +feat-x"),
+                   ("ask", "DESTRUCTIVE (force_push: ask): force push can overwrite remote history."))
+        self.check(("git push -d origin feat-x", "git push --delete origin feat-x", "git push origin :feat-x",
+                    "git push --mirror origin", "git push --prune origin feat-x"),
+                   ("deny", "Deleting a remote branch is blocked: the user deletes remote branches."))
+
+    def test_ng24_worker_ignores_the_main_checkout_mode(self):
+        self.fixture()
+        self.put(os.path.join(self.w, ".stratum", "worker"), "")
+        self.set_guard(self.w, {"commit": "auto", "branch": "feat-x"})
+        self.set_guard(self.m, self.AUTO)
+        self.assertEqual(self.run_guard(self.BASE), self.ASK)
+
+    def test_ng25_autonomous_worker_ignores_option_and_main_checkout(self):
+        self.fixture()
+        self.put(os.path.join(self.w, ".stratum", "worker"), "")
+        self.set_guard(self.w, {"commit": "auto", "branch": "feat-x"})
+        self.set_guard(self.m, self.AUTO)
+        os.makedirs(os.path.join(self.w, ".stratum", "approve"))
+        self.put(os.path.join(self.w, ".stratum", "approve", "session"), "S1\n")
+        os.makedirs(os.path.join(self.m, ".stratum", "autonomous"))
+        self.put(os.path.join(self.m, ".stratum", "autonomous", "S1"), "")
+        self.assertEqual(self.run_guard(self.BASE, env=self.OPTION), self.ASK)
+
+    def test_ng26_worker_with_no_guard_file_ignores_the_main_checkout(self):
+        self.fixture()
+        self.put(os.path.join(self.w, ".stratum", "worker"), "")
+        self.set_guard(self.w, None)
+        self.set_guard(self.m, self.AUTO)
+        self.assertEqual(self.run_guard(self.BASE), self.ASK)
+
+    def test_ng27_remote_set_url_asks_while_push_auto(self):
+        for label, env in self.auto_places():
+            with self.subTest(label):
+                self.assertEqual(self.run_guard(self.SET_URL, env=env), self.REMOTE_ASK)
+
+    def test_ng28_remote_set_url_with_push_ask_stays_as_today(self):
+        self.fixture()
+        self.set_guard(self.w, {"push": "ask"})
+        self.assertEqual(self.run_guard(self.SET_URL), self.NOTHING)
+
+    def test_ng29_remote_reads_ask_nothing(self):
+        for label, env in self.auto_places():
+            with self.subTest(label):
+                self.check(("git remote", "git remote -v", "git remote show origin", "git remote get-url origin"),
+                           self.NOTHING, env=env)
+
+    def test_ng30_wrong_value_never_falls_through_to_the_option(self):
+        self.fixture()
+        for value in self.WRONG_VALUES:
+            with self.subTest(value=value):
+                self.set_guard(self.w, {"push": value})
+                self.assertEqual(self.run_guard(self.BASE, env=self.OPTION), self.ASK)
+
+    def test_ng31_wrong_value_of_the_main_checkout_never_falls_through(self):
+        self.fixture()
+        self.set_guard(self.w, None)
+        for value in self.WRONG_VALUES:
+            with self.subTest(value=value):
+                self.set_guard(self.m, {"push": value})
+                self.assertEqual(self.run_guard(self.BASE, env=self.OPTION), self.ASK)
+
+    def test_ng32_bad_guard_file_never_falls_through_to_the_option(self):
+        self.fixture()
+        for label, text, mode in self.BAD_FILES:
+            with self.subTest(label):
+                self.set_guard(self.w, text)
+                os.chmod(self.guard_path(self.w), mode)
+                self.assertEqual(self.run_guard(self.BASE, env=self.OPTION), self.ASK)
+
+    def test_ng33_bad_guard_file_of_the_main_checkout_never_falls_through(self):
+        self.fixture()
+        self.set_guard(self.w, None)
+        for label, text, mode in self.BAD_FILES:
+            with self.subTest(label):
+                self.set_guard(self.m, text)
+                os.chmod(self.guard_path(self.m), mode)
+                self.assertEqual(self.run_guard(self.BASE, env=self.OPTION), self.ASK)
+
+    def test_ng34_remote_change_asks_while_push_auto(self):
+        for label, env in self.auto_places():
+            with self.subTest(label):
+                self.check(("git remote add up https://x", "git remote rename origin up", "git remote remove origin",
+                            "git remote rm origin", "git remote set-head origin x", "git remote set-branches origin x",
+                            "git remote prune origin", "git remote update", "git remote -v update"),
+                           self.REMOTE_ASK, env=env)
+
+    def test_ng35_symbolic_ref_change_asks_while_push_auto(self):
+        for label, env in self.auto_places():
+            with self.subTest(label):
+                self.check((self.MOVE_HEAD,
+                            "git symbolic-ref -m x refs/remotes/origin/HEAD refs/remotes/origin/x",
+                            "git symbolic-ref -d refs/remotes/origin/HEAD",
+                            "git symbolic-ref --delete refs/remotes/origin/HEAD",
+                            'R="refs/remotes/origin/HEAD refs/remotes/origin/x"; git symbolic-ref $R',
+                            "git symbolic-ref refs/remotes/origin/{HEAD,x}", "git symbolic-ref `./names`"),
+                           self.REF_ASK, env=env)
+
+    def test_ng36_symbolic_ref_stays_as_today(self):
+        self.fixture()
+        self.check(("git symbolic-ref HEAD", "git symbolic-ref --short HEAD",
+                    "git symbolic-ref -q refs/remotes/origin/HEAD"), self.NOTHING)
+        with self.subTest("push ask"):
+            self.set_guard(self.w, {"push": "ask"})
+            self.assertEqual(self.run_guard(self.MOVE_HEAD), self.NOTHING)
+
+    def test_ng37_guard_file_with_no_push_key_uses_the_option(self):
+        self.fixture()
+        self.set_guard(self.w, {"commit": "auto"})
+        self.assertEqual(self.run_guard(self.BASE, env=self.OPTION), self.NOTHING)
+
+
 if __name__ == "__main__":
     unittest.main()
