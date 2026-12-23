@@ -6,6 +6,7 @@ script="$root/scripts/st-worker.sh"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 tmp=$(cd "$tmp" && pwd -P)
+unset "${!GIT_@}" "${!CLAUDE_PLUGIN_OPTION_@}"
 export CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS=1
 fail=0
 q=
@@ -145,6 +146,7 @@ shift 2
 c="$*"
 [ -z "${STUB_SSH_EXEC:-}" ] || exec bash -c "$c"
 case "$c" in
+*st-pr-wait*) exit 1 ;;
 *"worktree add -q -b "*) set -- $c; while [ "$1" != -b ]; do shift; done; jq -c --arg p "$3" --arg b "$2" '. + [{path:$p,branch:$b,is_linked_worktree:true}]' "$T/wt.json" > "$T/wt.new" && mv "$T/wt.new" "$T/wt.json" ;;
 "cd "*" && pwd") d=${c#cd }; d=${d% && pwd}; printf '%s\n' "${d/#\~//stubhome}" ;;
 *"cat > "*) cat > "$T/ssh_in.$n" ;;
@@ -283,7 +285,7 @@ printf '%s\n' \
   '1. Commit each finished unit yourself, exact paths only. Never commit brief.md, result.md, an .env file, a secret, a key, graphify-out/, .stratum/handoff.md, .stratum/git-guard.json, .stratum/worker or .stratum/approve/, and never write in .stratum/approve/.' \
   "2. Before you build on a teammate's work, merge its branch: \`git log <branch>\`, \`git merge <branch>\`. A teammate on another machine shares no commits with you: send it messages only, and do not build on its work." \
   '3. Ask a teammate by name: on your machine, SendMessage to its name; on another machine, `herdr --machine <label> agent prompt <name> "<text>"`, with `<label>` from `herdr machine list` on your machine.' \
-  '4. Never merge into the base branch and never push. Merging a teammate'"'"'s branch into your own (rule 2) is fine. When your task says to run /stratum:st-pr, run it: it pushes your branch and opens the PR, and that is the only push allowed. The orchestrator reviews every branch and is the only one who merges into the base. Run that push as a Bash command of its own, with nothing before or after it.' \
+  '4. Never merge into the base branch and never push. Merging a teammate'"'"'s branch into your own (rule 2) is fine. When your task says to run /stratum:st-pr, run it: it pushes your branch, opens the PR, and pushes its own fixes to your branch. Those are the only pushes allowed. The orchestrator reviews every branch and is the only one who merges into the base. Run each push as a Bash command of its own, with nothing before or after it.' \
   '5. Commit from the worktree root with `git add <path> <path> && git commit -m '"'"'<subject>'"'"' -m '"'"'<body>'"'"'`. Use no `cd`, no `git -C`, no pipe, no shell variable, no `$(...)`, no heredoc and no `-F` file: the orchestrator approves only this form. The message follows `agents/st-git.md` step 6 in the Stratum plugin, with no `Co-Authored-By`. Run `git status --short` first: if a file outside this commit is already staged, end the command with ` -- <path> <path>`, the same paths, so that file stays out. Only to finish a merge of rule 2, leave that end out: git refuses it there. For a deleted or renamed file, or a path with special characters, follow `skills/st/commit.md` in the plugin. After the commit, check its files with `git log -1 --name-status`.' > "$rules"
 P="/goal Condition, judged only on what this conversation shows after this /goal was set: \`$testcmd\` exits 0, the change is committed on branch repo-t004, result.md is written, and each task of the newest round of brief.md is done or is named on the Open line of result.md as given to the orchestrator by brief.md. The newest round runs from the first line of brief.md to the next line that starts with \`## Round \` or \`# Brief:\`, or to the end of the file; tasks of earlier rounds do not count. Start step, not part of the condition: read brief.md in this folder first and follow it."
 sargs=(T004 --task "$task" --test "$testcmd" --lane "$lane" --roster "$roster")
@@ -1339,7 +1341,7 @@ h1() {
   bp=$(cat "$tmp/brief.path" 2>/dev/null); turns=$(sed -n 1p "$tmp/claude_nums" 2>/dev/null); cost=$(sed -n 2p "$tmp/claude_nums" 2>/dev/null)
   hp="/goal Condition, judged only on what this conversation shows after this /goal was set: a Bash call of exactly \`$testcmd\` exits 0 and its output ends in a line \`PASS\`, and the change is left uncommitted. Start step, not part of the condition: read $bp first and follow it."
   check "H1 exit 0" '[ $rc = 0 ]'
-  check "H1 claude argv is exactly the contract flags, in order" '[ "$(cat "$tmp/claude_args" 2>/dev/null)" = "$(printf "%s\n" -p "$hp" --output-format json --max-turns 30 -n worker-t004 --tools Read,Edit,Write,Glob,Grep,Bash --allowedTools Read Edit Write Glob Grep "Bash($testcmd)" --permission-mode dontAsk --permission-prompts none --strict-mcp-config)" ]'
+  check "H1 claude argv is exactly the contract flags, in order" '[ "$(cat "$tmp/claude_args" 2>/dev/null)" = "$(printf "%s\n" -p "$hp" --output-format json --max-turns 30 -n worker-t004 --tools Read,Edit,Write,Glob,Grep,Bash --allowedTools Read Edit Write Glob Grep "Bash($testcmd)" --disallowedTools "Bash(git push:*)" --permission-mode dontAsk --permission-prompts none --strict-mcp-config)" ]'
   check "H1 brief file is outside the repo" '[ -n "$bp" ] && [ "$(dirname "$bp")" != "$repo" ] && [[ "$bp" != "$repo"/* ]] && [[ "$bp" == /* ]]'
   check "H1 brief heading and task text" 'grep -qxF "# Brief: worker-t004 (headless)" "$tmp/brief.copy" && grep -qxF "## Task T004" "$tmp/brief.copy" && grep -qxF "TASK BODY $(rnd)" "$tmp/brief.copy"'
   check "H1 brief facts" 'grep -qxF -- "- Test command: \`$testcmd\`" "$tmp/brief.copy" && grep -qxF -- "- Work in this folder. Leave the change uncommitted: never commit, never push." "$tmp/brief.copy" && grep -qxF -- "- Run the test command exactly as written, as one Bash call." "$tmp/brief.copy" && grep -qxF -- "- You cannot ask questions. If you need a decision, stop and say in your last reply what is missing." "$tmp/brief.copy" && grep -qxF -- "- The goal needs the output of the test command to end in a line \`PASS\`." "$tmp/brief.copy"'
@@ -1350,6 +1352,7 @@ h1() {
 }
 h1 "$script"
 check "H5 brief file is gone after the run" 'bp=$(cat "$tmp/brief.path" 2>/dev/null); [ -n "$bp" ] && [ ! -e "$bp" ]'
+check "SH9 headless: claude gets --disallowedTools one time, and Bash(git push:*) right after it" '[ "$(grep -xF -A1 -- --disallowedTools "$tmp/claude_args")" = "$(printf "%s\n" --disallowedTools "Bash(git push:*)")" ]'
 
 fresh
 old=$(git -C "$repo" rev-parse HEAD)
@@ -3831,4 +3834,75 @@ else
 fi
 
 autoclr
+git -C "$repo" worktree add -q --detach "$tmp/shwt"
+shm="$repo/.git/worktrees/shwt/st-pr-wait"
+shbt="$tmp/shbeat"
+shdone='When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR.'
+shlive=
+trap '[ -z "$shlive" ] || kill "$shlive" 2>/dev/null; rm -rf "$tmp"' EXIT
+sleep 3600 > /dev/null 2>&1 & shlive=$!
+sleep 0 & shdead=$!; wait "$shdead"
+shput() {
+  rm -f "$shm"
+  case $1 in
+    'a live process id') printf '%s\n' "$shlive" > "$shm" ;;
+    'a dead process id') printf '%s\n' "$shdead" > "$shm" ;;
+    'an empty file') : > "$shm" ;;
+    'a text that is no number') printf 'self\n' > "$shm" ;;
+  esac
+}
+shmk() { mk; cp "$tmp/shwt/.git" "$(wt)/.git"; shput "$1"; rm -f "$wr.seen"; }
+shrmk() { rxstart; cp "$tmp/shwt/.git" "$rw/.git"; shput "$1"; : > "$tmp/ssh"; }
+shwait() { STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 "$@"; }
+shrwait() { STUB_SSH_EXEC=1 STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout rrun bash "$script" wait T004 --machine laptop; }
+shstate() { hasline "state\t$1\tworker-t004\t%s" "$(pane)" && [ "$(grep -cP "^state\t" <<<"$out")" = 1 ]; }
+
+shmk 'a live process id'; states idle; shwait
+check "SH1 wait, idle, a live process id in the marker: exit 3, state working, not stopped" '[ $rc = 3 ] && shstate working'
+shmk 'a live process id'; states idle; ST_FAKE_NOW=2000000000 shwait --deadline 2000000060
+check "SH1 wait, idle, a live process id in the marker, a deadline 60 s away: exit 9, state budget" '[ $rc = 9 ] && shstate budget'
+shrmk 'a live process id'; states idle; shrwait
+check "SH5 saved machine wait, idle, a live process id in the marker: exit 3, state working, not stopped" '[ $rc = 3 ] && shstate working'
+check "SH5 the marker and the process are looked at over ssh" 'grep -qF st-pr-wait "$tmp/ssh" && grep -qE "kill|/proc/|ps " "$tmp/ssh"'
+for k in 'a dead process id' 'an empty file' 'a text that is no number' 'no file'; do
+  shmk "$k"; states idle; shwait
+  check "SH2 wait, idle, marker: $k: exit 5, state stopped" '[ $rc = 5 ] && shstate stopped'
+  shrmk "$k"; states idle; shrwait
+  check "SH5 saved machine wait, idle, marker: $k: exit 5, state stopped" '[ $rc = 5 ] && shstate stopped'
+done
+
+shmk 'a live process id'; rm -f "$shbt" "$shbt.progress"; sh3=
+for i in 1 2 3; do states working; shwait --beat "$shbt"; sh3+="$rc "; done
+check "SH3 wait --beat, three bounds with the same digest and a live process id in the marker: exit 3 each, state working, never stalled" '[ "$sh3" = "3 3 3 " ] && shstate working'
+shmk 'no file'; rm -f "$shbt" "$shbt.progress"; sh3=
+for i in 1 2; do states working; shwait --beat "$shbt"; sh3+="$rc "; done
+sh3+=$(cat "$shbt.progress"); shput 'a live process id'; states working; shwait --beat "$shbt"
+check "SH3 wait --beat, a live process id in the marker at the third bound with the same digest: exit 3, the stall count goes from 2 to 0" '[ $rc = 3 ] && [[ $sh3 == "3 3 "*" 2" ]] && grep -qsxP "[0-9a-f]{16} 0" "$shbt.progress"'
+
+shmk 'a live process id'; states idle idle idle idle idle blocked
+wrun
+check "SH4 watch, five idle looks with a live process id in the marker: no stopped, the question after them is reported: exit 4, state blocked" '[ $rc = 4 ] && shstate blocked && [ "$(sleeps)" = 5 ]'
+shmk 'a dead process id'; states idle
+wrun
+check "SH4 watch, idle, a dead process id in the marker: exit 5 at the third look, state stopped" '[ $rc = 5 ] && shstate stopped && [ "$(sleeps)" = 2 ]'
+
+for k in question 'permission dialog'; do
+  shmk 'a live process id'; states done; printf 'R\n' > "$(wt)/result.md"
+  wrun; sh6=$rc
+  if [ "$k" = question ]; then dialogpane > "$tmp/pane.txt"; states done; else twdlg; states done blocked; fi
+  wrun
+  check "SH6 watch, a live process id in the marker, a $k after a reported finished: exit 0, then exit 4, state blocked" '[ "$sh6" = 0 ] && [ $rc = 4 ] && shstate blocked'
+done
+
+shmk 'a live process id'; states idle; dialogpane > "$tmp/pane.txt"; shwait
+check "SH7 wait, a live process id in the marker and a question: exit 4, state blocked" '[ $rc = 4 ] && shstate blocked'
+shmk 'a live process id'; states working; twdlg; shwait
+check "SH7 wait, a live process id in the marker and a permission dialog: exit 4, state blocked" '[ $rc = 4 ] && shstate blocked'
+shmk 'a live process id'; states idle; printf 'R\n' > "$(wt)/result.md"; shwait
+check "SH7 wait, a live process id in the marker and a result file: exit 0, state finished" '[ $rc = 0 ] && shstate finished'
+
+mk
+check "SH8 the brief has the new text of team rule 4, the old text is gone" 'grep -qxF -- "$(sed -n 4p "$rules")" "$(wt)/brief.md" && ! grep -qF "the only push allowed" "$(wt)/brief.md" && ! grep -qF "Run that push" "$(wt)/brief.md"'
+check "SH8 the last line of When done in the brief names the result file and the watch of st-pr" '[ "$(awk "/^## /{ s = \$0 == \"## When done\" } s && NF { l = \$0 } END { print l }" "$(wt)/brief.md")" = "$shdone" ]'
+
 exit $fail
