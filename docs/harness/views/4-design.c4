@@ -34,8 +34,7 @@ views {
     skills.st-design -> project.impeccable '(18) added ignore rules removed'
     skills.st-design -> user '(19) screenshots, picks and report'
     user -> skills.st-design '(20) gate: yes, commit the reference screen'
-    skills.st-design -> agents.st-git '(21) agent paths, DESIGN.md, .impeccable/design.json, tokens.css, base.css'
-    agents.st-git -> git '(22) commit'
+    skills.st-design -> git '(21) commit of the agent paths, DESIGN.md, .impeccable/design.json, tokens.css, base.css'
   }
   dynamic view design-autonomous {
     title 'Design lane: Autonomous'
@@ -48,8 +47,7 @@ views {
     skills.st-design -> skills.st-impeccable '(7) audit and critique, at most 2 fix rounds'
     skills.st-design -> user '(8) report with no picks'
     user -> skills.st-design '(9) gate: OK to commit'
-    skills.st-design -> agents.st-git '(10) agent paths and changed design files'
-    agents.st-git -> git '(11) commit'
+    skills.st-design -> git '(10) commit of the agent paths and changed design files'
   }
   dynamic view design-custom {
     title 'Design lane: Custom'
@@ -72,7 +70,6 @@ views {
     skills.st-design -> skills.st-impeccable '(17) audit and critique, at most 2 fix rounds'
     skills.st-design -> user '(18) screenshots, theme pick, report and DESIGN.md'
     user -> skills.st-design '(19) gate: yes, commit the screen and the saved design'
-    skills.st-design -> agents.st-git '(20) agent paths, DESIGN.md and the saved design'
-    agents.st-git -> git '(21) commit'
+    skills.st-design -> git '(20) commit of the agent paths, DESIGN.md and the saved design'
   }
 }

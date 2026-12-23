@@ -145,7 +145,8 @@ model {
   skills.st-worker -[passes]-> git 'merge of the worker branch'
   skills.st-worker -[passes]-> github 'merge of the worker PR after the user tested it'
   skills.st-worker -[writes]-> feature.tasks-md 'task tick after the merge'
-  skills.st-worker -[starts]-> agents.st-git 'task tick or headless changes to commit'
+  skills.st-worker -[reads]-> skills.st 'commit.md steps'
+  skills.st-worker -[passes]-> git 'commit of the task tick or the headless changes'
   skills.st-worker -[passes]-> hooks.st-phase-py 'Build done. line'
   skills.st-worker -[passes]-> user 'big decisions, permission prompts, answers given and the approvals file'
 
@@ -232,7 +233,8 @@ model {
 
   skills.st-constitution -[reads]-> procedures.constitution-md 'constitution steps to follow'
   skills.st-constitution -[passes]-> user 'rule questions, version change and summary'
-  skills.st-constitution -[starts]-> agents.st-git 'constitution.md to commit'
+  skills.st-constitution -[reads]-> skills.st 'commit.md steps'
+  skills.st-constitution -[passes]-> git 'commit of constitution.md'
 
   skills.st-model -[reads]-> plugin.templates-models-json 'default entries when the file is missing'
   skills.st-model -[writes]-> stratum.models-json 'model and effort of the agent'

@@ -50,7 +50,6 @@ graph LR
   HooksSt_phase_py@{ shape: rectangle, label: "st-phase.py" }
   StratumState_json@{ shape: rectangle, label: ".stratum/state.json" }
   ProceduresClarify_md@{ shape: rectangle, label: "procedures/clarify.md" }
-  AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   Git@{ shape: rectangle, label: "git repository" }
   SkillsSt -. "`(1) feature description`" .-> SkillsSt_define
   SkillsSt_define -. "`(2) feature description`" .-> SkillsSt_grill
@@ -66,8 +65,7 @@ privacy and done-criteria`" .-> SkillsSt_grill
 remain`" .-> ProceduresClarify_md
   ProceduresClarify_md -. "`(10) clarified spec`" .-> FeatureSpec_md
   SkillsSt_define -. "`(11) gate: you agree the spec`" .-> User
-  SkillsSt_define -. "`(12) spec file paths`" .-> AgentsSt_git
-  AgentsSt_git -. "`(13) spec commit`" .-> Git
+  SkillsSt_define -. "`(12) commit of the spec files`" .-> Git
 ```
 
 ### Full lane: Plan
@@ -92,7 +90,6 @@ graph LR
   ScriptsSt_advisor_sh@{ shape: rectangle, label: "st-advisor.sh" }
   Codex@{ shape: rectangle, label: "Codex" }
   FeatureAdvisor_md@{ shape: rectangle, label: "specs/NNN-feature/advisor.md" }
-  AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   Git@{ shape: rectangle, label: "git repository" }
   SkillsSt -. "`(1) feature dir`" .-> SkillsSt_plan
   SkillsSt_plan -. "`(2) plugin root, project root, feature 
@@ -112,8 +109,8 @@ dir`" .-> AgentsSt_plan
   ScriptsSt_advisor_sh -. "`(15) spec, plan and tasks, read-only`" .-> Codex
   Codex -. "`(16) verdict and findings`" .-> ScriptsSt_advisor_sh
   ScriptsSt_advisor_sh -. "`(17) plan point record`" .-> FeatureAdvisor_md
-  SkillsSt_plan -. "`(18) plan file paths and advisor.md`" .-> AgentsSt_git
-  AgentsSt_git -. "`(19) plan commit`" .-> Git
+  SkillsSt_plan -. "`(18) commit of the plan files and 
+advisor.md`" .-> Git
 ```
 
 ### Full lane: Inspect
@@ -152,7 +149,6 @@ graph LR
   FeatureTasks_md@{ shape: rectangle, label: "specs/NNN-feature/tasks.md" }
   ScriptsSt_verify_sh@{ shape: rectangle, label: "st-verify.sh" }
   ScriptsSt_advisor_sh@{ shape: rectangle, label: "st-advisor.sh" }
-  AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   Git@{ shape: rectangle, label: "git repository" }
   SkillsSt_design@{ shape: rectangle, label: "/st-design" }
   AgentsSt_review@{ shape: rectangle, label: "st-review agent" }
@@ -168,16 +164,16 @@ graph LR
 and both failures`" .-> ScriptsSt_advisor_sh
   SkillsSt_build -. "`(9) debug try: task, test, both failures 
 and advisor answer`" .-> AgentsSt_build
-  SkillsSt_build -. "`(10) task paths, tasks.md and advisor.md`" .-> AgentsSt_git
-  AgentsSt_git -. "`(11) task commit`" .-> Git
-  SkillsSt_build -. "`(12) screen task and its mode`" .-> SkillsSt_design
-  SkillsSt_build -. "`(13) story diff`" .-> AgentsSt_review
-  AgentsSt_review -. "`(14) review findings`" .-> SkillsSt_build
-  SkillsSt_build -. "`(15) decisions point and small-decision 
+  SkillsSt_build -. "`(10) commit of the task paths, tasks.md 
+and advisor.md`" .-> Git
+  SkillsSt_build -. "`(11) screen task and its mode`" .-> SkillsSt_design
+  SkillsSt_build -. "`(12) story diff`" .-> AgentsSt_review
+  AgentsSt_review -. "`(13) review findings`" .-> SkillsSt_build
+  SkillsSt_build -. "`(14) decisions point and small-decision 
 list`" .-> ScriptsSt_advisor_sh
-  SkillsSt_build -. "`(16) changed screens not done by the 
+  SkillsSt_build -. "`(15) changed screens not done by the 
 Design lane`" .-> SkillsSt_impeccable
-  SkillsSt_build -. "`(17) diff point after the last review`" .-> ScriptsSt_advisor_sh
+  SkillsSt_build -. "`(16) diff point after the last review`" .-> ScriptsSt_advisor_sh
 ```
 
 ### Full lane: Close
@@ -196,7 +192,6 @@ graph LR
   ScriptsSt_shortcuts_sh@{ shape: rectangle, label: "st-shortcuts.sh" }
   User@{ shape: rectangle, label: "User" }
   SkillsSt_graphify@{ shape: rectangle, label: "/st-graphify" }
-  AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   Git@{ shape: rectangle, label: "git repository" }
   HooksSt_phase_py@{ shape: rectangle, label: "st-phase.py" }
   SkillsSt -. "`(1) feature dir`" .-> SkillsSt_close
@@ -212,10 +207,10 @@ shortcut rows`" .-> SkillsSt_close
   SkillsSt_close -. "`(9) keep, retarget or drop each lesson`" .-> User
   SkillsSt_close -. "`(10) fix now or keep each shortcut`" .-> User
   SkillsSt_close -. "`(11) docs graph update`" .-> SkillsSt_graphify
-  SkillsSt_close -. "`(12) changed doc paths`" .-> AgentsSt_git
-  AgentsSt_git -. "`(13) close commit`" .-> Git
-  SkillsSt_close -. "`(14) Phase: done line`" .-> HooksSt_phase_py
-  SkillsSt_close -. "`(15) gate: push`" .-> User
+  SkillsSt_close -. "`(12) commit of the changed docs and 
+lesson files`" .-> Git
+  SkillsSt_close -. "`(13) Phase: done line`" .-> HooksSt_phase_py
+  SkillsSt_close -. "`(14) gate: push`" .-> User
 ```
 
 ### Fast lane
@@ -237,7 +232,6 @@ graph LR
   Advisor@{ shape: rectangle, label: "/advisor" }
   ScriptsSt_verify_sh@{ shape: rectangle, label: "st-verify.sh" }
   AgentsSt_review@{ shape: rectangle, label: "st-review agent" }
-  AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   Git@{ shape: rectangle, label: "git repository" }
   AgentsSt_close@{ shape: rectangle, label: "st-close agent" }
   HooksSt_phase_py@{ shape: rectangle, label: "st-phase.py" }
@@ -269,18 +263,17 @@ advisor answer`" .-> AgentsSt_build
 diff`" .-> AgentsSt_review
   AgentsSt_review -. "`(20) findings`" .-> SkillsSt_fast
   SkillsSt_fast -. "`(21) real small findings`" .-> AgentsSt_build
-  SkillsSt_fast -. "`(22) exact paths of the change`" .-> AgentsSt_git
-  AgentsSt_git -. "`(23) change commit`" .-> Git
-  SkillsSt_fast -. "`(24) base commit from step 1`" .-> AgentsSt_close
-  AgentsSt_close -. "`(25) drift list, shortcut rows, proposed 
+  SkillsSt_fast -. "`(22) commit of the exact paths of the 
+change`" .-> Git
+  SkillsSt_fast -. "`(23) base commit from step 1`" .-> AgentsSt_close
+  AgentsSt_close -. "`(24) drift list, shortcut rows, proposed 
 lesson`" .-> SkillsSt_fast
-  SkillsSt_fast -. "`(26) shortcut rows to fix now or keep, 
+  SkillsSt_fast -. "`(25) shortcut rows to fix now or keep, 
 small decisions and findings`" .-> User
-  SkillsSt_fast -. "`(27) docs st-close changed, kept lesson 
-files, gitignore`" .-> AgentsSt_git
-  AgentsSt_git -. "`(28) docs commit`" .-> Git
-  SkillsSt_fast -. "`(29) Phase: done line`" .-> HooksSt_phase_py
-  HooksSt_phase_py -. "`(30) phase done`" .-> StratumState_json
+  SkillsSt_fast -. "`(26) commit of the docs st-close 
+changed, kept lesson files, gitignore`" .-> Git
+  SkillsSt_fast -. "`(27) Phase: done line`" .-> HooksSt_phase_py
+  HooksSt_phase_py -. "`(28) phase done`" .-> StratumState_json
 ```
 
 ### Quick lane
@@ -296,7 +289,6 @@ graph LR
   SkillsSt_quick@{ shape: rectangle, label: "/st-quick" }
   AgentsSt_quick@{ shape: rectangle, label: "st-quick agent" }
   ScriptsSt_verify_sh@{ shape: rectangle, label: "st-verify.sh" }
-  AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   Git@{ shape: rectangle, label: "git repository" }
   StratumState_json@{ shape: rectangle, label: ".stratum/state.json" }
   AgentsSt_build@{ shape: rectangle, label: "st-build agent" }
@@ -309,25 +301,23 @@ graph LR
   AgentsSt_quick -. "`(6) done with file and line, or move up 
 a lane`" .-> SkillsSt_quick
   SkillsSt_quick -. "`(7) tests it ran and the one file`" .-> ScriptsSt_verify_sh
-  SkillsSt_quick -. "`(8) the one file`" .-> AgentsSt_git
-  AgentsSt_git -. "`(9) commit`" .-> Git
-  SkillsSt_quick -. "`(10) Phase: done line after the check 
-and the commit pass`" .-> HooksSt_phase_py
-  HooksSt_phase_py -. "`(11) phase done`" .-> StratumState_json
-  SkillsSt_quick -. "`(12) what changed in one line`" .-> User
-  SkillsSt_quick -. "`(13) second file only: brief, plugin 
+  SkillsSt_quick -. "`(8) commit of the one file`" .-> Git
+  SkillsSt_quick -. "`(9) Phase: done line after the check and 
+the commit pass`" .-> HooksSt_phase_py
+  HooksSt_phase_py -. "`(10) phase done`" .-> StratumState_json
+  SkillsSt_quick -. "`(11) what changed in one line`" .-> User
+  SkillsSt_quick -. "`(12) second file only: brief, plugin 
 root, project root`" .-> AgentsSt_build
-  SkillsSt_quick -. "`(14) move up for any other reason: the 
+  SkillsSt_quick -. "`(13) move up for any other reason: the 
 edit`" .-> SkillsSt_fast
-  SkillsSt -. "`(15) few files, no plan: brief, plugin 
+  SkillsSt -. "`(14) few files, no plan: brief, plugin 
 root, project root`" .-> AgentsSt_build
-  AgentsSt_build -. "`(16) files changed and tests run, or 
+  AgentsSt_build -. "`(15) files changed and tests run, or 
 Needs the Fast lane`" .-> SkillsSt
-  SkillsSt -. "`(17) test command and the files it 
+  SkillsSt -. "`(16) test command and the files it 
 touched`" .-> ScriptsSt_verify_sh
-  SkillsSt -. "`(18) the exact files`" .-> AgentsSt_git
-  AgentsSt_git -. "`(19) commit`" .-> Git
-  SkillsSt -. "`(20) Needs the Fast lane: the task`" .-> SkillsSt_fast
+  SkillsSt -. "`(17) commit of the exact files`" .-> Git
+  SkillsSt -. "`(18) Needs the Fast lane: the task`" .-> SkillsSt_fast
 ```
 
 ### Design lane
@@ -376,7 +366,6 @@ graph LR
   AgentsSt_design@{ shape: rectangle, label: "st-design agent" }
   ProjectDesign_md@{ shape: rectangle, label: "DESIGN.md" }
   ProjectImpeccable@{ shape: rectangle, label: ".impeccable" }
-  AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   Git@{ shape: rectangle, label: "git repository" }
   SkillsSt_design -. "`(1) new look: grill questions, each with 
 a recommended answer`" .-> User
@@ -408,10 +397,9 @@ pass, at most 2 rounds`" .-> AgentsSt_design
   SkillsSt_design -. "`(19) screenshots, picks and report`" .-> User
   User -. "`(20) gate: yes, commit the reference 
 screen`" .-> SkillsSt_design
-  SkillsSt_design -. "`(21) agent paths, DESIGN.md, 
-.impeccable/design.json, tokens.css, 
-base.css`" .-> AgentsSt_git
-  AgentsSt_git -. "`(22) commit`" .-> Git
+  SkillsSt_design -. "`(21) commit of the agent paths, 
+DESIGN.md, .impeccable/design.json, 
+tokens.css, base.css`" .-> Git
 ```
 
 ### Design lane: Autonomous
@@ -426,7 +414,6 @@ graph LR
   SkillsSt_impeccable@{ shape: rectangle, label: "/st-impeccable" }
   ProjectDesign_md@{ shape: rectangle, label: "DESIGN.md" }
   AgentsSt_design@{ shape: rectangle, label: "st-design agent" }
-  AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   Git@{ shape: rectangle, label: "git repository" }
   SkillsSt_design -. "`(1) autonomous, no design file: grill 
 from the look in the code, once per 
@@ -444,9 +431,8 @@ render results`" .-> SkillsSt_design
 rounds`" .-> SkillsSt_impeccable
   SkillsSt_design -. "`(8) report with no picks`" .-> User
   User -. "`(9) gate: OK to commit`" .-> SkillsSt_design
-  SkillsSt_design -. "`(10) agent paths and changed design 
-files`" .-> AgentsSt_git
-  AgentsSt_git -. "`(11) commit`" .-> Git
+  SkillsSt_design -. "`(10) commit of the agent paths and 
+changed design files`" .-> Git
 ```
 
 ### Design lane: Custom
@@ -462,7 +448,6 @@ graph LR
   AgentsSt_design@{ shape: rectangle, label: "st-design agent" }
   ProjectDesign@{ shape: rectangle, label: "design" }
   SkillsSt_impeccable@{ shape: rectangle, label: "/st-impeccable" }
-  AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   Git@{ shape: rectangle, label: "git repository" }
   SkillsSt_design -. "`(1) custom: grill questions, theme deal 
 only for a new look`" .-> User
@@ -493,9 +478,8 @@ rounds`" .-> SkillsSt_impeccable
 DESIGN.md`" .-> User
   User -. "`(19) gate: yes, commit the screen and 
 the saved design`" .-> SkillsSt_design
-  SkillsSt_design -. "`(20) agent paths, DESIGN.md and the 
-saved design`" .-> AgentsSt_git
-  AgentsSt_git -. "`(21) commit`" .-> Git
+  SkillsSt_design -. "`(20) commit of the agent paths, 
+DESIGN.md and the saved design`" .-> Git
 ```
 
 ### Agents
@@ -508,7 +492,6 @@ graph TB
   SkillsSt@{ shape: rectangle, label: "/st" }
   SkillsSt_fast@{ shape: rectangle, label: "/st-fast" }
   SkillsSt_quick@{ shape: rectangle, label: "/st-quick" }
-  SkillsSt_define@{ shape: rectangle, label: "/st-define" }
   SkillsSt_plan@{ shape: rectangle, label: "/st-plan" }
   SkillsSt_inspect@{ shape: rectangle, label: "/st-inspect" }
   SkillsSt_build@{ shape: rectangle, label: "/st-build" }
@@ -519,7 +502,6 @@ graph TB
   SkillsSt_git@{ shape: rectangle, label: "/st-git" }
   SkillsSt_triage@{ shape: rectangle, label: "/st-triage" }
   SkillsSt_worker@{ shape: rectangle, label: "/st-worker" }
-  SkillsSt_constitution@{ shape: rectangle, label: "/st-constitution" }
   AgentsSt_impeccable@{ shape: rectangle, label: "st-impeccable agent" }
   AgentsSt_ponytail_audit@{ shape: rectangle, label: "st-ponytail-audit agent" }
   AgentsSt_ponytail_debt@{ shape: rectangle, label: "st-ponytail-debt agent" }
@@ -532,6 +514,7 @@ graph TB
   AgentsSt_research@{ shape: rectangle, label: "st-research agent" }
   AgentsSt_review@{ shape: rectangle, label: "st-review agent" }
   AgentsSt_test@{ shape: rectangle, label: "st-test agent" }
+  AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   AgentsSt_triage@{ shape: rectangle, label: "st-triage agent" }
   AgentsSt_monitor@{ shape: rectangle, label: "st-monitor agent" }
   SkillsSt_impeccable@{ shape: rectangle, label: "/st-impeccable" }
@@ -547,40 +530,29 @@ graph TB
   SkillsSt_animate_expo@{ shape: rectangle, label: "/st-animate-expo" }
   SkillsSt_ponytail_review@{ shape: rectangle, label: "/st-ponytail-review" }
   AgentsSt_design@{ shape: rectangle, label: "st-design agent" }
-  AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   SkillsSt -. "`brief, plugin root and project root`" .-> AgentsSt_build
-  SkillsSt -. "`exact files to commit`" .-> AgentsSt_git
   SkillsSt_fast -. "`test to make pass, small review fixes, 
 and a debug try after 2 red tries`" .-> AgentsSt_build
   SkillsSt_fast -. "`base commit for the drift fix and 
 shortcut list`" .-> AgentsSt_close
   SkillsSt_fast -. "`plugin root, project root, feature dir 
 and change`" .-> AgentsSt_fast
-  SkillsSt_fast -. "`exact paths and drift docs`" .-> AgentsSt_git
   SkillsSt_fast -. "`change plan path and uncommitted diff`" .-> AgentsSt_review
   SkillsSt_fast -. "`test from the change plan`" .-> AgentsSt_test
   SkillsSt_quick -. "`brief for a fix that needs a second file`" .-> AgentsSt_build
-  SkillsSt_quick -. "`the edited files`" .-> AgentsSt_git
   SkillsSt_quick -. "`plugin root, project root and edit`" .-> AgentsSt_quick
-  SkillsSt_define -. "`spec files to commit`" .-> AgentsSt_git
-  SkillsSt_plan -. "`plan files and advisor.md`" .-> AgentsSt_git
   SkillsSt_plan -. "`[...]`" .-> AgentsSt_plan
-  SkillsSt_inspect -. "`fix files and advisor.md`" .-> AgentsSt_git
   SkillsSt_inspect -. "`plugin root, project root and feature 
 dir`" .-> AgentsSt_inspect
   SkillsSt_inspect -. "`fixes to spec, plan or tasks`" .-> AgentsSt_plan
   SkillsSt_build -. "`build task ids and absolute paths, and a 
 debug try after 2 red tries`" .-> AgentsSt_build
-  SkillsSt_build -. "`task paths, tasks.md and advisor.md`" .-> AgentsSt_git
   SkillsSt_build -. "`story diff`" .-> AgentsSt_review
   SkillsSt_build -. "`test task ids and absolute paths`" .-> AgentsSt_test
   SkillsSt_close -. "`shortcut row to fix now`" .-> AgentsSt_build
   SkillsSt_close -. "`[...]`" .-> AgentsSt_close
-  SkillsSt_close -. "`fix files, changed docs and lesson files`" .-> AgentsSt_git
   SkillsSt_design -. "`task, mode, answers, dev server URL, 
 custom step and findings`" .-> AgentsSt_design
-  SkillsSt_design -. "`reported paths, DESIGN.md, design.json, 
-tokens and saved design`" .-> AgentsSt_git
   SkillsSt_research -. "`plugin root, project root and the brief`" .-> AgentsSt_research
   SkillsSt_review -. "`plugin root, project root, feature dir, 
 story and range`" .-> AgentsSt_review
@@ -590,9 +562,7 @@ and task IDs`" .-> AgentsSt_test
 file list`" .-> AgentsSt_git
   SkillsSt_triage -. "`plugin root, project root and one issue 
 number`" .-> AgentsSt_triage
-  SkillsSt_worker -. "`task tick or headless changes to commit`" .-> AgentsSt_git
   SkillsSt_worker -. "`one per pane worker`" .-> AgentsSt_monitor
-  SkillsSt_constitution -. "`constitution.md to commit`" .-> AgentsSt_git
   AgentsSt_build -. "`brief-mode build report`" .-> SkillsSt
   AgentsSt_build -. "`build report: files, tests, findings`" .-> SkillsSt_fast
   AgentsSt_build -. "`brief-mode build report`" .-> SkillsSt_quick
@@ -609,16 +579,8 @@ library`" .-> SkillsSt_pick_ui_library
   AgentsSt_close -. "`drift fixes, gaps, shortcuts and lessons`" .-> SkillsSt_close
   AgentsSt_design -. "`[...]`" .-> SkillsSt_design
   AgentsSt_fast -. "`change plan path or move up to Full lane`" .-> SkillsSt_fast
-  AgentsSt_git -. "`commit hash and files`" .-> SkillsSt
-  AgentsSt_git -. "`commit hash and files`" .-> SkillsSt_fast
-  AgentsSt_git -. "`commit hash and files`" .-> SkillsSt_quick
-  AgentsSt_git -. "`commit hash and files`" .-> SkillsSt_inspect
-  AgentsSt_git -. "`commit hash and files`" .-> SkillsSt_build
-  AgentsSt_git -. "`commit hash and files`" .-> SkillsSt_close
-  AgentsSt_git -. "`commit hash and files`" .-> SkillsSt_design
   AgentsSt_git -. "`commit hash, files and dirty files left 
 out`" .-> SkillsSt_git
-  AgentsSt_git -. "`commit hash and files`" .-> SkillsSt_worker
   AgentsSt_impeccable -. "`audit command and target`" .-> SkillsSt_impeccable
   AgentsSt_inspect -. "`verdict, findings and coverage line`" .-> SkillsSt_inspect
   AgentsSt_plan -. "`plan report and open decisions`" .-> SkillsSt_plan
