@@ -786,6 +786,13 @@ class ApproveHookTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertSilent(self.bash(command))
 
+    def test_staged_submodule_move_hidden_by_config_is_not_sent(self):
+        self.commit_setup()
+        git("config", "diff.ignoreSubmodules", "all", cwd=self.root)
+        self.assertSent(self.bash("git add src/a.py && git commit -m x"))
+        git("update-index", "--add", "--cacheinfo", "160000," + "1" * 40 + ",sub", cwd=self.root)
+        self.assertSilent(self.bash("git add src/a.py && git commit -m x"))
+
     def test_literal_path_is_checked_as_the_file(self):
         self.commit_setup()
         form = "git add ':(literal)%s' && git commit -m x -- ':(literal)%s'"

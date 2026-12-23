@@ -640,6 +640,13 @@ s14=$(git -C "$r" ls-files -s)
 gc "$r" ready commit "$r" "$base" main f.py
 check "T6 R14 ready commit fails on a staged submodule move hidden by diff.ignoreSubmodules" 'nr commit tree && [ "$(git -C "$r" ls-files -s)" = "$s14" ] && [ "$(git -C "$r" diff --cached --ignore-submodules=none --name-only)" = sub ]'
 
+new r15; git -C "$r" switch -q -c mate; git -C "$r" -c user.name=t -c user.email=t@t commit -q --allow-empty -m m1; git -C "$r" switch -q main
+git -C "$r" -c user.name=t -c user.email=t@t merge -q --no-commit --no-ff mate >/dev/null 2>&1; printf 'x = 2\n' > "$r/f.py"
+gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R15 ready commit fails on a pending merge that changes no file" 'nr commit tree && git -C "$r" rev-parse -q --verify MERGE_HEAD >/dev/null'
+git -C "$r" merge --quit; gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R16 ready commit passes when that merge is gone" '[ "$rc" = 0 ] && [ "$out" = "ready commit" ]'
+
 rrun='r-1700000000-abcd'
 rh() { { git -C "$1" diff --no-ext-diff --no-color "$2" HEAD --; [ -z "${3-}" ] || cat "$1/$3"; } | sha256sum | cut -c1-64; }
 rrec() {

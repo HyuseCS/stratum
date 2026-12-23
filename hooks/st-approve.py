@@ -392,7 +392,8 @@ def commit_check(root, cwd, command, commands):
         owns = set()
     if not owns:
         return drop(root, "owns-missing", "", command)
-    cached = git(["-c", "core.fsmonitor=false", "diff", "--cached", "--name-only", "--no-renames"], root)
+    cached = git(["-c", "core.fsmonitor=false", "diff", "--cached", "--name-only", "--no-renames",
+                  "--ignore-submodules=none"], root)
     if cached is None:
         return drop(root, "git-error", "", command)
     staged = set(cached.splitlines())

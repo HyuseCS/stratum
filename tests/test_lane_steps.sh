@@ -117,6 +117,7 @@ Then end the command of
 file stays staged and out
 Never unstage it
 listed file with no change
+git diff HEAD --check
 cherry-pick or a rebase is
 ':(literal)<path>'
 start no agent for them
