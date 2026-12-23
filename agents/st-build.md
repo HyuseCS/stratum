@@ -71,6 +71,9 @@ In brief mode, also stop when the brief touches a schema or migration, auth or a
 money, a public API or contract, personal data, secrets, or a new dependency; when it needs a file
 the brief does not name; or when it grows beyond a small bounded change. Report
 "Needs the Fast lane: <reason>" and write no code.
+A brief of the st-pr loop with a line `Restores: <rule>` is not refused for its subject, when the
+fix only makes the code do what that rule says. A new decision, a new dependency and a file the
+brief does not name still stop it.
 
 ## Never
 
