@@ -1,6 +1,6 @@
 ---
 name: st-model
-description: "Set the model or effort a Stratum agent uses in this project, saved in .stratum/models.json. Use for \"make st-close use opus\", \"put st-test on high effort\", \"put st-close back on its default\". Also shows or sets the Codex advisor's mode, model and effort in .stratum/advisor.json: \"advisor model gpt-5 effort high\", \"put the advisor on low effort\"."
+description: "Set the model or effort a Stratum agent uses in this project, saved in .stratum/models.json. Use for \"make st-close use opus\", \"put st-test on high effort\", \"put st-close back on its default\". Also shows or sets the Codex advisor's mode, model and effort in .stratum/advisor.json: \"advisor model gpt-5 effort high\", \"put the advisor on low effort\". Also shows or sets how many reviews one PR may get before st-pr asks, in .stratum/review-limit: \"set the review limit to 3\"."
 ---
 
 # /stratum:st-model <agent> <value>...
@@ -21,7 +21,7 @@ Agents: `st-build`, `st-close`, `st-design`, `st-fast`, `st-git`, `st-impeccable
 Take the agent and values from the arguments or the user's words. "Its default" with no key
 named means `default`.
 
-`advisor` is not an agent. When the first word is `advisor`, or the user asks to see or set the Codex advisor's mode, model or effort, follow only the section Target `advisor` below, not steps 1 to 6.
+`advisor` is not an agent. When the first word is `advisor`, or the user asks to see or set the Codex advisor's mode, model or effort, follow only the section Target `advisor` below, not steps 1 to 6. `reviews` is no agent either: for that first word, or when the user asks to see or set the review limit, follow only Target `reviews`.
 
 1. Unknown agent, unknown value, no value, or conflicting values (two models, two efforts, or
    `default` with another value): change nothing, show the agents, models, efforts and `default`
@@ -60,3 +60,12 @@ named means `default`.
 4. Exit 3, line `ask: which key`: show the forms line, ask the user that question, then run step 2 again with the key word. The user names no key: change nothing and stop.
    Exit 3, line `ask: no advisor.json yet`: ask the advisor mode question of `skills/st-init/SKILL.md` step 11, with its four mode options (`auto`, `codex`, `both`, `off`) and their words word for word, then run step 2 again with `mode <answer>` first. No answer: write nothing.
 5. Never commit. This target does not change the Claude Code `/advisor` model.
+
+## Target `reviews`
+
+The limit is how many reviews one PR may get before `st-pr` asks. Run from the root of this checkout:
+
+- `reviews` shows it: `bash <plugin root>/scripts/st-pr-loop.sh limit`
+- `reviews <n>` sets it: `bash <plugin root>/scripts/st-pr-loop.sh limit <n>`, with `<n>` as the user wrote it, in single quotes.
+
+Show the output word for word and stop. Make no commit.

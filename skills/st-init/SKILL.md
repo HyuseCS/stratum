@@ -16,10 +16,11 @@ overwrite an existing file; report it and move on.
    first field ignore, ensure `.gitignore` has the second field as a line.
 3. **Git guard.** If `.stratum/git-guard.json` is missing, ask the user in one question: guard
    modes per repo (recommended) or the global plugin options? Per repo: write
-   `.stratum/git-guard.json` with all eight keys (`commit`, `worktree_remove`, `worktree_prune`,
-   `branch_delete`, `reset_hard`, `clean`, `discard`, `force_push`) set to `ask`, and tell the
-   user to change any to `auto` or `deny`. Global: write nothing; the modes come from
-   `/plugin config`.
+   `.stratum/git-guard.json` with all nine keys (`commit`, `worktree_remove`, `worktree_prune`,
+   `branch_delete`, `reset_hard`, `clean`, `discard`, `force_push`, `push`) set to `ask`, and tell
+   the user to change any to `auto` or `deny`. Say that `push` takes only `auto` or `ask`, and that
+   `auto` covers each push of the checked-out feature branch, also with no PR. Global: write
+   nothing; the modes come from `/plugin config`.
 4. **Models.** If `.stratum/models.json` exists, skip this step and change nothing. Else ask one
    question: "Change the model or effort for any agent?" (default no).
    No: write no `.stratum/models.json`; every agent keeps the model and effort of its agent file.
@@ -85,8 +86,9 @@ overwrite an existing file; report it and move on.
    For both merges, add no server-wide `mcp__plugin_stratum_figcraft` entry and do not add a name that is already there.
 11. **Advisor.** If `.stratum/advisor.json` is missing, ask the user in one question: advisor mode `auto` (recommended: the risk level picks Codex, `/advisor` or both at each point; needs `codex` logged in for Codex), `codex` (Codex reviews the plan and a test red after 2 tries), `both` (Codex, then `/advisor` if set), or `off` (no Codex, nothing sent to OpenAI)?
    Write `.stratum/advisor.json` as `{"mode": "<answer>"}`. It is committed. New projects get the file here; without it the advisor is off. Say how to change it later: run `/stratum:st-model advisor`, for example `/stratum:st-model advisor model <name> effort <level>`. Optional `model` and `effort` keys pick the Codex model and reasoning effort; without them Codex uses its own default model and effort.
+   Then, if `.stratum/review-limit` is missing, ask a second question: how many reviews may one PR get before the st-pr loop asks (default 5)? Run `bash <plugin root>/scripts/st-pr-loop.sh limit <answer>`. The file is committed. Say how to change it later: `/stratum:st-model reviews <n>`.
 12. **Git instructions.** Claude Code's built-in git instructions teach commit messages in a heredoc, which the git guard denies. If `.stratum/git-instructions-kept` exists, or the setting is already set at any level (`CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS` is set, or `includeGitInstructions` is in `.claude/settings.json`, `.claude/settings.local.json` or `<config folder>/settings.json`, where the config folder is `$CLAUDE_CONFIG_DIR`, else `~/.claude`), skip this step. Else ask one question: turn them off in the project (`.claude/settings.json`, recommended: all machines), for the user (`<config folder>/settings.json`: all projects on this machine), only locally (`.claude/settings.local.json`: this repo on this machine), or not at all? Merge `"includeGitInstructions": false` with jq into only that file. Keep every other key. A missing file is made as `{"includeGitInstructions": false}`. A file that is not valid JSON: write nothing, and name the file in the report. Not at all: write no settings file, and write the empty file `.stratum/git-instructions-kept` so the question is not asked again. The user answer is the only time st-init writes a global file.
 13. **Report** in one block: files created, files skipped because they existed, what the user
    still needs to do. Commit only the created or changed project files (`.stratum/state.json`,
-   `.stratum/constitution.md`, `.stratum/advisor.json`, `.stratum/git-instructions-kept`, `.stratum/commit-standard`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`),
+   `.stratum/constitution.md`, `.stratum/review-limit`, `.stratum/advisor.json`, `.stratum/git-instructions-kept`, `.stratum/commit-standard`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`),
    through the commit guard. When `.stratum/commit-standard` exists, the commit subject is `chore(stratum): set up Stratum`.
