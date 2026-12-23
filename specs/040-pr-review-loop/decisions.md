@@ -55,3 +55,8 @@ From the Inspect phase (session decisions, shown at the build gate):
 - D38 (F4): "Safe to merge" needs the project's tests to pass on the head commit: by the check that runs them, or by a full suite run on the machine. A green check of another kind (lint, an app such as CodeRabbit) is not enough. It applies D37 to each commit. Rejected: "all checks pass" alone, which is also true when no test ran.
 - D39 (F11): In a normal session, plain `git add`, `git commit`, `git diff`, `git log`, `git show` and `git status` that name a guard file ask no question, because they do not write it. Rejected: ask on each command that names the file, which would stop a commit with that word in its message.
 - D40 (F27): In a project with no tests at all, the loop asks the user one time per run. On a yes it goes on, and each report says that the project has no tests. With no yes it stays stopped. Rejected: go on with no question, which would make "safe to merge" say more than is true (D37); and keep the PR a draft for ever, which would give it no review (D11).
+
+From the Build phase (session decisions):
+
+- D41 (T004 F1): The guard judges a git command behind a leading redirect like the same command with no redirect. Today `2>/dev/null git push --force origin main` gets no answer, so FR-035 and FR-036 would not hold. Rejected: a separate fix later, because T011 changes the same function.
+- D42 (T005 F2): `git diff`, `git log` and `git show` that name the guard file also ask with a `*`, a `?` or a `[`, because a file name pattern can build `--output` too.

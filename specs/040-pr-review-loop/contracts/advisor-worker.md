@@ -42,7 +42,7 @@ These issues were fixed. Report each one that is still there:
 <id><TAB><severity><TAB><area><TAB><the text as one JSON string>
 ```
 
-A light review has `Review git diff <last reviewed commit>..<head>` and the same lines. `st-review` gets the path of the brief, Codex gets the text (C3).
+The file ends with a newline, so `--- brief end ---` of C3 is a line of its own. A light review has `Review git diff <last reviewed commit>..<head>` and the same lines. `st-review` gets the path of the brief, Codex gets the text (C3).
 
 ## C5 scripts/st-worker.sh
 

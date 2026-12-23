@@ -112,7 +112,7 @@ The two files of LT57 must stay equal (`D1 agent file equals the fenced block` i
 
 ## C6.6 The documents
 
-Full sentences may be pinned here.
+Full sentences may be pinned here. The list of test commands in README.md also gets the three new test files `tests/test_pr_loop.sh`, `tests/test_pr_watch.sh` and `tests/test_pr_loop_rules.sh`: the row `README tests` of `tests/test_inspect.sh` wants each test file there.
 
 | ID | File and place now | New text says | FR |
 |----|--------------------|---------------|----|
@@ -141,7 +141,7 @@ Gone, over README.md, DESIGN.md, docs/commands.md and docs/workflow-architecture
 
 `docs/harness/model/scripts.c4` (a script element and its links), `hooks.c4` (LT88 to LT90), `data.c4` (`review-limit`), `skills-tools.c4` (lines 45 to 49, 122 to 126, 156 to 167, 193, 245), `docs/harness/README.md` (rebuilt), `docs/harness/atlas/data.mjs` (7, 9, 13, 19, 146, 167, 168, 202, 203, 301, 302), `SYSTEM.md` and `atlas.html` (rebuilt). Pins: `tests/test_harness_model.sh`, C4A and C4B in `tests/test_worker_rules.sh`, and the rows below in `tests/test_pr_loop_rules.sh`.
 
-A summary in the model has at most 200 characters and 2 sentences (`tests/test_harness_model.sh`).
+A summary in the model has at most 200 characters and 2 sentences (`tests/test_harness_model.sh`). LT88 takes the words of the pin `TD7` in `tests/test_worker_rules.sh` away: `TD7` pins `asks the orchestrator for the worker test command` instead.
 
 | ID | File and place now | New text says | FR |
 |----|--------------------|---------------|----|

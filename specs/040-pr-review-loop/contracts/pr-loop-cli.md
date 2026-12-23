@@ -133,7 +133,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 5. each commit to send was in `gate_head`, is in `commits`, or is in `origin/<base>`, else `ask unknown commits <shas>`
 6. the PR is a draft, or has no auto-merge, or `--auto-merge-ok` was given, else `ask auto-merge`
 
-`ready` has the stop of number 6 too.
+`ready` has the stop of number 6 too, and there it holds for a draft: with auto-merge on, GitHub could merge as soon as the PR is ready (D29).
 
 ## Cases
 

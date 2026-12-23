@@ -56,6 +56,14 @@ The answer `ask` keeps its text of today, `git push sends commits to the remote.
 | NG22 | with push `auto`: `--delete`, `:<b>`, `--mirror`, `--prune` | deny |
 | NG23 | each push form of `test_kept_pushes_keep_today_decision`, in a normal session with push `ask` | as today |
 
+**A redirect in front of `git` (D41).** The guard skips each redirect that stands before the command word, also between or after `VAR=x` words, and then judges the command as today. The push is then not the whole command, so the rule of C2.2 does not hold. It is true for normal and worker sessions.
+
+| Row | Case | Answer |
+|-----|------|--------|
+| NG38 | each of `2>/dev/null`, `>/dev/null`, `> out.txt`, `>> out.txt`, `&>/dev/null`, `2>&1`, `< in.txt`, `2>/dev/null >out.txt` and `X=1 2>/dev/null` in front of: `git push --force origin main`, `git push origin --delete x`, `git reset --hard`, `git commit --no-verify -m 'x'`, `git push origin main` | the answer of the command with no redirect |
+| NG39 | push `auto`: `2>/dev/null git push origin <b>`, `2>/dev/null git remote set-url origin x`, `2>/dev/null git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/x`. A worker with its full push grant: `2>/dev/null git push origin <b>` | ask |
+| NG40 | `2>/dev/null git status`, `2>/dev/null ls`, `> out.txt echo git push` | nothing, as today |
+
 ## C2.3 Workers do not change (FR-037)
 
 All methods of `WorkerPushTest` stay as they are and stay green. New rows:
@@ -91,7 +99,7 @@ The conditions and the text for a worker session stay.
 In a normal session a Bash command that names the file asks nothing when each of its commands is one of these (D39):
 
 - a read of `guard_read()` as today (`cat`, `head`, `jq` and the others)
-- `git add`, `git commit`, `git diff`, `git log`, `git show` or `git status`, with nothing in front of `git` and nothing between `git` and that word, and with no word that starts with `--ou` (`--output`, also cut short). With `git diff`, `git log` or `git show` in it, the command also has no `$`, no `{` and no backtick, because the shell can build `--output` from them
+- `git add`, `git commit`, `git diff`, `git log`, `git show` or `git status`, with nothing in front of `git` and nothing between `git` and that word, and with no word that starts with `--ou` (`--output`, also cut short). With `git diff`, `git log` or `git show` in it, the command also has no `$`, `{`, `*`, `?`, `[` and no backtick, because the shell can build `--output` from them (D42)
 
 The other rules of `guard_read()` stay: a command it cannot parse, and each redirect other than to `/dev/null`, asks. So this is `guard_read()` with a second set of first words, for a normal session only. A pipe of the two kinds, as in `git diff <file> | head`, asks nothing. A try on a copy of the hook gave the right answer for 11 silent and 26 asking commands.
 
@@ -107,7 +115,7 @@ The other rules of `guard_read()` stay: a command it cannot parse, and each redi
 | GF6 | subagent of a normal session (`agent_id`) | ask |
 | GF7 | the grant lock still wins: a write to `.stratum/st-grant.json` | deny |
 | GF8 | normal session: `git add <file>`, `git commit -m '...git-guard.json...'` with one and with two `-m`, `git add a.md && git commit -m ...`, `git diff <file>`, `git diff -- <file> \| head -5`, `git log -- <file>`, `git show HEAD:<file>`, `git status <file>` | nothing |
-| GF9 | normal session: `git diff --output=<file>`, `git diff --outp=<file>`, `git log --output <file>`, `git show HEAD:x > <file>`, `git -C . diff <file>`, `X=1 git diff <file>`, `git checkout -- <file>`, `git restore <file>`, `git rm <file>`, `git add a && echo x > <file>`, `git diff <file> \| tee <file>`, `git diff {--output=<file>,HEAD}`, `git diff --{output=<file>,stat}`, `git show ${x:---output=<file>}`, `git log -1 $EMPTY--output=<file>` | ask |
+| GF9 | normal session: `git diff --output=<file>`, `git diff --outp=<file>`, `git log --output <file>`, `git show HEAD:x > <file>`, `git -C . diff <file>`, `X=1 git diff <file>`, `git checkout -- <file>`, `git restore <file>`, `git rm <file>`, `git add a && echo x > <file>`, `git diff <file> \| tee <file>`, `git diff {--output=<file>,HEAD}`, `git diff --{output=<file>,stat}`, `git show ${x:---output=<file>}`, `git log -1 $EMPTY--output=<file>`, `git diff --o[u]tput=<file>`, `git diff --o?tput=<file>`, `git diff --o*=<file>` | ask |
 | GF10 | worker session: each command of GF8 that names the file | deny, as today |
 | GF11 | normal session, false questions that stay: `sed -n 1p <file>`, `rg push <file>`, `test -f <file>` | ask |
 | GF12 | normal session, agent type `stratum:st-monitor`: `Write` to the file and `echo x > <file>` | deny, the text of today |
