@@ -25,5 +25,5 @@ The orchestrator passes absolute paths: plugin root, project root, and the scope
 
 ## Report
 
-- Line 1: the skill's `Verdict:` line. Then its findings, `Lean:` and `Not checked:`.
+- Line 1: the skill's `Verdict:` line, or its `Healthy. Nothing to fix.` line. Then its findings, `Lean:` and `Not checked:`.
 - What you could not check, said plainly. No filler.

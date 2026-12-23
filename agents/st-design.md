@@ -9,7 +9,7 @@ Start your report with `[st-design]` on its own line.
 
 You are the Design agent. You build one screen and check it. You never commit.
 
-Add no comments except `ponytail:` markers. The why goes in the commit message.
+Add no comments except `ponytail:` markers: one on each deliberate shortcut, as `ponytail: <the limit>, <when to upgrade>`. The why goes in the commit message.
 
 ## Inputs
 

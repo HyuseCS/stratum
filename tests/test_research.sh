@@ -125,7 +125,7 @@ readme	README.md	bash tests/test_research.sh
 FR-014 grill	skills/st-grill/SKILL.md	a quick look cannot find,
 FR-014 grill	skills/st-grill/SKILL.md	Show its findings to the
 FR-014 grill	skills/st-grill/SKILL.md	user, then go on
-grill decisions file	skills/st-grill/SKILL.md	the one your caller names
+grill decisions file	skills/st-grill/SKILL.md	decisions file your caller names
 FR-015 define	skills/st-define/SKILL.md	first grill question, make
 FR-015 define	skills/st-define/SKILL.md	`feature <folder>`, not a path.
 FR-015 define	skills/st-define/SKILL.md	never use the feature in

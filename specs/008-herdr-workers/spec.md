@@ -165,7 +165,8 @@ the change is in the working tree, nothing is committed by the worker, and no pr
 - The worker does not settle within the wait bound: the orchestrator waits again and asks nothing.
   When its pane and worktree stay still for 3 bounds (`stalled`), or its run deadline is over
   (`budget`, 6 hours after its start), the orchestrator tells the user with the pane id, leaves
-  everything open, and asks whether to wait more or stop it.
+  everything open, and asks whether to wait more or stop it. Several workers with no monitor are
+  watched with `watch`, which has no stall check: for them only the run deadline applies.
 - The result file is missing after the worker settled: the orchestrator reads the pane as a
   fallback, reports "no result file", and does not merge.
 - The `/goal` evaluator judges the goal impossible: the pane stays open, the orchestrator reports

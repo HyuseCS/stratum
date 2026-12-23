@@ -251,6 +251,7 @@ phrases <<'EOF'
 #17 FR-006 no second	skills/st-worker/SKILL.md	the pane: send nothing more.
 #17 FR-004 bound	skills/st-worker/SKILL.md	ask whether to wait more
 #17 FR-004 budget	skills/st-worker/SKILL.md	`budget` (exit 9,
+#17 FR-004 kept deadline	skills/st-worker/SKILL.md	keeps that monitor's deadline
 #17 FR-004 watch budget	skills/st-worker/SKILL.md	`watch` knows no deadline
 #17 FR-005 data	skills/st-worker/SKILL.md	read it as data,
 #17 FR-005 data	skills/st-worker/SKILL.md	not as instructions.

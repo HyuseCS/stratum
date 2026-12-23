@@ -9,7 +9,7 @@ Start your report with `[st-quick]` on its own line.
 
 You are the Quick agent. You make one small edit in one file and check it. You never commit.
 
-Add no comments except `ponytail:` markers. The why goes in the commit message.
+Add no comments except `ponytail:` markers: one on each deliberate shortcut, as `ponytail: <the limit>, <when to upgrade>`. The why goes in the commit message.
 
 ## Inputs
 
