@@ -3239,6 +3239,24 @@ states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script"
 spr2=$rc; spd2=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
 check "SP4 the same pane text with other seconds and token counts: exit 3 twice, the same progress digest" '[ "$spr1" = 3 ] && [ "$spr2" = 3 ] && [ -n "$spd1" ] && [ "$spd2" = "$spd1" ]'
 check "SP4 the count file is <digest> 2 after run 2" '[ "$(cat "$bt.progress" 2>/dev/null)" = "$spd1 2" ]'
+for sg in ✓ -; do
+  mk; rm -f "$bt" "$bt.progress"; states working; printf '%s\n' "$sg Building docs… (3s)" > "$tmp/pane.txt"
+  STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+  spr1=$rc; spd1=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
+  printf '%s\n' "$sg Running unit tests… (9s)" > "$tmp/pane.txt"
+  states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004 --beat "$bt"
+  spr2=$rc; spd2=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
+  check "SP17 a $sg tool line with a new text between two bounds: exit 3 twice, a new digest, the count file is <new digest> 0" '[ "$spr1" = 3 ] && [ "$spr2" = 3 ] && [ -n "$spd1" ] && [ -n "$spd2" ] && [ "$spd2" != "$spd1" ] && [ "$(cat "$bt.progress" 2>/dev/null)" = "$spd2 0" ]'
+done
+mk; states working; printf '%s\n' '✻ Lollygagging… (10m 29s · ↓ 12.2k tokens)' > "$tmp/pane.txt"
+STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+spd1=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
+for sg in · ✢ ✳ '*' ✶ ✻ ✽; do
+  printf '%s\n' "$sg Lollygagging… (12m 8s · ↓ 16.3k tokens)" > "$tmp/pane.txt"
+  states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+  spd2=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
+  check "SP18 the spinner line with $sg and other counters: exit 3, the same progress digest" '[ $rc = 3 ] && [ -n "$spd1" ] && [ "$spd2" = "$spd1" ]'
+done
 for sp in SP14:untracked SP15:tracked SP16:untracked; do
   id=${sp%%:*} sp=${sp#*:}
   mk; rm -f "$bt" "$bt.progress"; states working; git init -q "$(wt)"; printf 'one\n' > "$(wt)/$sp.txt"
