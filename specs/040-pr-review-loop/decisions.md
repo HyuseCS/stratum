@@ -60,3 +60,4 @@ From the Build phase (session decisions):
 
 - D41 (T004 F1): The guard judges a git command behind a leading redirect like the same command with no redirect. Today `2>/dev/null git push --force origin main` gets no answer, so FR-035 and FR-036 would not hold. Rejected: a separate fix later, because T011 changes the same function.
 - D42 (T005 F2): `git diff`, `git log` and `git show` that name the guard file also ask with a `*`, a `?` or a `[`, because a file name pattern can build `--output` too.
+- D43 (T016 F1): The one CodeRabbit run always reviews the whole PR: its base is the merge base with the base branch, also when the review of that step is light. A light range would give CodeRabbit only the fix commits, and its one run would be used up (FR-006). Rejected: hold CodeRabbit back until the next full review, because there may be none.
