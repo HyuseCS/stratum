@@ -12,6 +12,8 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
 
 1. Read `<project>/.stratum/state.json`. If there is no `feature_directory`, stop and tell the
    user to run `/stratum:st-define`.
+2. From the project root, run `bash <plugin root>/scripts/check-prerequisites.sh --require-spec --require-plan --require-tasks`.
+   On a non-zero exit, show its `ERROR:` line and stop: do not start the agent.
 
 ## Steps
 

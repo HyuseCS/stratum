@@ -75,6 +75,10 @@ EOF
 check "FR-003 items" '(for i in "run migrations" "change config"; do log "$agent" "$i" item; grep -F -- "Install packages," "$agent" | grep -qF -- "$i" || exit 1; done; log "$agent" "\`git commit\`" item; grep -F -- "Run \`git add\`" "$agent" | grep -qF -- "\`git commit\`")'
 check "skill frontmatter" 'grep -qx "name: st-inspect" "$skill"'
 phrases <<'EOF'
+S0	skill	bash <plugin root>/scripts/check-prerequisites.sh --require-spec --require-plan --require-tasks
+S0	skill	On a non-zero exit
+S0	skill	its `ERROR:` line and stop
+S0	skill	do not start the agent
 FR-005	skill	Start the `st-inspect` subagent (`stratum:st-inspect`)
 S1	skill	only `plan.md` may change
 S1	skill	touches only its `## Validate`

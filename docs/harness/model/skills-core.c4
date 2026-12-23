@@ -143,6 +143,7 @@ model {
   skills.st-plan -[starts]-> agents.st-git 'plan files and advisor.md'
 
   skills.st-inspect -[reads]-> stratum.state-json 'feature directory'
+  skills.st-inspect -[runs]-> scripts.check-prerequisites-sh '--require-spec --require-plan --require-tasks'
   skills.st-inspect -[starts]-> agents.st-inspect 'plugin root, project root and feature dir'
   skills.st-inspect -[reads]-> feature.plan-md 'plan.md diff, only Validate may change'
   skills.st-inspect -[reads]-> feature.tasks-md 'removed or renamed task ids'
