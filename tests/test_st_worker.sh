@@ -3257,6 +3257,15 @@ for sg in · ✢ ✳ '*' ✶ ✻ ✽; do
   spd2=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
   check "SP18 the spinner line with $sg and other counters: exit 3, the same progress digest" '[ $rc = 3 ] && [ -n "$spd1" ] && [ "$spd2" = "$spd1" ]'
 done
+for sg in ● ⏺; do
+  printf '%s\n' "$sg Bash(npm test)" '  ⎿  Running… (12s)' > "$tmp/pane.txt"
+  states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+  spd1=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
+  printf '%s\n' '  Bash(npm test)' '  ⎿  Running… (57s)' > "$tmp/pane.txt"
+  states working; STUB_FAIL="agent wait" STUB_FAIL_CODE=timeout run bash "$script" wait T004
+  spd2=$(awk -F'\t' '$1 == "progress" { print $2 }' <<<"$out")
+  check "SP19 a running command whose $sg blinks off: exit 3, the same progress digest" '[ $rc = 3 ] && [ -n "$spd1" ] && [ "$spd2" = "$spd1" ]'
+done
 for sp in SP14:untracked SP15:tracked SP16:untracked; do
   id=${sp%%:*} sp=${sp#*:}
   mk; rm -f "$bt" "$bt.progress"; states working; git init -q "$(wt)"; printf 'one\n' > "$(wt)/$sp.txt"
