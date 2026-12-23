@@ -1,6 +1,6 @@
 ---
 name: st-pr
-description: Open a pull request for the current branch. Facts from git and the feature's spec, one gate, then a draft PR that becomes ready when CI passes.
+description: Open a pull request for the current branch. Facts from git and the feature's spec, one gate, then a draft PR that is fixed until CI passes, reviewed and fixed until no glaring issue is left, and watched until you merge it.
 ---
 
 # /stratum:st-pr [base]
@@ -74,9 +74,17 @@ confirm, or mark it unverified under Notes.
 
 ## 5. Gate
 
+Settle the advisor setting first: run `bash <plugin root>/scripts/st-advisor-config.sh`. `mode not set`: ask the advisor question of `/stratum:st-init` step 11, and write the answer with the same script and `mode <answer>`. `refused`: show the line and stop.
+Note the output of `git rev-parse HEAD`: it is the HEAD at the gate for step 7.
+
 Show: the body in full, the title, the base, what happens to an existing PR, and the warnings
 (flagged subjects, unverified claims).
 When step 1.4 named an open PR of this repository to another base, say in one line that the push also updates that PR.
+Show too:
+- "Approve covers until the loop ends: the reviews by outside services (OpenAI, CodeRabbit), the fix commits, the fix pushes to this branch, and one new run of a failed check. The loop never merges."
+- The `reviews` and `ci fixes` lines of `bash <plugin root>/scripts/st-pr-loop.sh show <n>` (a new PR: no `<n>`), for example "3 of 5 reviews used".
+- The commit mode and the push mode as `/stratum:st-status` step 3 reads them, with the prompts they still cause. Read the guard file with the Read tool, not with Bash.
+
 Then ask one question: **Approve**, **Revise**, or
 **Abort**. Revise goes back to the step the objection points to. On no answer, leave the file,
 say where it is, and stop.
@@ -90,40 +98,17 @@ say where it is, and stop.
 2. Create, by the step 1 answer:
    - new, also after a merged PR: `gh pr create --draft --base <base> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - update: `gh pr edit <n> --title "<title>" --body-file <scratchpad>/pr-body.md`
-   - reopen: `gh pr reopen <n>`, then the update command.
+   - reopen: `gh pr reopen <n>`, then `gh pr ready <n> --undo`, then the update command.
    - close and new: `gh pr close <n>`, then the new command.
-   Update and reopen keep the PR's current draft state; report the checks without changing it.
-3. Update and reopen: report the checks only. Wait for checks in one background Bash call:
-   With `CI: no`, first look for a check, because GitHub can still report checks from an app. Look up to 7 times, 20 s apart: 6 polls and one last look (about 2 minutes, D2). Exit 0 is a check. A non-zero exit whose whole output is one line that starts `no checks reported on the ` is no check yet. Anything else is a lookup error.
-   ```bash
-   c=none
-   for i in $(seq 7); do
-     [ "$i" = 1 ] || sleep 20
-     out=$(gh pr checks <n> --json name,bucket,link 2>&1); rc=$?
-     [ "$rc" = 0 ] && { c=check; break; }
-     case "$out" in *$'\n'*) c=error; break ;; "no checks reported on the "*) ;; *) c=error; break ;; esac
-   done
-   echo "$c exit $rc"; echo "$out"
-   ```
-   - `check`: stop looking and run the loop below.
-   - No check by then: `none`. New PR only: `gh pr ready <n>`. Then skip the rest of this step.
-   - `error`: keep the draft, report the exit code and the output, and skip the rest of this step.
-   ```bash
-   for i in $(seq 45); do
-     out=$(gh pr checks <n> --json name,bucket,link 2>/dev/null)
-     case "$out" in ''|'[]'|*'"pending"'*) sleep 20 ;; *) break ;; esac
-   done
-   echo "$out"
-   ```
-   Every check `pass`: New PR only: `gh pr ready <n>`. Any `skipping`: keep the draft and say which check was skipped, so the user marks the PR ready. Any `fail`, `cancel` or `pending`, or no checks after the wait: keep the draft. Do not fix code here.
+   An update of a ready PR leaves it ready.
 
-## 7. Report
+## 7. Loop
 
-PR URL, base, draft or ready, each failed check with its link, what the PR includes in two
-lines, and the warnings from the gate.
-End with: Ready for you to test. I merge only on your word.
+Read `<plugin root>/skills/st-pr/loop.md` with the Read tool and follow it, for each new, updated and reopened PR, whatever its size, lane or files. The read fails: stop and tell the user.
+End each report that says "safe to merge" with: Ready for you to test. I merge only on your word.
 
 ## Always
 
 - Never skip the commit guard. If a push is blocked, tell the user; do not work around it.
-- Never merge the PR. The user tests it first.
+- Never merge the PR. This holds in the loop too: a merge needs the user's word, and the user tests the PR first.
+- The user says to merge, and the PR is not safe to merge: first show what is open and ask again. On a second yes, merge with `gh pr merge --merge`.
