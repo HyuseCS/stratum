@@ -42,10 +42,15 @@ From the loophole search (54 candidates, 40 real, 12 duplicates, 2 refuted), dec
 From the confirming check of the new order (2 agents), decided by the session, for the user to check at the spec gate:
 
 - D33: At the limit, the loop does not decide alone about a MEDIUM or LOW finding that is worth a fix (D5, D11). It stops and asks the user: continue (fix it, with a new count) or list it and go on. Rejected: only list it; fix it above the limit with no question.
-- D34: The "same area" stop of D6 counts review findings and comments, not CI failures. Rejected: count CI failures too, which would stop the CI fixes after one try, against D22.
+- D34: The "same area" stop of D6 counts the fixes of review findings and of comments as a touched area, not the fixes of CI failures. Only a finding of a review causes the stop, as FR-022 says. A comment does not (Inspect F25). Rejected: count CI failures too, which would stop the CI fixes after one try, against D22.
 - D35: After 30 minutes with no result from a check or a reviewer, the loop tells the user and keeps waiting. When CI does not run at all for the PR, it asks whether to go on with no CI. Rejected: wait in silence.
 - D36: The push mode has only `auto` and `ask`. Rejected: `deny`, because D2 says that each other value asks.
 
 From the Plan phase:
 
 - D37 (Q12, decided by the watching session, not the user's words): When the check that runs the project's tests was skipped and the user says "go on", the full test suite runs on the machine and must pass, then the loop goes on. It is the rule of FR-024 for a commit with no checks, so "safe to merge" always means that the tests ran. Rejected: the "go on" alone is enough.
+
+From the Inspect phase (session decisions, shown at the build gate):
+
+- D38 (F4): "Safe to merge" needs the project's tests to pass on the head commit: by the check that runs them, or by a full suite run on the machine. A green check of another kind (lint, an app such as CodeRabbit) is not enough. It applies D37 to each commit. Rejected: "all checks pass" alone, which is also true when no test ran.
+- D39 (F11): In a normal session, plain `git add`, `git commit`, `git diff`, `git log`, `git show` and `git status` that name a guard file ask no question, because they do not write it. Rejected: ask on each command that names the file, which would stop a commit with that word in its message.

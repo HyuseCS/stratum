@@ -64,6 +64,8 @@ The run deadline (`budget`, exit 9), a question, a permission dialog and `finish
 
 `When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR.`
 
+**Headless** (FR-037). A headless worker runs in the user's checkout with no worker marker, so the user's push `auto` would make the guard silent for it. The `claude -p` call of `headless` gets `--disallowedTools "Bash(git push:*)"` right after `--allowedTools ... "Bash($test)"` (the name stands in `claude --help`). A deny rule wins over an allow rule of the user. The one form that the guard lets through starts with `git push`, so this rule covers it. Each other push form asks, and `dontAsk` denies it.
+
 | ID | Case in `tests/test_st_worker.sh` | FR |
 |----|------|----|
 | SH1 | `wait`, idle, live marker: exit 3 `working`, not 5 | 038 |
@@ -74,5 +76,6 @@ The run deadline (`budget`, exit 9), a question, a permission dialog and `finish
 | SH6 | `watch` after a reported `finished`: a question gives `blocked`, exit 4. A permission dialog too | 038 |
 | SH7 | A live marker and a question: `blocked`, not held | 038 |
 | SH8 | The brief has the two new texts, and the old text of rule 4 is gone | 038, 041 |
+| SH9 | `headless`: the arguments that the fake `claude` got hold `--disallowedTools` and right after it `Bash(git push:*)`. The exact argument list of the test `H1` gets these two too | 037 |
 
 SH6 can be green before the build: it pins that `watch` already does this (KEPT).

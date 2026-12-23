@@ -153,7 +153,7 @@ Setup asks for the limit and offers 5. The user can change it later with one com
 - The user switched the folder to another branch: the loop stops and asks. It never switches the branch itself.
 - Checks belong to an older commit, or CI has not started yet: they do not count for the new commit.
 - The repo has no CI: the PR becomes ready as today, and the reviews start.
-- A check is skipped: the report names it. When no check that runs the project's tests passed on that commit, the loop asks the user. After "go on", the project's full test suite must pass on that commit first (FR-024).
+- A check is skipped: the report names it. When no check that runs the project's tests passed on that commit, because it was skipped or because only other checks ran, the loop asks the user. After "go on", the project's full test suite must pass on that commit first (FR-024).
 - A check is cancelled: it counts as a failure that the PR did not cause.
 - The repo has CI, but it does not run for this PR (for example a path filter): after 30 minutes the loop asks the user whether the reviews start with no CI.
 - The PR has a conflict before the report says "safe to merge": CI does not run on GitHub then, so the loop solves the conflict first.
@@ -217,7 +217,7 @@ Setup asks for the limit and offers 5. The user can change it later with one com
 
 **Safe to merge and report**
 
-- **FR-024**: The report MUST say "safe to merge" only when all of these hold for the head commit of the PR on GitHub: a clean review covers it as FR-021 says, for the base branch the PR has now; no glaring issue from a review, a comment or a check is open; each comment of FR-029 so far is judged; each check passes; and GitHub says there is no conflict. When no check ran on that commit, or the check that runs the project's tests was skipped and the user said "go on", the project's full test suite MUST pass on it in place of that check (D37).
+- **FR-024**: The report MUST say "safe to merge" only when all of these hold for the head commit of the PR on GitHub: a clean review covers it as FR-021 says, for the base branch the PR has now; no glaring issue from a review, a comment or a check is open; each comment of FR-029 so far is judged; each check passes; the project's tests passed on this commit; and GitHub says there is no conflict. The tests passed when the check that runs them passed. When the repo has no CI for its tests, or when that check was skipped or did not run and the user said "go on", the project's full test suite MUST pass on this commit in place of that check. A green check that does not run the tests is not enough (D37, D38).
 - **FR-025**: The report MUST be shown when the PR is safe to merge, after each push of the watch, when the loop stops to ask, and when the loop ends. It MUST tell in at most 5 short, simple lines what happened on the way, and show: the state of the PR, the reviewers that ran, the number of reviews and CI fixes, each fixed finding with its commit, each dropped finding with why, and what is open (D23).
 - **FR-026**: The first report MUST say that the user merges, that the watch stops when this session ends, and that a new `st-pr` run on the PR starts it again. When the user says to merge a PR that is not safe to merge, the session MUST first show what is open and ask again. On a second yes the session merges on the user's word, as today. The loop itself never merges (D3, D23).
 - **FR-027**: The loop MUST NOT merge the PR, force a push, delete a branch, or write a comment or a status on GitHub (D3, D19, D23).
@@ -238,7 +238,7 @@ Setup asks for the limit and offers 5. The user can change it later with one com
 
 - **FR-034**: The git guard MUST have a push mode with the values `auto` and `ask`, read from the same places as the other guard modes. A linked worktree with no guard file of its own reads it from the main checkout's guard file before the plugin option. Any other value, or no value, means `ask` (D2, D16).
 - **FR-035**: With push `auto`, the guard MUST ask nothing only when all of these hold: the push is the whole command, in the form `git push origin <branch>` or `git push -u origin <branch>`; the branch is the checked-out one; it is not `main`, `master` or the branch `origin/HEAD` points to; the call comes from the session itself and not from a subagent; and the git config checks of the worker rule pass. When `origin/HEAD` is not set, the guard asks. The guard stays silent and never answers `allow`. Each other push keeps the rule of today (D16).
-- **FR-036**: Only the user sets the push mode: in a normal session, a write by Claude to a guard file MUST ask the user. While the push mode is `auto`, a `git remote` change MUST ask.
+- **FR-036**: Only the user sets the push mode: in a normal session, a write by Claude to a guard file MUST ask the user. While the push mode is `auto`, a `git remote` change and a change of the branch that `origin/HEAD` points to MUST ask.
 - **FR-037**: The push rules for worker sessions MUST NOT change. The user's push mode MUST NOT free a push of a worker that was started without the push option.
 
 **Workers**

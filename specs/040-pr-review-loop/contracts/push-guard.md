@@ -4,7 +4,13 @@ Files: `hooks/st-git-guard.py`, `hooks/st-approve.py`, `.claude-plugin/plugin.js
 
 ## C2.1 The mode
 
-Order: the value of `push` in the guard file of the session's folder; when that folder is a linked worktree and holds no guard file at all, the value in `<main checkout>/.stratum/git-guard.json`; then `CLAUDE_PLUGIN_OPTION_PUSH`. Only the text `auto` is auto. All else is ask.
+The first line that fits decides:
+
+1. The guard file of the session's folder is there. It cannot be read, is broken JSON or is no object: `ask`. It has the key `push`: only the text `auto` is auto, each other value is `ask`. It has no such key: go to 3.
+2. No guard file there, and the folder is a linked worktree: the same rule for `<main checkout>/.stratum/git-guard.json`. No file there: go to 3.
+3. `CLAUDE_PLUGIN_OPTION_PUSH`: only `auto` is auto. All else is `ask`.
+
+So a key that is present never falls through to the option. The helper `mode()` does fall through on a wrong value, and `guard_file()` reads a broken file as an empty one: use neither of them for `push`.
 
 `plugin.json` `userConfig` gets the key `push`: title `git push`, options `auto` and `ask`, default `ask`, description `Own feature branch only. auto runs with no guard question, ask asks. Each other push asks.`
 
@@ -38,6 +44,11 @@ The answer `ask` keeps its text of today, `git push sends commits to the remote.
 | NG18 | linked worktree with no guard file, main checkout `ask`, plugin option `auto` | ask |
 | NG19 | linked worktree with a guard file with no `push` key, main checkout `auto`, no option | ask |
 | NG20 | linked worktree with no guard file, main checkout with `commit: auto`: a commit still asks | ask |
+| NG30 | own guard file with `push` as `false`, `null`, `1`, `""`, `"AUTO"` or `"deny"`, plugin option `auto` | ask |
+| NG31 | linked worktree with no guard file, the main checkout's file with the values of NG30, plugin option `auto` | ask |
+| NG32 | own guard file that is broken JSON, a list, or not readable, plugin option `auto` | ask |
+| NG33 | linked worktree with no guard file, the main checkout's file as in NG32, plugin option `auto` | ask |
+| NG37 | own guard file with no `push` key, plugin option `auto` | nothing |
 
 | Row | Kept rules (green before and after) | Answer |
 |-----|------------------------------------|--------|
@@ -55,19 +66,34 @@ All methods of `WorkerPushTest` stay as they are and stay green. New rows:
 | NG25 | worker with no `push` key, plugin option `auto`, main checkout `auto`, autonomous mode on | ask |
 | NG26 | worker with no guard file, main checkout `auto` | ask |
 
-## C2.4 git remote
+## C2.4 git remote and git symbolic-ref
 
-While the mode of C2.1 is `auto` in a normal session, `git remote add`, `set-url`, `rename`, `remove` and `set-head` ask with the text `A git remote change asks while push is auto.` `git remote`, `-v`, `show` and `get-url` ask nothing. The conditions and the text for a worker session stay.
+While the mode of C2.1 is `auto` in a normal session:
+
+- Each `git remote` form asks but the four read forms: no word, `-v`, `show` and `get-url`. It is the test of today (`args[0] not in ("show", "get-url")`) with one more condition for it, not a list of write forms. Text: `A git remote change asks while push is auto.`
+- Each `git symbolic-ref` that writes or deletes asks: two names, or `-d` or `--delete`. A read of one name asks nothing. Text: `A git symbolic-ref change asks while push is auto.` It could move `origin/HEAD` and so take away the stop of NG7.
+
+The conditions and the text for a worker session stay.
 
 | Row | Case | Answer |
 |-----|------|--------|
-| NG27 | mode `auto` from the guard file, from the main checkout, from the plugin option: one row each | ask, the new text |
+| NG27 | `git remote set-url` with mode `auto` from the guard file, from the main checkout, from the plugin option: one row each | ask, the new text |
+| NG34 | mode `auto`, from each of the three places: `git remote` with `add`, `rename`, `remove`, `rm`, `set-head`, `set-branches`, `prune`, `update`, and `-v update` | ask, the new text |
+| NG35 | mode `auto`, from each of the three places: `git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/x`, the same with `-m x` in front, `-d refs/remotes/origin/HEAD`, `--delete refs/remotes/origin/HEAD` | ask, the new text |
+| NG36 | mode `auto`: `git symbolic-ref HEAD`, `--short HEAD`, `-q refs/remotes/origin/HEAD`. Mode `ask`: the first form of NG35 | nothing, as today |
 | NG28 | mode `ask`: `git remote set-url` | as today |
 | NG29 | mode `auto`: the four read forms | nothing |
 
 ## C2.5 A write to a guard file in a normal session (FR-036)
 
-`hooks/st-approve.py`, PreToolUse. The two tests of `lock2()` for `git-guard.json` (the Bash words with `guard_read()`, and the edit tools with the path) become one function. `lock2()` calls it, so a worker session keeps its deny. A normal session that matches gets `permissionDecision` `ask` with the text:
+`hooks/st-approve.py`, PreToolUse. The two tests of `lock2()` for `git-guard.json` (the Bash words with `guard_read()`, and the edit tools with the path) become one function. `lock2()` calls it, so a worker session keeps its deny, also for the git forms below. A normal session that matches gets `permissionDecision` `ask` with the text below.
+
+In a normal session a Bash command that names the file asks nothing when each of its commands is one of these (D39):
+
+- a read of `guard_read()` as today (`cat`, `head`, `jq` and the others)
+- `git add`, `git commit`, `git diff`, `git log`, `git show` or `git status`, with nothing in front of `git` and nothing between `git` and that word, and with no word that starts with `--ou` (`--output`, also cut short)
+
+The other rules of `guard_read()` stay: a command it cannot parse, and each redirect other than to `/dev/null`, asks. So this is `guard_read()` with a second set of first words, for a normal session only. A pipe of the two kinds, as in `git diff <file> | head`, asks nothing. A try on a copy of the hook gave the right answer for 11 silent and 19 asking commands.
 
 `This changes the git guard settings (.stratum/git-guard.json). Only you set them: allow it only if you asked for this change.`
 
@@ -80,5 +106,9 @@ While the mode of C2.1 is `auto` in a normal session, `git remote add`, `set-url
 | GF5 | worker session: the write | deny, the text of today |
 | GF6 | subagent of a normal session (`agent_id`) | ask |
 | GF7 | the grant lock still wins: a write to `.stratum/st-grant.json` | deny |
+| GF8 | normal session: `git add <file>`, `git commit -m '...git-guard.json...'` with one and with two `-m`, `git add a.md && git commit -m ...`, `git diff <file>`, `git diff -- <file> \| head -5`, `git log -- <file>`, `git show HEAD:<file>`, `git status <file>` | nothing |
+| GF9 | normal session: `git diff --output=<file>`, `git diff --outp=<file>`, `git log --output <file>`, `git show HEAD:x > <file>`, `git -C . diff <file>`, `X=1 git diff <file>`, `git checkout -- <file>`, `git restore <file>`, `git rm <file>`, `git add a && echo x > <file>`, `git diff <file> \| tee <file>` | ask |
+| GF10 | worker session: each command of GF8 that names the file | deny, as today |
+| GF11 | normal session, false questions that stay: `sed -n 1p <file>`, `rg push <file>`, `test -f <file>` | ask |
 
 `test_orchestrator_guard_file_write_is_silent` pins the old rule. GF1 and GF2 replace it.
