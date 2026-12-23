@@ -217,6 +217,9 @@ GF3_BASH = [
     "jq . .stratum/git-guard.json",
     "ls .stratum/git-guard.json",
     "grep push .stratum/git-guard.json",
+    "grep -- --output .stratum/git-guard.json",
+    'cat "$HOME/.stratum/git-guard.json"',
+    "ls .stratum/git-*",
 ]
 
 GF8_BASH = [
@@ -231,6 +234,8 @@ GF8_BASH = [
     "git log -- .stratum/git-guard.json",
     "git show HEAD:.stratum/git-guard.json",
     "git status .stratum/git-guard.json",
+    'git commit -m "docs: git-guard.json saves $1"',
+    "git commit -m 'docs: ${x} in git-guard.json'",
 ]
 
 GF9_BASH = [
@@ -267,6 +272,26 @@ GF9_BASH = [
     "\x00; git rm .stratum/git-guard.json",
     "git diff .stratum/git-guard.json\x00; rm .stratum/git-guard.json",
     "git show HEAD:x > .stratum/git-guard.json\x00",
+    ">/dev/null git diff .stratum/git-guard.json",
+    'git commit -m "${x@P}" .stratum/git-guard.json',
+    'git commit -m "don\'t ${x@P} can\'t" .stratum/git-guard.json',
+    "git commit -m don\\'t ${x@P} -m can\\'t .stratum/git-guard.json",
+    "git commit -m $['${x@P}'] .stratum/git-guard.json",
+    'git add "${x}" .stratum/git-guard.json',
+    'git status "${x}" .stratum/git-guard.json',
+    'cat "${x@P}" .stratum/git-guard.json',
+    "rm .stratum/git-*",
+    "rm .STRATUM/GIT-*",
+    "rm .stratum/.//git-*",
+    "rm .stratum/git-guard.jso[^x]",
+    "cp a.json .stratum/git-guard.jso?",
+    "echo x > .stratum/git-g[u]ard.json",
+]
+
+GF10_SILENT = [
+    'cat "${x@P}" .stratum/git-guard.json',
+    "rm .stratum/git-*",
+    "cp a.json .stratum/git-guard.jso?",
 ]
 
 GF11_BASH = [
@@ -1317,6 +1342,8 @@ class ApproveHookTest(unittest.TestCase):
         for path in (".stratum/git-guard.json", os.path.join(folder, ".stratum", "git-guard.json"),
                      ".stratum/GIT-GUARD.JSON", "guard-link", "folder-link/git-guard.json"):
             self.guard_rows("GF1", folder, self.edit_inputs(path), self.assertAsked)
+        self.guard_rows("GF1", folder, [("Write", {"file_path": "x\ud800/../.stratum/git-guard.json", "content": "x"})],
+                        self.assertAsked)
 
     def test_gf2_bash_writes_of_the_guard_file_ask(self):
         folder = self.guard_folder(self.main_session)
@@ -1349,7 +1376,7 @@ class ApproveHookTest(unittest.TestCase):
     def test_gf7_the_grant_lock_still_wins(self):
         folder = self.guard_folder(self.main_session)
         runs = self.edit_inputs(".stratum/st-grant.json") + self.guard_bash([
-            "echo x > .stratum/st-grant.json", "cp .stratum/st-grant.json .stratum/git-guard.json"])
+            "echo x > .stratum/st-grant.json", "cp .stratum/st-grant.json .stratum/git-guard.json", "rm .stratum/*"])
         self.guard_rows("GF7", folder, runs, self.assertDenied, GRANT_REASON)
 
     def test_gf8_plain_git_forms_are_silent(self):
@@ -1363,6 +1390,10 @@ class ApproveHookTest(unittest.TestCase):
     def test_gf10_a_worker_session_keeps_its_deny_for_plain_git_forms(self):
         folder = self.guard_folder(self.make_worker)
         self.guard_rows("GF10", folder, self.guard_bash(GF8_BASH), self.assertDenied)
+
+    def test_gf10_a_worker_session_gets_no_new_answer(self):
+        folder = self.guard_folder(self.make_worker)
+        self.guard_rows("GF10", folder, self.guard_bash(GF10_SILENT), self.assertSilent)
 
     def test_gf11_other_reads_of_the_guard_file_ask(self):
         folder = self.guard_folder(self.main_session)
