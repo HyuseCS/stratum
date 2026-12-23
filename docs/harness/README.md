@@ -641,7 +641,8 @@ step`" .-> SkillsSt_triage
 path`" .-> SkillsSt_research
   AgentsSt_monitor -. "`end state, answers and big decisions`" .-> SkillsSt_worker
   AgentsSt_impeccable -. "`audit report`" .-> User
-  AgentsSt_ponytail_audit -. "`ranked cut list and net line`" .-> User
+  AgentsSt_ponytail_audit -. "`verdict, ranked findings and what was 
+not checked`" .-> User
   AgentsSt_ponytail_debt -. "`ledger rows by file`" .-> User
 ```
 
@@ -710,7 +711,8 @@ Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob`" .-> Hooks.St_approve_py
   Events.Session_start -. "`matcher resume|clear`" .-> Hooks.St_phase_py
   Events.Session_start -. "`matcher startup|resume|clear|compact`" .-> Hooks.St_session_start_sh
   Events.Session_start -. "`matcher startup|resume|clear|compact`" .-> Hooks.Ponytail_activate_js
-  Events.Subagent_start -. "`no matcher, every subagent`" .-> Hooks.Ponytail_subagent_js
+  Events.Subagent_start -. "`matcher 
+^(?!stratum:st-(git|monitor|close|triage|research)$)`" .-> Hooks.Ponytail_subagent_js
   Events.User_prompt_submit -. "`no matcher, every prompt`" .-> Hooks.St_phase_py
   Events.User_prompt_submit -. "`no matcher, every prompt`" .-> Hooks.Ponytail_mode_tracker_js
   Events.Post_tool_use -. "`matcher Bash|Write|Edit|MultiEdit|Agent`" .-> Hooks.St_phase_py

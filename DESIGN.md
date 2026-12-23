@@ -69,15 +69,17 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 | `st-close` | vc update-process + Spec Kit converge | Sonnet | Docs only | Drift fixes, gap report, lessons, shortcut list. |
 | `st-git` | vc git-manager | Sonnet | Git only | Commits each finished task, exact paths. |
 | `st-impeccable` | impeccable audit | Opus | No | Background impeccable audit. Read-only. |
-| `st-ponytail-audit` | ponytail audit | Opus | No | Background over-engineering audit. Read-only. |
+| `st-ponytail-audit` | ponytail audit | Opus | No | Background quality audit. Read-only. |
 | `st-ponytail-debt` | ponytail debt | Sonnet | No | Background `ponytail:` ledger. Read-only. |
 | `st-triage` | issue #15 | Opus | No | Checks a GitHub issue against the code and git history. Read-only. |
 | `st-research` | issue #80 | Opus | Research file only | Answers numbered research questions with cites. Writes one research file. |
 | `st-monitor` | issue #51 | Opus | Record file only | Watches one pane worker and settles its routine events; sends the rest up. |
 
 - **D8. Rules every agent carries.** Navigate graph, then search,
-  then read. Agents that write code also carry the `[PONYTAIL]` directive and the no-comments
-  rule in their own file, so the rules hold even if the orchestrator forgets to pass them.
+  then read. When ponytail mode is on, the SubagentStart hook gives the ponytail rules to every
+  agent except `st-git`, `st-monitor`, `st-close`, `st-triage` and `st-research`. Agents that write
+  code carry the comment rule in their own file (no comments except `ponytail:` markers), so it
+  holds even if the orchestrator forgets to pass it.
 
 ## 3. Skills
 

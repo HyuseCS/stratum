@@ -49,7 +49,7 @@ model {
       }
     }
     st-ponytail-audit = agent 'st-ponytail-audit agent' {
-      summary 'Runs the st-ponytail-audit skill in the background and ranks what to delete or simplify in the repo. It changes no file.'
+      summary 'Runs the st-ponytail-audit skill in the background and ranks what to fix, delete or simplify in the repo. It changes no file.'
       metadata {
         path 'agents/st-ponytail-audit.md'
       }
@@ -198,7 +198,7 @@ model {
   agents.st-plan -[passes]-> skills.st-inspect 'fixed spec, plan or tasks'
 
   agents.st-ponytail-audit -[starts]-> skills.st-ponytail-audit 'scope'
-  agents.st-ponytail-audit -[passes]-> user 'ranked cut list and net line'
+  agents.st-ponytail-audit -[passes]-> user 'verdict, ranked findings and what was not checked'
   claude -[starts]-> agents.st-ponytail-audit 'background run the user asks for'
 
   agents.st-ponytail-debt -[starts]-> skills.st-ponytail-debt 'project root'

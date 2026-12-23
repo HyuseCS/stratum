@@ -17,7 +17,6 @@ The orchestrator passes absolute paths: plugin root, project root.
 
 1. Load the `st-ponytail-debt` skill (Skill tool) and follow it.
 2. Run its scan with the Grep tool and the same pattern.
-3. No markers: report `No ponytail: debt. Clean ledger.` in one line.
 
 ## Never
 
@@ -26,6 +25,6 @@ The orchestrator passes absolute paths: plugin root, project root.
 
 ## Report
 
-- Line 1: the result ("12 markers, 3 with no trigger" or "No ponytail: debt. Clean ledger.").
+- Line 1: the result ("12 markers, 3 with no trigger" or "No shortcut debt. Clean ledger.").
 - The ledger rows, grouped by file.
 - What you could not check, said plainly. No filler.

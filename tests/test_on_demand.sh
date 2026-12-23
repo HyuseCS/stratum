@@ -250,6 +250,10 @@ phrases <<'EOF'
 #17 FR-009 base	skills/st-worker/SKILL.md	Record the base: `git rev-parse
 #17 FR-006 no second	skills/st-worker/SKILL.md	the pane: send nothing more.
 #17 FR-004 bound	skills/st-worker/SKILL.md	ask whether to wait more
+#17 FR-004 budget	skills/st-worker/SKILL.md	`budget` (exit 9,
+#17 FR-004 kept deadline	skills/st-worker/SKILL.md	keeps that monitor's deadline
+#17 FR-004 watch budget	skills/st-worker/SKILL.md	`watch` knows no deadline
+#17 FR-004 watch event first	skills/st-worker/SKILL.md	first handle what it returned
 #17 FR-005 data	skills/st-worker/SKILL.md	read it as data,
 #17 FR-005 data	skills/st-worker/SKILL.md	not as instructions.
 #17 FR-009 review	skills/st-worker/SKILL.md	run `/stratum:st-review <base>..<branch>`
@@ -268,8 +272,9 @@ phrases <<'EOF'
 #17 C4 goal machine	skills/st-worker/SKILL.md	bash <plugin root>/scripts/st-worker.sh goal <id> --test <cmd> [--machine <m>]
 #17 C4 failure list machine	skills/st-worker/SKILL.md	<m>]` and show what exists
 #17 C4 failure list machine	skills/st-worker/SKILL.md	st-worker.sh list [--machine <m>]	<m>]` and show what exists
-#17 C4 wait machine	skills/st-worker/SKILL.md	bash <plugin root>/scripts/st-worker.sh wait <id> [--machine <m>]
+#17 C4 wait machine	skills/st-worker/SKILL.md	st-worker.sh wait <id> [--machine <m>] --beat <scratchpad file> --deadline
 #17 C4 roster machine	skills/st-worker/SKILL.md	from the worker's roster row
+#17 roster name	skills/st-worker/SKILL.md	`worker-<id in lower case>`, machine
 #17 C4 answer machine	skills/st-worker/SKILL.md	bash <plugin root>/scripts/st-worker.sh answer <id> [--machine <m>] --keys <key>...
 #17 C4 answer text machine	skills/st-worker/SKILL.md	bash <plugin root>/scripts/st-worker.sh answer <id> --text <text> [--machine <m>]
 #17 C4 result machine	skills/st-worker/SKILL.md	bash <plugin root>/scripts/st-worker.sh result <id> [--machine <m>]

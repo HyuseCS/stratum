@@ -37,11 +37,8 @@ Read:
    that can fail.
 3. Run the story's tests (or the change plan's), read-only use of Bash. Do not trust a summary.
 4. Go through the checklist.
-5. Load the `st-ponytail-review` skill (Skill tool) and run it on the same diff, in this run, not
-   as a subagent. Its findings are your `simplify` findings.
-6. The skill's Boundaries and its out-of-scope text limit only the `simplify` findings. They do not
-   limit steps 1 to 4. Its `Lean already. Ship.` and its stop mean no `simplify` findings. The
-   review goes on.
+5. Load the `st-ponytail-review` skill (Skill tool) and use only its Lean item on the same diff.
+   Report those findings as `simplify`, in the format below.
 
 ## Checklist
 
@@ -72,4 +69,3 @@ Issues in files outside the story are notes, not blockers.
   in one line. A `simplify` finding keeps the skill's own sub-tag.
 - Critical means security hole, data loss, or breaking change.
 - Say plainly what you did not check. No filler.
-- When the skill gives a `net:` line, it ends the report.

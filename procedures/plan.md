@@ -42,17 +42,8 @@ If `FEATURE_DIR/research.md` has the line `Written by: st-research`, keep all it
 
 1. **Extract unknowns from Technical Context** above:
    - For each NEEDS CLARIFICATION → research task
-   - For each dependency → best practices task
-   - For each integration → patterns task
 
-2. **Research each item** (do it yourself; you cannot start subagents):
-
-   ```text
-   For each unknown in Technical Context:
-     Task: "Research {unknown} for {feature context}"
-   For each technology choice:
-     Task: "Find best practices for {tech} in {domain}"
-   ```
+2. **Research each item** (do it yourself; you cannot start subagents).
 
 3. **Consolidate findings** in `research.md` using format:
    - Decision: [what was chosen]

@@ -26,7 +26,7 @@ Codes `Q`, `O` and `D` are stable for the whole session: never reuse or renumber
 
 After each answer:
 
-- Record it as a decision in the decisions file before asking the next question: `- D13 (Q12): <chosen option and what it means>. Rejected: <the other option>.` The file is `<feature dir>/decisions.md` when `.stratum/state.json` names a feature directory, else `.stratum/decisions.md`. Create it if missing.
+- Record it as a decision in the decisions file before asking the next question: `- D13 (Q12): <chosen option and what it means>. Rejected: <the other option>.` The file is the decisions file your caller names, else `<feature dir>/decisions.md` when `.stratum/state.json` names a feature directory, else `.stratum/decisions.md`. Create it if missing.
 - If the answer is a question back, answer it first, then ask again.
 - If the answer shows your recommendation was wrong, say so, correct it, and ask again.
 

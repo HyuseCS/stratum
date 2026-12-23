@@ -60,5 +60,6 @@ All skills are called as `/stratum:<name>`.
 The Model column is the plugin default, and an agent keeps it unless `.stratum/models.json` changes
 it. See **Model overrides** under [Built in](../README.md#built-in).
 
-Every agent finds files graph first, then search, then read. Code-writing agents carry the ponytail
-rule and add no explanatory comments.
+Every agent finds files graph first, then search, then read. When ponytail mode is on, a hook gives the
+ponytail rules to every agent except `st-git`, `st-monitor`, `st-close`, `st-triage` and `st-research`.
+Code-writing agents add no comments except `ponytail:` markers.
