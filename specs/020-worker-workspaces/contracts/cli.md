@@ -66,7 +66,7 @@ st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file>
   `The repo folder name <name> is not a safe name part. Pass --project <name>.`
 - Own roster row with another branch in field 3 (D28): exit 1, one line: `Roster row for <N> must name branch <B>.`
 - For these two: locally no herdr call has run. With `--machine`, `herdr machine list` and `herdr --machine <m> workspace list` run before the name check (they check the machine before the `start` case), so those two calls have run; no ssh call, `tab list` or `workspace create` has.
-- Brief rule 1 (D29): `1. Commit each finished unit with the st-git agent, exact paths only. Never commit brief.md, result.md, .stratum/git-guard.json, .stratum/worker or .stratum/approve/, and never write in .stratum/approve/.`
+- Brief rule 1 (D29): `1. Commit each finished unit yourself, exact paths only. Never commit brief.md, result.md, .stratum/git-guard.json, .stratum/worker or .stratum/approve/, and never write in .stratum/approve/.`
 - Taken folder: `stopped: <path> already exists` (the folder check runs first, so a taken folder gives this line even when the branch is taken too). Taken branch, folder free: `stopped: fatal: a branch named '<B>' already exists`. Both with the `worker` line with `-` in fields 4 to 7, and no `workspace create`.
 - git: `worktree add -q -b <B> <repo parent>/<B> <base sha>`. The undo: `worktree remove`, `branch -D <B>`.
 - Files in the worktree: `brief.md` (`- Branch: <B>`), `.stratum/git-guard.json` (`branch: <B>`), `.stratum/worker` (one line, the id lower-cased). On a saved machine the `rsh` string checks `.stratum/worker` for a symlink or an existing file with the others, then writes it after the guard file.

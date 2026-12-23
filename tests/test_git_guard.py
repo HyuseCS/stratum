@@ -1402,7 +1402,10 @@ class GitGuardTest(unittest.TestCase):
         for args, only in (("-m 'fix: x' -m 'why' -- src/a.py", True), ("-m'fix it' -- src/a.py", True),
                            ("-m 'fix: x' src/a.py", True), ("-m 'fix: x'", False), ("-m 'fix: x' --", False),
                            ("-m '--' -m 'x'", False), ("-m 'fix: x' > log.txt", False),
-                           ("-i -m 'fix: x' -- src/a.py", False), ("--incl -m 'fix: x' -- src/a.py", False)):
+                           ("-i -m 'fix: x' -- src/a.py", False), ("--incl -m 'fix: x' -- src/a.py", False),
+                           ("-p -m 'fix: x' -- src/a.py", False), ("-m 'fix: x' # only src/a.py", False),
+                           ("-m 'fix: x' -- $FILES", False), ("-m 'fix: x' -- '*.py'", False),
+                           ("-m 'fix: x' -- .", False), ("-m 'fix: x' -- sub", False)):
             with self.subTest(args=args):
                 decision, reason = self.run_guard("git commit " + args)
                 self.assertEqual(decision, "ask")
@@ -1419,6 +1422,7 @@ class GitGuardTest(unittest.TestCase):
                     decision, reason = self.run_guard(command, agent=agent)
                     self.assertEqual(decision, "deny")
                     self.assertIn("Only the orchestrator stages and commits", reason)
+                    self.assertIn("the orchestrator commits them", reason)
 
     def test_agent_rule_leaves_other_callers(self):
         self.set_mode("auto")

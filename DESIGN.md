@@ -149,7 +149,7 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 3. Per story: `st-review` on the story's diff (correctness, security, plan fit,
    over-engineering), impeccable for screens,
    findings checked against the source, `st-build` fixes the real ones, then the story's quickstart steps run.
-4. `[P]` tasks run in parallel, each subagent in its own built-in worktree. The orchestrator
+4. `[P]` tasks run in parallel, each subagent in its own built-in worktree, where it commits its own task. The orchestrator
    checks each branch and merges it into the feature branch.
 
 **Close**
