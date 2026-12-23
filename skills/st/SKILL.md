@@ -45,7 +45,8 @@ Then run the lane. If the user overrides, use their lane.
 - **Fast:** run `/stratum:st-fast`.
 - **Quick:** run `/stratum:st-quick` for one file. For a small bounded fix across a few files with
   no plan, start the `stratum:st-build` agent with the brief, the plugin root and the project root,
-  never `general-purpose`. Then verify, and the `stratum:st-git` agent commits the exact files.
+  never `general-purpose`. Then verify, and commit the exact files yourself, as
+  `<plugin root>/skills/st/commit.md` says.
   If the agent reports "Needs the Fast lane", run `/stratum:st-fast`.
 - **Design:** run `/stratum:st-design`.
 
@@ -77,7 +78,7 @@ The Stratum hook writes `.stratum/st-grant.json` only from words the user typed,
   the files the work already touches. Do not stop for them. When the run is done, list each one:
   what you found, what you did.
   Write each small decision in a list as you make it. At each story review, and at the end of a Fast change, the list goes to the advisors the matrix names. A decision an advisor sends to the user is undone if the user says no.
-  While an advisor point runs, run no `st-git`, start no lane and change no file in the review folder. The next lane starts after the point returns.
+  While an advisor point runs, make no commit, start no lane and change no file in the review folder. The next lane starts after the point returns.
 - Findings from any agent or review are hypotheses. Before acting, check each one against the
   source: the defect exists at that `file:line`, and the stated cause is the real one. Drop the
   false ones. A real finding is a decision like any other: small ones get fixed, big ones go to

@@ -392,11 +392,13 @@ def commit_check(root, cwd, command, commands):
         owns = set()
     if not owns:
         return drop(root, "owns-missing", "", command)
-    cached = git(["-c", "core.fsmonitor=false", "diff", "--cached", "--name-only"], root)
+    cached = git(["-c", "core.fsmonitor=false", "diff", "--cached", "--name-only", "--no-renames",
+                  "--ignore-submodules=none"], root)
     if cached is None:
         return drop(root, "git-error", "", command)
     staged = set(cached.splitlines())
-    staged |= {os.path.relpath(os.path.normpath(os.path.join(cwd, p)), root) for p in paths}
+    staged |= {os.path.relpath(os.path.normpath(os.path.join(cwd, p.removeprefix(":(literal)"))), root)
+               for p in paths}
     if not staged <= owns:
         return drop(root, "outside-owns", sorted(staged - owns)[0], command)
     return {"branch": branch, "staged": sorted(staged)}

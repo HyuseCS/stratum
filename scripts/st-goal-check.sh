@@ -171,6 +171,7 @@ ready() {
   same_root "$top" "$root" || nr root
   on_branch "$root" "$branch" || nr branch
   [ "$(g -C "$root" rev-parse -q --verify 'HEAD^{commit}' 2>/dev/null)" = "$base" ] || nr base
+  for f in MERGE_HEAD CHERRY_PICK_HEAD REVERT_HEAD; do ! g -C "$root" rev-parse -q --verify "$f" >/dev/null 2>&1 || nr tree; done
   if [ "$stage" = edit ]; then
     no_link "$root" "$path" || nr path
     clean_tree "$root" || nr tree

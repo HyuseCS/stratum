@@ -33,8 +33,7 @@ views {
     skills.st-define -> procedures.clarify-md '(9) spec with open markers, only if gaps remain'
     procedures.clarify-md -> feature.spec-md '(10) clarified spec'
     skills.st-define -> user '(11) gate: you agree the spec'
-    skills.st-define -> agents.st-git '(12) spec file paths'
-    agents.st-git -> git '(13) spec commit'
+    skills.st-define -> git '(12) commit of the spec files'
   }
   dynamic view full-plan {
     title 'Full lane: Plan'
@@ -55,8 +54,7 @@ views {
     scripts.st-advisor-sh -> codex '(15) spec, plan and tasks, read-only'
     codex -> scripts.st-advisor-sh '(16) verdict and findings'
     scripts.st-advisor-sh -> feature.advisor-md '(17) plan point record'
-    skills.st-plan -> agents.st-git '(18) plan file paths and advisor.md'
-    agents.st-git -> git '(19) plan commit'
+    skills.st-plan -> git '(18) commit of the plan files and advisor.md'
   }
   dynamic view full-inspect {
     title 'Full lane: Inspect'
@@ -78,14 +76,13 @@ views {
     scripts.st-verify-sh -> skills.st-build '(7) one PASS or FAIL line'
     skills.st-build -> scripts.st-advisor-sh '(8) test point after 2 red tries, task and both failures'
     skills.st-build -> agents.st-build '(9) debug try: task, test, both failures and advisor answer'
-    skills.st-build -> agents.st-git '(10) task paths, tasks.md and advisor.md'
-    agents.st-git -> git '(11) task commit'
-    skills.st-build -> skills.st-design '(12) screen task and its mode'
-    skills.st-build -> agents.st-review '(13) story diff'
-    agents.st-review -> skills.st-build '(14) review findings'
-    skills.st-build -> scripts.st-advisor-sh '(15) decisions point and small-decision list'
-    skills.st-build -> skills.st-impeccable '(16) changed screens not done by the Design lane'
-    skills.st-build -> scripts.st-advisor-sh '(17) diff point after the last review'
+    skills.st-build -> git '(10) commit of the task paths, tasks.md and advisor.md'
+    skills.st-build -> skills.st-design '(11) screen task and its mode'
+    skills.st-build -> agents.st-review '(12) story diff'
+    agents.st-review -> skills.st-build '(13) review findings'
+    skills.st-build -> scripts.st-advisor-sh '(14) decisions point and small-decision list'
+    skills.st-build -> skills.st-impeccable '(15) changed screens not done by the Design lane'
+    skills.st-build -> scripts.st-advisor-sh '(16) diff point after the last review'
   }
   dynamic view full-close {
     title 'Full lane: Close'
@@ -100,9 +97,8 @@ views {
     skills.st-close -> user '(9) keep, retarget or drop each lesson'
     skills.st-close -> user '(10) fix now or keep each shortcut'
     skills.st-close -> skills.st-graphify '(11) docs graph update'
-    skills.st-close -> agents.st-git '(12) changed doc paths'
-    agents.st-git -> git '(13) close commit'
-    skills.st-close -> hooks.st-phase-py '(14) Phase: done line'
-    skills.st-close -> user '(15) gate: push'
+    skills.st-close -> git '(12) commit of the changed docs and lesson files'
+    skills.st-close -> hooks.st-phase-py '(13) Phase: done line'
+    skills.st-close -> user '(14) gate: push'
   }
 }

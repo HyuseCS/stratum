@@ -19,7 +19,7 @@ model {
       }
     }
     st-quick = skill '/st-quick' {
-      summary 'Quick lane for a one-file, low-risk edit with no gate. The st-quick agent edits, the skill verifies, and st-git commits the file.'
+      summary 'Quick lane for a one-file, low-risk edit with no gate. The st-quick agent edits, the skill verifies and commits the file.'
       metadata {
         path 'skills/st-quick'
       }
@@ -85,7 +85,7 @@ model {
   skills.st -[starts]-> skills.st-quick 'one-file edit'
   skills.st -[starts]-> skills.st-design 'task'
   skills.st -[starts]-> agents.st-build 'brief, plugin root and project root'
-  skills.st -[starts]-> agents.st-git 'exact files to commit'
+  skills.st -[passes]-> git 'commit of the exact files of a brief-mode fix'
   skills.st -[runs]-> scripts.st-verify-sh 'test command and touched files'
   skills.st -[runs]-> scripts.st-worker-sh 'autonomous-off and roster file'
   skills.st -[starts]-> skills.st-worker 'tasks for workers in autonomous build mode'
@@ -108,7 +108,8 @@ model {
   skills.st-fast -[passes]-> advisor 'red test, diff and small-decision list'
   skills.st-fast -[runs]-> scripts.st-verify-sh 'test command and touched files'
   skills.st-fast -[starts]-> agents.st-review 'change plan path and uncommitted diff'
-  skills.st-fast -[starts]-> agents.st-git 'exact paths and drift docs'
+  skills.st-fast -[reads]-> skills.st 'commit.md steps'
+  skills.st-fast -[passes]-> git 'commit of the exact paths, then of the drift docs and kept lesson files'
   skills.st-fast -[starts]-> agents.st-close 'base commit for the drift fix and shortcut list'
   skills.st-fast -[reads]-> skills.st-close 'Shortcuts, Lessons and drift check steps'
   skills.st-fast -[passes]-> hooks.st-phase-py 'Phase: done line'
@@ -120,7 +121,8 @@ model {
   skills.st-quick -[runs]-> scripts.st-verify-sh 'tests run and the edited files'
   skills.st-quick -[runs]-> scripts.st-goal-check-sh 'goal, ready, pass and needs-user forms in goal mode'
   skills.st-quick -[passes]-> hooks.st-phase-py 'Phase: done line'
-  skills.st-quick -[starts]-> agents.st-git 'the edited files'
+  skills.st-quick -[reads]-> skills.st 'commit.md steps'
+  skills.st-quick -[passes]-> git 'commit of the edited files'
   skills.st-quick -[passes]-> user 'one-line change summary'
 
   skills.st-define -[reads]-> stratum.state-json 'feature to redo and lane'
@@ -128,7 +130,8 @@ model {
   skills.st-define -[reads]-> procedures.specify-md 'steps to write the spec'
   skills.st-define -[reads]-> procedures.clarify-md 'steps to clear open markers'
   skills.st-define -[passes]-> user 'spec in short form and the agree question'
-  skills.st-define -[starts]-> agents.st-git 'spec files to commit'
+  skills.st-define -[reads]-> skills.st 'commit.md steps'
+  skills.st-define -[passes]-> git 'commit of the spec files'
 
   skills.st-plan -[reads]-> stratum.state-json 'feature directory'
   skills.st-plan -[starts]-> agents.st-plan 'plugin root, project root and feature dir'
@@ -140,7 +143,8 @@ model {
   skills.st-plan -[reads]-> feature.tasks-md 'test, owns and screen mode of each task'
   skills.st-plan -[runs]-> scripts.st-advisor-sh 'plan point and feature dir'
   skills.st-plan -[reads]-> skills.st-build 'Advisor rules'
-  skills.st-plan -[starts]-> agents.st-git 'plan files and advisor.md'
+  skills.st-plan -[reads]-> skills.st 'commit.md steps'
+  skills.st-plan -[passes]-> git 'commit of the plan files and advisor.md'
 
   skills.st-inspect -[reads]-> stratum.state-json 'feature directory'
   skills.st-inspect -[runs]-> scripts.check-prerequisites-sh '--require-spec --require-plan --require-tasks'
@@ -150,7 +154,8 @@ model {
   skills.st-inspect -[passes]-> user 'big decisions, verdict and the OK to build question'
   skills.st-inspect -[passes]-> agents.st-plan 'fixes to spec, plan or tasks'
   skills.st-inspect -[runs]-> scripts.st-advisor-sh 'check plan, or waive plan with a reason'
-  skills.st-inspect -[starts]-> agents.st-git 'fix files and advisor.md'
+  skills.st-inspect -[reads]-> skills.st 'commit.md steps'
+  skills.st-inspect -[passes]-> git 'commit of the fix files and advisor.md'
   skills.st-inspect -[starts]-> skills.st-build 'OK to build'
 
   skills.st-build -[reads]-> stratum.state-json 'feature directory'
@@ -160,7 +165,8 @@ model {
   skills.st-build -[runs]-> scripts.st-verify-sh 'test command and touched files'
   skills.st-build -[runs]-> scripts.st-lock-sh 'test command of a lock test'
   skills.st-build -[runs]-> scripts.st-advisor-sh 'advisor point, feature dir and inputs'
-  skills.st-build -[starts]-> agents.st-git 'task paths, tasks.md and advisor.md'
+  skills.st-build -[reads]-> skills.st 'commit.md steps'
+  skills.st-build -[passes]-> git 'commit of the task paths, tasks.md and advisor.md'
   skills.st-build -[starts]-> skills.st-design 'screen task and its mode'
   skills.st-build -[writes]-> feature.tasks-md 'screen task tick'
   skills.st-build -[starts]-> skills.st-worker 'one parallel task per worker'
@@ -189,7 +195,8 @@ model {
   skills.st-close -[writes]-> project.apps-app-claude-md 'the ORDINANCE.md import line'
   skills.st-close -[starts]-> agents.st-build 'shortcut row to fix now'
   skills.st-close -[runs]-> scripts.st-verify-sh 'test command and touched files'
-  skills.st-close -[starts]-> agents.st-git 'fix files, changed docs and lesson files'
+  skills.st-close -[reads]-> skills.st 'commit.md steps'
+  skills.st-close -[passes]-> git 'commit of the fix files, changed docs and lesson files'
   skills.st-close -[starts]-> skills.st-graphify 'docs graph update'
   skills.st-close -[passes]-> hooks.st-phase-py 'Phase: done line'
 
@@ -205,7 +212,8 @@ model {
   skills.st-design -[writes]-> project.impeccable 'detector ignore rules added, then removed'
   skills.st-design -[runs]-> scripts.st-figcraft-sh 'start with the project root'
   skills.st-design -[starts]-> agents.st-design 'task, mode, answers, dev server URL, custom step and findings'
-  skills.st-design -[starts]-> agents.st-git 'reported paths, DESIGN.md, design.json, tokens and saved design'
+  skills.st-design -[reads]-> skills.st 'commit.md steps'
+  skills.st-design -[passes]-> git 'commit of the reported paths, DESIGN.md, design.json, tokens and saved design'
 
   skills.st-research -[reads]-> git 'HEAD, status and hashes of changed files'
   skills.st-research -[starts]-> agents.st-research 'plugin root, project root and the brief'

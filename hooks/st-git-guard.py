@@ -37,8 +37,8 @@ FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $( o
              r"be judged by the approve channel. Run it again as git commit -m 'subject' -m 'body': single quotes, "
              r"and no <<, backticks, $( or backslash line breaks anywhere, not even in the message. Write an "
              r"apostrophe as '\''.")
-AGENT_DENY = ("Only the st-git agent stages and commits in this repo. Run no git add and no git commit. "
-              "List the files you changed in your report: the orchestrator sends them to st-git.")
+AGENT_DENY = ("Only the orchestrator stages and commits in this repo. Run no git add and no git commit. "
+              "List the files you changed in your report: the orchestrator commits them.")
 COMMON = ["rev-parse", "--path-format=absolute", "--git-common-dir"]
 JOIN = re.compile(r"(?<!\\)((?:\\\\)*)\\\n")
 QUOTED = re.compile(r"""\\.|'[^']*'|"((?:[^"\\]|\\.)*)\"""", re.S)

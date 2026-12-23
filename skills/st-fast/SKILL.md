@@ -26,7 +26,7 @@ to `/stratum:st-full`.
    (`git diff HEAD` plus new files, since step 6 commits after the review). Check each finding
    against the source (see `/stratum:st`). Send the real, small ones to `stratum:st-build`; big
    ones go to the user.
-6. The `stratum:st-git` agent commits exact paths.
+6. Commit the exact paths yourself, as `<plugin root>/skills/st/commit.md` says.
 7. Start the `stratum:st-close` agent with the base from step 1, for the drift fix and the shortcut
    list (no gap report, no lessons unless something went wrong). Do this only after the step 6
    commit landed: the shortcut list sees only committed work. If the commit did not land, stop
@@ -35,7 +35,7 @@ to `/stratum:st-full`.
 8. Handle the shortcut rows as in `<plugin root>/skills/st-close/SKILL.md` ("Shortcuts" step),
    and a proposed lesson as in its "Lessons" step. List the small decisions and findings (fixed and dropped).
 9. Check each drift change against the code it names (as in `<plugin root>/skills/st-close/SKILL.md`
-   step 3). Then the `stratum:st-git` agent commits the docs `st-close` changed, with exact paths:
+   step 3). Then commit the docs `st-close` changed as in step 6, with exact paths:
    the doc files in its drift list, and the files a kept lesson went to, and `.gitignore` if the
    Lessons step added the line (never `.stratum/lessons.md`). If it changed no docs,
    kept no lesson and added no `.gitignore` line, skip this step. If the commit did not land, stop

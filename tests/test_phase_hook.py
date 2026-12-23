@@ -389,7 +389,7 @@ class PhaseHookTest(unittest.TestCase):
             marks = [i for i, line in enumerate(lines) if done in line]
             self.assertEqual(len(marks), 1)
             at = marks[0]
-            for step in ("st-verify.sh", "commits the one file"):
+            for step in ("st-verify.sh", "Commit the one file yourself"):
                 self.assertGreater(at, max(i for i, line in enumerate(lines) if step in line and i != at), step)
             self.assertIn("After st-verify.sh passes and the commit lands", lines[at])
             self.assertIn("fails, do not say it", lines[at])
@@ -409,7 +409,7 @@ class PhaseHookTest(unittest.TestCase):
             self.assertIn("`goal-run`", lines[marks[0]])
             self.assertLess(marks[0], next((i for i, line in enumerate(lines) if line.startswith("1. ")), -1))
         order = ("`<checker> ready edit ", "Start the `stratum:st-quick` agent", "scripts/st-verify.sh <check> <path>",
-                 "scripts/st-shell-writes.sh", "`<checker> ready commit ", "`stratum:st-git` agent commits",
+                 "scripts/st-shell-writes.sh", "`<checker> ready commit ", "Commit the one file yourself",
                  "Run the exact `pass` command", "`Phase: done`")
         with self.subTest("goal.md order pins"):
             self.assertTrue(os.path.isfile(goal))

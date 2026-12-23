@@ -6,7 +6,7 @@ _Question status: **8 open · 1 resolved**._
 
 ## One paragraph
 
-Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, one agent makes every commit, and hooks guard git and track the phase. This atlas groups the 108 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.
+Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, the orchestrator commits the exact files of each finished step, and hooks guard git and track the phase. This atlas groups the 108 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.
 
 ## Decisions locked
 
@@ -66,7 +66,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **What it does.** You tell /st what you want. It reads where the work stands, picks how much process the task needs, tells you in one line, and then runs that lane. It routes and checks. Other parts do the work.
 
-**How it's built.** `skills/st/SKILL.md`. It reads `.stratum/state.json`, `.stratum/handoff.md` and `graphify-out/GRAPH_REPORT.md`, says the risk level in its Lane line for the phase hook to save, and starts the phase and lane skills, the st-build and st-git agents, /st-worker, /st-pr and /st-handoff. It re-runs tests with `scripts/st-verify.sh`. LikeC4 id: `skills.st`.
+**How it's built.** `skills/st/SKILL.md`. It reads `.stratum/state.json`, `.stratum/handoff.md` and `graphify-out/GRAPH_REPORT.md`, says the risk level in its Lane line for the phase hook to save, and starts the phase and lane skills, the st-build agent, /st-worker, /st-pr and /st-handoff. It re-runs tests with `scripts/st-verify.sh` and commits by the steps in `skills/st/commit.md`, which the phase and lane skills follow too. LikeC4 id: `skills.st`.
 
 **Steps in execution.**
 
@@ -75,7 +75,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 3. **Say** — One line to you: the lane and the risk.
 4. **Run** — Start the phase skills or the lane skill.
 5. **Check** — Re-run what the agents report with st-verify.sh.
-6. **Commit** — Hand the exact files to the st-git agent.
+6. **Commit** — Commit the exact files itself, with no agent, then check the file list of the commit.
 
 #### L · Lane skills
 
@@ -318,11 +318,11 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 #### Z · st-git agent
 
-**In one line.** The only agent that commits, and only the exact files it is given.
+**In one line.** Commits on demand when you run /st-git, and only the files you pick.
 
-**What it does.** Every phase and lane hands its finished files to this one agent. It stages exactly those paths, writes a plain commit message and never pushes. /st-git lets you commit on demand and pick the files.
+**What it does.** You run /st-git and pick the files. This agent stages exactly those paths, writes a plain commit message and never pushes. No lane uses it: in a lane the orchestrator commits by itself.
 
-**How it's built.** `agents/st-git.md`, started by /st, the phase and lane skills, /st-worker and `skills/st-git`. It returns the commit hash and files. LikeC4 ids: `agents.st-git`, `skills.st-git`.
+**How it's built.** `agents/st-git.md`, started only by `skills/st-git`. It returns the commit hash and files. LikeC4 ids: `agents.st-git`, `skills.st-git`.
 
 #### I · git repository
 
@@ -330,7 +330,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **What it does.** Commits land here. Reviewers and the close agent read its diff and log, and parallel workers each get their own worktree.
 
-**How it's built.** The local git repository. Writers: the st-git agent (commits), /st-build (merges of worker branches), /st-pr (push of the branch). LikeC4 id: `git`.
+**How it's built.** The local git repository. Writers: /st, the phase and lane skills, /st-worker and /st-constitution (commits), the st-git agent (commits on demand), /st-build (merges of worker branches), /st-pr (push of the branch). LikeC4 id: `git`.
 
 #### GH · GitHub PR
 
@@ -362,10 +362,9 @@ Payload shapes are what the design implies, not measured traffic.
 | 12 | G → U | gate: OK to build | `{"gate":"OK to build"}` |
 | 13 | P → B | test and build task ids | `{"tasks":["T001"]}` |
 | 14 | B → F | ticked task | `{"task":"T001","done":true}` |
-| 15 | P → Z | task paths and tasks.md | `{"paths":["src/settings.tsx","tasks.md"]}` |
-| 16 | Z → I | task commit | `{"commit":"feat: dark mode switch"}` |
-| 17 | P → C | Close: feature dir | `{"agent":"st-close"}` |
-| 18 | G → U | gate: push | `{"gate":"push"}` |
+| 15 | P → I | commit of the task paths and tasks.md | `{"paths":["src/settings.tsx","tasks.md"],"commit":"feat: dark mode switch"}` |
+| 16 | P → C | Close: feature dir | `{"agent":"st-close"}` |
+| 17 | G → U | gate: push | `{"gate":"push"}` |
 
 ### Fast lane
 
@@ -379,9 +378,8 @@ Payload shapes are what the design implies, not measured traffic.
 | 6 | G → U | gate: OK on the change plan | `{"gate":"OK on the change plan"}` |
 | 7 | L → B | test, then build | `{"agents":["st-test","st-build"]}` |
 | 8 | L → V | test command and files touched | `{"result":"PASS"}` |
-| 9 | L → Z | exact paths of the change | `{"paths":["src/export.tsx"]}` |
-| 10 | Z → I | change commit | `{"commit":"fix: rename export button"}` |
-| 11 | L → S | phase done | `{"phase":"done"}` |
+| 9 | L → I | commit of the exact paths of the change | `{"paths":["src/export.tsx"],"commit":"fix: rename export button"}` |
+| 10 | L → S | phase done | `{"phase":"done"}` |
 
 ### Quick lane
 
@@ -391,10 +389,9 @@ Payload shapes are what the design implies, not measured traffic.
 | 2 | O → L | one file: the edit | `{"skill":"/st-quick"}` |
 | 3 | L → C | the edit | `{"agent":"st-quick"}` |
 | 4 | L → V | tests and the one file | `{"result":"PASS"}` |
-| 5 | L → Z | the one file | `{"paths":["src/footer.tsx"]}` |
-| 6 | Z → I | commit | `{"commit":"fix: footer typo"}` |
-| 7 | L → S | phase done | `{"phase":"done"}` |
-| 8 | L → U | what changed in one line | `{"summary":"footer typo fixed"}` |
+| 5 | L → I | commit of the one file | `{"paths":["src/footer.tsx"],"commit":"fix: footer typo"}` |
+| 6 | L → S | phase done | `{"phase":"done"}` |
+| 7 | L → U | what changed in one line | `{"summary":"footer typo fixed"}` |
 
 ### Design lane
 
@@ -407,19 +404,17 @@ Payload shapes are what the design implies, not measured traffic.
 | 5 | B → L | report: files and screenshots | `{"screenshots":2}` |
 | 6 | L → T | audit and critique | `{"skill":"/st-impeccable"}` |
 | 7 | G → U | gate: commit the reference screen | `{"gate":"yes, commit the reference screen"}` |
-| 8 | L → Z | paths and DESIGN.md | `{"paths":["DESIGN.md",".impeccable/design.json"]}` |
-| 9 | Z → I | commit | `{"commit":"feat: landing page"}` |
+| 8 | L → I | commit of the paths and DESIGN.md | `{"paths":["DESIGN.md",".impeccable/design.json"],"commit":"feat: landing page"}` |
 
 ### A commit
 
 | # | From → To | Packet | Representative payload |
 |---|---|---|---|
-| 1 | P → Z | task paths | `{"paths":["src/settings.tsx","tasks.md"]}` |
-| 2 | Z → E | Bash: git commit | `{"tool":"Bash","command":"git commit"}` |
-| 3 | E → W | PreToolUse, matcher Bash | `{"event":"PreToolUse"}` |
-| 4 | W → E | ask or deny with the reason | `{"decision":"ask"}` |
-| 5 | Z → I | staged paths and commit message | `{"commit":"feat: dark mode switch"}` |
-| 6 | Z → P | commit hash and files | `{"hash":"a1b2c3d"}` |
+| 1 | P → E | Bash: git add and git commit in one call | `{"tool":"Bash","command":"git add src/settings.tsx tasks.md && git commit -m 'feat: dark mode switch' -m 'Users asked for it.'"}` |
+| 2 | E → W | PreToolUse, matcher Bash | `{"event":"PreToolUse"}` |
+| 3 | W → E | ask or deny with the reason | `{"decision":"ask"}` |
+| 4 | P → I | staged paths and commit message | `{"commit":"feat: dark mode switch"}` |
+| 5 | I → P | file list of the commit, to check | `{"files":["src/settings.tsx","tasks.md"]}` |
 
 ## Questions — index
 

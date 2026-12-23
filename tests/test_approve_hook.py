@@ -122,6 +122,11 @@ OWN_COMMITS = [
     'git add src/a.py && git commit -m "fix(a): b" -m "why it changed"',
 ]
 
+COMMIT_DOCS = [
+    (os.path.join(PLUGIN, "skills", "st", "commit.md"), r"\n2\. .*\n *"),
+    (WORKER_SH, "Commit from the worktree root with "),
+]
+
 TEST_RUNNERS = ["npm test", "npm run test", "npx vitest run", "cargo test", "go test ./...", "pytest", "uv run pytest"]
 
 INSTALLS = ["npm install x", "npm i x", "pnpm add x", "yarn add x", "bun add x", "pip install x", "uv add x", "uv pip install x", "cargo add x", "go get x"]
@@ -271,6 +276,15 @@ DROPS = [
     ("segment", "src/a.py", "git add src/a.py ;>o src/a.py && git commit -m x", {}),
     ("segment", "src/a.py", "git add src/a.py &&>o src/a.py && git commit -m x", {}),
 ]
+
+
+def documented_commits(path, lead):
+    with open(path, encoding="utf-8") as f:
+        text = f.read().replace("'\"'\"'", "'")
+    form = re.search(lead + "`(.+?)`", text).group(1)
+    end = re.search("`( -- <path> <path>)`", text).group(1)
+    return [command.replace("<path> <path>", "src/a.py").replace("<subject>", "fix(a): b").replace("<body>", "why")
+            for command in (form, form + end)]
 
 
 def write(path, text=""):
@@ -729,6 +743,35 @@ class ApproveHookTest(unittest.TestCase):
                 req = self.assertSent(self.bash(command))
                 self.assertEqual(req.get("staged"), ["src/a.py"])
 
+    def test_documented_commit_forms_are_sent(self):
+        self.commit_setup()
+        for doc in COMMIT_DOCS:
+            for command in documented_commits(*doc):
+                with self.subTest(doc=doc[0], command=command):
+                    self.assertSent(self.bash(command))
+                for joined in ("git status --short && " + command, command + " && git log -1 --name-status"):
+                    with self.subTest(doc=doc[0], command=joined):
+                        self.assertSilent(self.bash(joined))
+
+    def test_documented_commit_end_leaves_a_stray_staged_file_out(self):
+        config = os.path.join(self.tmp, "gitconfig")
+        write(config, "[user]\nname = t\nemail = t@example.com\n")
+        env = {**os.environ, "GIT_CONFIG_GLOBAL": config, "GIT_CONFIG_NOSYSTEM": "1"}
+
+        def run(*args):
+            return subprocess.run(args, cwd=self.root, env=env, check=True, capture_output=True, text=True).stdout.split()
+
+        plain, ended = documented_commits(*COMMIT_DOCS[0])
+        write(os.path.join(self.root, "src", "b.py"), "y = 1\n")
+        run("git", "add", "src/b.py")
+        for text, command, committed, staged in (("x = 2\n", ended, ["src/a.py"], ["src/b.py"]),
+                                                 ("x = 3\n", plain, ["src/a.py", "src/b.py"], [])):
+            with self.subTest(command=command):
+                write(os.path.join(self.root, "src", "a.py"), text)
+                run("bash", "-c", command)
+                self.assertEqual(run("git", "log", "-1", "--name-only", "--format="), committed)
+                self.assertEqual(run("git", "diff", "--cached", "--name-only"), staged)
+
     def test_refused_commit_forms_are_never_sent(self):
         self.commit_setup()
         for command in REFUSED_COMMITS:
@@ -739,7 +782,30 @@ class ApproveHookTest(unittest.TestCase):
         self.commit_setup()
         write(os.path.join(self.root, "src", "b.py"), "y = 2\n")
         git("add", "src/b.py", cwd=self.root)
+        for command in ("git add src/a.py && git commit -m x", "git add src/a.py && git commit -m x -- src/a.py"):
+            with self.subTest(command=command):
+                self.assertSilent(self.bash(command))
+
+    def test_staged_submodule_move_hidden_by_config_is_not_sent(self):
+        self.commit_setup()
+        git("config", "diff.ignoreSubmodules", "all", cwd=self.root)
+        self.assertSent(self.bash("git add src/a.py && git commit -m x"))
+        git("update-index", "--add", "--cacheinfo", "160000," + "1" * 40 + ",sub", cwd=self.root)
         self.assertSilent(self.bash("git add src/a.py && git commit -m x"))
+
+    def test_literal_path_is_checked_as_the_file(self):
+        self.commit_setup()
+        form = "git add ':(literal)%s' && git commit -m x -- ':(literal)%s'"
+        self.assertEqual(self.assertSent(self.bash(form % (("src/a.py",) * 2))).get("staged"), ["src/a.py"])
+        self.assertSilent(self.bash(form % (("src/b.py",) * 2)))
+
+    def test_rename_of_an_unowned_file_is_not_sent(self):
+        command = "git add src/new.py && git commit -m x"
+        self.commit_setup(owns="src/new.py\nsrc/a.py\n")
+        git("mv", "src/a.py", "src/new.py", cwd=self.root)
+        self.assertEqual(self.assertSent(self.bash(command)).get("staged"), ["src/a.py", "src/new.py"])
+        self.commit_setup(owns="src/new.py\n")
+        self.assertSilent(self.bash(command))
 
     def test_commit_needs_owns_and_a_matching_branch(self):
         cases = [

@@ -25,7 +25,7 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
 2. **Findings.** Check each finding against the source and drop the false ones (see `/stratum:st`).
    Big decisions go to the user, one at a time, each with your recommendation.
    Small ones you fix and list at the gate.
-   Fixes to spec, plan or tasks go to the `st-plan` subagent (resume it with `SendMessage` if it is still alive); have `st-git` commit them.
+   Fixes to spec, plan or tasks go to the `st-plan` subagent (resume it with `SendMessage` if it is still alive); then commit them yourself, as `<plugin root>/skills/st/commit.md` says.
 3. If any CRITICAL finding was fixed, run `st-inspect` once more. It replaces its older `## Validate` section.
 4. If a fix removed or renamed a task in step 2, grep each old ID from the fix's diff of `tasks.md` in the `## Validate` section of `plan.md`; on any hit run `st-inspect` once more.
 
@@ -34,7 +34,7 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
 Run `bash <plugin root>/scripts/st-advisor.sh check plan <feature dir>` and show its line; `advisor approval is stale` counts as no approval: run the plan point (`st-plan` step 4) once more, as a round, before the gate.
 If the plan changed at Inspect only by fixes of findings, with no approach change, run `bash <plugin root>/scripts/st-advisor.sh waive plan <feature dir> "<reason>"` in place of the plan point.
 Skip the waive, and `check plan`, when the plan point printed `advisors: none` or a `no advisor` line.
-Have `st-git` commit `<feature dir>/advisor.md` if it changed.
+Commit `<feature dir>/advisor.md` the same way if it changed.
 Show in short form: coverage, remaining findings by severity, small fixes made,
 findings dropped, and the verdict.
 At "OK to build?", show the `WAIVED` line and its reason.

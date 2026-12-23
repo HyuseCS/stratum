@@ -1,6 +1,6 @@
 ---
 name: st-git
-description: The only agent that commits. Use after each finished, verified task (or Quick or Fast change) to commit the exact files it touched.
+description: Commits the exact files it gets, on demand. Use only when /stratum:st-git starts it. In a lane the orchestrator commits by itself, with no agent.
 tools: Read, Grep, Glob, Bash
 model: sonnet
 ---

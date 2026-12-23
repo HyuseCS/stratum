@@ -11,7 +11,7 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
 2. Follow `<plugin root>/procedures/constitution.md` yourself (`<PLUGIN_ROOT>` is the plugin root),
    with the user's words as input. It reads and writes only `<project>/.stratum/constitution.md`.
 3. When a value is unclear, ask the user one question at a time, with your recommendation.
-4. Show the version change and the summary. Have `st-git` commit `.stratum/constitution.md` only.
+4. Show the version change and the summary. Commit `.stratum/constitution.md` only, yourself, as `<plugin root>/skills/st/commit.md` says.
 
 ## Where rules go
 

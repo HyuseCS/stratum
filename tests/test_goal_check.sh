@@ -640,6 +640,13 @@ s14=$(git -C "$r" ls-files -s)
 gc "$r" ready commit "$r" "$base" main f.py
 check "T6 R14 ready commit fails on a staged submodule move hidden by diff.ignoreSubmodules" 'nr commit tree && [ "$(git -C "$r" ls-files -s)" = "$s14" ] && [ "$(git -C "$r" diff --cached --ignore-submodules=none --name-only)" = sub ]'
 
+new r15; git -C "$r" switch -q -c mate; git -C "$r" -c user.name=t -c user.email=t@t commit -q --allow-empty -m m1; git -C "$r" switch -q main
+git -C "$r" -c user.name=t -c user.email=t@t merge -q --no-commit --no-ff mate >/dev/null 2>&1; printf 'x = 2\n' > "$r/f.py"
+gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R15 ready commit fails on a pending merge that changes no file" 'nr commit tree && git -C "$r" rev-parse -q --verify MERGE_HEAD >/dev/null'
+git -C "$r" merge --quit; gc "$r" ready commit "$r" "$base" main f.py
+check "T6 R16 ready commit passes when that merge is gone" '[ "$rc" = 0 ] && [ "$out" = "ready commit" ]'
+
 rrun='r-1700000000-abcd'
 rh() { { git -C "$1" diff --no-ext-diff --no-color "$2" HEAD --; [ -z "${3-}" ] || cat "$1/$3"; } | sha256sum | cut -c1-64; }
 rrec() {
@@ -910,7 +917,7 @@ c7=$(cat <<'C7'
 On the user's request for a review-fix goal, run `bash <plugin root>/scripts/st-goal-check.sh review-goal <base> [<plan file>]` from the checkout root, with a repo-relative plan file, and show its line word for word. The user sets it with `/goal`.
 In the goal run, follow the goal line:
 1. The review point: the `st-advisor.sh review` command the goal line names, from the checkout root.
-2. Check each finding against the source first. Send the real ones to `st-build`, and commit each fix through `st-git`.
+2. Check each finding against the source first. Send the real ones to `st-build`, and commit each fix yourself, as `<plugin root>/skills/st/commit.md` says.
 3. The confirming review: the same review point again.
 4. Run the goal line's `review` command exactly as written. On `REVIEW FAIL`, follow the rounds rule of the goal line.
 C7

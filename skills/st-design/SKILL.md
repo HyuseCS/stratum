@@ -93,8 +93,8 @@ and the gate (step 6) after each build.
 
 ## 5. Commit
 
-Only after the user's yes at the gate (new look) or OK (autonomous), the `st-git` agent
-(`stratum:st-git`) commits the exact paths the agent reported as written, and `DESIGN.md`,
+Only after the user's yes at the gate (new look) or OK (autonomous), commit yourself, as
+`<plugin root>/skills/st/commit.md` says: the exact paths the agent reported as written, and `DESIGN.md`,
 `.impeccable/design.json` and the files on the engine's Files line if they changed. Never commit
 the engine's screenshot folder or `.impeccable/critique/`. In the custom mode the gate's yes
 counts as the new look's, and the commit adds the saved design on the design tool's Files line.

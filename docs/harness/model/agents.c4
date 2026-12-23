@@ -25,7 +25,7 @@ model {
       }
     }
     st-git = agent 'st-git agent' {
-      summary 'The only agent that commits. It stages the exact listed paths, commits with a conventional message and never pushes.'
+      summary 'Commits on demand, only when /st-git starts it. It stages the exact listed paths, commits with a conventional message and never pushes.'
       metadata {
         path 'agents/st-git.md'
       }
@@ -159,14 +159,6 @@ model {
   agents.st-git -[reads]-> project.graphify-out-graph-report-md 'file map'
   agents.st-git -[passes]-> git 'staged listed paths and commit message'
   agents.st-git -[passes]-> skills.st-git 'commit hash, files and dirty files left out'
-  agents.st-git -[passes]-> skills.st-build 'commit hash and files'
-  agents.st-git -[passes]-> skills.st-fast 'commit hash and files'
-  agents.st-git -[passes]-> skills.st-quick 'commit hash and files'
-  agents.st-git -[passes]-> skills.st-close 'commit hash and files'
-  agents.st-git -[passes]-> skills.st-inspect 'commit hash and files'
-  agents.st-git -[passes]-> skills.st-design 'commit hash and files'
-  agents.st-git -[passes]-> skills.st-worker 'commit hash and files'
-  agents.st-git -[passes]-> skills.st 'commit hash and files'
 
   agents.st-impeccable -[starts]-> skills.st-impeccable 'audit command and target'
   agents.st-impeccable -[passes]-> user 'audit report'

@@ -79,8 +79,8 @@ check "FR-008 map" 'detector_map'
 check "FR-001 skill frontmatter" '[ -f "$root/skills/st-design/SKILL.md" ] && grep -qx "name: st-design" "$root/skills/st-design/SKILL.md"'
 check "FR-001 agent frontmatter" '[ -f "$root/agents/st-design.md" ] && grep -qx "name: st-design" "$root/agents/st-design.md" && grep -qx "tools: Read, Grep, Glob, Bash, Edit, Write, mcp__plugin_stratum_figcraft__list_commands, mcp__plugin_stratum_figcraft__run_command, mcp__plugin_stratum_figcraft__batch, mcp__plugin_stratum_figcraft__create_node, mcp__plugin_stratum_figcraft__set_properties, mcp__plugin_stratum_figcraft__inspect_document, mcp__plugin_stratum_figcraft__get_node, mcp__plugin_stratum_figcraft__screenshot, mcp__plugin_stratum_figcraft__open_file, mcp__plugin_stratum_figcraft__save_file, mcp__plugin_stratum_figcraft__undo" "$root/agents/st-design.md" && grep -qx "model: opus" "$root/agents/st-design.md"'
 n_design=$(grep -cF -- '(`stratum:st-design`)' "$root/skills/st-design/SKILL.md" 2>/dev/null)
-n_git=$(grep -cF -- '(`stratum:st-git`)' "$root/skills/st-design/SKILL.md" 2>/dev/null)
-check "FR-001 one start each" '[ "$n_design" = 1 ] && [ "$n_git" = 1 ]'
+n_commit=$(grep -cF -- 'skills/st/commit.md' "$root/skills/st-design/SKILL.md" 2>/dev/null)
+check "FR-001 one start, one commit.md pointer, no st-git" '[ "$n_design" = 1 ] && [ "$n_commit" = 1 ] && ! grep -qF -- st-git "$root/skills/st-design/SKILL.md"'
 check "C-FR-015 mcp entry" 'mcp_entry'
 check "C-FR-015 tool list" 'tool_list'
 check "C-FR-014 one place" '[ "$(grep -rliE figcraft "$root/skills/st-design" "$root/agents/st-design.md" | sort | tr "\n" " ")" = "$root/agents/st-design.md $root/skills/st-design/design-tool.md " ] && [ -z "$(grep -i figcraft "$root/agents/st-design.md" | grep -v "^tools: ")" ]'
