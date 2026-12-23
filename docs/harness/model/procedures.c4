@@ -37,7 +37,7 @@ model {
       }
     }
     specify-md = procedure 'procedures/specify.md' {
-      summary 'Makes the feature folder, writes spec.md from the spec template and checks it with a quality checklist. Makes an empty state.json when none exists.'
+      summary 'Writes spec.md from the spec template into the feature folder and checks it with a quality checklist. Makes the folder when none is given, and an empty state.json when none exists.'
       metadata {
         path 'procedures/specify.md'
       }
