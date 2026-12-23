@@ -1527,6 +1527,8 @@ class PhaseHookTest(unittest.TestCase):
             ("st-build prompt", "Agent", {"subagent_type": "stratum:st-build", "prompt": brief}),
             ("st-quick prompt", "Agent", {"subagent_type": "stratum:st-quick", "prompt": brief}),
             ("blank lines before the line", "Agent", {"subagent_type": "stratum:st-build", "prompt": "\n\n  " + brief}),
+            ("bold line", "Agent", {"subagent_type": "stratum:st-build", "prompt": f"**{line}**\nFix the label."}),
+            ("spaces after the line", "Agent", {"subagent_type": "stratum:st-build", "prompt": line + "  \nFix the label."}),
         ):
             with self.subTest("line only in the tool input, PreToolUse: " + name):
                 self.reset()
@@ -1555,6 +1557,8 @@ class PhaseHookTest(unittest.TestCase):
             ("quoted below the first line", "Agent", {"subagent_type": "stratum:st-build",
                                                       "prompt": "T004: the reply must be:\n- `Lane: quick, risk none`"}),
             ("prompt is not text", "Agent", {"subagent_type": "stratum:st-build", "prompt": [line]}),
+            ("more words after the line", "Agent", {"subagent_type": "stratum:st-build",
+                                                    "prompt": "Lane: quick, risk none is the example that needs updating."}),
         ):
             with self.subTest("ignored: " + name):
                 before = self.reset()
@@ -1602,7 +1606,9 @@ class PhaseHookTest(unittest.TestCase):
 
     def test_define_redo_with_lane_line(self):
         os.makedirs(os.path.join(self.proj, "specs", "001-x"))
-        for args, want in (("Lane: full, risk high", None), ("Lane: full, risk high\nadd a search box", ["001-x"])):
+        for args, want in (("Lane: full, risk high", None), ("Lane: full, risk high\nadd a search box", ["001-x"]),
+                           ("  Lane: full, risk high", None),
+                           ("Lane: full, risk high\nLane: quick, risk none", ["001-x"])):
             with self.subTest(args):
                 self.write_state(phase="done", lane="full", feature_directory="specs/001-x")
                 self.skill("stratum:st-define", args=args)

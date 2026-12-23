@@ -24,6 +24,7 @@ NAME = re.compile(r"/stratum:st-([a-z][a-z-]*)(?:\s|$)")
 SKILLS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills")
 PRE = r"^(?:\[[^\]\n]*\][ \t]*)?(?:- )?(?:\*\*|`)?"
 RISK = re.compile(PRE + r"Lane: ([A-Za-z]+), risk ((?i:high|normal|low|none))\b", re.M)
+HEADER = re.compile(RISK.pattern + r"\.?(?:\*\*|`)?[ \t]*$", re.M)
 ASK = re.compile(r"\s*risk (high|normal|low|none)\s*", re.I)
 DONE = re.compile(PRE + r"Phase: done\.?(?:\*\*|`)?[ \t]*$", re.M)
 CLEAR = re.compile(PRE + r"Build done\.?(?:\*\*|`)?[ \t]*$", re.M)
@@ -91,7 +92,7 @@ def lane_input(b):
         words = i.get("prompt")
     else:
         return []
-    said = isinstance(words, str) and RISK.match(words.lstrip())
+    said = isinstance(words, str) and HEADER.match(words.lstrip())
     return [f"Lane: {said[1]}, risk {said[2]}{INPUT}"] if said else []
 
 
@@ -352,7 +353,7 @@ def main():
             state["phase"] = None
         if phase == "define":
             desc = data["prompt"].lstrip()[m.end():] if prompt else (data.get("tool_input") or {}).get("args")
-            if isinstance(desc, str) and RISK.sub("", desc).strip():
+            if isinstance(desc, str) and HEADER.sub("", desc.lstrip(), count=1).strip():
                 state["define_before"] = sorted(folders(d))
             else:
                 state.pop("define_before", None)
