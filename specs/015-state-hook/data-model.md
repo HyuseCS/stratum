@@ -33,7 +33,7 @@ At Define start (UserPromptSubmit `/stratum:st-define <text>` or PreToolUse Skil
 the same write that sets `phase` to `define`:
 
 - Description given (the prompt has non-blank text after the command, or `tool_input.args` is
-  non-blank): `define_before` = the sorted list of all folder names in `<root>/specs/` (no name
+  non-blank): `define_before` = the sorted list of the names of the folders in `<root>/specs/` that hold a `spec.md` (no name
   filter), or `[]` when there is none or `specs/` is missing.
 - No description (a redo of the current feature): remove `define_before`.
 

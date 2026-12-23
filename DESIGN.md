@@ -299,7 +299,8 @@ dependency.
     and `skill: ""` from a `Build done.` line, both from the reply text only. Only the main session's
     turn after the last user prompt counts, and the newest `Lane:` line wins.
   - It writes `feature_directory` for a new Define. A Define with a description stores
-    `define_before`, the sorted folder names in `specs/`. While `phase` is `define`, after a tool
+    `define_before`, the sorted names of the `specs/` folders that have a `spec.md`, so a folder
+    left by a stopped Define can still become the feature. While `phase` is `define`, after a tool
     call, the new folder that has a `spec.md` and a name that fully matches `[A-Za-z0-9._-]+` becomes
     `feature_directory` (the name that sorts last, if there are several), and `define_before` is
     removed. A Define with no description, or with only a `Lane:` line (a redo), removes `define_before`.
