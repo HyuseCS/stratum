@@ -71,7 +71,7 @@ Each item: what was chosen, why, and what was not chosen. "Measured" means a com
 ## R9. The question before a write to a guard file
 
 - **Decision**: the match in `lock2()` of `hooks/st-approve.py` for `git-guard.json` becomes a function. A worker session still gets a deny. A normal session gets `ask`.
-- **Plain git forms (D39)**: `git add`, `commit`, `diff`, `log`, `show` and `status` do not write the file, so they ask nothing in a normal session. The function is `guard_read()` with these forms as more first words. Measured on a copy of the hook: 11 harmless commands silent, 19 others asked.
+- **Plain git forms (D39)**: `git add`, `commit`, `diff`, `log`, `show` and `status` do not write the file, so they ask nothing in a normal session. The function is `guard_read()` with these forms as more first words. With `diff`, `log` or `show`, a `$`, a `{` or a backtick in the command asks, because the shell can build `--output` from them. Measured on a copy of the hook: 11 harmless commands silent, 26 others asked.
 - **Known limit**: it is a text match. A few harmless commands that name the file still ask: `sed -n`, `rg`, `test -f` and `git -C <dir> diff`. And `/stratum:st-init` and `/stratum:st-update` write this file, so the user gets the question there too.
 
 ## R10. Workers
@@ -126,7 +126,7 @@ Each state of the spec, read from row 1 down in contract C1. "Row" is the row th
 | US2-4 weakens a test | not in `next`: LT21, and the brief of the next review | the user |
 | US2-5 slow, or no run at all | 15: `wait` says `slow checks`, or `ask no-checks` | GitHub, or the user |
 | US3-1 to US3-6 | not in `next`: contract C2 | the guard |
-| US4-1 conflict | 14 `merge base`, 13 `push`, 15, 22 `review full` | `commit merge` |
+| US4-1 conflict | 14 `merge base`, 13 `push`, 15 `wait checks` while GitHub shows the old head and its conflict, 22 `review full` | `commit merge`, then GitHub |
 | US4-2, US4-3 comments | 17 `comments` | `record`, then `comments done` |
 | US4-4 a commit that the loop did not make | here: 22 `review full`. Not here: 6 `ask remote commits` | the user (LT83) |
 | US4-5, US4-6 merged, closed | 2, 3 | the end |
@@ -137,6 +137,7 @@ Each state of the spec, read from row 1 down in contract C1. "Row" is the row th
 | Other branch checked out | 4 `ask branch` | the user |
 | Old commit on GitHub after a push | 15 `wait checks` | GitHub, `slow checks` after 30 minutes |
 | No CI | 15 `wait checks` for 2 minutes, then `suite` | `suite pass` or `fail` |
+| No tests at all (D40) | 15 `suite`, or `ask skipped` with a lint check | the user, one time per run: `suite none`, then 18 or 23 with the fact line |
 | Test check skipped or missing | 15 `ask skipped`, `suite` | the user, then the suite |
 | Only a lint or app check | 15 `name tests`, then `ask skipped` or `suite` | `tests` |
 | CI does not run (path filter) | 15 `ask no-checks`, then `suite` | the user, then the suite |
@@ -148,10 +149,10 @@ Each state of the spec, read from row 1 down in contract C1. "Row" is the row th
 | Compaction in a merge | 14 again | LT24: finish the merge |
 | Compaction between judging a comment and `comments done` | 17 again | `record` with the same finding, `comments done` |
 | Branch name used again | another PR number, another record | - |
-| GitHub fails | `no answer`, exit 1 | tried again, told after 30 minutes |
+| GitHub fails | `no answer`, exit 1 | LT4: the session starts `wait`, which tries again and ends after 30 minutes, and the user is told |
 | Two sessions, one PR | 1 `end taken over` | the end |
 | New run at the limit | 10, 11 or 21 | the user |
-| Codex busy | 22 again after 2 minutes | LT11: told after 30 minutes |
+| Codex busy | 5 `wait review` for 2 minutes, then `review-end busy` and 22 again | LT11: told after 30 minutes |
 | Secret | 7 `ask secret`, then 12 for its removal | the user, `revoked` |
 
 The walk found these holes. Each one is closed in C1 or C6:

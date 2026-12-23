@@ -71,7 +71,7 @@ All methods of `WorkerPushTest` stay as they are and stay green. New rows:
 While the mode of C2.1 is `auto` in a normal session:
 
 - Each `git remote` form asks but the four read forms: no word, `-v`, `show` and `get-url`. It is the test of today (`args[0] not in ("show", "get-url")`) with one more condition for it, not a list of write forms. Text: `A git remote change asks while push is auto.`
-- Each `git symbolic-ref` that writes or deletes asks: two names, or `-d` or `--delete`. A read of one name asks nothing. Text: `A git symbolic-ref change asks while push is auto.` It could move `origin/HEAD` and so take away the stop of NG7.
+- Each `git symbolic-ref` that can write or delete asks. It is the test that the guard already has for this command (in the function `check()`): not exactly one name, a `$` in it, or a delete. A `{` and a backtick count like the `$`. A read of one plain name asks nothing. Text: `A git symbolic-ref change asks while push is auto.` It could move `origin/HEAD` and so take away the stop of NG7.
 
 The conditions and the text for a worker session stay.
 
@@ -79,21 +79,21 @@ The conditions and the text for a worker session stay.
 |-----|------|--------|
 | NG27 | `git remote set-url` with mode `auto` from the guard file, from the main checkout, from the plugin option: one row each | ask, the new text |
 | NG34 | mode `auto`, from each of the three places: `git remote` with `add`, `rename`, `remove`, `rm`, `set-head`, `set-branches`, `prune`, `update`, and `-v update` | ask, the new text |
-| NG35 | mode `auto`, from each of the three places: `git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/x`, the same with `-m x` in front, `-d refs/remotes/origin/HEAD`, `--delete refs/remotes/origin/HEAD` | ask, the new text |
+| NG35 | mode `auto`, from each of the three places: `git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/x`, the same with `-m x` in front, `-d refs/remotes/origin/HEAD`, `--delete refs/remotes/origin/HEAD`, `R="refs/remotes/origin/HEAD refs/remotes/origin/x"; git symbolic-ref $R`, `git symbolic-ref refs/remotes/origin/{HEAD,x}` | ask, the new text |
 | NG36 | mode `auto`: `git symbolic-ref HEAD`, `--short HEAD`, `-q refs/remotes/origin/HEAD`. Mode `ask`: the first form of NG35 | nothing, as today |
 | NG28 | mode `ask`: `git remote set-url` | as today |
 | NG29 | mode `auto`: the four read forms | nothing |
 
 ## C2.5 A write to a guard file in a normal session (FR-036)
 
-`hooks/st-approve.py`, PreToolUse. The two tests of `lock2()` for `git-guard.json` (the Bash words with `guard_read()`, and the edit tools with the path) become one function. `lock2()` calls it, so a worker session keeps its deny, also for the git forms below. A normal session that matches gets `permissionDecision` `ask` with the text below.
+`hooks/st-approve.py`, PreToolUse. The two tests of `lock2()` for `git-guard.json` (the Bash words with `guard_read()`, and the edit tools with the path) become one function. `lock2()` calls it, so a worker session keeps its deny, also for the git forms below. A normal session that matches gets `permissionDecision` `ask` with the text below. In `main()` this ask comes last: after the grant lock, the worker rule and the rule for `st-monitor`, so each deny of today wins (GF7, GF10, GF12).
 
 In a normal session a Bash command that names the file asks nothing when each of its commands is one of these (D39):
 
 - a read of `guard_read()` as today (`cat`, `head`, `jq` and the others)
-- `git add`, `git commit`, `git diff`, `git log`, `git show` or `git status`, with nothing in front of `git` and nothing between `git` and that word, and with no word that starts with `--ou` (`--output`, also cut short)
+- `git add`, `git commit`, `git diff`, `git log`, `git show` or `git status`, with nothing in front of `git` and nothing between `git` and that word, and with no word that starts with `--ou` (`--output`, also cut short). With `git diff`, `git log` or `git show` in it, the command also has no `$`, no `{` and no backtick, because the shell can build `--output` from them
 
-The other rules of `guard_read()` stay: a command it cannot parse, and each redirect other than to `/dev/null`, asks. So this is `guard_read()` with a second set of first words, for a normal session only. A pipe of the two kinds, as in `git diff <file> | head`, asks nothing. A try on a copy of the hook gave the right answer for 11 silent and 19 asking commands.
+The other rules of `guard_read()` stay: a command it cannot parse, and each redirect other than to `/dev/null`, asks. So this is `guard_read()` with a second set of first words, for a normal session only. A pipe of the two kinds, as in `git diff <file> | head`, asks nothing. A try on a copy of the hook gave the right answer for 11 silent and 26 asking commands.
 
 `This changes the git guard settings (.stratum/git-guard.json). Only you set them: allow it only if you asked for this change.`
 
@@ -107,8 +107,9 @@ The other rules of `guard_read()` stay: a command it cannot parse, and each redi
 | GF6 | subagent of a normal session (`agent_id`) | ask |
 | GF7 | the grant lock still wins: a write to `.stratum/st-grant.json` | deny |
 | GF8 | normal session: `git add <file>`, `git commit -m '...git-guard.json...'` with one and with two `-m`, `git add a.md && git commit -m ...`, `git diff <file>`, `git diff -- <file> \| head -5`, `git log -- <file>`, `git show HEAD:<file>`, `git status <file>` | nothing |
-| GF9 | normal session: `git diff --output=<file>`, `git diff --outp=<file>`, `git log --output <file>`, `git show HEAD:x > <file>`, `git -C . diff <file>`, `X=1 git diff <file>`, `git checkout -- <file>`, `git restore <file>`, `git rm <file>`, `git add a && echo x > <file>`, `git diff <file> \| tee <file>` | ask |
+| GF9 | normal session: `git diff --output=<file>`, `git diff --outp=<file>`, `git log --output <file>`, `git show HEAD:x > <file>`, `git -C . diff <file>`, `X=1 git diff <file>`, `git checkout -- <file>`, `git restore <file>`, `git rm <file>`, `git add a && echo x > <file>`, `git diff <file> \| tee <file>`, `git diff {--output=<file>,HEAD}`, `git diff --{output=<file>,stat}`, `git show ${x:---output=<file>}`, `git log -1 $EMPTY--output=<file>` | ask |
 | GF10 | worker session: each command of GF8 that names the file | deny, as today |
 | GF11 | normal session, false questions that stay: `sed -n 1p <file>`, `rg push <file>`, `test -f <file>` | ask |
+| GF12 | normal session, agent type `stratum:st-monitor`: `Write` to the file and `echo x > <file>` | deny, the text of today |
 
 `test_orchestrator_guard_file_write_is_silent` pins the old rule. GF1 and GF2 replace it.

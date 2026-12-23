@@ -2,7 +2,7 @@
 
 **Branch**: `feat/185-st-pr-review-loop` | **Date**: 2026-12-24 | **Spec**: [spec.md](spec.md)
 
-**Input**: `specs/040-pr-review-loop/spec.md`, `decisions.md` (D1 to D39)
+**Input**: `specs/040-pr-review-loop/spec.md`, `decisions.md` (D1 to D40)
 
 ## Summary
 
@@ -103,7 +103,7 @@ tests/ (changed) test_git_guard.py, test_approve_hook.py, test_advisor.sh,
 3. **`wait` is `next` in a loop**, in the background. It is the CI wait, the review timer and the watch. One rule: it goes on at `wait ...` and at the `safe <sha>` that was already told, and each other answer ends it.
 4. **The script computes, it does not believe.** It works out which commits are light, which commits it made, whether a check passed on this head, and which count goes up. It refuses to drop a CRITICAL or HIGH with no answer of `st-review`.
 5. **Codex and CodeRabbit run through `/stratum:st-advisor`** in a new Loop form. The forms of today stay byte for byte.
-6. **The tests must have run (D37, D38, FR-024).** `next` goes on only when the named test check passed on this commit, or the full suite passed here and may stand in. With no CI that is always the suite. With a skipped or missing test check the loop asks, and after "go on" the suite must pass. The answer alone passes nothing (PL29a to PL29h, PW4a to PW4f).
+6. **The tests must have run (D37, D38, FR-024).** `next` goes on only when the named test check passed on this commit, or the full suite passed here and may stand in. With no CI that is always the suite. With a skipped or missing test check the loop asks, and after "go on" the suite must pass. The answer alone passes nothing. One exception: in a project with no tests at all, the user's yes holds for this run, and the report says it (D40, PL29i). Cases: PL29a to PL29i, PW4a to PW4f.
 7. **The "same area" stop (D6).** Each review has a number. A finding holds the number of the review that reported it last, and an area holds the number at its first fix. So a finding that comes back is asked about like a new one, whether it has its old id or a new one (PL22a to PL22j).
 8. **A review ends in one step.** `review-end` writes the findings and the end together (PL35a to PL35c), and no file changes while a review runs (row 5, PL36, PL41).
 
@@ -137,7 +137,7 @@ The new text and its pins are in contract C6. This table has the place now and t
 | docs/commands.md:16, 24, 30 | see C6.6 | `test_advisor_config.sh` D2 (line 24) | LT77 |
 | docs/workflow-architecture.svg:157-163 | "Check CI if configured" | none | LT78 |
 | .claude-plugin/plugin.json `userConfig` | eight options | none for the list | NG15 and `claude plugin validate` |
-| hooks/st-approve.py, orchestrator rule | a guard file write is silent | `test_approve_hook.py` `test_orchestrator_guard_file_write_is_silent` | GF1 to GF11 |
+| hooks/st-approve.py, orchestrator rule | a guard file write is silent | `test_approve_hook.py` `test_orchestrator_guard_file_write_is_silent` | GF1 to GF12 |
 | docs/harness/model/*.c4, README.md, atlas | see C6.7 | `test_harness_model.sh`, C4A, C4B | LT88 to LT92 (T020) |
 
 "None found" means: a grep of `tests/` for the file name gave no row on that line.
@@ -162,33 +162,19 @@ Date: 2026-12-24. Verdict: CONDITIONAL
 
 | Check | Verdict | Findings |
 |-------|---------|----------|
-| 1. Setup and dependencies | CONCERN | F5. Present: git 2.98.0, gh 2.108.0, jq 1.8.2, Python 3.14.10, node v24.14.1, likec4 1.60.0 (npx), codex 0.180.0, coderabbit 1.20261221.1, herdr 0.9.5, claude 2.1.354 |
-| 2. Test coverage per requirement | CONCERN | F1, F3, F4, F8, F15. Each FR has a named test, but these states have no row that can fail |
-| 3. Breaking changes | CONCERN | F11, F12. No stored data is migrated, and the default `ask` keeps the push rule of today |
-| 4. Security and privacy | CONCERN | F6, F7, F9, F17 |
+| 1. Setup and dependencies | PASS | Present: git 2.98.0, gh 2.108.0, jq 1.8.2, Python 3.14.10, node v24.14.1, likec4 1.60.0 (npx), codex 0.180.0, coderabbit 1.20261221.1, herdr 0.9.5, claude 2.1.354, shellcheck 0.11.0.1 through `uvx` |
+| 2. Test coverage per requirement | PASS | Each of the 41 FRs has a named test that can fail |
+| 3. Breaking changes | CONCERN | F27. No stored data is migrated, and the default `ask` keeps the push rule of today |
+| 4. Security and privacy | CONCERN | F26, F29, F30 |
 
-The numbers are those of the Inspect report. Numbers that are not here (F2, F10, F13, F14, F16 and F18 to F25) are analysis findings and are only in the report.
+After this pass, F26 to F32 were fixed in the contracts, and D40 decides F27. No finding is open. The text below is the state at the pass.
 
-F1. contracts/pr-loop-cli.md:34 and :68, contracts/texts.md:21. HIGH. `review-end done` sets `reviewed` and clears `review` before the findings are recorded, so `next` and the background `wait` answer `safe` with a HIGH defect open. -> `review-end` takes the findings file (a list, also an empty one) and writes both in one step; add a PL row for it.
+Second pass. F1 to F25 of the first pass are closed. The numbers go on from there. F28, F31 and F32 (LOW) are analysis findings and are only in the report.
 
-F3. contracts/pr-loop-cli.md:99 and :183 (PW9). HIGH. `wait` prints nothing when its first look is already `safe`. When the state changed between `next` and the start of `wait`, nobody hears "safe to merge" for up to 7 days, and a worker writes no result file. -> `wait` is silent only when the last printed answer was the same `safe <sha>`; add a PW row.
+F26. contracts/push-guard.md:94. MEDIUM. The stop on "a word that starts with `--ou`" misses a word that the shell builds. In a prototype of C2.5, `git diff {--output=<guard file>,HEAD}`, `git show ${x:---output=<guard file>}` and `git log -1 $EMPTY--output=<guard file>` asked nothing, and each one wrote the guard file (against FR-036). -> `git diff`, `git log` and `git show` that name the file also ask when the command has a `$` or a `{`; add these three to GF9.
 
-F4. contracts/pr-loop-cli.md:83-95. HIGH. "All `pass`: goes on" also fits a commit where only an app or lint check ran, so `safe` comes with no tests run (against D37). The same row contradicts PW2 (:173), and the 30-minute question of a path filter never comes. -> Go on only when `tests_check` passed on this commit or `suite` has `pass` for it; with `ci yes`, `none` means no workflow run; add PL29 and PW5 rows. FR-024 needs one more clause.
+F27. contracts/pr-loop-cli.md:105, contracts/texts.md:20 (LT8). MEDIUM. No rule says what `suite` means in a project that has no tests. `next` answers `suite` for ever, no text says to ask the user, and the PR stays a draft with no review. Today such a PR becomes ready. -> Decision needed, because D38 asks for tests that ran. Proposal: LT8 asks the user one time per run; on a yes the loop goes on, and each report says that the project has no tests.
 
-F5. tasks.md:52, :53, :56, :57. HIGH. `shellcheck` is not installed (exit 127) and no setup task names it, so the `Test:` line of T009, T010, T013 and T014 cannot pass. -> Write `uvx --from shellcheck-py==0.11.0.1 shellcheck -S warning <file>` (the version of CI; it runs here offline with exit 0).
+F29. contracts/push-guard.md:74. LOW. "Two names, or `-d` or `--delete`" misses `R="<ref> <other>"; git symbolic-ref $R`. In the prototype it asked nothing and moved `origin/HEAD`. -> Use the test that the guard already has for this word (hooks/st-git-guard.py:617-620: not exactly one name, a `$` in it, or a delete); add it to NG35.
 
-F6. contracts/push-guard.md:7. MEDIUM. The contract does not say what a wrong `push` value in the guard file does when the plugin option is `auto`. The helper `mode()` (hooks/st-git-guard.py:371-375) falls through to the option, so `"push": false` would push with no question (against FR-034). -> A `push` key that is present decides, and a guard file that cannot be read means `ask`; add rows with the option at `auto`.
-
-F7. contracts/push-guard.md:60. MEDIUM. `git symbolic-ref refs/remotes/origin/HEAD <other>` is silent in the guard of today, and it takes away the default-branch stop of NG7. The list of C2.4 also leaves out `git remote rm`, `set-branches`, `prune` and `update`. -> Each `git remote` form but the four read forms asks; `symbolic-ref` on that ref asks while push is `auto`; add rows.
-
-F8. data-model.md:66, contracts/pr-loop-cli.md:138. MEDIUM. `confirmed` is taken with any text, so "does not agree: ..." lets a HIGH be dropped (against FR-012). -> It must start with `agrees`; add a PL13 case.
-
-F9. contracts/texts.md:29, contracts/pr-loop-cli.md:51. MEDIUM. The last step of FR-017 (take the revoked secret out of the files) has no text and no row. A secret with the result `real` can fall to `fix`, which never closes it. -> Row 6 takes `open` and `real`; LT17 and PL15 get the removal step.
-
-F11. contracts/push-guard.md:66. MEDIUM. With the match of `lock2()`, harmless commands ask in a normal session too: a commit message that names the file, `git diff` and `git add` of it, `sed -n`, `test -f`. This breaks SC-005 for such a commit. -> Decision for the plan: let the plain git forms through in the normal-session rule, or name the false questions in the spec.
-
-F12. contracts/texts.md C6.6 and C6.7. MEDIUM. Texts that become false and are not listed: README.md:296-297, DESIGN.md:217, docs/harness/atlas/data.mjs:167 with SYSTEM.md:292, docs/harness/model/hooks.c4:52 and :198-201, docs/harness/model/skills-tools.c4:122-126. -> Add them to C6.6 and C6.7, and a row for each `gone` text.
-
-F15. contracts/pr-loop-cli.md:36. MEDIUM. `suite <n> pass` is taken with changed tracked files, so the result is not the result of the commit (FR-024). -> The script refuses it; add a PL29 row.
-
-F17. scripts/st-worker.sh:1173-1175. MEDIUM. A headless worker runs in the user's checkout with no worker marker, so the user's push `auto` makes the guard silent for it. Only `dontAsk` stops the push, and an allow rule of the user for `git push` would let it through (against FR-037; read, not run). -> Deny `git push` in the `headless` call, and add an SH row.
+F30. contracts/push-guard.md:107 (GF6). LOW. The contract does not say where the new ask stands beside the deny for `st-monitor` (hooks/st-approve.py `main()`). With the ask first, the monitor's write to the guard file goes from `deny` to `ask`, and no test of today goes red. -> The ask comes after the monitor rule; add a row: `st-monitor` keeps its deny.

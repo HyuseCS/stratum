@@ -33,8 +33,8 @@ The first line of the output is the answer. More lines are facts for the session
 | `review-start <pr>` | When `next` is `review ...`: fetches the base, writes the brief (contract C4), sets `review`, adds 1 to `serial`. Prints `kind<TAB>full\|light`, `range<TAB><from>..<head>`, `coderabbit<TAB>run\|no`, `brief<TAB><file>` | 006, 008, 009, 021 |
 | `review-end <pr> done\|failed\|busy <json file> [--coderabbit done]` | Writes the findings and the end of the review in one step, so no answer can come between them. The file is a list in the form of `record`, `[]` for none. Each entry gets the result `open`. A file that is missing or broken, or one entry that is wrong: `refused`, nothing is written, and the review still runs. Then `done`: `reviews` plus 1, `reviewed` set, `failed_reviews` 0. `failed`: no count, `failed_reviews` plus 1. `busy`: only clears `review` | 021, 022, 023 |
 | `rerun <pr> <run id>` | One new run of a failed check: `gh run rerun <run id> --failed`. Keeps the run id with its `attempt` in `reruns`. An id that is no run of the head: `refused`. A second time on the same commit: `ask check` | 005 |
-| `suite <pr> pass\|fail\|go-on` | Result of the full test suite on HEAD. `pass` and `fail` are refused when a tracked file outside `.stratum/` has a change that is not committed: `refused: changed files <files>`. A second run on the same commit replaces the first result. `go-on` is the user's yes and passes nothing alone (D37). After `ask no-checks`, or when `tests_check` is `none`, it sets `ci` to `no`. After `ask skipped` it lets the suite stand in on this commit | 005, 024 |
-| `tests <pr> "<check name>"...` or `tests <pr> --none` | Names the checks that run the project's tests, or says that none does. A name fits a check with exactly this name, and a matrix check: this name, then ` (`. Refused when a name fits no check of the head | 024 |
+| `suite <pr> pass\|fail\|go-on\|none` | Result of the full test suite on HEAD. `none` is the user's yes to go on in a project with no tests at all (D40): it sets `no_tests`, and `ci` to `no`, for this run. Refused when `tests_check` has names. `pass` and `fail` are refused when a tracked file outside `.stratum/` has a change that is not committed: `refused: changed files <files>`. A second run on the same commit replaces the first result. `go-on` is the user's yes and passes nothing alone (D37). After `ask no-checks`, or when `tests_check` is `none`, it sets `ci` to `no`. After `ask skipped` it lets the suite stand in on this commit | 005, 024 |
+| `tests <pr> "<check name>"...` or `tests <pr> --none` | Names the checks that run the project's tests, or says that none does. A name fits a check with exactly this name, and a matrix check: this name, then ` (`. Refused when a name fits no check of the head. A name clears `no_tests` | 024 |
 | `comments <pr>` | Prints each comment that is new or edited: `<key><TAB>judge\|show<TAB><login><TAB><path:line or ->`, then the text as one JSON string | 029, 031 |
 | `comments <pr> done` | The comments of the last look are settled. A comment that came after that look stays new | 029 |
 | `continue <pr> reviews\|ci\|area\|commits\|failed` | Only on the user's word. `reviews`, `ci`: that count goes to 0, refused when it is not at the limit. `area`: the findings of the last `ask area` may be fixed. `commits`: the unknown local commits are the user's. `failed`: `failed_reviews` goes to 1, so one more failed review asks again | 020, 022, 023 |
@@ -56,7 +56,7 @@ The first line of the output is the answer. More lines are facts for the session
 | 11 | Other `real` finding, and `reviews` at the limit | `ask limit reviews <ids>` | 3 |
 | 12 | `real` findings | `fix <ids>` | 0 |
 | 13 | HEAD has a commit that is not pushed: it is not in `refs/remotes/origin/<branch>`, or, with no such ref, not in the head on GitHub | `push` | 0 |
-| 14 | `mergeable` is `CONFLICTING` | `merge base` | 0 |
+| 14 | `mergeable` is `CONFLICTING`, and the head on GitHub is HEAD | `merge base` | 0 |
 | 15 | Checks and tests, see below | `ci ...`, `wait checks`, `name tests ...`, `suite`, `ask no-checks`, `ask skipped ...` | 0 or 3 |
 | 16 | `mergeable` is `UNKNOWN` | `wait mergeable` | 0 |
 | 17 | New or edited comments | `comments <number>` | 0 |
@@ -71,7 +71,7 @@ Row 5 stands before each row that can change a file or push, also before row 6 (
 
 Row 17 stands before rows 18 and 19, so the watch also acts on a comment while the user keeps the PR a draft (FR-029).
 
-Row 13 looks at the ref and not at the head on GitHub, because GitHub can show the old head for some seconds after a push. In that time row 15 answers `wait checks`.
+Row 13 looks at the ref and not at the head on GitHub, because GitHub can show the old head for some seconds after a push. In that time row 14 does not fit, because the conflict it shows is the old one, and row 15 answers `wait checks`.
 
 **What is read when.** `next` reads from GitHub only what the row it is at needs.
 
@@ -88,7 +88,7 @@ A review is due when `reviewed` is null (full), its `base` is not the base branc
 
 ## Row 15: checks and tests
 
-It goes on only when the project's tests passed on the head commit (FR-024, D38): the test check passed, or the suite has `pass` and may stand in. The first line that fits:
+It goes on only when the project's tests passed on the head commit (FR-024, D38): the test check passed, or the suite has `pass` and may stand in. In a project with no tests at all, the user's yes stands in (D40). The first line that fits:
 
 | State | Answer |
 |-------|--------|
@@ -102,6 +102,7 @@ It goes on only when the project's tests passed on the head commit (FR-024, D38)
 | Less than 2 minutes since `head_seen` | `wait checks` |
 | The suite may stand in: `ci` is `no`, or this commit is in `suite_ok`. `suite` has `pass` for this commit | Goes on, and the output names each skipped check |
 | The same, `suite` has `fail` | `ci full test suite` |
+| The same, no result, `no_tests` is true | Goes on. The answers `ready` and `safe` have the fact line `no tests in this project` |
 | The same, no result | `suite` |
 | `tests_check` is null | `name tests`, then one line per check: name, bucket, workflow |
 | The test check was skipped or is missing on this commit, or `tests_check` is `none` | `ask skipped <names>`. A `suite` result with no `go-on` changes nothing |
@@ -185,6 +186,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL29f | `ci yes`, the named test check is missing on this commit and lint passed: `ask skipped`, never `safe` (D38) | 024 |
 | PL29g | `suite pass` and `suite fail` with a changed tracked file: refused, no result kept. With only a changed `.stratum/state.json`, or an untracked file: taken | 024 |
 | PL29h | Name `test`, checks `test (a)` and `test (b)`: both pass gives `safe`, one skipped gives `ask skipped`. A check `test2` does not fit. Two names: both must pass | 024 |
+| PL29i | `ci no`, no tests: `suite`. After `suite none`: `ready` for a draft, `safe` when green, each with the fact line. The next head: no `suite`. After a new `start`: `suite` again. `ci yes` with only a lint check, `tests --none`, then `suite none`: `safe` with the fact line, and no more `ask skipped`. `suite none` while `tests_check` has names: refused (D40) | 024 |
 | PL30 | Same head and base as the last clean review after a new `start`: no review due | 001, 021 |
 | PL31 | The log of the fake `gh` over the whole file holds only `pr view`, `pr checks`, `pr ready <n>`, `run list`, `run rerun <id> --failed`, `repo view`, and `api` with no method, field or input option. The fake `git` log holds no `push`, `rebase`, `branch -D` | 027 |
 | PL32 | `end merged` names an open glaring issue, a commit that is not in the merge, and the remote branch | US4-5 |
@@ -195,7 +197,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL35c | `review-end busy` and `failed` with a finding and `--coderabbit done`: the finding is `judge`, CodeRabbit is done, `reviews` is unchanged | 006, 023 |
 | PL36 | `review` is set, a finding is `real` and HEAD has a commit that is not pushed: `wait review`. After `review-end`: `judge` or `fix`, then `push` | 019, 023 |
 | PL37 | `start` with an empty and with no `CLAUDE_CODE_SESSION_ID`: refused, no record | 033 |
-| PL38 | After the push, GitHub still shows the old head: `wait checks`, not `push` and not the old checks | 006, 020 |
+| PL38 | After the push, GitHub still shows the old head: `wait checks`, not `push` and not the old checks. The same after the push of a conflict merge, while GitHub still says `CONFLICTING` for the old head: `wait checks`, not `merge base` | 006, 020, 030 |
 | PL39 | `commit F1` (MEDIUM), then `commit F2` (HIGH) on the same HEAD: one entry with both, not light, so `review full`. Two `check` findings on one HEAD: `ci_fixes` plus 1 | 021, 022 |
 | PL40 | A draft that the user set back, and a new comment: `comments 1`, then `wait ready` | 029 |
 | PL41 | `review` is set and GitHub has a commit that is not here: `wait review`. After `review-end`: `ask remote commits` | 020, 023 |

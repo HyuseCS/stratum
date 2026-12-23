@@ -15,6 +15,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. Git-ignored, one m
 | `tests_check` | list of names, `none` or null | Names of the checks that run the project's tests. `none`: the session said that no check of this PR runs them. null: not said yet in this run |
 | `suite` | map sha to `pass`, `fail` | Result of a full test suite run on that commit |
 | `suite_ok` | list of sha | Commits where the user said "go on" after a skipped or missing test check (D37, D38). It lets `suite` stand in for the check on that commit. Alone it passes nothing: `suite` must also have `pass` for the commit |
+| `no_tests` | true, false | The user said yes to go on in a project with no tests at all (D40). Set by `suite none`, for this run only |
 | `marked_ready` | true, false | This run marked the PR ready, or saw it ready at `start` or in a later look. No second ready mark in this run |
 | `reviews`, `ci_fixes` | number | The two counts of FR-022. Only `continue` sets one to 0 |
 | `serial` | number | Number of the newest review. Goes up by 1 at each `review-start`, also for a review that fails later. Never set back. It is not the count of FR-022 |
@@ -37,7 +38,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. Git-ignored, one m
 Rules:
 
 - A record that is not valid JSON, or is a symlink, stops the loop with a message. It is never written over, because the counts would be lost.
-- A `start` on an existing record keeps `reviews`, `ci_fixes`, `serial`, `findings`, `areas`, `commits`, `reviewed`, `failed_reviews`, `reruns`, `coderabbit`, `comments` and `suite`. It sets `owner`, `run`, `gate_head`, `ci`, `marked_ready` (true only when the PR is not a draft), `tests_check` (null), `suite_ok` (empty), `told`, `waiting` and `watch_since` (null) and `review` (null, counted as failed when it was not finished).
+- A `start` on an existing record keeps `reviews`, `ci_fixes`, `serial`, `findings`, `areas`, `commits`, `reviewed`, `failed_reviews`, `reruns`, `coderabbit`, `comments` and `suite`. It sets `owner`, `run`, `gate_head`, `ci`, `marked_ready` (true only when the PR is not a draft), `tests_check` (null), `suite_ok` (empty), `no_tests` (false), `told`, `waiting` and `watch_since` (null) and `review` (null, counted as failed when it was not finished).
 - `start` refuses an empty or missing `CLAUDE_CODE_SESSION_ID`, because then all owners would be equal.
 - Each command except `show`, `limit` and `start` compares `owner` with `CLAUDE_CODE_SESSION_ID`. `wait` also compares `run`. Not the same: `end taken over`.
 
