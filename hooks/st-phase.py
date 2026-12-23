@@ -151,7 +151,8 @@ def turn_text(path, pid, skip=None):
 
 def folders(root):
     try:
-        return [e.name for e in os.scandir(os.path.join(root, "specs")) if e.is_dir()]
+        return [e.name for e in os.scandir(os.path.join(root, "specs"))
+                if os.path.isfile(os.path.join(e.path, "spec.md"))]
     except OSError:
         return []
 
@@ -289,8 +290,7 @@ def main():
     old = state.get("phase")
     seen = state.get("define_before")
     if event == "PostToolUse" and old == "define" and isinstance(seen, list):
-        found = [n for n in folders(d) if n not in seen and SPEC.fullmatch(n)
-                 and os.path.isfile(os.path.join(d, "specs", n, "spec.md"))]
+        found = [n for n in folders(d) if n not in seen and SPEC.fullmatch(n)]
         if found:
             state["feature_directory"] = "specs/" + max(found)
             del state["define_before"]
