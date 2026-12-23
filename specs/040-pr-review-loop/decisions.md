@@ -45,3 +45,7 @@ From the confirming check of the new order (2 agents), decided by the session, f
 - D34: The "same area" stop of D6 counts review findings and comments, not CI failures. Rejected: count CI failures too, which would stop the CI fixes after one try, against D22.
 - D35: After 30 minutes with no result from a check or a reviewer, the loop tells the user and keeps waiting. When CI does not run at all for the PR, it asks whether to go on with no CI. Rejected: wait in silence.
 - D36: The push mode has only `auto` and `ask`. Rejected: `deny`, because D2 says that each other value asks.
+
+From the Plan phase:
+
+- D37 (Q12, decided by the watching session, not the user's words): When the check that runs the project's tests was skipped and the user says "go on", the full test suite runs on the machine and must pass, then the loop goes on. It is the rule of FR-024 for a commit with no checks, so "safe to merge" always means that the tests ran. Rejected: the "go on" alone is enough.
