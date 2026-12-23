@@ -53,12 +53,12 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
    (`ponytail: <the limit>, <when to upgrade>`). Show a routine row as one report line, with no question.
    For each other row, the user picks fix now or keep.
    - Fix now: the `st-build` agent (`stratum:st-build`) fixes it, then verify with
-     `bash <plugin root>/scripts/st-verify.sh '<test command>' <files touched>`. Then the `st-git`
-     agent (`stratum:st-git`) commits the files the fix touched, with exact paths.
+     `bash <plugin root>/scripts/st-verify.sh '<test command>' <files touched>`. Then commit
+     the files the fix touched yourself, as `<plugin root>/skills/st/commit.md` says.
    - Keep: no record. The marker stays in the code, and `st-ponytail-debt` finds kept markers
      across the whole repo.
 7. **Docs graph.** Run the `st-graphify` skill once to update the docs graph.
-8. `st-git` commits the changed docs with exact paths, and the files step 5 wrote (never
+8. Commit the changed docs yourself, as `<plugin root>/skills/st/commit.md` says, and the files step 5 wrote (never
    `.stratum/lessons.md`).
    For a feature with a program, the commit also has the program report.
    After the commit lands, say `Phase: done` on its own line: the Stratum hook sets `phase` to `done`.

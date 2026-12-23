@@ -86,7 +86,7 @@ S1	skill	Note `git status --porcelain`
 S2	skill	drop the false ones
 S2	skill	one at a time
 S3	skill	go to the `st-plan` subagent
-S3	skill	have `st-git` commit them
+S3	skill	then commit them yourself,
 S4	skill	fixed, run `st-inspect` once more
 S5	skills/st-plan/SKILL.md	a simpler or better approach
 S5	skills/st-plan/SKILL.md	tasks to cut or merge

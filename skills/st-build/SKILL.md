@@ -32,13 +32,13 @@ subagent absolute paths: plugin root, project root, feature dir, and its task ID
    `bash <plugin root>/scripts/st-advisor.sh test <feature dir> <task file> <test path> <failure 1 file> <failure 2 file>`: root cause or rabbit hole?
    For a `[P]` task in a worktree, run it in the main session after the subagent reports both failures, with the working directory at that worktree's root and `<feature dir>` as the main checkout's absolute path, so the record lands in the main checkout. Start the debug try from the main session too, with the worktree path; it diagnoses, fixes and verifies in that worktree.
    Then start a new `stratum:st-build` agent for a debug try, with the task, the test, both failure outputs, and the advisor's answer. Still red after it: bring the task to the user.
-5. **Commit.** The `st-git` agent (`stratum:st-git`) commits the exact paths of the task, with tasks.md, and `<feature dir>/advisor.md` if it changed.
+5. **Commit.** Commit the exact paths of the task yourself, as `<plugin root>/skills/st/commit.md` says, with tasks.md, and `<feature dir>/advisor.md` if it changed.
 
 A task marked `[screen: <mode>]` goes to `/stratum:st-design` (Skill tool) in that mode, not to `st-build`. Go on with the other tasks while the screen waits, and show the screen's report with the story review.
 If the Design lane cannot start (its tool check fails, or no dev server answers), pause only that task. Tell the user what is missing in short, simple words, and go on with the other tasks. On the user's "go", run the screen again from `/stratum:st-design` step 1.
 Never move a `[screen]` task to `st-build` and its screen skills without telling the user.
 If `/stratum:st-design` ends with no report, the screen task stays open: tell the user.
-After the user's OK and the st-design commit, tick the `[screen]` task and have `st-git` commit tasks.md.
+After the user's OK and the st-design commit, tick the `[screen]` task and commit tasks.md as in step 5.
 A task that is both `[P]` and `[screen]` goes to `/stratum:st-design` in the main session, not to a worktree subagent.
 
 ## Parallel tasks `[P]`
@@ -50,6 +50,7 @@ with `isolation: "worktree"`, all started in one message.
 The worktree can start from `main`, not the feature branch. Before a `[P]` task runs in a worktree, check `git -C <worktree> merge-base --is-ancestor <feature branch HEAD> HEAD`. If it fails, run the task in the feature checkout.
 User stories that tasks.md says share no files run at the same time.
 Each runs the per-task steps in its worktree, except step 4: a subagent whose test is still red after 2 tries stops and reports both failures.
+It commits its own task there (step 5). Start it as `general-purpose`: the git guard denies a commit from a Stratum agent.
 Then check each branch (tests green, no added comments) and merge it into the feature branch yourself. Then follow the "After a merge" rule of `<plugin root>/skills/st/SKILL.md`, with the feature branch as the base.
 Never delete a remote branch: the user does that. If the project is another repo, run `[P]` tasks one after another.
 
@@ -84,7 +85,7 @@ the next phase: `/stratum:st-close`.
 On the user's request for a review-fix goal, run `bash <plugin root>/scripts/st-goal-check.sh review-goal <base> [<plan file>]` from the checkout root, with a repo-relative plan file, and show its line word for word. The user sets it with `/goal`.
 In the goal run, follow the goal line:
 1. The review point: the `st-advisor.sh review` command the goal line names, from the checkout root.
-2. Check each finding against the source first. Send the real ones to `st-build`, and commit each fix through `st-git`.
+2. Check each finding against the source first. Send the real ones to `st-build`, and commit each fix yourself, as `<plugin root>/skills/st/commit.md` says.
 3. The confirming review: the same review point again.
 4. Run the goal line's `review` command exactly as written. On `REVIEW FAIL`, follow the rounds rule of the goal line.
 

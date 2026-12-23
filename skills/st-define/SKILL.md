@@ -56,7 +56,7 @@ Show the spec in short form: user stories with priority, the FRs, success criter
 assumptions. Name research that stopped or failed, and the queued scopes for Plan. Ask: "Do you agree the spec?" Edit and ask again until they say yes. Do not start
 `/stratum:st-plan` before that.
 
-On yes: have `st-git` commit the spec files with exact paths.
+On yes: commit the spec files yourself, as `<plugin root>/skills/st/commit.md` says.
 For a feature with a program, the commit also has `specs/programs/<name>/decisions.md` when this run made or changed it.
 
 ## Always

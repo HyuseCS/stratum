@@ -142,7 +142,7 @@ check "#14 ponytail-review kept" '[ -f "$root/skills/st-ponytail-review/SKILL.md
 check "#14 design" '! grep -qF ponytail-review "$root/DESIGN.md"'
 
 phrases <<'EOF'
-Q2 fast docs commit	skills/st-fast/SKILL.md	commits the docs `st-close` changed
+Q2 fast docs commit	skills/st-fast/SKILL.md	commit the docs `st-close` changed
 Q2 fast docs commit	DESIGN.md	shortcut list → commit docs
 EOF
 
@@ -217,7 +217,7 @@ phrases <<'EOF'
 #16 brief mode	agents/st-build.md	no code.
 #16 st routes brief	skills/st/SKILL.md	the `stratum:st-build` agent
 #16 st routes brief	skills/st/SKILL.md	never `general-purpose`
-#37 quick handoff	skills/st-quick/SKILL.md	commits the exact files
+#37 quick handoff	skills/st-quick/SKILL.md	commit the exact files
 #37 quick handoff	skills/st-quick/SKILL.md	Needs the Fast lane
 EOF
 check "#16 general-purpose only as never" 'has "$root/skills/st/SKILL.md" general-purpose && ! grep -F general-purpose "$root/skills/st/SKILL.md" | grep -qvF never'
@@ -299,7 +299,7 @@ phrases <<'EOF'
 #18 FR-001 build quick	skills/st-build/advisor.md	Quick lane has no advisor.
 #18 FR-001 build worktree	skills/st-build/SKILL.md	main checkout's absolute path,
 #18 FR-001 plan point	skills/st-plan/SKILL.md	bash <plugin root>/scripts/st-advisor.sh plan <feature dir>
-#18 FR-002 wait build	skills/st-build/advisor.md	run no `st-git` until
+#18 FR-002 wait build	skills/st-build/advisor.md	make no commit until
 #18 FR-002 wait build	skills/st-build/advisor.md	the point ends. When
 #18 FR-002 wait plan	skills/st-plan/SKILL.md	watch first, then the point
 #18 FR-006 blocked	skills/st-build/advisor.md	Nothing passes the gate.
@@ -356,7 +356,7 @@ FR-002 readme	README.md	Stratum no longer uses `~/.local/state/stratum/codex-hom
 #18 L18 commit build	skills/st-build/SKILL.md	tasks.md, and `<feature dir>/advisor.md`
 #18 L18 commit plan	skills/st-plan/SKILL.md	and `<feature dir>/advisor.md`
 #18 D27 plan advice only	skills/st-plan/SKILL.md	It does not validate;
-#18 L18 commit inspect	skills/st-inspect/SKILL.md	Have `st-git` commit `<feature dir>/advisor.md`
+#18 L18 commit inspect	skills/st-inspect/SKILL.md	Commit `<feature dir>/advisor.md` the same
 #18 L19 debug worktree	skills/st-build/SKILL.md	debug try from the main
 #18 exit 2	skills/st-build/advisor.md	Exit 2 with a `usage:`
 #18 exit 2	skills/st-build/advisor.md	`cannot hash inputs`	Exit 2 with a `usage:`

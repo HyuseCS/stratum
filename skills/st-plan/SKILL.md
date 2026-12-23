@@ -34,7 +34,7 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
    Codex reads spec, plan and tasks and only advises: a simpler or better approach, tasks to cut or merge. It does not validate; st-inspect does.
    Handle its answer as in `<plugin root>/skills/st-build/advisor.md`; big ones go to the user before the gate.
    Fixes go to the same `st-plan` subagent and cost a round.
-5. Have `st-git` commit the plan files with exact paths, and `<feature dir>/advisor.md` if it changed.
+5. Commit the plan files yourself, as `<plugin root>/skills/st/commit.md` says, and `<feature dir>/advisor.md` if it changed.
 
 ## Gate
 

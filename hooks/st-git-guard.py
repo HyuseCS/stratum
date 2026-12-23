@@ -37,8 +37,8 @@ FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $( o
              r"be judged by the approve channel. Run it again as git commit -m 'subject' -m 'body': single quotes, "
              r"and no <<, backticks, $( or backslash line breaks anywhere, not even in the message. Write an "
              r"apostrophe as '\''.")
-AGENT_DENY = ("Only the st-git agent stages and commits in this repo. Run no git add and no git commit. "
-              "List the files you changed in your report: the orchestrator sends them to st-git.")
+AGENT_DENY = ("Only the orchestrator stages and commits in this repo. Run no git add and no git commit. "
+              "List the files you changed in your report: the orchestrator commits them.")
 COMMON = ["rev-parse", "--path-format=absolute", "--git-common-dir"]
 JOIN = re.compile(r"(?<!\\)((?:\\\\)*)\\\n")
 QUOTED = re.compile(r"""\\.|'[^']*'|"((?:[^"\\]|\\.)*)\"""", re.S)
@@ -449,7 +449,10 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, 
         head = f"git commit (commit: {m})" + (" with --amend rewrites the last commit" if amend else "") \
             + (" may target another folder or branch" if elsewhere else "") \
             + (" sets -c trailer.*, which can add a trailer the guard cannot read" if trailer else "")
-        return decision, head + "\n" + staged_summary(gitdir)
+        only = unredirect([a for _, a, flag in words if not flag]) \
+            and not any(abbrev(o, "--include") or not o.startswith("--") and "i" in o for o in flags)
+        return decision, head + "\n" + staged_summary(gitdir) \
+            + ("\nThis command commits only the paths it names, not the other staged files." if only else "")
     if sub == "push":
         if short_has(args, "d") or any(a.startswith(":") for a in args) \
                 or any(abbrev(o, f) for o in flags for f in ("--delete", "--mirror", "--prune")):

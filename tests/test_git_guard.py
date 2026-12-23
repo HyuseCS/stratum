@@ -1396,7 +1396,20 @@ class GitGuardTest(unittest.TestCase):
             self.assertIn("Nothing is staged yet. Files that this command adds are not listed.", reason)
             self.assertNotIn("No files are staged.", reason)
 
-    AGENT_COMMANDS = ("git add src/a.py", "git commit -m 'fix: x'", "git add src/a.py && git commit -m 'fix: x'")
+    def test_ask_says_when_only_named_paths_go_in(self):
+        self.set_mode("ask")
+        line = "This command commits only the paths it names, not the other staged files."
+        for args, only in (("-m 'fix: x' -m 'why' -- src/a.py", True), ("-m'fix it' -- src/a.py", True),
+                           ("-m 'fix: x' src/a.py", True), ("-m 'fix: x'", False), ("-m 'fix: x' --", False),
+                           ("-m '--' -m 'x'", False), ("-m 'fix: x' > log.txt", False),
+                           ("-i -m 'fix: x' -- src/a.py", False), ("--incl -m 'fix: x' -- src/a.py", False)):
+            with self.subTest(args=args):
+                decision, reason = self.run_guard("git commit " + args)
+                self.assertEqual(decision, "ask")
+                self.assertEqual(line in reason, only)
+
+    AGENT_COMMANDS = ("git add src/a.py", "git commit -m 'fix: x'", "git add src/a.py && git commit -m 'fix: x'",
+                      "git add src/a.py && git commit -m 'fix: x' -m 'why' -- src/a.py")
 
     def test_agent_stage_and_commit_denied(self):
         self.set_mode("auto")
@@ -1405,7 +1418,7 @@ class GitGuardTest(unittest.TestCase):
                 with self.subTest(agent=agent, command=command):
                     decision, reason = self.run_guard(command, agent=agent)
                     self.assertEqual(decision, "deny")
-                    self.assertIn("Only the st-git agent stages and commits", reason)
+                    self.assertIn("Only the orchestrator stages and commits", reason)
 
     def test_agent_rule_leaves_other_callers(self):
         self.set_mode("auto")

@@ -105,5 +105,20 @@ row 48	has	skills/st-define/SKILL.md	has not said `Stratum: auto
 row 49	has	skills/st-define/SKILL.md	Offer "commit auto" when the
 row 50	has	skills/st/SKILL.md	st-phase.py --gates
 EOF
-check "FR-027 row 32 items" '(f=$root/skills/st/SKILL.md; for i in "run no \`st-git\`" "start no lane" "no file in the review"; do log "$f" "$i" item; grep -F -- "While an advisor point runs," "$f" | grep -qF -- "$i" || exit 1; done)'
+check "FR-027 row 32 items" '(f=$root/skills/st/SKILL.md; for i in "make no commit" "start no lane" "no file in the review"; do log "$f" "$i" item; grep -F -- "While an advisor point runs," "$f" | grep -qF -- "$i" || exit 1; done)'
+pin() { local f=$1 p=$2; log "$root/$f" "$p"; check "D6 $f: $p" 'grep -qF -- "$p" "$root/$f"'; }
+for s in st st-build st-close st-constitution st-define st-design st-fast st-inspect st-plan st-quick st-worker; do pin "skills/$s/SKILL.md" skills/st/commit.md; done
+pin skills/st-quick/goal.md skills/st/commit.md
+while IFS= read -r p; do pin skills/st/commit.md "$p"; done <<'EOF'
+git status --short
+compare it with the list
+file stays staged and out
+git add <path> <path> && git commit -m '<subject>' -m '<body>'
+one Bash call from the
+git log -1 --name-status
+show exactly the listed files
+EOF
+pin agents/st-git.md "Use only when /stratum:st-git starts"
+check "D6 st-git description names no lane task" '! grep -m1 "^description:" "$root/agents/st-git.md" | grep -qiE "(after|for) (each|every)|only agent that commits"'
+check "D6 no other skill names the st-git agent" '! (cd "$root" && grep -rF --exclude-dir=st-git -- st-git skills) | grep -v "^skills/st-model/SKILL.md:Agents: " | sed "s,agents/st-git\.md,,g; s,hooks/st-git-guard\.py,,g" | grep -qF -- st-git'
 exit $fail

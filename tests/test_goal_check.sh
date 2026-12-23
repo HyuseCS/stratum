@@ -910,7 +910,7 @@ c7=$(cat <<'C7'
 On the user's request for a review-fix goal, run `bash <plugin root>/scripts/st-goal-check.sh review-goal <base> [<plan file>]` from the checkout root, with a repo-relative plan file, and show its line word for word. The user sets it with `/goal`.
 In the goal run, follow the goal line:
 1. The review point: the `st-advisor.sh review` command the goal line names, from the checkout root.
-2. Check each finding against the source first. Send the real ones to `st-build`, and commit each fix through `st-git`.
+2. Check each finding against the source first. Send the real ones to `st-build`, and commit each fix yourself, as `<plugin root>/skills/st/commit.md` says.
 3. The confirming review: the same review point again.
 4. Run the goal line's `review` command exactly as written. On `REVIEW FAIL`, follow the rounds rule of the goal line.
 C7
