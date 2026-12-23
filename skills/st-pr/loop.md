@@ -63,7 +63,7 @@ With `CI: no`, save the suite run of step 2 with the `suite` command of the CI p
 
 - An error, a time limit, a block or no verdict (`PR <n>: no verdict, <why>` from `st-review`) is no clean review: run the command of step 4 with `failed <file>` in place of `done <file>`. Its findings are still judged.
   A block that names changed files goes to the user at once. So does `no change since`: the PR changes nothing against its base.
-- A busy Codex is not a failed review, also when its line starts with `BLOCKED:`. First wait 2 minutes in the background, with no `review-end`, while the `wait` of step 2 runs. Then run the command of step 4 with `busy <file>` in place of `done <file>`: the file holds what CodeRabbit found, if it finished. Then start again at step 1 at once. Busy for 30 minutes: tell the user, and go on in the same way.
+- A busy Codex is not a failed review, also when its line starts with `BLOCKED:`. First wait 2 minutes in the background, and until a CodeRabbit run that goes on has ended, with no `review-end`, while the `wait` of step 2 runs. Then run the command of step 4 with `busy <file>` in place of `done <file>`: the file holds what CodeRabbit found, if it finished. Then start again at step 1 at once. Busy for 30 minutes: tell the user, and go on in the same way.
 - `slow checks`, `slow review` or `slow mergeable`: tell the user and keep waiting: start `wait` again.
 - At `wait review` after a compaction, and at each `slow review`, look if a reviewer still runs. When no reviewer runs any more, end it with `failed <file>` too: the file holds the findings that are known.
 
