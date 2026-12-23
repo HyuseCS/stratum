@@ -1,6 +1,7 @@
 import glob
 import json
 import os
+import re
 import subprocess
 import tempfile
 import unittest
@@ -124,6 +125,13 @@ class PonytailHookTest(unittest.TestCase):
 
     def test_P2_linux_setup_nudge_control(self):
         self.check_fresh_setup("linux")
+
+    def test_P5_subagent_matcher_skips_only_five_agents(self):
+        with open(os.path.join(ROOT, "hooks", "commands.json"), encoding="utf-8") as f:
+            entry, = json.load(f)["hooks"]["SubagentStart"]
+        names = [os.path.basename(p)[:-3] for p in glob.glob(os.path.join(ROOT, "agents", "*.md"))]
+        skipped = {n for n in names if not re.search(entry["matcher"], "stratum:" + n)}
+        self.assertEqual(skipped, {"st-git", "st-monitor", "st-close", "st-triage", "st-research"})
 
     def check_fresh_setup(self, platform):
         r = self.run_hook(platform)

@@ -76,8 +76,10 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 | `st-monitor` | issue #51 | Opus | Record file only | Watches one pane worker and settles its routine events; sends the rest up. |
 
 - **D8. Rules every agent carries.** Navigate graph, then search,
-  then read. Agents that write code also carry the `[PONYTAIL]` directive and the no-comments
-  rule in their own file, so the rules hold even if the orchestrator forgets to pass them.
+  then read. When ponytail mode is on, the SubagentStart hook gives the ponytail rules to every
+  agent except `st-git`, `st-monitor`, `st-close`, `st-triage` and `st-research`. Agents that write
+  code carry the comment rule in their own file (no comments except `ponytail:` markers), so it
+  holds even if the orchestrator forgets to pass it.
 
 ## 3. Skills
 

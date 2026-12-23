@@ -10,7 +10,7 @@ model {
       summary 'Fires on startup, resume, clear and compact. It loads the handoff and the ponytail rules.'
     }
     subagent-start = event 'SubagentStart' {
-      summary 'Fires when Claude Code starts a subagent. It gives the subagent the ponytail rules.'
+      summary 'Fires when Claude Code starts a subagent. It gives the ponytail rules to each subagent that the matcher lets through.'
     }
     user-prompt-submit = event 'UserPromptSubmit' {
       summary 'Fires on each user prompt. It tracks the ponytail mode and adds the reply label for the current phase.'
@@ -139,7 +139,7 @@ model {
       }
     }
     ponytail-subagent-js = hook 'ponytail-subagent.js' {
-      summary 'Gives each subagent the ponytail rules when the ponytail mode is on.'
+      summary 'Gives the ponytail rules to each subagent that the matcher lets through, when the ponytail mode is on.'
       metadata {
         path 'hooks/ponytail/ponytail-subagent.js'
       }
@@ -182,7 +182,7 @@ model {
   events.session-start -[runs]-> hooks.st-session-start-sh 'matcher startup|resume|clear|compact'
   events.session-start -[runs]-> hooks.ponytail-activate-js 'matcher startup|resume|clear|compact'
   events.session-start -[runs]-> hooks.st-phase-py 'matcher resume|clear'
-  events.subagent-start -[runs]-> hooks.ponytail-subagent-js 'no matcher, every subagent'
+  events.subagent-start -[runs]-> hooks.ponytail-subagent-js 'matcher ^(?!stratum:st-(git|monitor|close|triage|research)$)'
   events.user-prompt-submit -[runs]-> hooks.ponytail-mode-tracker-js 'no matcher, every prompt'
   events.user-prompt-submit -[runs]-> hooks.st-phase-py 'no matcher, every prompt'
   events.post-tool-use -[runs]-> hooks.st-phase-py 'matcher Bash|Write|Edit|MultiEdit|Agent'

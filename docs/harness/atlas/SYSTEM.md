@@ -211,7 +211,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **Questions.**
 
-- **Q-B1** **Q-B1** The st-build agent gives the Fast-lane path as `changes/NNN-name.md` with no feature folder (`agents/st-build.md:19`), but /st-fast and the st-fast agent put it under `specs/<feature>/changes/` (`skills/st-fast/SKILL.md:14`, `agents/st-fast.md:39`). Which path is right?
+- **Q-B1** **Q-B1** The st-build agent gives the Fast-lane path as `changes/NNN-name.md` with no feature folder (`agents/st-build.md:17`), but /st-fast and the st-fast agent put it under `specs/<feature>/changes/` (`skills/st-fast/SKILL.md:14`, `agents/st-fast.md:39`). Which path is right?
 
 #### C · Lane and close agents
 
@@ -282,7 +282,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 2. **UserPromptSubmit** — Ponytail mode and the reply label for the phase.
 3. **PreToolUse** — Git guard on Bash, model on Agent, phase on Skill, approve lock on file tools.
 4. **PermissionRequest** — The approve hook answers for a worker.
-5. **SubagentStart** — Ponytail rules for the subagent.
+5. **SubagentStart** — Ponytail rules for most subagents.
 6. **SessionEnd and PreCompact** — Save the handoff facts.
 
 #### W · Git guard
@@ -305,7 +305,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **In one line.** The status bar under the prompt, and the ponytail rules that keep changes small.
 
-**What it does.** The status line shows the model, git, commit mode, ponytail level, the autonomous flag and the Token Weather line about how full the context is. Ponytail hooks give every session and subagent the "smallest change that works" rules and track the level you set.
+**What it does.** The status line shows the model, git, commit mode, ponytail level, the autonomous flag and the Token Weather line about how full the context is. Ponytail hooks give every session and most subagents the "smallest change that works" rules and track the level you set.
 
 **How it's built.** `statusline/st-statusline.sh` merges `statusline/powerline.json`, `statusline/themes.json` and `.stratum/powerline.json`. `hooks/token-weather.mjs` writes `.stratum/weather.json`. `hooks/ponytail/` holds eight files that set, track and pass on the live mode. LikeC4 ids: `statusline.st-statusline-sh`, `statusline.powerline-json`, `statusline.themes-json`, `hooks.token-weather-mjs`, `hooks.ponytail-activate-js`, `hooks.ponytail-config-js`, `hooks.ponytail-instructions-js`, `hooks.ponytail-map-js`, `hooks.ponytail-mode-tracker-js`, `hooks.ponytail-runtime-js`, `hooks.ponytail-statusline-sh`, `hooks.ponytail-subagent-js`, and the data `stratum.powerline-json`, `stratum.weather-json`, `outside.claude-ponytail-active`, `outside.claude-ponytail-modes`, `outside.config-ponytail-config-json`.
 
@@ -430,7 +430,7 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 - **Q-T3** (T) **Q-T3** /st-impeccable names `.claude/skills/st-impeccable/scripts` (`skills/st-impeccable/SKILL.md:19,82`), which is not this plugin's layout, and calls /impeccable, not /st-impeccable (`:84,86`). Should the paths and the command name change?
 - **Q-T4** (T) **Q-T4** /st-ponytail-help tells you to update and read the upstream ponytail plugin, not Stratum (`skills/st-ponytail-help/SKILL.md:64,70`). Should it point at Stratum?
 - **Q-F1** (F) **Q-F1** The model declares `specs/NNN-feature/gaps.md` (`docs/harness/model/data.c4:168`), but no skill, agent, procedure, script, hook or template names it. The gap report comes back as findings instead (`procedures/converge.md:29`, `agents/st-close.md:47`). Should a harness file write gaps.md?
-- **Q-B1** (B) **Q-B1** The st-build agent gives the Fast-lane path as `changes/NNN-name.md` with no feature folder (`agents/st-build.md:19`), but /st-fast and the st-fast agent put it under `specs/<feature>/changes/` (`skills/st-fast/SKILL.md:14`, `agents/st-fast.md:39`). Which path is right?
+- **Q-B1** (B) **Q-B1** The st-build agent gives the Fast-lane path as `changes/NNN-name.md` with no feature folder (`agents/st-build.md:17`), but /st-fast and the st-fast agent put it under `specs/<feature>/changes/` (`skills/st-fast/SKILL.md:14`, `agents/st-fast.md:39`). Which path is right?
 - **Q-C1** (C) **Q-C1** /st-close says it records defer and drop in spec.md (`skills/st-close/SKILL.md:32`), but the st-close agent only returns the list and has no record step (`agents/st-close.md:47-48`). Who writes the record?
 - ~~**Q-N1**~~ (N) ✓ 2026-12-11: the `.ps1` copy is gone. ponytail-activate.js copies only `ponytail-statusline.sh` (`hooks/ponytail/ponytail-activate.js:104`, `:123`).
 - **Q-N2** (N) **Q-N2** `ponytail-statusline.sh` is only copied (`hooks/ponytail/ponytail-activate.js:125`). Nothing in the repo runs it, and `statusline/st-statusline.sh:43` reads `.ponytail-active` itself. Keep it or remove it?
