@@ -272,6 +272,7 @@ phrases <<'EOF'
 #17 C4 failure list machine	skills/st-worker/SKILL.md	st-worker.sh list [--machine <m>]	<m>]` and show what exists
 #17 C4 wait machine	skills/st-worker/SKILL.md	st-worker.sh wait <id> [--machine <m>] --beat <scratchpad file> --deadline
 #17 C4 roster machine	skills/st-worker/SKILL.md	from the worker's roster row
+#17 roster name	skills/st-worker/SKILL.md	`worker-<id in lower case>`, machine
 #17 C4 answer machine	skills/st-worker/SKILL.md	bash <plugin root>/scripts/st-worker.sh answer <id> [--machine <m>] --keys <key>...
 #17 C4 answer text machine	skills/st-worker/SKILL.md	bash <plugin root>/scripts/st-worker.sh answer <id> --text <text> [--machine <m>]
 #17 C4 result machine	skills/st-worker/SKILL.md	bash <plugin root>/scripts/st-worker.sh result <id> [--machine <m>]

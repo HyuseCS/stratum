@@ -28,7 +28,7 @@ line of the file, because the test greps it with `grep -qF`.
      `/stratum:st-fast, feature specs/<NNN-name>` (no feature folder: ask the user), and a task with no
      code change (text, docs) gets `plain edit, no lane` (D40). A headless worker takes no lane. A request that names headless and a lane: ask the user. For a saved machine, the repo path there (unknown: ask the user).
   3. Record the base: `git rev-parse HEAD` of the current branch before the first `start`. This sha is `<base>` in step 8.
-     Write the roster to a scratchpad file: one line per worker, `worker-<id>`, machine (`local`
+     Write the roster to a scratchpad file: one line per worker, `worker-<id in lower case>`, machine (`local`
      for this machine), branch (`worker-<id>`), task id, split by TAB. Write each task text to its
      own scratchpad file.
   4. Start one worker per task, each value as one quoted argument, and `--machine "<m>" --repo "<path>"` only for a saved machine:
