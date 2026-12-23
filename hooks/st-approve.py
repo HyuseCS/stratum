@@ -14,6 +14,8 @@ import time
 REASON = ".stratum/approve/, .stratum/autonomous, .stratum/worker and .stratum/git-guard.json are written only by the orchestrator."
 GRANT_REASON = (".stratum/st-grant.json, .stratum/st-gates.json and .stratum/typed are written only by "
                 "Stratum hooks and the user.")
+GUARD_REASON = ("This changes the git guard settings (.stratum/git-guard.json). Only you set them: allow it only if "
+                "you asked for this change.")
 GRANT_FILES = re.compile(r"/\.stratum/(?:st-(?:grant|typed|gates)\.json|typed(?:/.*)?)$")
 GRANT_NAME = re.compile(r"(?<![\w.-])st-(?:grant|typed|gates)\.json(?![\w.-])|\.stratum/typed(?![\w.-])")
 GRANT_NAMES = ("st-grant.json", "st-gates.json", "st-typed.json")
@@ -31,6 +33,9 @@ COMMIT_VALUE_OPTS = {"-m", "--message", "-F", "--file", "--author", "--date", "-
 COMMIT_FLAGS = {"-s", "--signoff", "-q", "--quiet", "-v", "--verbose", "-e", "--edit", "--no-edit"}
 ADD_FLAGS = {"-v", "--verbose"}
 GUARD_READS = {"cat", "head", "tail", "jq", "grep", "wc", "ls", "stat", "diff"}
+GUARD_GIT_OUTPUT = {"diff", "log", "show"}
+GUARD_GIT = {"add", "commit", "status"} | GUARD_GIT_OUTPUT
+EXPANDS = re.compile(r"[${*?\[]")
 G = r"\bgit\b[^;&|\n]*"
 # ponytail: the never list matches text, the orchestrator's approve rule is the main check; move to a full shell parser if a bypass shows up in use
 NEVER = re.compile("|".join([
@@ -133,8 +138,31 @@ def stratum_part(p):
     return ".stratum" in p or bool(GLOB.search(p) and p.startswith(".") and fnmatch.fnmatchcase(".stratum", p))
 
 
+def path_forms(cwd, value):
+    joined = os.path.join(cwd, value)
+    try:
+        return os.path.normpath(joined), os.path.realpath(joined)
+    except ValueError:
+        return (os.path.normpath(joined),)
+
+
+# ponytail: a Bash write is found by the name git-guard.json in its text, the shell tricks of lock 2 get past it, match the globs of the name like grant_glob() if one shows up in use
+def guard_write(data, cwd, plain_git=False):
+    tool = data.get("tool_name")
+    ti = data.get("tool_input") or {}
+    if tool == "Bash":
+        command = str(ti.get("command") or "")
+        text = strip_quotes(command + "\n" + JOIN.sub(r"\1", command))
+        return "git-guard.json" in text.lower() and not guard_read(command, plain_git)
+    return tool in EDIT_TOOLS and any(p.lower().endswith("/.stratum/git-guard.json")
+                                      for key in ("file_path", "notebook_path") if isinstance(ti.get(key), str)
+                                      for p in path_forms(cwd, ti[key]))
+
+
 # ponytail: lock 2 is a text check, not a wall (workers run as the same OS user); shell tricks get past it, for example run-time paths (a variable or command output), escape codes that spell .stratum, brace splits inside a name, interpreters, a glob after a cd, a ~ path through a symlink, a rename of the whole .stratum folder and a Grep over the whole root, only OS isolation (a sandbox) is a real wall, move there if workers turn hostile
 def lock2(data, cwd):
+    if guard_write(data, cwd):
+        return True
     tool = data.get("tool_name")
     ti = data.get("tool_input") or {}
     if tool == "Bash":
@@ -143,8 +171,6 @@ def lock2(data, cwd):
         words = [posixpath.normpath(w) for w in re.split(r"[\s;&|()<>`]+", strip_quotes(text)) if w]
         if any(".stratum/approve" in w or ".stratum/autonomous" in w
                or re.search(r"\.stratum/worker(?![\w.-])", w) for w in words):
-            return True
-        if any("git-guard.json" in w.lower() for w in words) and not guard_read(command):
             return True
         pieces = [[p for p in re.split(r"[/{},]", w) if p] for w in words]
         marks = [[stratum_part(p) for p in ps] for ps in pieces]
@@ -165,11 +191,8 @@ def lock2(data, cwd):
     keys = {"Grep": ("path", "glob"), "Glob": ("path", "pattern")}.get(tool, ("file_path", "notebook_path"))
     for key in keys:
         value = ti.get(key)
-        if isinstance(value, str) and value:
-            joined = os.path.join(cwd, value)
-            if any(locked_path(p) or tool in EDIT_TOOLS and p.lower().endswith("/.stratum/git-guard.json")
-                   for p in (os.path.normpath(joined), os.path.realpath(joined))):
-                return True
+        if isinstance(value, str) and value and any(locked_path(p) for p in path_forms(cwd, value)):
+            return True
     return False
 
 
@@ -196,10 +219,8 @@ def grant_lock(data, cwd):
         return False
     for key in ("file_path", "notebook_path"):
         value = ti.get(key)
-        if isinstance(value, str) and value:
-            joined = os.path.join(cwd, value)
-            if any(GRANT_FILES.search(p.lower()) for p in (os.path.normpath(joined), os.path.realpath(joined))):
-                return True
+        if isinstance(value, str) and value and any(GRANT_FILES.search(p.lower()) for p in path_forms(cwd, value)):
+            return True
     return False
 
 
@@ -256,7 +277,7 @@ def shell_tokens(command, commenters=""):
     return list(lex)
 
 
-def guard_read(command):
+def guard_read(command, plain_git=False):
     if unjudgeable(command):
         return False
     try:
@@ -266,7 +287,7 @@ def guard_read(command):
     except ValueError:
         return False
     start, target = True, False
-    for tok, nxt in zip(tokens, tokens[1:] + [""]):
+    for prev, tok, nxt in zip([""] + tokens, tokens, tokens[1:] + [""]):
         if target:
             target = False
         elif tok and set(tok) <= set("&|;()<>"):
@@ -277,9 +298,12 @@ def guard_read(command):
             else:
                 start = True
         elif start:
-            if tok not in GUARD_READS:
+            form = plain_git and tok == "git" and prev != "/dev/null" and nxt in GUARD_GIT
+            if not form and tok not in GUARD_READS or form and nxt in GUARD_GIT_OUTPUT and EXPANDS.search(command):
                 return False
             start = False
+        elif form and tok.startswith("--ou"):
+            return False
     return True
 
 
@@ -581,12 +605,16 @@ def monitor_ok(data, cwd):
     return folder is not None and (monitor_owner(folder, agent_id) or "owner")
 
 
-def deny(reason):
+def decide(decision, reason):
     sys.stdout.write(json.dumps({"hookSpecificOutput": {
         "hookEventName": "PreToolUse",
-        "permissionDecision": "deny",
+        "permissionDecision": decision,
         "permissionDecisionReason": reason,
     }}) + "\n")
+
+
+def deny(reason):
+    decide("deny", reason)
 
 
 def render(path):
@@ -631,6 +659,8 @@ def main():
                 ok = monitor_ok(data, cwd)
                 if ok is not True:
                     deny(MONITOR_OWNER_REASON if ok == "owner" else MONITOR_REASON)
+            elif guard_write(data, cwd, True):
+                decide("ask", GUARD_REASON)
         elif event == "PermissionRequest":
             request(data, cwd)
     except Exception:
