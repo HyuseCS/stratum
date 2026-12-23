@@ -45,7 +45,7 @@ Run every `wait` and the `st-advisor.sh round` call with a Bash timeout of 60000
 End with `needs you`, and send no yes, for:
 
 - An action on the never list, a push, an action the worker's own classifier blocked, or one you do not recognise.
-- A gate of a lane: "Do you agree the spec?", an open decision or the gate of Plan, "OK to build?", the Fast-lane change plan, a Design gate or the design tool stop, the Close gate, the st-pr gate.
+- A gate of a lane: "Do you agree the spec?", an open decision or the gate of Plan, "OK to build?", the Fast-lane change plan, a Design gate or the design tool stop, the Close gate, the st-pr gate, a question of the st-pr loop.
 - A question about privacy, access, the data model, contracts, secrets, money or a high cost, an action that cannot be undone, or an action that reaches an audience.
 - A spec, scope or approach question, unless all the steps of Big decisions hold.
 - A question you are not sure about: whether it is small, or whether it is in one of the kinds above.
