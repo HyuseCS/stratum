@@ -67,7 +67,7 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 | `st-fast` | vc fast-mode | Sonnet | No | Fast-lane change plans. |
 | `st-quick` | vc quick-fix | Sonnet | Yes | Quick-lane edits. |
 | `st-close` | vc update-process + Spec Kit converge | Sonnet | Docs only | Drift fixes, gap report, lessons, shortcut list. |
-| `st-git` | vc git-manager | Sonnet | Git only | Commits each finished task, exact paths. |
+| `st-git` | vc git-manager | Sonnet | Git only | Commits the given files on `/stratum:st-git` only. In a lane the orchestrator commits (`skills/st/commit.md`). |
 | `st-impeccable` | impeccable audit | Opus | No | Background impeccable audit. Read-only. |
 | `st-ponytail-audit` | ponytail audit | Opus | No | Background quality audit. Read-only. |
 | `st-ponytail-debt` | ponytail debt | Sonnet | No | Background `ponytail:` ledger. Read-only. |
@@ -99,7 +99,8 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 | `st-update [folder]` | Audit the project's Stratum files in every checkout, then update the install, statusline and harness lines after one OK. |
 | `st-handoff` | Write the session handoff. |
 | `st-pr [base]` | Open a PR: facts from git and the spec, one gate, a draft that becomes ready when CI passes. |
-| `st-review`, `st-test`, `st-git` | Run one Build-loop agent on demand, then the check the orchestrator runs after it in a lane. |
+| `st-review`, `st-test` | Run one Build-loop agent on demand, then the check the orchestrator runs after it in a lane. |
+| `st-git [files...]` | Commit on demand through the `st-git` agent, then check the commit's file list. |
 | `st-triage <issue#>...` | Check GitHub issues against the code and git history: verdict, what is built, blocker, next step. Read-only. |
 | `st-research <words>` | Research on demand: scope and numbered questions, facts with cites from the code and the web, one research file. No plan needed. |
 | `st-herdr-workspace <folder>` | Open a project folder as a new herdr workspace with the full or basic layout, here or on a saved machine. |
@@ -141,7 +142,9 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 **Build loop**
 
 1. Per task: `st-test` writes the test and shows it fails → `st-build` builds until it passes →
-   the orchestrator re-runs the test and checks the diff has no added comments → `st-git` commits.
+   the orchestrator re-runs the test, checks the diff has no added comments, and commits the task's exact
+   paths itself (`skills/st/commit.md`): it looks for files that are already staged first, and checks the
+   commit's file list after.
 2. A test still red after 2 tries goes to the advisor, then to a new `st-build` for a debug try (`skills/st-build/debug.md`).
 3. Per story: `st-review` on the story's diff (correctness, security, plan fit,
    over-engineering), impeccable for screens,
@@ -161,7 +164,7 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
    Changes to the constitution or the harness are proposed, never applied by the agent.
 4. Shortcuts: `scripts/st-shortcuts.sh` lists the `ponytail:` markers the feature's diff adds. A
    routine marker (it names its limit and, after a comma, when to upgrade) is one report line. For
-   each other marker the user picks fix now (st-build, st-verify, st-git commit) or keep (no record:
+   each other marker the user picks fix now (st-build, st-verify, commit) or keep (no record:
    st-ponytail-debt finds the marker).
 
 ### Fast lane
@@ -261,7 +264,8 @@ dependency.
   - Push, `rebase`, and `commit --amend` always ask.
   - Always blocked: `git config`, `git add -A`, `git add .`, `--no-verify` (and `-n` on commit), remote branch delete (and `--mirror`
     or `--prune` on push).
-  - Blocked by agent: `git add` and `git commit` from a Stratum agent other than `st-git` (the hook input's `agent_type`),
+  - Blocked by agent: `git add` and `git commit` from a Stratum agent other than `st-git` (the hook input's `agent_type`;
+    the orchestrator has none, so it commits),
     when the target shares the git common folder of the session's repo. Another repo follows the rules above.
 - **D18. Handoff.**
   - `st-handoff` writes `.stratum/handoff.md`: goal, decisions, lane, phase and task, open

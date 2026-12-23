@@ -10,7 +10,8 @@ Every Stratum skill and agent. The [README](../README.md) shows how to start.
 | `st-full`, `st-fast`, `st-quick` | Force a lane. |
 | `st-design <task>` | Design lane: design file, reference screen or new page, checked before you see it. |
 | `st-define`, `st-plan`, `st-inspect`, `st-build`, `st-close` | Run or resume one Full-lane phase. |
-| `st-review`, `st-test`, `st-git` | Run one Build-loop agent on demand. A missing feature comes from `.stratum/state.json`, a missing range is `main..HEAD`. |
+| `st-review`, `st-test` | Run one Build-loop agent on demand. A missing feature comes from `.stratum/state.json`, a missing range is `main..HEAD`. |
+| `st-git [files...]` | Commit on demand, only the files you name or pick. |
 | `st-triage <issue#>...` | Check GitHub issues against the code and git history, read-only: verdict, what is built, blocker, next step. |
 | `st-advisor [base \| #PR] [plan file]` | On-demand Codex review of finished work with no spec folder, from the base to HEAD. A PR gets a CodeRabbit review too. |
 | `st-research <words>` | Research on demand: a scope and numbered questions, facts with cites from the code and the web, one research file. No plan or feature needed. |
@@ -49,7 +50,7 @@ All skills are called as `/stratum:<name>`.
 | `st-fast` | Sonnet | Fast-lane change plans |
 | `st-quick` | Sonnet | Quick-lane edits (one file) |
 | `st-close` | Sonnet | Drift fixes, gap report, lessons, shortcut list |
-| `st-git` | Sonnet | Commits each finished task, exact paths only |
+| `st-git` | Sonnet | Commits the given files on `/stratum:st-git`, exact paths only. In a lane the main session commits |
 | `st-impeccable` | Opus | Background impeccable audit, read-only |
 | `st-ponytail-audit` | Opus | Background ponytail audit, read-only |
 | `st-ponytail-debt` | Sonnet | Background ponytail debt ledger, read-only |

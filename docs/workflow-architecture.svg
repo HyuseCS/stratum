@@ -168,7 +168,7 @@
   <path class="rule" d="M32 1127H1008 M353 1140V1200 M677 1140V1200"/>
   <text class="step" x="32" y="1154">Agents and checks</text>
   <text class="body" x="32" y="1177">st-verify.sh re-runs agent tests.</text>
-  <text class="body" x="32" y="1198">st-git commits the specified paths.</text>
+  <text class="body" x="32" y="1198">The orchestrator commits exact paths.</text>
   <text class="step" x="373" y="1154">Advisors</text>
   <text class="body" x="373" y="1177">Risk and settings select Codex or</text>
   <text class="body" x="373" y="1198">/advisor, both, or neither.</text>
