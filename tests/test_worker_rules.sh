@@ -39,7 +39,7 @@ W15|README.md|In autonomous build mode a worker's permission prompt goes to the 
 TD2|specs/010-workflow-overhaul/spec.md|small and safe (its test command,
 TD3|specs/010-workflow-overhaul/spec.md|worker's test command word for word (feature 038)
 TD5|skills/st-worker/SKILL.md|kept the command out
-TD7|docs/harness/model/hooks.c4|a request only for the worker test command
+TD7|docs/harness/model/hooks.c4|asks the orchestrator for the worker test command
 TD8|docs/harness/model/data.c4|the session id and the test command
 TD9|docs/harness/model/scripts.c4|owns, session and test files
 TD11|skills/st-worker/SKILL.md|`answer` refuses it and sends

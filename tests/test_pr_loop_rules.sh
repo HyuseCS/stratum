@@ -206,6 +206,8 @@ C6.7	gone	docs/harness/model/hooks.c4	In an autonomous run it writes a request o
 C6.7	gone	docs/harness/model/hooks.c4	'commit mode, destructive git modes and guarded branch'
 C6.7	gone	docs/harness/model/hooks.c4	'deny for locked paths, allow after an ok answer'
 C6.7	gone	docs/harness/model/skills-tools.c4	'review point, base and optional plan file'
+C6.7	gone	docs/harness/model/skills-tools.c4	becomes ready when CI passes
+C6.7	gone	docs/harness/model/skills-tools.c4	eight guard modes
 C6.7	gone	docs/harness/atlas/data.mjs	One push can pass with no question
 C6.7	gone	docs/harness/atlas/SYSTEM.md	One push can pass with no question
 C6.7	gone	docs/harness/atlas/atlas.html	One push can pass with no question
