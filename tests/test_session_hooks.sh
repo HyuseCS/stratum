@@ -7,11 +7,10 @@ fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
 proj="$tmp/proj"
-mkdir -p "$proj/.stratum" "$proj/specs/001-x"
+mkdir -p "$proj/.stratum"
 git -C "$proj" init -q
 git -C "$proj" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "first commit"
 echo '{"phase":"implement","lane":"full","feature_directory":"specs/001-x"}' > "$proj/.stratum/state.json"
-printf -- '- [x] T001 a\n- [X] T002 b\n- [ ] T003 c\nnot a task\n' > "$proj/specs/001-x/tasks.md"
 printf '# Handoff\n\nNext step: write tests.\n' > "$proj/.stratum/handoff.md"
 touch "$proj/dirty.txt"
 
@@ -21,16 +20,14 @@ bash "$root/hooks/st-handoff-facts.sh"
 h="$proj/.stratum/handoff.md"
 check "one facts block" '[ "$(grep -c "st-facts:start" "$h")" = 1 ] && [ "$(grep -c "st-facts:end" "$h")" = 1 ]'
 check "user text kept" 'grep -q "Next step: write tests." "$h"'
-check "tasks 2/3" 'grep -q "Tasks: 2/3" "$h"'
-check "phase and lane" 'grep -q "Phase: implement | Lane: full | Feature: 001-x" "$h"'
 check "commit listed" 'grep -q "first commit" "$h"'
+check "no phase, lane, feature or tasks" '! grep -qE "(Phase|Lane|Feature|Tasks):" "$h"'
 check "dirty file listed" 'grep -q "dirty.txt" "$h"'
 
 noproj="$tmp/plain"; mkdir -p "$noproj"
 CLAUDE_PROJECT_DIR="$noproj" bash "$root/hooks/st-handoff-facts.sh"
 check "no .stratum, no file" '[ ! -e "$noproj/.stratum" ]'
 
-marker=$(grep -m1 -v '^\s*$' "$root/sr-opus-5.md")
 out=$(HOME="$tmp/home" bash "$root/hooks/st-session-start.sh")
 check "handoff printed" 'grep -q "Session handoff" <<<"$out" && grep -q "Next step: write tests." <<<"$out"'
 sumrule="show the user a summary of this handoff in at most 3 lines"
@@ -54,7 +51,6 @@ for a in "$root"/agents/*.md; do
   n=$(basename "$a" .md)
   check "agents/$n.md starts its report with [$n]" 'grep -qF "\`[$n]\`" "$a"'
 done
-check "sr-opus-5 never printed" '[ -n "$marker" ] && ! grep -qF -- "$marker" <<<"$out"'
 
 out=$(HOME="$tmp/home" CLAUDE_PROJECT_DIR="$noproj" bash "$root/hooks/st-session-start.sh")
 check "no .stratum, no label rule" '! grep -qF "[Orchestrator]" <<<"$out"'

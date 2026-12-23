@@ -12,12 +12,13 @@ Plugin root (`<plugin root>`) is two levels up from this skill's base directory.
 
 1. Read `<project>/.stratum/state.json`. If there is no `feature_directory`, stop and tell the
    user to run `/stratum:st-define`.
+2. From the project root, run `bash <plugin root>/scripts/check-prerequisites.sh --require-spec --require-plan --require-tasks`.
+   On a non-zero exit, show its `ERROR:` line and stop: do not start the agent.
 
 ## Steps
 
 1. Note `git status --porcelain` and `git diff -- <feature>/plan.md`.
    Start the `st-inspect` subagent (`stratum:st-inspect`) with absolute paths: plugin root, project root, feature dir.
-   Tell it: follow `<plugin root>/procedures/analyze.md` (`<PLUGIN_ROOT>` is the plugin root), then its validate checks.
    After it returns, run `git status --porcelain` again: only `plan.md` may change.
    Run `git diff -- <feature>/plan.md` again and compare it with the noted diff: it touches only its `## Validate` section.
    Any other change is a finding.

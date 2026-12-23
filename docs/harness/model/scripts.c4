@@ -120,7 +120,6 @@ model {
   scripts.resolve-template-sh -[reads]-> plugin.templates-spec-md 'spec template path when no override'
   scripts.resolve-template-sh -[reads]-> plugin.templates-plan-md 'plan template path when no override'
   scripts.resolve-template-sh -[reads]-> plugin.templates-tasks-md 'tasks template path when no override'
-  scripts.resolve-template-sh -[reads]-> plugin.templates-checklist-md 'checklist template path when no override'
   scripts.resolve-template-sh -[reads]-> plugin.templates-constitution-md 'constitution template path when no override'
 
   scripts.st-advisor-sh -[reads]-> stratum.advisor-json 'mode, model and effort, from the worktree or the main checkout'

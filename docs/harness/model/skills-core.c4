@@ -25,7 +25,7 @@ model {
       }
     }
     st-define = skill '/st-define' {
-      summary 'Full-lane Define phase. Grills the user, has the spec written, clarifies gaps, runs the checklist and stops at the gate: user agrees the spec.'
+      summary 'Full-lane Define phase. Grills the user, has the spec written, clarifies gaps and stops at the gate: user agrees the spec.'
       metadata {
         path 'skills/st-define'
       }
@@ -74,7 +74,7 @@ model {
   skills.st -[reads]-> stratum.handoff-md 'last session handoff'
   skills.st -[reads]-> project.graphify-out-graph-report-md 'impact areas of the task'
   skills.st -[starts]-> skills.st-triage 'issue numbers'
-  skills.st -[passes]-> hooks.st-phase-py 'Lane line with the risk level'
+  skills.st -[passes]-> hooks.st-phase-py 'Lane line with the risk level, also on the first line of the skill args or agent prompt'
   skills.st -[passes]-> user 'lane and risk line, big decisions and the small-decision list'
   skills.st -[starts]-> skills.st-define 'feature description'
   skills.st -[starts]-> skills.st-plan 'feature in state.json'
@@ -127,7 +127,6 @@ model {
   skills.st-define -[starts]-> skills.st-grill 'feature description'
   skills.st-define -[reads]-> procedures.specify-md 'steps to write the spec'
   skills.st-define -[reads]-> procedures.clarify-md 'steps to clear open markers'
-  skills.st-define -[reads]-> procedures.checklist-md 'checklist steps for the impact areas'
   skills.st-define -[passes]-> user 'spec in short form and the agree question'
   skills.st-define -[starts]-> agents.st-git 'spec files to commit'
 
@@ -144,6 +143,7 @@ model {
   skills.st-plan -[starts]-> agents.st-git 'plan files and advisor.md'
 
   skills.st-inspect -[reads]-> stratum.state-json 'feature directory'
+  skills.st-inspect -[runs]-> scripts.check-prerequisites-sh '--require-spec --require-plan --require-tasks'
   skills.st-inspect -[starts]-> agents.st-inspect 'plugin root, project root and feature dir'
   skills.st-inspect -[reads]-> feature.plan-md 'plan.md diff, only Validate may change'
   skills.st-inspect -[reads]-> feature.tasks-md 'removed or renamed task ids'

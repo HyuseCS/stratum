@@ -1,17 +1,5 @@
 model {
   extend procedures {
-    analyze-md = procedure 'procedures/analyze.md' {
-      summary 'Read-only check of spec.md, plan.md and tasks.md against each other and the constitution. Returns a findings table, coverage and next actions.'
-      metadata {
-        path 'procedures/analyze.md'
-      }
-    }
-    checklist-md = procedure 'procedures/checklist.md' {
-      summary 'Asks up to 5 questions, then writes or appends a domain checklist that tests how well the requirements are written.'
-      metadata {
-        path 'procedures/checklist.md'
-      }
-    }
     clarify-md = procedure 'procedures/clarify.md' {
       summary 'Scans the spec for gaps and asks the user up to 5 questions, one at a time. Writes each answer into spec.md.'
       metadata {
@@ -61,22 +49,6 @@ model {
       }
     }
   }
-
-  procedures.analyze-md -[runs]-> scripts.check-prerequisites-sh '--require-spec --require-plan --require-tasks --include-tasks'
-  procedures.analyze-md -[reads]-> feature.spec-md 'requirements, success criteria, user stories'
-  procedures.analyze-md -[reads]-> feature.plan-md 'stack choices, phases, constraints'
-  procedures.analyze-md -[reads]-> feature.tasks-md 'task ids, phases, file paths'
-  procedures.analyze-md -[reads]-> stratum.constitution-md 'principles to check against'
-
-  procedures.checklist-md -[runs]-> scripts.check-prerequisites-sh '--require-spec --template checklist'
-  procedures.checklist-md -[reads]-> plugin.templates-checklist-md 'checklist structure'
-  procedures.checklist-md -[reads]-> stratum.templates 'project checklist template, if set'
-  procedures.checklist-md -[reads]-> stratum.constitution-md 'project principles'
-  procedures.checklist-md -[reads]-> feature.spec-md 'requirements and scope'
-  procedures.checklist-md -[reads]-> feature.plan-md 'technical details, if present'
-  procedures.checklist-md -[reads]-> feature.tasks-md 'tasks, if present'
-  procedures.checklist-md -[writes]-> feature.checklists 'domain checklist of CHK items, new or appended'
-  procedures.checklist-md -[passes]-> user 'up to 5 clarifying questions'
 
   procedures.clarify-md -[runs]-> scripts.check-prerequisites-sh '--paths-only'
   procedures.clarify-md -[reads]-> stratum.constitution-md 'project principles'

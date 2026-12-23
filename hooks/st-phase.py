@@ -24,6 +24,7 @@ NAME = re.compile(r"/stratum:st-([a-z][a-z-]*)(?:\s|$)")
 SKILLS = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "skills")
 PRE = r"^(?:\[[^\]\n]*\][ \t]*)?(?:- )?(?:\*\*|`)?"
 RISK = re.compile(PRE + r"Lane: ([A-Za-z]+), risk ((?i:high|normal|low|none))\b", re.M)
+HEADER = re.compile(RISK.pattern + r"\.?(?:\*\*|`)?[ \t]*$", re.M)
 ASK = re.compile(r"\s*risk (high|normal|low|none)\s*", re.I)
 DONE = re.compile(PRE + r"Phase: done\.?(?:\*\*|`)?[ \t]*$", re.M)
 CLEAR = re.compile(PRE + r"Build done\.?(?:\*\*|`)?[ \t]*$", re.M)
@@ -31,6 +32,9 @@ SPEC = re.compile(r"[A-Za-z0-9._-]+")
 OWN = re.compile(r"[A-Za-z0-9_-]{1,128}")
 START = "\x00lane"
 STARTS = re.compile(START + "([a-z-]*)")
+INPUT = "\x00input"
+TOOLS = re.compile(f"^.*(?:{START}[a-z-]*|{INPUT})$", re.M)
+CODERS = ("stratum:st-build", "stratum:st-quick")
 GATE_MARK = 'Stratum gate: an answer other than "yes" or "yes, commit auto" ends the run grants.'
 OFFER = '"yes", or "yes, commit auto"'
 TASK = re.compile(r"\s*/stratum:st(?:-full|-fast|-define)?[ \t]+\S.*?[ \t]"
@@ -79,6 +83,25 @@ def lane_start(b):
     return m.group(1) if m and (m.group(1) in PHASES or m.group(1) == "design") else None
 
 
+def lane_input(b):
+    i = b.get("input")
+    if lane_start(b):
+        words = i.get("args")
+    elif b.get("type") == "tool_use" and b.get("name") == "Agent" and isinstance(i, dict) \
+            and i.get("subagent_type") in CODERS:
+        words = i.get("prompt")
+    else:
+        return []
+    said = isinstance(words, str) and HEADER.match(words.lstrip())
+    return [f"Lane: {said[1]}, risk {said[2]}{INPUT}"] if said else []
+
+
+def block_text(b):
+    if b.get("type") == "text":
+        return [b["text"]] if isinstance(b.get("text"), str) else []
+    return lane_input(b) + ([START + lane_start(b)] if lane_start(b) else [])
+
+
 def turn_text(path, pid, skip=None):
     texts = []
     mine = 0
@@ -120,9 +143,7 @@ def turn_text(path, pid, skip=None):
                             continue
                         return "\n".join(reversed(texts))
                     if kind == "assistant" and isinstance(content, list):
-                        texts += [START + lane_start(b) if lane_start(b) else b["text"] for b in reversed(content)
-                                  if isinstance(b, dict) and (lane_start(b) or b.get("type") == "text"
-                                                              and isinstance(b.get("text"), str))]
+                        texts += [t for b in reversed(content) if isinstance(b, dict) for t in reversed(block_text(b))]
     except Exception:
         return ""
     return "\n".join(reversed(texts))
@@ -242,9 +263,11 @@ def main():
     if not data.get("agent_id") and (event == "Stop" or tool == "Agent" or (tool == "Skill" and event == "PreToolUse")):
         text = turn_text(data.get("transcript_path"), data.get("prompt_id"))
         last = data.get("last_assistant_message")
-        if event == "Stop" and isinstance(last, str) and not ("\n" + STARTS.sub("", text).rstrip()).endswith(
+        if event == "Stop" and isinstance(last, str) and not ("\n" + TOOLS.sub("", text).rstrip()).endswith(
                 "\n" + last.rstrip()):
             text += "\n" + last
+        if event == "PreToolUse":
+            text = "\n".join([text] + lane_input({"type": "tool_use", "name": tool, "input": data.get("tool_input")}))
     ask = prompt and ASK.fullmatch(data["prompt"])
     found = RISK.findall(text)
     said = found[-1][0].lower() if found else None
@@ -277,7 +300,7 @@ def main():
         p = data["prompt"]
         n = norm(p)
         valid = functools.cache(lambda: typed(stamp, data, p))
-        reply = functools.cache(lambda: STARTS.sub("", turn_text(data.get("transcript_path"), None, p)))
+        reply = functools.cache(lambda: TOOLS.sub("", turn_text(data.get("transcript_path"), None, p)))
         gate = state.get("phase") == "inspect" or state.get("lane") == "fast" and state.get("phase") == "fast"
         if LANE.match(p) and live() and rec.get("prompt_id") != data.get("prompt_id"):
             stop(BOTH, "new run")
@@ -330,7 +353,7 @@ def main():
             state["phase"] = None
         if phase == "define":
             desc = data["prompt"].lstrip()[m.end():] if prompt else (data.get("tool_input") or {}).get("args")
-            if isinstance(desc, str) and desc.strip():
+            if isinstance(desc, str) and HEADER.sub("", desc.lstrip(), count=1).strip():
                 state["define_before"] = sorted(folders(d))
             else:
                 state.pop("define_before", None)
