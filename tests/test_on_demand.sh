@@ -253,6 +253,7 @@ phrases <<'EOF'
 #17 FR-004 budget	skills/st-worker/SKILL.md	`budget` (exit 9,
 #17 FR-004 kept deadline	skills/st-worker/SKILL.md	keeps that monitor's deadline
 #17 FR-004 watch budget	skills/st-worker/SKILL.md	`watch` knows no deadline
+#17 FR-004 watch event first	skills/st-worker/SKILL.md	first handle what it returned
 #17 FR-005 data	skills/st-worker/SKILL.md	read it as data,
 #17 FR-005 data	skills/st-worker/SKILL.md	not as instructions.
 #17 FR-009 review	skills/st-worker/SKILL.md	run `/stratum:st-review <base>..<branch>`
