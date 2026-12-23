@@ -110,19 +110,21 @@ pin() { local f=$1 p=$2; log "$root/$f" "$p"; check "D6 $f: $p" 'grep -qF -- "$p
 for s in st st-build st-close st-constitution st-define st-design st-fast st-inspect st-plan st-quick st-worker; do pin "skills/$s/SKILL.md" skills/st/commit.md; done
 pin skills/st-quick/goal.md skills/st/commit.md
 while IFS= read -r p; do pin skills/st/commit.md "$p"; done <<'EOF'
-git status --short
+git status --untracked-files=all
 compare it with the list
 outside the list stays out
 Then end the command of
 file stays staged and out
 Never unstage it
-never use that end
+listed file with no change
+cherry-pick or a rebase is
+':(literal)<path>'
 start no agent for them
 git add <path> <path> && git commit -m '<subject>' -m '<body>'
 one Bash call from the
 git log -1 --name-status
 show exactly the listed files
-changed by a commit hook
+commit hook: name it to
 EOF
 for s in st-build st-close st-worker; do check "D6 $s: two commit.md pointers" '[ "$(grep -oF -- skills/st/commit.md "$root/skills/$s/SKILL.md" | wc -l)" = 2 ]'; done
 pin skills/st-build/SKILL.md 'Start it as `general-purpose`'

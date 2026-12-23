@@ -786,6 +786,12 @@ class ApproveHookTest(unittest.TestCase):
             with self.subTest(command=command):
                 self.assertSilent(self.bash(command))
 
+    def test_literal_path_is_checked_as_the_file(self):
+        self.commit_setup()
+        form = "git add ':(literal)%s' && git commit -m x -- ':(literal)%s'"
+        self.assertEqual(self.assertSent(self.bash(form % (("src/a.py",) * 2))).get("staged"), ["src/a.py"])
+        self.assertSilent(self.bash(form % (("src/b.py",) * 2)))
+
     def test_rename_of_an_unowned_file_is_not_sent(self):
         command = "git add src/new.py && git commit -m x"
         self.commit_setup(owns="src/new.py\nsrc/a.py\n")

@@ -396,7 +396,8 @@ def commit_check(root, cwd, command, commands):
     if cached is None:
         return drop(root, "git-error", "", command)
     staged = set(cached.splitlines())
-    staged |= {os.path.relpath(os.path.normpath(os.path.join(cwd, p)), root) for p in paths}
+    staged |= {os.path.relpath(os.path.normpath(os.path.join(cwd, p.removeprefix(":(literal)"))), root)
+               for p in paths}
     if not staged <= owns:
         return drop(root, "outside-owns", sorted(staged - owns)[0], command)
     return {"branch": branch, "staged": sorted(staged)}

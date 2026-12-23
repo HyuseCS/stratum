@@ -27,7 +27,6 @@ VALUES = {"commit": ("mFCct", ("--message", "--file", "--reuse-message", "--reed
           "push": ("o", ("--push-option", "--repo", "--receive-pack", "--exec", "--recurse-submodules")),
           "am": ("Cp", ("--patch-format", "--resolvemsg", "--directory", "--exclude", "--include", "--whitespace",
                         "--quoted-cr", "--empty"))}
-PLAIN_PATH = re.compile(r"[\w./@+,= -]*\w")
 NO_VERIFY = {"commit": re.compile(r"-[aeiopqsvz]*n"), "am": re.compile(r"-[3ckimqrsu]*n")}
 TOKEN = re.compile(r"""[ \t]*(?:(\d*(?:<<-|<<<|<>|>\||[<>][<>&]?)|&>>?)|([;&|]+)|([()])"""
                    r"""|((?:[^\s;&|()<>'"\\]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")+))""")
@@ -450,11 +449,7 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, 
         head = f"git commit (commit: {m})" + (" with --amend rewrites the last commit" if amend else "") \
             + (" may target another folder or branch" if elsewhere else "") \
             + (" sets -c trailer.*, which can add a trailer the guard cannot read" if trailer else "")
-        paths = [a for _, a, flag in words if not flag]
-        only = paths and not elsewhere and set(flags) <= {"-m"} and all(
-            PLAIN_PATH.fullmatch(p) and not os.path.isdir(os.path.join(cwd or "", p)) for p in paths)
-        return decision, head + "\n" + staged_summary(gitdir) \
-            + ("\nThis command commits only the paths it names, not the other staged files." if only else "")
+        return decision, head + "\n" + staged_summary(gitdir)
     if sub == "push":
         if short_has(args, "d") or any(a.startswith(":") for a in args) \
                 or any(abbrev(o, f) for o in flags for f in ("--delete", "--mirror", "--prune")):
