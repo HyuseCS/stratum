@@ -162,8 +162,9 @@ the change is in the working tree, nothing is committed by the worker, and no pr
 
 ### Edge Cases
 
-- The worker does not settle within the wait bound: the orchestrator reports "still working" with
-  the pane id, leaves everything open, and asks the user whether to wait more or stop it.
+- The worker does not settle within the wait bound: the orchestrator waits again and asks nothing.
+  When its pane and worktree stay still for 3 bounds (`stalled`), the orchestrator tells the user
+  with the pane id, leaves everything open, and asks whether to wait more or stop it.
 - The result file is missing after the worker settled: the orchestrator reads the pane as a
   fallback, reports "no result file", and does not merge.
 - The `/goal` evaluator judges the goal impossible: the pane stays open, the orchestrator reports

@@ -641,7 +641,8 @@ step`" .-> SkillsSt_triage
 path`" .-> SkillsSt_research
   AgentsSt_monitor -. "`end state, answers and big decisions`" .-> SkillsSt_worker
   AgentsSt_impeccable -. "`audit report`" .-> User
-  AgentsSt_ponytail_audit -. "`ranked cut list and net line`" .-> User
+  AgentsSt_ponytail_audit -. "`verdict, ranked findings and what was 
+not checked`" .-> User
   AgentsSt_ponytail_debt -. "`ledger rows by file`" .-> User
 ```
 

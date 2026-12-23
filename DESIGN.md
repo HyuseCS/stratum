@@ -69,7 +69,7 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 | `st-close` | vc update-process + Spec Kit converge | Sonnet | Docs only | Drift fixes, gap report, lessons, shortcut list. |
 | `st-git` | vc git-manager | Sonnet | Git only | Commits each finished task, exact paths. |
 | `st-impeccable` | impeccable audit | Opus | No | Background impeccable audit. Read-only. |
-| `st-ponytail-audit` | ponytail audit | Opus | No | Background over-engineering audit. Read-only. |
+| `st-ponytail-audit` | ponytail audit | Opus | No | Background quality audit. Read-only. |
 | `st-ponytail-debt` | ponytail debt | Sonnet | No | Background `ponytail:` ledger. Read-only. |
 | `st-triage` | issue #15 | Opus | No | Checks a GitHub issue against the code and git history. Read-only. |
 | `st-research` | issue #80 | Opus | Research file only | Answers numbered research questions with cites. Writes one research file. |
