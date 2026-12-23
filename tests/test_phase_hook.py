@@ -1605,7 +1605,7 @@ class PhaseHookTest(unittest.TestCase):
             self.assertEqual((state["phase"], state["lane"], state["risk"]), ("design", "design", "none"))
 
     def test_define_redo_with_lane_line(self):
-        os.makedirs(os.path.join(self.proj, "specs", "001-x"))
+        self.spec_folder("001-x")
         for args, want in (("Lane: full, risk high", None), ("Lane: full, risk high\nadd a search box", ["001-x"]),
                            ("  Lane: full, risk high", None),
                            ("Lane: full, risk high\nLane: quick, risk none", ["001-x"])):
@@ -1829,7 +1829,7 @@ class PhaseHookTest(unittest.TestCase):
             self.spec_folder(name)
         self.spec_folder("2420-parasat-area-step", spec=False)
         open(os.path.join(self.proj, "specs", "README.md"), "w").close()
-        listed = ["013-x", "015-y", "2420-parasat-area-step", "apps-own-lockfiles"]
+        listed = ["013-x", "015-y", "apps-own-lockfiles"]
         with self.subTest("prompt sets the list"):
             self.write_state(feature_directory="specs/001-x", phase="build", lane="full")
             self.prompt("/stratum:st-define x")
@@ -1901,6 +1901,15 @@ class PhaseHookTest(unittest.TestCase):
             before = self.raw()
             self.assertEqual(self.post_tool("Write"), "")
             self.assertEqual(self.raw(), before)
+        with self.subTest("new define reuses the folder of a stopped define"):
+            self.spec_folders_reset(old, phase="define", lane="full", feature_directory="specs/013-x")
+            self.spec_folder("016-a", spec=False)
+            self.skill("stratum:st-define", args="a")
+            self.spec_folder("016-a")
+            self.assertEqual(self.post_tool("Write"), "")
+            state = self.read_state()
+            self.assertEqual(state["feature_directory"], "specs/016-a")
+            self.assertNotIn("define_before", state)
         with self.subTest("program folder"):
             self.spec_folders_reset(old, phase="define", define_before=old)
             program = os.path.join(self.proj, "specs", "programs", "demo")
