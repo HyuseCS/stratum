@@ -60,7 +60,7 @@ The answer `ask` keeps its text of today, `git push sends commits to the remote.
 
 | Row | Case | Answer |
 |-----|------|--------|
-| NG38 | each of `2>/dev/null`, `>/dev/null`, `> out.txt`, `>> out.txt`, `&>/dev/null`, `2>&1`, `< in.txt`, `2>/dev/null >out.txt` and `X=1 2>/dev/null` in front of: `git push --force origin main`, `git push origin --delete x`, `git reset --hard`, `git commit --no-verify -m 'x'`, `git push origin main` | the answer of the command with no redirect |
+| NG38 | each of `2>/dev/null`, `>/dev/null`, `> out.txt`, `>> out.txt`, `&>/dev/null`, `2>&1`, `< in.txt`, `2>/dev/null >out.txt`, `X=1 2>/dev/null` and `{fd}>/dev/null` in front of: `git push --force origin main`, `git push origin --delete x`, `git reset --hard`, `git commit --no-verify -m 'x'`, `git push origin main` | the answer of the command with no redirect |
 | NG39 | push `auto`: `2>/dev/null git push origin <b>`, `2>/dev/null git remote set-url origin x`, `2>/dev/null git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/x`. A worker with its full push grant: `2>/dev/null git push origin <b>` | ask |
 | NG40 | `2>/dev/null git status`, `2>/dev/null ls`, `> out.txt echo git push` | nothing, as today |
 

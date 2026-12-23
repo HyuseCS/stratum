@@ -2270,7 +2270,7 @@ class UserPushTest(unittest.TestCase):
                 self.assertTrue(expected[1])
                 self.check([f"{redirect} {cmd}" for redirect in (
                     "2>/dev/null", ">/dev/null", "> out.txt", ">> out.txt", "&>/dev/null", "2>&1", "< in.txt",
-                    "2>/dev/null >out.txt", "X=1 2>/dev/null")], expected)
+                    "2>/dev/null >out.txt", "X=1 2>/dev/null", "{fd}>/dev/null")], expected)
 
     def test_ng39_redirect_in_front_is_not_the_whole_command(self):
         self.fixture()
