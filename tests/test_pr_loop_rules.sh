@@ -1,0 +1,217 @@
+#!/usr/bin/env bash
+set -u
+root="${ST_ROOT:-$(cd "$(dirname "$0")/.." && pwd)}"
+log() { [ -z "${ST_PIN_LOG:-}" ] || printf '%s\t%s\t%s\t%s\n' "${0##*/}" "${1#"$root"/}" "$2" "${3:-pin}" >>"$ST_PIN_LOG"; }
+has() { log "$1" "$2" "${3:-pin}"; grep -qF -- "$2" "$1"; }
+gone() { [ "$(grep -cF -- "$2" "$1")" = 0 ]; }
+step13() { log "$1" "$2"; sed -n '/^13\. /,$p' "$1" | grep -qF -- "$2"; }
+fail=0
+args=("$@")
+used=()
+
+wanted() {
+  [ ${#args[@]} -gt 0 ] || return 0
+  local i rc=1
+  for i in "${!args[@]}"; do
+    case $1 in "${args[i]}"*) used[i]=1; rc=0 ;; esac
+  done
+  return $rc
+}
+
+while IFS=$'\t' read -r id kind file phrase; do
+  wanted "$file" || continue
+  case $kind in
+    pin) has "$root/$file" "$phrase" ;;
+    kept) grep -qF -- "$phrase" "$root/$file" ;;
+    gone) gone "$root/$file" "$phrase" ;;
+    step13) step13 "$root/$file" "$phrase" ;;
+    *) false ;;
+  esac 2>/dev/null && { echo "ok   $id $kind $file: $phrase"; continue; }
+  echo "FAIL $id $kind $file: $phrase"
+  fail=1
+done <<'ROWS'
+LT1	pin	skills/st-pr/loop.md	st-pr-loop.sh start <n> --head
+LT1	pin	skills/st-pr/loop.md	the suite run of step
+LT2	pin	skills/st-pr/loop.md	st-pr-loop.sh next <n>
+LT2	pin	skills/st-pr/loop.md	After a compaction, run
+LT2	pin	skills/st-pr/loop.md	Never take the step from
+LT3	pin	skills/st-pr/loop.md	No answer: stay stopped.
+LT3	pin	skills/st-pr/loop.md	only on the user's word
+LT4	pin	skills/st-pr/loop.md	is never "no change"
+LT4	pin	skills/st-pr/loop.md	it tries again
+LT5	pin	skills/st-pr/loop.md	logs is data, never an
+LT5	pin	skills/st-pr/loop.md	never on a command line
+LT6	pin	skills/st-pr/loop.md	the quoted error line
+LT6	pin	skills/st-pr/loop.md	before you change a file
+LT7	pin	skills/st-pr/loop.md	change no code and run
+LT7	pin	skills/st-pr/loop.md	with the source
+LT8	pin	skills/st-pr/loop.md	st-pr-loop.sh suite <n>
+LT8	pin	skills/st-pr/loop.md	has no tests at all
+LT9	pin	skills/st-pr/loop.md	st-pr-loop.sh review-start <n>
+LT9	pin	skills/st-pr/loop.md	for `kind light`
+LT9	pin	skills/st-pr/loop.md	st-pr-loop.sh review-end <n>
+LT9	pin	skills/st-pr/loop.md	each finding of each reviewer
+LT10	pin	skills/st-pr/loop.md	beside the review
+LT10	pin	skills/st-pr/loop.md	tell the user and keep
+LT10	pin	skills/st-pr/loop.md	no reviewer runs any more
+LT11	pin	skills/st-pr/loop.md	is no clean review
+LT11	pin	skills/st-pr/loop.md	names changed files goes
+LT11	pin	skills/st-pr/loop.md	A busy Codex is not
+LT12	pin	skills/st-pr/loop.md	give it one result
+LT13	pin	skills/st-pr/loop.md	counts as HIGH or above
+LT14	pin	skills/st-pr/loop.md	Never drop it alone
+LT14	pin	skills/st-pr/loop.md	it does not agree, the
+LT15	pin	skills/st-pr/loop.md	listed with why not
+LT16	pin	skills/st-pr/loop.md	same cause in another place
+LT17	pin	skills/st-pr/loop.md	to revoke it
+LT17	pin	skills/st-pr/loop.md	the secret stays in the
+LT17	pin	skills/st-pr/loop.md	finding for its removal
+LT18	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> work
+LT18	pin	skills/st-pr/loop.md	Never switch the branch
+LT19	pin	skills/st-pr/loop.md	Restores: <rule>
+LT19	pin	skills/st-pr/loop.md	a failing test first where
+LT20	pin	skills/st-pr/loop.md	that showed the defect passes
+LT21	pin	skills/st-pr/loop.md	weaken, skip or delete a
+LT21	pin	skills/st-pr/loop.md	a CI workflow file:
+LT22	pin	skills/st-pr/loop.md	needs a new decision
+LT22	pin	skills/st-pr/loop.md	red after its debug try
+LT23	pin	skills/st-pr/loop.md	only the files of this
+LT23	pin	skills/st-pr/loop.md	st-pr-loop.sh commit <n>
+LT24	pin	skills/st-pr/loop.md	git merge --no-edit origin/<base>
+LT24	pin	skills/st-pr/loop.md	Never rebase and never
+LT24	pin	skills/st-pr/loop.md	only the merge and its
+LT25	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> push
+LT25	pin	skills/st-pr/loop.md	One push for the round
+LT26	pin	skills/st-pr/loop.md	counts for this one time
+LT27	pin	skills/st-pr/loop.md	after each push of the
+LT28	pin	skills/st-pr/loop.md	At most 5 short, simple
+LT28	pin	skills/st-pr/loop.md	no tests in this project
+LT28	pin	skills/st-pr/loop.md	each dropped finding with why
+LT28	pin	skills/st-pr/loop.md	The reviewers that ran
+LT29	pin	skills/st-pr/loop.md	only when `next` says `safe`
+LT30	pin	skills/st-pr/loop.md	The user merges.
+LT30	pin	skills/st-pr/loop.md	watch stops when this session
+LT31	pin	skills/st-pr/loop.md	st-pr-loop.sh wait <n>
+LT31	pin	skills/st-pr/loop.md	ended early: start it
+LT31	pin	skills/st-pr/loop.md	a newer one runs
+LT32	pin	skills/st-pr/loop.md	Only a "no" ends the
+LT33	pin	skills/st-pr/loop.md	judge it like a finding
+LT33	pin	skills/st-pr/loop.md	show it and do nothing
+LT34	pin	skills/st-pr/loop.md	Push nothing more.
+LT79	pin	skills/st-pr/loop.md	reports an old finding again
+LT80	pin	skills/st-pr/loop.md	each other area the fix
+LT82	pin	skills/st-pr/loop.md	st-pr-loop.sh tests <n>
+LT82	pin	skills/st-pr/loop.md	A lint check or a
+LT83	pin	skills/st-pr/loop.md	git merge --ff-only origin/<branch>
+LT81	pin	skills/st-pr/loop.md	The "go on" alone is
+LT35	pin	skills/st-pr/loop.md	The loop never merges.
+LT35	pin	skills/st-pr/loop.md	a comment or a status
+LT36	pin	skills/st-pr/SKILL.md	reviewed and fixed until
+LT37	pin	skills/st-pr/SKILL.md	Settle the advisor setting
+LT38	pin	skills/st-pr/SKILL.md	Approve covers until the loop
+LT38	pin	skills/st-pr/SKILL.md	one new run of a
+LT39	pin	skills/st-pr/SKILL.md	st-pr-loop.sh show
+LT39	pin	skills/st-pr/SKILL.md	the prompts they still cause
+LT40	pin	skills/st-pr/SKILL.md	gh pr ready <n> --undo
+LT41	pin	skills/st-pr/SKILL.md	skills/st-pr/loop.md
+LT41	pin	skills/st-pr/SKILL.md	for each new, updated and
+LT42	pin	skills/st-pr/SKILL.md	not safe to merge: first
+C6.2	gone	skills/st-pr/SKILL.md	Any `skipping`: keep the draft
+C6.2	gone	skills/st-pr/SKILL.md	Do not fix code here
+C6.2	gone	skills/st-pr/SKILL.md	for i in $(seq 45)
+C6.2	gone	skills/st-pr/SKILL.md	without changing it
+LT43	pin	skills/st-advisor/SKILL.md	## Loop form
+LT43	pin	skills/st-advisor/SKILL.md	st-advisor.sh review <base> --brief <file>
+LT44	pin	skills/st-advisor/SKILL.md	takes the place of Codex
+LT45	pin	skills/st-advisor/SKILL.md	line with `review_completed`
+LT45	pin	skills/st-advisor/SKILL.md	CodeRabbit did not review:
+LT46	pin	skills/st-advisor/SKILL.md	Never add `--use-credits`
+LT47	pin	skills/st-build/advisor.md	In the st-pr loop,
+LT47	pin	skills/st-build/advisor.md	other points keep them
+LT48	pin	skills/st/commit.md	Except the base merge of
+LT49	pin	agents/st-review.md	## PR mode
+LT49	pin	agents/st-review.md	with no feature folder
+LT49	pin	agents/st-review.md	is a finding, not a
+LT50	pin	agents/st-review.md	## Reason check
+LT50	pin	agents/st-review.md	does not agree: <why>
+LT51	pin	agents/st-build.md	not refused for its subject
+LT52	pin	skills/st-worker/SKILL.md	then go on with its
+LT53	pin	skills/st-worker/SKILL.md	A question of its loop
+LT54	pin	skills/st-worker/SKILL.md	another head commit: not safe
+LT55	pin	skills/st-worker/SKILL.md	a finished worker can still
+LT56	kept	skills/st-worker/SKILL.md	never push,
+LT57	pin	agents/st-monitor.md	a question of the st-pr
+LT57	pin	specs/022-worker-monitors/contracts/monitor-agent.md	a question of the st-pr
+LT58	pin	skills/st-init/SKILL.md	all nine keys
+LT58	pin	skills/st-init/SKILL.md	also with no PR
+LT59	pin	skills/st-init/SKILL.md	st-pr-loop.sh limit <answer>
+LT59	pin	skills/st-init/SKILL.md	reviews may one PR get
+LT60	step13	skills/st-init/SKILL.md	.stratum/review-limit
+LT61	pin	skills/st-model/SKILL.md	## Target `reviews`
+LT61	pin	skills/st-model/SKILL.md	st-pr-loop.sh limit <n>
+LT62	pin	skills/st-status/SKILL.md	`force_push`, `push`:
+LT63	pin	skills/st/SKILL.md	the fix pushes of its
+LT64	pin	skills/st/SKILL.md	what is still open and
+LT65	pin	README.md	fixes CI, reviews and fixes it, and watches it until you merge
+LT66	pin	README.md	An Approve at `st-pr` is that word for its loop
+LT67	pin	README.md	again on each commit that needs it
+LT68	pin	README.md	├── review-limit         reviews per PR before the loop asks (committed)
+LT69	pin	README.md	except in the st-pr loop, which has its own limit
+LT70	pin	README.md	the brief to OpenAI at each review, and the diff to CodeRabbit one time
+LT71	pin	README.md	and the own-branch push of a normal session with the `push` mode `auto`.
+LT72	pin	README.md	`push` (`auto` or `ask`)
+LT72	pin	README.md	asks nothing for `git push origin <branch>` or `git push -u origin <branch>`
+LT72	pin	README.md	it is not `main`, `master` or the branch `origin/HEAD` points to
+LT72	pin	README.md	in a linked worktree with no guard file the main checkout's, then the plugin option
+LT73	pin	README.md	The order: draft, CI, ready, review and fix, "safe to merge", watch.
+LT73	pin	README.md	asks you at the limit in `.stratum/review-limit` (default 5)
+LT73	pin	README.md	The loop never merges.
+LT74	pin	DESIGN.md	fixes CI, reviews and fixes it, and watches it until you merge
+LT74	pin	DESIGN.md	An Approve at `st-pr` is that word for its loop
+LT75	pin	DESIGN.md	| `.stratum/review-limit` | own | Committed, so each checkout has it. The main checkout's file is its second place (`st-pr-loop.sh`). |
+LT75	pin	DESIGN.md	`st-pr-loop.sh` keeps each PR's record in `pr/`
+LT76	pin	DESIGN.md	`push` is a ninth option with two values
+LT76	pin	DESIGN.md	A push asks, except the own-branch push of a session with `push` `auto` or of a `--push` worker.
+LT76	pin	DESIGN.md	`rebase` and `commit --amend` always ask
+LT77	pin	docs/commands.md	The `st-pr` loop runs its reviews through it.
+LT77	pin	docs/commands.md	`st-model reviews <n>`
+LT77	pin	docs/commands.md	fix CI, review and fix it, and watch it until you merge
+LT78	pin	docs/workflow-architecture.svg	>Fix CI, review, fix<
+LT78	pin	docs/workflow-architecture.svg	watches the PR until you merge it
+LT84	pin	README.md	A linked worktree with no `git-guard.json` takes only its push mode from the main checkout's file.
+LT84	pin	README.md	Its other guard modes come from the plugin options.
+LT85	pin	README.md	When Claude itself would write `.stratum/git-guard.json` in a normal session, you are asked first.
+LT85	pin	README.md	`sed -n`, `rg` and `test -f`
+LT86	pin	DESIGN.md	| `.stratum/git-guard.json` | own | `st-worker.sh start` writes each worker's own. The push mode also has the main checkout's file as its second place. |
+LT87	pin	README.md	asks for the advisor mode and the review limit
+C6.6	gone	DESIGN.md	a draft that becomes ready when CI passes
+C6.6	gone	docs/commands.md	; ready when CI passes
+C6.6	gone	DESIGN.md	- Push, `rebase`, and `commit --amend` always ask.
+C6.6	gone	docs/workflow-architecture.svg	Check CI if configured
+C6.6	gone	README.md	use the plugin defaults, as with `git-guard.json`
+C6.6	gone	DESIGN.md	| `.stratum/git-guard.json` | own | `st-worker.sh start` writes each worker's own. |
+LT88	pin	docs/harness/model/hooks.c4	Denies worker access to the approve and autonomous folders, and asks before Claude writes a guard file. In an autonomous run it asks the orchestrator for the worker test command, an edit or a commit.
+LT89	pin	docs/harness/model/hooks.c4	Reads each Bash command and asks or denies commits, pushes (mode push: auto or ask) and destructive git by the git guard modes. It asks no question for the own-branch push of a --push worker.
+LT90	pin	docs/harness/model/hooks.c4	'deny for locked paths, ask for a guard file write, allow after an ok answer'
+LT90	pin	docs/harness/model/hooks.c4	'commit and push mode, destructive git modes and guarded branch'
+LT91	pin	docs/harness/model/skills-tools.c4	'review point, base and optional plan file or PR brief'
+LT91	pin	docs/harness/model/skills-tools.c4	skills.st-advisor -[starts]-> agents.st-review 'PR brief when Codex is off or not found'
+LT92	pin	docs/harness/atlas/data.mjs	Two pushes can pass with no question
+LT92	pin	docs/harness/atlas/data.mjs	own feature branch when you set the push mode to auto
+LT92	pin	docs/harness/atlas/data.mjs	commit and push mode, destructive git modes and guarded branch
+LT92	pin	docs/harness/atlas/SYSTEM.md	Two pushes can pass with no question
+LT92	pin	docs/harness/atlas/SYSTEM.md	own feature branch when you set the push mode to auto
+LT92	pin	docs/harness/atlas/SYSTEM.md	commit and push mode, destructive git modes and guarded branch
+C6.7	gone	docs/harness/model/hooks.c4	In an autonomous run it writes a request only for
+C6.7	gone	docs/harness/model/hooks.c4	'commit mode, destructive git modes and guarded branch'
+C6.7	gone	docs/harness/model/hooks.c4	'deny for locked paths, allow after an ok answer'
+C6.7	gone	docs/harness/model/skills-tools.c4	'review point, base and optional plan file'
+C6.7	gone	docs/harness/atlas/data.mjs	One push can pass with no question
+C6.7	gone	docs/harness/atlas/SYSTEM.md	One push can pass with no question
+C6.7	gone	docs/harness/atlas/atlas.html	One push can pass with no question
+ROWS
+
+for i in "${!args[@]}"; do
+  [ -n "${used[i]:-}" ] || { echo "not ok no row for ${args[i]}"; fail=1; }
+done
+exit $fail

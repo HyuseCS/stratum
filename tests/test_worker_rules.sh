@@ -117,7 +117,7 @@ AU11a|skills/st-worker/SKILL.md|Never run `st-worker.sh autonomous-on` yourself
 AD1|skills/st-worker/SKILL.md|an adopted session still asks
 AD2|skills/st-worker/SKILL.md|round does not work for
 C4A|docs/harness/model/skills-tools.c4|'start, adopt, watch, wait, answer, approve, pass, result, followup, close or headless with worker id'
-PU1|README.md|A push asks, except the own-branch push of a worker started with `--autonomous --push` (see **Worker guard**).
+PU1|README.md|A push asks, except the own-branch push of a worker started with `--autonomous --push` (see **Worker guard**), and the own-branch push of a normal session with the `push` mode `auto`.
 PU2|README.md|`start --autonomous --push` also writes `push: auto`.
 PU3|README.md|In a worker session, a `git remote` change asks.
 PU4|README.md|Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch
