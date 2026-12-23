@@ -2260,6 +2260,34 @@ class UserPushTest(unittest.TestCase):
         self.set_guard(self.w, {"commit": "auto"})
         self.assertEqual(self.run_guard(self.BASE, env=self.OPTION), self.NOTHING)
 
+    def test_ng38_redirect_in_front_keeps_the_answer(self):
+        self.fixture()
+        for cmd in ("git push --force origin main", "git push origin --delete x", "git reset --hard",
+                    "git commit --no-verify -m 'x'", "git push origin main"):
+            with self.subTest(plain=cmd):
+                expected = self.run_guard(cmd)
+                self.assertIn(expected[0], ("ask", "deny"))
+                self.assertTrue(expected[1])
+                self.check([f"{redirect} {cmd}" for redirect in (
+                    "2>/dev/null", ">/dev/null", "> out.txt", ">> out.txt", "&>/dev/null", "2>&1", "< in.txt",
+                    "2>/dev/null >out.txt", "X=1 2>/dev/null")], expected)
+
+    def test_ng39_redirect_in_front_is_not_the_whole_command(self):
+        self.fixture()
+        for cmd, expected in ((self.BASE, self.ASK), ("git remote set-url origin x", self.REMOTE_ASK),
+                              (self.MOVE_HEAD, self.REF_ASK)):
+            self.check((f"2>/dev/null {cmd}",), expected)
+        with self.subTest("worker with its full push grant"):
+            worker = WorkerPushTest()
+            self.addCleanup(worker.doCleanups)
+            _, w = worker.fixture()
+            self.assertEqual(worker.run_guard(worker.BASE, w), self.NOTHING)
+            self.assertEqual(worker.run_guard(f"2>/dev/null {worker.BASE}", w), self.ASK)
+
+    def test_ng40_redirect_in_front_of_a_harmless_command_asks_nothing(self):
+        self.fixture()
+        self.check(("2>/dev/null git status", "2>/dev/null ls", "> out.txt echo git push"), self.NOTHING)
+
 
 if __name__ == "__main__":
     unittest.main()
