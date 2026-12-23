@@ -27,7 +27,7 @@ description: "Task list for 040 st-pr review loop"
 
 ## Phase 1: Setup
 
-- [ ] T001 Run the test files that the plan did not run (research.md R12): `tests/test_advisor.sh`, `tests/test_st_worker.sh`, `tests/test_harness_model.sh`, `tests/test_upstream_text_yaml.py`. Change nothing. One that is red here: stop and report it. Test: bash tests/test_advisor.sh && bash tests/test_st_worker.sh && bash tests/test_harness_model.sh && python3 tests/test_upstream_text_yaml.py.
+- [X] T001 Run the test files that the plan did not run (research.md R12): `tests/test_advisor.sh`, `tests/test_st_worker.sh`, `tests/test_harness_model.sh`, `tests/test_upstream_text_yaml.py`. Change nothing. One that is red here: stop and report it. Test: bash tests/test_advisor.sh && bash tests/test_st_worker.sh && bash tests/test_harness_model.sh && python3 tests/test_upstream_text_yaml.py.
 
 ---
 
