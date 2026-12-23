@@ -303,7 +303,7 @@ g_init() {
 
 g_readme() {
   f=$root/README.md
-  d2='| `st-model <agent> <value>...`, `st-model advisor [<key> <value>]...` | Set an agent'\''s model or effort for this project. Plain words work too: "make st-close use opus". With `advisor`: show or set the Codex advisor'\''s mode, model and effort in `.stratum/advisor.json`. |'
+  d2='| `st-model <agent> <value>...`, `st-model advisor [<key> <value>]...`, `st-model reviews <n>` | Set an agent'\''s model or effort for this project. Plain words work too: "make st-close use opus". With `advisor`: show or set the Codex advisor'\''s mode, model and effort in `.stratum/advisor.json`. With `reviews`: show or set how many reviews one PR may get before `st-pr` asks, in `.stratum/review-limit`. |'
   d3='  Run `/stratum:st-model advisor` to see the mode, the model and the effort, and `/stratum:st-model advisor mode <mode>`, `model <name>`, `effort <level>` or `default` to set them. It checks each value with the rules of `scripts/st-advisor.sh` and never writes a file that a point would block. It does not commit: commit `.stratum/advisor.json` to share it.'
   n=$(grep -nF -- 'Optional `model` and `effort` keys in the same file' "$f" | head -1 | cut -d: -f1)
   a=$(grep -nxF -- 'bash tests/test_advisor.sh' "$f" | head -1 | cut -d: -f1)

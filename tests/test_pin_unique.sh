@@ -4,7 +4,7 @@ root="$(cd "$(dirname "$0")/.." && pwd)"
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 fail=0
-files="test_advisor_config.sh test_advisor_rules.sh test_design_lane.sh test_inspect.sh test_lane_steps.sh test_lock_rules.sh test_model_files.sh test_on_demand.sh test_plan_rules.sh test_pr_skill.sh test_research.sh test_risk_rules.sh test_screen_rules.sh test_shortcuts.sh test_state.sh test_test_scope.sh test_triage_rules.sh test_update_rules.sh test_worker_rules.sh"
+files="test_advisor_config.sh test_advisor_rules.sh test_design_lane.sh test_inspect.sh test_lane_steps.sh test_lock_rules.sh test_model_files.sh test_on_demand.sh test_plan_rules.sh test_pr_loop_rules.sh test_pr_skill.sh test_research.sh test_risk_rules.sh test_screen_rules.sh test_shortcuts.sh test_state.sh test_test_scope.sh test_triage_rules.sh test_update_rules.sh test_worker_rules.sh"
 re_tool='^[A-Z][A-Za-z]* tool$'
 re_span='^(run )?`([^`]*)`\.?$'
 re_cmd='^(git |gh |bash |xargs |sha256sum |python3 |node |command |HERDR_ENV=|d=|p=|<plugin root>/scripts/|st-[a-z-]+\.sh )'

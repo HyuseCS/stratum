@@ -59,17 +59,8 @@ review M redact	in a noted command as
 029-FR-006 ci line	`CI: yes` or `CI: no`
 029-FR-006 ci check	CI is the check.
 029-FR-006 ci tests	run no tests.
-029-FR-007 app checks	report checks from an app
-029-FR-007 first look	6 polls and one last
-review H1 exit 0	Exit 0 is a check.
-review H1 no check	one line that starts
-review H1 error	keep the draft, report the
 review M3 dirty	pushes HEAD, not the working
 review L dirty ci	working folder: with `CI: no`,
-review H all pass	Every check `pass`: New PR
-review H any skipping	Any `skipping`: keep the draft
-029-FR-007 none ready	No check by then:
-029-FR-007 pending	Any `fail`, `cancel` or `pending`
 033-FR-006 newest first	lists the newest first.
 033-FR-006 base only	whose `baseRefName` is the base
 033-FR-006 other bases	Name each other PR
