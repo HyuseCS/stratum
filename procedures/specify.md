@@ -78,7 +78,7 @@ Given that feature description, do this:
 
 7. **Specification Quality Validation**: After writing the initial spec, validate it against quality criteria:
 
-   a. **Create Spec Quality Checklist**: Generate a checklist file at `FEATURE_DIRECTORY/checklists/requirements.md` using the checklist template structure with these validation items:
+   a. **Create Spec Quality Checklist**: Generate a checklist file at `FEATURE_DIRECTORY/checklists/requirements.md` with these validation items:
 
       ```markdown
       # Specification Quality Checklist: [FEATURE NAME]
@@ -180,7 +180,7 @@ Report completion to the user with:
 - Focus on **WHAT** users need and **WHY**.
 - Avoid HOW to implement (no tech stack, APIs, code structure).
 - Written for business stakeholders, not developers.
-- DO NOT create any checklists that are embedded in the spec. That will be a separate command.
+- DO NOT create any checklists that are embedded in the spec.
 
 ### Section Requirements
 

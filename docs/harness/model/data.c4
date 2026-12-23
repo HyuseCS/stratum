@@ -196,7 +196,7 @@ model {
       }
     }
     checklists = datafile 'specs/NNN-feature/checklists' {
-      summary 'The requirement quality checklists. procedures/specify.md writes requirements.md and procedures/checklist.md writes the others.'
+      summary 'The requirement quality checklists. procedures/specify.md writes requirements.md.'
       metadata {
         data 'specs/NNN-feature/checklists'
       }
@@ -357,12 +357,6 @@ model {
   }
 
   extend plugin {
-    templates-checklist-md = pluginfile 'templates/checklist.md' {
-      summary 'The plugin checklist template. resolve-template.sh returns it when the project has no own copy.'
-      metadata {
-        path 'templates/checklist.md'
-      }
-    }
     templates-constitution-md = pluginfile 'templates/constitution.md' {
       summary 'The plugin constitution template. resolve-template.sh returns it when the project has no own copy.'
       metadata {
@@ -409,12 +403,6 @@ model {
       summary 'The pinned upstream repo and commit of each vendored skill, with the last sync date. /st-sync updates it.'
       metadata {
         path 'vendor.lock'
-      }
-    }
-    sr-opus-5-md = pluginfile 'sr-opus-5.md' {
-      summary 'The report style rules. Each Stratum agent reads it first and follows it in its report.'
-      metadata {
-        path 'sr-opus-5.md'
       }
     }
     third-party-notices-md = pluginfile 'THIRD_PARTY_NOTICES.md' {

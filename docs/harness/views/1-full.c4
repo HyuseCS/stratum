@@ -32,11 +32,9 @@ views {
     hooks.st-phase-py -> stratum.state-json '(8) feature dir from the new spec folder'
     skills.st-define -> procedures.clarify-md '(9) spec with open markers, only if gaps remain'
     procedures.clarify-md -> feature.spec-md '(10) clarified spec'
-    skills.st-define -> procedures.checklist-md '(11) highest impact areas'
-    procedures.checklist-md -> feature.checklists '(12) impact-area checklist'
-    skills.st-define -> user '(13) gate: you agree the spec'
-    skills.st-define -> agents.st-git '(14) spec file paths'
-    agents.st-git -> git '(15) spec commit'
+    skills.st-define -> user '(11) gate: you agree the spec'
+    skills.st-define -> agents.st-git '(12) spec file paths'
+    agents.st-git -> git '(13) spec commit'
   }
   dynamic view full-plan {
     title 'Full lane: Plan'
@@ -64,11 +62,10 @@ views {
     title 'Full lane: Inspect'
     skills.st -> skills.st-inspect '(1) feature dir'
     skills.st-inspect -> agents.st-inspect '(2) plugin root, project root, feature dir'
-    agents.st-inspect -> procedures.analyze-md '(3) analysis steps to follow'
-    agents.st-inspect -> feature.plan-md '(4) Validate section'
-    agents.st-inspect -> skills.st-inspect '(5) findings and verdict'
-    skills.st-inspect -> scripts.st-advisor-sh '(6) check plan, stale or approved'
-    skills.st-inspect -> user '(7) gate: OK to build'
+    agents.st-inspect -> feature.plan-md '(3) Validate section'
+    agents.st-inspect -> skills.st-inspect '(4) findings and verdict'
+    skills.st-inspect -> scripts.st-advisor-sh '(5) check plan, stale or approved'
+    skills.st-inspect -> user '(6) gate: OK to build'
   }
   dynamic view full-build {
     title 'Full lane: Build'

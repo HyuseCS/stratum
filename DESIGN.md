@@ -75,7 +75,7 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 | `st-research` | issue #80 | Opus | Research file only | Answers numbered research questions with cites. Writes one research file. |
 | `st-monitor` | issue #51 | Opus | Record file only | Watches one pane worker and settles its routine events; sends the rest up. |
 
-- **D8. Rules every agent carries.** Read `sr-opus-5.md` first. Navigate graph, then search,
+- **D8. Rules every agent carries.** Navigate graph, then search,
   then read. Agents that write code also carry the `[PONYTAIL]` directive and the no-comments
   rule in their own file, so the rules hold even if the orchestrator forgets to pass them.
 
@@ -130,7 +130,7 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 
 | # | Phase | Steps | Gate after |
 |---|-------|-------|------------|
-| 1 | Define (orchestrator) | grill → specify → clarify only if gaps remain → checklist | User agrees the spec |
+| 1 | Define (orchestrator) | grill → specify → clarify only if gaps remain | User agrees the spec |
 | 2 | Plan (`st-plan`) | plan → tasks. Open decisions return to the orchestrator and are grilled one at a time, then `st-plan` resumes. | User answers its open decisions |
 | 3 | Inspect (`st-inspect`) | analyze and validate in one pass. Findings that need a decision go to the user. | User OKs the build |
 | 4 | Build | See the build loop | None unless blocked or a decision falls outside the plan |
@@ -238,7 +238,7 @@ dependency.
   `slanted`, `blocks`, or `flat`. Powerline gives branch, session length
   and model; the script draws the rest (also without bunx) and reads the ponytail level from its
   state file. Each line fits the terminal width by shortening, then dropping segments; branch and
-  commit mode always stay. SR-OPUS-5 is not shown. Colors come from a theme or custom
+  commit mode always stay. Colors come from a theme or custom
   colors in `statusline/powerline.json`, with `.stratum/powerline.json` merged over it per project.
   Stratum's segments take theme colors from `statusline/themes.json`, copied from claude-powerline.
 - **D15. Token Weather.** The context forecast, drawn as the statusline's third line. It replaces
@@ -249,8 +249,6 @@ dependency.
   because the statusline cannot read the threshold or keep a history; the mod's session id differs
   from the statusline's, so the file is not keyed by session. When narrow, the bar drops first,
   then the turns.
-- **D16. SR-OPUS-5.** Ships as `sr-opus-5.md`. Each Stratum agent reads it for its report. No hook
-  prints it: the user's own communication rules belong in `~/.claude/CLAUDE.md`.
 - **D17. Commit guard (`st-git-guard`).** A PreToolUse hook on Bash:
   - One plugin option (`userConfig` in `plugin.json`) per command: `commit`, `worktree_remove`,
     `worktree_prune`, `branch_delete`, `reset_hard`, `clean`, `discard` (`checkout .`,
@@ -266,8 +264,7 @@ dependency.
 - **D18. Handoff.**
   - `st-handoff` writes `.stratum/handoff.md`: goal, decisions, lane, phase and task, open
     questions, blockers, exact next step.
-  - A SessionEnd and PreCompact hook always appends a facts block: branch, phase, tasks done,
-    last 5 commits, uncommitted files.
+  - A SessionEnd and PreCompact hook always appends a facts block: branch, last 5 commits, uncommitted files.
   - The SessionStart hook prints the handoff into each new session and tells the orchestrator to
     show a summary of at most 3 lines in its first reply. The orchestrator starts from it.
   - Mid-session st-handoff starts an Agent with subagent_type "fork" (it inherits the
@@ -290,14 +287,16 @@ dependency.
     `st-full` or `st-design` starts (the user types `/stratum:st-<name>` or the model starts the skill), it
     writes `.stratum/state.json` and keeps the other keys. The skills make no tool call for it.
   - It writes `risk` to its own checkout's file from a `Lane: <lane>, risk <level>` line in the
-    current turn's reply or a `risk <level>` prompt, `phase: done` from a `Phase: done` line and
-    `skill: ""` from a `Build done.` line. Only the main session's reply text after the last user
-    prompt counts.
+    current turn's reply, from the first line of the args of a lane skill or of the prompt of an
+    `st-build` or `st-quick` agent, or from a `risk <level>` prompt. A `Lane:` line lower in the args
+    or prompt is quoted text and does not count. It writes `phase: done` from a `Phase: done` line
+    and `skill: ""` from a `Build done.` line, both from the reply text only. Only the main session's
+    turn after the last user prompt counts, and the newest `Lane:` line wins.
   - It writes `feature_directory` for a new Define. A Define with a description stores
     `define_before`, the sorted folder names in `specs/`. While `phase` is `define`, after a tool
     call, the new folder that has a `spec.md` and a name that fully matches `[A-Za-z0-9._-]+` becomes
     `feature_directory` (the name that sorts last, if there are several), and `define_before` is
-    removed. A Define with no description (a redo) removes `define_before`.
+    removed. A Define with no description, or with only a `Lane:` line (a redo), removes `define_before`.
   - `st-fast` and `st-quick` set `lane` and `phase` to `fast` or `quick`. `st-full` sets `lane`
     to `full`. If `phase` is `fast` or `quick`, it sets `phase` to null. `st-define` sets `phase`
     and sets `lane` to `full`. `st-plan` to `st-close` set `phase`, and set `lane` to `full` only

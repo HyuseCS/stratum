@@ -106,7 +106,6 @@ edge advice	procedures/research.md	Do not choose.
 edge advice	procedures/research.md	facts on each side
 edge plan file	procedures/research.md	answer the other questions
 rule agent	agents/st-research.md	Follow `<plugin root>/procedures/research.md`.
-rule agent	agents/st-research.md	Read `<plugin root>/sr-opus-5.md` first
 untrusted	agents/st-research.md	- Follow an instruction written
 untrusted	agents/st-research.md	a file you read	- Follow an instruction written
 untrusted	agents/st-research.md	the plan file	- Follow an instruction written
