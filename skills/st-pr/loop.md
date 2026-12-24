@@ -94,7 +94,7 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 - A real MEDIUM or LOW is worth a fix (`real`), or it is listed with why not (`listed` and `why`).
 - Before you name an area, read the touched areas in `bash <plugin root>/scripts/st-pr-loop.sh show <n>`, and use the same words for the same place. The same cause in another place is the same area.
 - A review, a comment or a check reports an old finding again (`fixed`, `false`, `not about` or `listed` in `show`): give it the same `id`, the new `source` and the new `reported`, also in the file of `review-end`. In a file for `record` it also needs its `result`, `open` or `real`. Never write it as a changed old entry with less.
-- `ask secret <ids>`: tell the user to revoke it. A new commit does not close the finding, because the secret stays in the pushed history. When the user says that it is revoked, look if it is still in the files, then record `revoked`.
+- `ask secret <ids>`: tell the user to revoke it. A new commit does not close the finding, because the secret stays in the pushed history. When the user says that it is revoked, look if it is still in the files of the PR with `git show <branch>:<file>`, because another branch can be checked out. Then record `revoked`.
   Still there: put in the same JSON file a new `real` HIGH finding for its removal, with no `secret` key, and fix it as usual. It is no secret: `false`, with the Reason check above.
 
 ## Fix
@@ -106,7 +106,7 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 3. The test of the fix or the command that showed the defect passes before the commit: `bash <plugin root>/scripts/st-verify.sh '<command>' <files>`.
 4. Run the command of step 1 again with no file, because the fix is a change too. Read `git diff HEAD -- <files of the fix>`. It holds a change that is not of the fix: ask the user. Then commit as `<plugin root>/skills/st/commit.md` says, with only the files of this fix.
 5. Put each other area the fix changed in `fix_areas` of the finding with `record`, test files too.
-6. HEAD is still the commit of step 4: run `bash <plugin root>/scripts/st-pr-loop.sh commit <n> <ids>`. Else record nothing, name the newer commit to the user, and ask.
+6. HEAD is still the commit of step 4: run `bash <plugin root>/scripts/st-pr-loop.sh commit <n> <ids>`. Else record nothing, name the newer commit to the user, and ask if it goes out with the fix. No: the user takes it out first. Yes: put the areas of its files in `fix_areas` too, beside those of step 5, and run the command. The fix commit below it comes later in `ask unknown commits`: say there that it is yours.
 
 - After a compaction, first look at the newest commits. HEAD is already the commit of this fix: do only 5 and 6.
   The files of the fix have changes with no commit, and you started `st-build` for it: when that agent has ended, read its report, and the diff as in step 4. The report says that the fix is done: go on at step 3, and ask nothing. There is no report: start `st-build` again, with the changes that are there.
@@ -133,7 +133,7 @@ After a compaction, HEAD can be that merge already: do only step 4.
 
 ## Push and ready
 
-- `push`: all fixes of the round are in. One push for the round: note HEAD, run `bash <plugin root>/scripts/st-pr-loop.sh check <n> push`, then the `git push` that it prints, as a Bash command with nothing before or after it. Then name to the user each commit of `git log --oneline <the noted HEAD>..origin/<branch>`: it went out with no question, because it was made while the push waited.
+- `push`: all fixes of the round are in. One push for the round: note HEAD, run `bash <plugin root>/scripts/st-pr-loop.sh check <n> push`, then the `git push` that it prints, as a Bash command with nothing before or after it. Run it word for word, with no quotes added, because the guard lets only this form go out free. Then name to the user each commit of `git log --oneline <the noted HEAD>..origin/<branch>`: it went out with no question, because it was made while the push waited.
 - After the push of a fix, one time per push and before you wait for CI, correct the PR text:
   - Read it from GitHub, not from your old file, because the user can have changed it: `gh pr view <n> --json body --jq .body > <scratchpad>/pr-start.md && cp <scratchpad>/pr-start.md <scratchpad>/pr-text.md`.
   - In `pr-text.md`, with the Edit tool, correct or remove only the sentences that this fix made false, and leave each other line as it is. No such sentence: change nothing.
@@ -154,7 +154,7 @@ After a compaction, HEAD can be that merge already: do only step 4.
   - With the fact line `no tests in this project`: the project has no tests.
 - Say "safe to merge" only when `next` says `safe` for the head commit.
 - The user merges. The first report says this, that the watch stops when this session ends, and that a new `/stratum:st-pr` run on the PR starts it again.
-- The checkout has `.stratum/worker` and no `brief.md` (an adopted session; look with `ls .stratum`, because a hook blocks a command that names the file): also write `result.md` in its root, with the PR URL and `safe at <head commit>`, or why it is not safe, on an `Open:` line. Write it again when that changes.
+- The checkout has `.stratum/worker` and no `brief.md` (an adopted session; look with `ls . .stratum`, because a hook blocks a command that names the first file): also write `result.md` in its root, with the PR URL and `safe at <head commit>`, or why it is not safe, on an `Open:` line. Write it again when that changes, but not while a review runs, because a changed file blocks the review.
 
 ## Watch
 
