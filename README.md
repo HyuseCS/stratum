@@ -29,7 +29,7 @@ Then, in a new session in your project:
 ```
 
 `st-init` creates the project's `.stratum/` files and `specs/`,
-asks for the git guard modes and any model overrides, asks for the advisor mode, grills you for the project's rules (the
+asks for the git guard modes and any model overrides, asks for the advisor mode and the review limit, grills you for the project's rules (the
 constitution), writes the `AGENTS.md` and `CLAUDE.md` pointers, sets the statusline and asks for its
 theme, shape and Token Weather line, turns off a global ponytail or Token Weather plugin for this
 project, offers to upgrade graphify, installs its post-commit hook, and checks your tools.
@@ -48,7 +48,7 @@ Say `full`, `fast`, `quick` or `design` to override.
 The line also names the risk level, which picks the advisors. Say `risk high`, `risk normal`, `risk low` or `risk none` to change it.
 When the task names GitHub issues (`#51` or an issue URL), `/stratum:st` runs `st-triage` on them first. A verified obsolete issue drops out with no stop. If every issue drops out, it shows the verdicts and ends with no lane; when a run grant was just written, it asks first whether to keep the grant. For an obsolete issue, a real blocker, a failed check or an unverified verdict makes it wait for your word before it picks the lane. Stratum never closes, labels or comments on the issue.
 
-Next, answer each gate as the lane reaches it. When the work is done, `/stratum:st-pr` opens its pull request.
+Next, answer each gate as the lane reaches it. When the work is done, `/stratum:st-pr` opens its pull request, fixes CI, reviews and fixes it, and watches it until you merge.
 
 ### Lanes
 
@@ -71,7 +71,7 @@ The lane follows the highest impact area the change touches.
 | 2 | Plan | `st-plan` writes the plan and tasks. Open decisions come to you one at a time. | You answer its open decisions |
 | 3 | Inspect | `st-inspect` checks the files agree and the plan can be built | You OK the build |
 | 4 | Build | Per task: failing test, build, check, commit. Per story: one `st-review` pass, design review for screens. | None unless blocked |
-| 5 | Close | Fix spec drift, optional gap report, proposed lessons, shortcut list | Push only when you say "push" |
+| 5 | Close | Fix spec drift, optional gap report, proposed lessons, shortcut list | Push only when you say "push". An Approve at `st-pr` is that word for its loop |
 
 **Fast lane:** a short change plan in `specs/<feature>/changes/`, your OK, test-first build,
 `st-review`, commit, drift fix and shortcut list, commit docs.
@@ -87,7 +87,7 @@ In a monorepo, custom design screens of an app that are still in `design/app.fig
 **Autonomous mode:** run `/stratum:st-autonomous on` to turn on autonomous build mode for this run only, and `/stratum:st-autonomous off` to turn it off. Only you turn it on: the orchestrator, a worker or a subagent never does. It also ends by itself when the Build or worker run ends, and before the handoff. The statusline shows `autonomous` while it is on. It covers only the roster workers of this session, and it does not change the Claude Code classifier.
 In normal mode the orchestrator answers a worker's permission prompt only for an action on the worker allow list, with the one-time yes. Every other prompt goes to you with the worker's workspace, tab and the exact prompt text.
 
-**Test scope:** agents run the tests of the changed files and of the files that import them. Outside `st-pr`, the full suite runs only when you ask. At `st-pr`, CI is the check: with CI on pull requests the PR path runs no tests itself, and with none it runs the full suite once.
+**Test scope:** agents run the tests of the changed files and of the files that import them. Outside `st-pr`, the full suite runs only when you ask. At `st-pr`, CI is the check: with CI on pull requests the PR path runs only the tests of its own fixes, and the full suite only when no CI check ran the tests and you say "go on". With no CI it runs the full suite at the draft and again on each commit that needs it.
 When a change touches shared config, test setup, a schema or migration, middleware, or a file more than 20 files import, the orchestrator asks you first: a named list of tests or the full suite.
 
 ### Commands
@@ -145,6 +145,7 @@ The review risk is now saved per checkout: a worktree with no risk of its own ru
 ├── constitution.md      project rules (committed)
 ├── state.json           current feature, phase, lane (committed)
 ├── advisor.json         advisor mode (auto, codex, both, off), optional Codex model and effort (committed)
+├── review-limit         reviews per PR before the loop asks (committed)
 ├── templates/           optional overrides of plugin templates (committed)
 ├── handoff.md           session handoff (git-ignored)
 ├── powerline.json       statusline theme, shape, colors (git-ignored, per machine)
@@ -215,10 +216,10 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
 
 - **Advisor.** Codex (OpenAI's `codex` CLI), a model from another vendor, and `/advisor` if you set one, review four points in the Full lane: the plan before the Plan gate, a test still red after two tries, each story's small decisions, and the diff at the end of Build. At the plan point Codex only advises on a simpler or better approach and does not validate the plan (`st-inspect` does that). In mode `auto` the risk level picks Codex, `/advisor`, both or none at each point. The whole Fast lane uses `/advisor` if you set one. The Quick lane has no advisor.
   The orchestrator starts `scripts/st-advisor.sh watch`, runs `scripts/st-advisor.sh` in the background, and waits for the answer. Codex only reviews: it never builds or fixes.
-  It answers `APPROVED`, `REVISE` (findings, checked against the source like any finding; one more run only when a CRITICAL or HIGH fix changed the plan, two rounds at most), or `BLOCKED` (the orchestrator stops and asks you).
+  It answers `APPROVED`, `REVISE` (findings, checked against the source like any finding; one more run only when a CRITICAL or HIGH fix changed the plan, two rounds at most, except in the st-pr loop, which has its own limit), or `BLOCKED` (the orchestrator stops and asks you; the st-pr loop first runs the review one more time, but asks at once when the block names changed files).
   A failed, empty, malformed or late answer is `BLOCKED`, never approval. Late means 540 seconds, and only in the background (headless) run.
   Each run appends the point, a SHA256 of the input, the verdict and the findings to `specs/<feature>/advisor.md`. An approval of a plan that changed since then is stale.
-  The `review` point, run by `/stratum:st-advisor`, reviews finished work with no spec folder: the range from a base to HEAD, and a plan file if you name one. Its headless limit is 1800 seconds (lane points keep 540). It records to `<main checkout>/.stratum/advisor/branch/<branch>.md`, with `%` as `%25` and `/` as `%2F` in the branch name. What leaves the machine: the whole range and the plan file go to OpenAI. In the PR form (`#<n>`) CodeRabbit also gets the PR diff. The plain form never runs CodeRabbit.
+  The `review` point, run by `/stratum:st-advisor`, reviews finished work with no spec folder: the range from a base to HEAD, and a plan file if you name one. Its headless limit is 1800 seconds (lane points keep 540). It records to `<main checkout>/.stratum/advisor/branch/<branch>.md`, with `%` as `%25` and `/` as `%2F` in the branch name. What leaves the machine: the whole range and the plan file go to OpenAI. In the PR form (`#<n>`) CodeRabbit also gets the PR diff. The plain form never runs CodeRabbit. The `st-pr` loop sends the PR's diff and the brief to OpenAI at each review, and the diff to CodeRabbit one time. A CodeRabbit run that gave no review is tried again at the next review. With no `codex` or with mode `off`, `st-review` takes the place of Codex in that loop and nothing goes to OpenAI.
   What leaves the machine: each call sends the prompt and the files Codex reads to OpenAI, on your Codex login and quota (about 37,000 tokens per plan review). At the plan point the prompt names the plan files and Codex reads them; at the test point it holds the task text, the test path and both failure outputs. At the diff point Codex reads the diff since the last review, and at the decisions and round points the prompt holds the list or the views text. At the change point (Fast lane, before its gate) the prompt names the spec and the change plan, and Codex reads them.
   The prompt tells Codex to stay inside the named inputs, never open env or secret files, and never quote a secret value. The sandbox does not block reads.
   Whether Codex's own shell sees your environment variables is not checked.
@@ -236,20 +237,26 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   The background call runs with `--ignore-user-config`: neither `~/.codex/config.toml` nor a project `.codex/config.toml` is read, so no MCP server, hook or notify command from them runs during a review, and the model and effort come only from this file. Your Codex login works as before.
 - **Git guard.** One mode per command: `commit`, `worktree_remove`, `worktree_prune`,
   `branch_delete`, `reset_hard`, `clean` (`clean -f`), `discard` (`checkout .`, `restore .`,
-  `checkout -f`, `switch --discard-changes`), and `force_push` (a `+` refspec counts too). Each is `auto` (runs), `ask`, or `deny` (blocked). The guard reads the repo's
+  `checkout -f`, `switch --discard-changes`), and `force_push` (a `+` refspec counts too). Each is `auto` (runs), `ask`, or `deny` (blocked). One more mode is `push` (`auto` or `ask`), for your own feature branch. The guard reads the repo's
   `.stratum/git-guard.json` first (`st-init` writes it), then the plugin option of the same name
   from `/config` or `/plugin config`, which is global to the machine. The default is `ask`. A commit that asks or is blocked shows a
-  staged-file summary. `rebase` and `commit --amend` always ask. A push asks, except the own-branch push of a worker started with `--autonomous --push` (see **Worker guard**). `git config` writes,
+  staged-file summary. `rebase` and `commit --amend` always ask. A push asks, except the own-branch push of a worker started with `--autonomous --push` (see **Worker guard**), and the own-branch push of a normal session with the `push` mode `auto`. `git config` writes,
   `git add -A`, `git add .`, `--no-verify` (also short, such as `--no-veri`), and `commit -n`
   (also in a group, such as `-anm`) are always blocked. Remote branch delete, `push --mirror` and
   `push --prune` are blocked: you delete remote branches yourself.
+  With `push` `auto`, the guard asks nothing for `git push origin <branch>` or `git push -u origin <branch>`, also with no PR.
+  The push must be the whole command and come from the session itself, not from a subagent. The repo must be the project's own, not a clone inside it. The branch must be the checked-out one, and it is not `main`, `master` or the branch `origin/HEAD` points to.
+  The guard also asks when `origin/HEAD` is not set, or when the git config changes what the push sends or where it goes.
+  It reads the `push` mode from the guard file, in a linked worktree with no guard file the main checkout's, then the plugin option. Any other value, or a guard file it cannot read, means `ask`.
+  While `push` is `auto`, a change with `git remote` or `git symbolic-ref` asks too.
+  When Claude itself would write `.stratum/git-guard.json` in a normal session, you are asked first. Plain `git add`, `commit`, `diff`, `log`, `show` and `status` that name the file do not ask, and `sed -n`, `rg` and `test -f` do.
   `commit: auto` runs only in this checkout. A commit asks when `cd`, `pushd` or `-C` points at
   another checkout, or with `--git-dir`, `--work-tree`, `env -C`, or a `GIT_DIR=`, `GIT_WORK_TREE=`
   or `GIT_CONFIG_*=` prefix. `merge`, `pull`, `cherry-pick`, `revert` and `am` there ask too. `update-ref`,
   `branch -f`, `-M` or `-C`, and a `fetch` or `pull` with a `<src>:<dst>` refspec always ask:
   they move a branch with no commit. `-c core.hooksPath` is blocked like `--no-verify`, and
   `-c alias.*` asks. A command the guard cannot parse asks. The guard looks through
-  `env`, `nice`, `nohup` and `time`. Known gap: an `export`, `sudo`, `timeout` or `xargs`
+  `env`, `nice`, `nohup` and `time`, and past a redirect in front of the command, such as `2>/dev/null git push`. Known gap: an `export`, `sudo`, `timeout` or `xargs`
   wrapper, or `env -S`, is not checked.
   In the lanes the main session commits, and the subagent of a `[P]` task commits its own task in its worktree. `git add` and `git commit` from a Stratum agent other than `st-git` (`/stratum:st-git`) are blocked in the session's repo and its worktrees. A repo with its own git folder, such as a test repo in the scratchpad, is not covered.
   A project with the empty, committed file `.stratum/commit-standard` also gets its commit subjects checked: the guard denies a `git commit -m` subject that is not `type(scope): what` (`agents/st-git.md` step 6). `st-init` asks whether to write it (default no). Delete the file to turn the check off.
@@ -275,7 +282,12 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
 - **Autonomous build mode.** In autonomous build mode a worker's permission prompt goes to the orchestrator, which approves only the worker's test command, an edit inside the worker's worktree, or a commit of the task's own files on the worker's own branch with no `--amend` and no `--no-verify`, one time. A lint is approved only as a part of the test command. Never put `st-worker.sh` on a permission allow list: each `approve` call names the full command it approves, and your permission check must see it. The hook acts only while autonomous build mode is on for the orchestrator's session (the main checkout's `.stratum/autonomous/` folder holds an entry named with the session id in the worker's session file). It sends a Bash command that is not a commit only when the command is the worker's test command word for word, or that command in the test lock form `bash <plugin root>/scripts/st-lock.sh -- bash -c '<test command>'`, with each `'` in the test command written as `'\''`. The test command is the `--test` of `st-worker.sh start`, `adopt` or the latest `followup`, stored in the worker's `.stratum/approve/test`. The hook gives no answer to any other command, so its prompt goes to you, and `st-worker.sh answer` sends no one-time yes on a permission dialog of a worker in autonomous build mode. The dialog also shows in the worker pane while the orchestrator decides, and a key there answers it at once: Enter means Yes, because Yes is already selected, and a later answer from the hook changes nothing (seen with Claude Code 2.1.354). For a commit it checks that each part of the command starts with `git add` or `git commit`, the branch is the worker's, every staged file is one the task owns, and there is no `--amend`, no `--no-verify` and no option it does not know. A commit on the worker's own branch runs with no prompt (`commit: auto`), so it is checked at the review, not here. In a worker session, a check before every Bash command, Edit, Write, Read, Grep and Glob blocks any that touches `.stratum/approve/`, `.stratum/autonomous` or `.stratum/worker` (for Bash, also a command that names `.stratum` and `approve`, `autonomous` or `worker` in separate words or by a glob or brace, any command that names `.stratum` and holds `$'`, and a path that leads there through a symlink or from the current folder), and any Bash command that runs `st-worker.sh` with `approve`, `pass`, `autonomous-on`, `autonomous-off`, `wait`, `start`, `resend`, `followup`, `watch` or `adopt`. It also blocks an Edit, Write, MultiEdit or NotebookEdit of `.stratum/git-guard.json`, and a Bash command that names that file unless each of its commands is a read (`cat`, `head`, `tail`, `jq`, `grep`, `wc`, `ls`, `stat` or `diff`) with no redirect other than to `/dev/null`. Workers run as the same OS user as you, so this is a guard against mistakes and simple prompt injection, not a wall: a worker that works around it on purpose, for example by building that path at run time, is not stopped. The check on the stored test command in `.stratum/approve/test` is a text check too. Shell tricks get past it and can change the file, for example: a path built at run time (a variable or command output), an escape code that spells `.stratum` (`$'\x2estratum'/approve/test`), a brace split inside a name (`.stratum/a{p,}prove/test`), an interpreter (`python3 -c`), a glob after a `cd` (`cd .stratum && echo x > */test`), a `~` path through a symlink, and a rename or copy of the whole `.stratum` folder (`mv .stratum d`, then a write to `d/approve/test`, then `mv d .stratum`). Such a command is not the test command, so its prompt goes to you, unless Claude Code runs it with no prompt (an allow rule or the worker's own classifier). The second check is the monitor: it compares each request with the test command in its own brief, not with the stored file. Only OS isolation (a sandbox) is a real wall. A write outside the worker's worktree still prompts and goes to the user.
 - **PR flow.** Every merge into main goes through its GitHub PR, never a local merge. The
   session that works a branch opens its own PR with `st-pr` and stays open until it is merged.
-  Nothing merges before you test it. An Approve at the `st-pr` gate counts as "push". A worker
+  The order: draft, CI, ready, review and fix, "safe to merge", watch.
+  A failed check that the PR causes is fixed first. Then the PR is marked ready, and Codex and CodeRabbit review it. The loop checks each finding against the code, fixes each real CRITICAL and HIGH one and each smaller one that is worth a fix, and Codex reviews again until a review is clean.
+  The loop counts the reviews and the CI fixes of each PR, and asks you at the limit in `.stratum/review-limit` (default 5). Change it with `/stratum:st-model reviews <n>`.
+  "Safe to merge" means that a clean review covers the head commit, its checks and the project's tests passed, and GitHub shows no conflict. In a project with no tests, the loop asks you one time whether to go on, and the report says that there are none.
+  The watch runs while the session is open. It fixes failed checks, conflicts with the base, and real problems in comments from you or CodeRabbit. It only shows comments from others. A new `st-pr` run starts it again.
+  Nothing merges before you test it. The loop never merges. An Approve at the `st-pr` gate counts as "push", also for the fix pushes of its loop. A worker
   whose branch goes to main opens its own PR.
 - **Model overrides.** `.stratum/models.json` maps an agent name to an optional `model` and
   `effort`, for example `{ "st-close": { "model": "haiku", "effort": "xhigh" } }`. Agents:
@@ -294,10 +306,11 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   The per-call `effort` needs Claude Code 2.1.292 or later. On an older client, remove the
   `effort` keys from the file.
   A linked worktree has no `models.json`: it is git-ignored and `scripts/st-worktree.sh` does not
-  link it, so agents there use the plugin defaults, as with `git-guard.json`. The exception is a
+  link it, so agents there use the plugin defaults. The exception is a
   worker worktree from `st-worker.sh start`: it gets a copy of the main checkout's file (on a saved
   machine, that machine's), made once at start, so a later edit does not reach a worker that already
   started. No copy is made when the main checkout has no file or the worktree already has one.
+  A linked worktree with no `git-guard.json` takes only its push mode from the main checkout's file. Its other guard modes come from the plugin options.
   To change an entry, run `/stratum:st-model st-close opus`, say it in plain words ("make
   st-close use opus"), or edit the file.
 - **Session handoff.** `st-handoff` writes the goal, decisions, open questions, and next step.
@@ -411,6 +424,9 @@ bash tests/test_herdr_workspace.sh
 bash tests/test_inspect.sh
 bash tests/test_on_demand.sh
 bash tests/test_pr_skill.sh
+bash tests/test_pr_loop.sh
+bash tests/test_pr_watch.sh
+bash tests/test_pr_loop_rules.sh
 bash tests/test_session_hooks.sh
 bash tests/test_shortcuts.sh
 bash tests/test_state.sh
