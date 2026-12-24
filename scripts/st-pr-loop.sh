@@ -288,7 +288,7 @@ def step(r):
     if not within(pr["headRefOid"], head):
         return "ask remote commits", [f"head on GitHub\t{pr['headRefOid']}"]
     last = r["reviewed"]
-    if last and last["head"] == head:
+    if last and within(last["head"], head):
         for f in r["findings"]:
             if f["result"] == "fixed" and f["serial"] >= last["serial"] and not within(f["commit"], head):
                 f.update(result="real", commit=None)
@@ -425,6 +425,8 @@ def unknown_commits(r):
 
 
 def commit(r, what):
+    if r["review"]:
+        refuse("a review runs: commit is for the time after review-end")
     on_branch(r)
     head = rev("HEAD")
     entry = next((c for c in r["commits"] if c["sha"] == head), None)
