@@ -52,6 +52,7 @@ LT5	pin	skills/st-pr/loop.md	holds the value of a
 LT5	gone	skills/st-pr/loop.md	The name of a check or a file is
 LT5	gone	skills/st-pr/loop.md	no `text` holds its value
 LT111	pin	skills/st-pr/loop.md	a label or a commit
+LT111	pin	skills/st-pr/loop.md	the user what to change
 LT111	gone	skills/st-pr/loop.md	The cause is in the PR: `record`
 LT6	pin	skills/st-pr/loop.md	the quoted error line
 LT6	pin	skills/st-pr/loop.md	before you change a file
@@ -64,6 +65,7 @@ LT8	pin	skills/st-pr/loop.md	st-pr-loop.sh suite <n>
 LT8	pin	skills/st-pr/loop.md	has no tests at all
 LT8	pin	skills/st-pr/loop.md	the suite ran with them
 LT8	pin	skills/st-pr/loop.md	`suite` again on each new
+LT8	pin	skills/st-pr/loop.md	use `none` again
 LT9	pin	skills/st-pr/loop.md	st-pr-loop.sh review-start <n>
 LT9	pin	skills/st-pr/loop.md	for `kind light`
 LT9	pin	skills/st-pr/loop.md	st-pr-loop.sh review-end <n>
@@ -86,6 +88,8 @@ LT17	pin	skills/st-pr/loop.md	to revoke it
 LT17	pin	skills/st-pr/loop.md	the secret stays in the
 LT17	pin	skills/st-pr/loop.md	finding for its removal
 LT17	pin	skills/st-pr/loop.md	look if it is still
+LT17	pin	skills/st-pr/loop.md	git show <branch>:<file>
+LT17	gone	skills/st-pr/loop.md	still in the files, then record
 LT18	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> work
 LT18	pin	skills/st-pr/loop.md	Never switch the branch
 LT19	pin	skills/st-pr/loop.md	Restores: <rule>
@@ -103,6 +107,9 @@ LT23	pin	skills/st-pr/loop.md	when that agent has ended
 LT23	pin	skills/st-pr/loop.md	change that is not of
 LT23	pin	skills/st-pr/loop.md	git diff HEAD -- <files of the fix>
 LT23	pin	skills/st-pr/loop.md	name the newer commit to
+LT23	pin	skills/st-pr/loop.md	still the commit of step
+LT23	pin	skills/st-pr/loop.md	the user takes it out
+LT23	gone	skills/st-pr/loop.md	newer commit to the user, and ask.
 LT24	pin	skills/st-pr/loop.md	git merge --no-edit origin/<base>
 LT24	pin	skills/st-pr/loop.md	HEAD can be that merge
 LT24	pin	skills/st-pr/loop.md	A fast-forward made no merge
@@ -111,16 +118,21 @@ LT24	pin	skills/st-pr/loop.md	only the merge and its
 LT24	pin	skills/st-pr/loop.md	yes is for the commits
 LT24	pin	skills/st-pr/loop.md	know that you started it
 LT24	pin	skills/st-pr/loop.md	committed already: skip step 3
+LT24	pin	skills/st-pr/loop.md	merge the commit that you
 LT24	gone	skills/st-pr/loop.md	merge `origin/<branch>`
 LT25	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> push
 LT25	pin	skills/st-pr/loop.md	One push for the round
 LT112	pin	skills/st-pr/loop.md	went out with no question
+LT112	pin	skills/st-pr/loop.md	the round: note HEAD, run
+LT112	pin	skills/st-pr/loop.md	with no quotes added
+LT112	pin	skills/st-pr/SKILL.md	out while the push waited
 LT106	pin	skills/st-pr/loop.md	sentences that this fix made
 LT106	pin	skills/st-pr/loop.md	Add no status, no finding
 LT106	pin	skills/st-pr/loop.md	gh pr edit <n> --body-file
 LT106	pin	skills/st-pr/loop.md	start again from the new
 LT26	pin	skills/st-pr/loop.md	counts for this one time
 LT26	pin	skills/st-pr/loop.md	name each PR of the
+LT26	pin	skills/st-pr/loop.md	number of each of these
 LT26	gone	skills/st-pr/loop.md	`--auto-merge-ok` at its end
 LT27	pin	skills/st-pr/loop.md	after each push of the
 LT28	pin	skills/st-pr/loop.md	At most 5 short, simple
@@ -131,6 +143,8 @@ LT28	pin	skills/st-pr/loop.md	did not run, and why
 LT28	pin	skills/st-pr/loop.md	the state and the base
 LT28	gone	skills/st-pr/loop.md	The URL and the state of
 LT113	pin	skills/st-pr/loop.md	`.stratum/worker` and no `brief.md`
+LT113	pin	skills/st-pr/loop.md	look with `ls . .stratum`,
+LT113	pin	skills/st-pr/loop.md	not while a review runs
 LT29	pin	skills/st-pr/loop.md	only when `next` says `safe`
 LT30	pin	skills/st-pr/loop.md	The user merges.
 LT30	pin	skills/st-pr/loop.md	watch stops when this session
@@ -147,6 +161,7 @@ LT33	pin	skills/st-pr/loop.md	names no problem
 LT34	pin	skills/st-pr/loop.md	Push nothing more.
 LT34	pin	skills/st-pr/loop.md	any command but `wait`
 LT34	pin	skills/st-pr/loop.md	first wait for its reviewers
+LT34	pin	skills/st-pr/loop.md	run `next` again. Then stop
 LT79	pin	skills/st-pr/loop.md	reports an old finding again
 LT79	pin	skills/st-pr/loop.md	it also needs its `result`
 LT80	pin	skills/st-pr/loop.md	each other area the fix
@@ -156,6 +171,8 @@ LT82	gone	skills/st-pr/loop.md	tests <n> "<name>"
 LT83	pin	skills/st-pr/loop.md	git log --oneline HEAD..origin/<branch>
 LT83	pin	skills/st-pr/loop.md	git log --oneline origin/<branch>..HEAD
 LT83	pin	skills/st-pr/loop.md	someone took out on GitHub
+LT83	pin	skills/st-pr/loop.md	and note this commit
+LT83	pin	skills/st-pr/loop.md	do Base with the commit
 LT83	gone	skills/st-pr/loop.md	git merge --ff-only
 LT83	gone	skills/st-pr/loop.md	do Base with `origin/<branch>`
 LT98	pin	skills/st-pr/loop.md	failed `git push` or `rerun`
@@ -194,6 +211,10 @@ LT41	pin	skills/st-pr/SKILL.md	After a compaction, read it
 LT95	pin	skills/st-pr/SKILL.md	isCrossRepository,autoMergeRequest
 LT95	pin	skills/st-pr/SKILL.md	before the first review
 LT42	pin	skills/st-pr/SKILL.md	not safe to merge: first
+LT42	pin	skills/st-pr/SKILL.md	right before the merge, run
+LT42	pin	skills/st-pr/SKILL.md	commit that you showed
+LT42	pin	skills/st-pr/SKILL.md	that starts with `wait`: run
+LT42	pin	skills/st-pr/SKILL.md	the full `headRefOid` of
 LT42	pin	skills/st-pr/SKILL.md	gh pr merge <n> --merge --match-head-commit <sha>
 LT42	gone	skills/st-pr/SKILL.md	gh pr merge --merge
 C6.2	gone	skills/st-pr/SKILL.md	Any `skipping`: keep the draft
@@ -211,6 +232,9 @@ LT47	pin	skills/st-build/advisor.md	other points keep them
 LT48	pin	skills/st/commit.md	Except a merge of
 LT48	pin	skills/st/commit.md	or that the user gave
 LT48	pin	skills/st/commit.md	HEAD...MERGE_HEAD
+LT48	pin	skills/st/commit.md	Before the commit of each
+LT48	pin	skills/st/commit.md	the new name of a
+LT48	gone	skills/st/commit.md	not in the second list is not of
 LT48	gone	skills/st/commit.md	Except the base merge of
 LT48	gone	skills/st/commit.md	For a merge that the user gave
 LT49	pin	agents/st-review.md	## PR mode
@@ -224,12 +248,14 @@ LT52	pin	skills/st-worker/SKILL.md	then go on with its
 LT53	pin	skills/st-worker/SKILL.md	A question of its loop
 LT54	pin	skills/st-worker/SKILL.md	another head commit: not safe
 LT54	pin	skills/st-worker/SKILL.md	headRefOid,state,mergeable,isDraft
+LT54	pin	skills/st-worker/SKILL.md	a draft (the user or
 LT54	pin	skills/st-worker/SKILL.md	read the result again
 LT54	pin	skills/st-worker/SKILL.md	names the checked commit
 LT54	pin	skills/st-worker/SKILL.md	nobody judged its new comments
 LT114	pin	skills/st-worker/SKILL.md	it is not stopped, so
 LT55	pin	skills/st-worker/SKILL.md	a finished worker can still
 LT55	pin	skills/st-worker/SKILL.md	watch --pr --roster <file>
+LT55	pin	skills/st-worker/SKILL.md	nobody watches the PR any
 LT56	kept	skills/st-worker/SKILL.md	never push,
 LT57	pin	agents/st-monitor.md	a question of the st-pr
 LT57	pin	specs/022-worker-monitors/contracts/monitor-agent.md	a question of the st-pr
