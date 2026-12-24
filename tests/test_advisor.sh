@@ -721,9 +721,15 @@ b2=$(head -n1 <<<"$out")
 echo >> "$bf"
 rrun "$c1" --brief "$bf"
 b3=$(head -n1 <<<"$out")
+printf 'x = 3\n' > "$rv/a.py"
+git -C "$rv" -c user.name=t -c user.email=t@t commit -q -am three
+rrun "$c1" --brief "$tmp/brief2.txt"
+b4=$(head -n1 <<<"$out")
+git -C "$rv" reset -q --hard HEAD~1
 abhash() { [[ $1 =~ ^APPROVED\ sha256\ [0-9a-f]{64}$ ]]; }
 check "AB4 the same brief in another file gives the same hash" 'abhash "$b1" && [ "$b1" = "$b2" ]'
 check "AB4 one more byte in the brief gives another hash" 'abhash "$b1" && abhash "$b3" && [ "$b1" != "$b3" ]'
+check "AB4 another diff with the same brief gives another hash" 'abhash "$b1" && abhash "$b4" && [ "$b1" != "$b4" ]'
 check "AB4 the hash is of the diff and the brief" 'abhash "$b1" && [ "${b1##* }" != "$rh" ] && [ "${b1##* }" != "$(sha256sum < "$tmp/brief2.txt" | cut -d" " -f1)" ]'
 
 rrun

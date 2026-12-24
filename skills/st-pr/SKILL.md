@@ -75,7 +75,7 @@ confirm, or mark it unverified under Notes.
 ## 5. Gate
 
 Settle the advisor setting first: run `bash <plugin root>/scripts/st-advisor-config.sh`. `mode not set`: ask the advisor question of `/stratum:st-init` step 11, and write the answer with the same script and `mode <answer>`. `refused`: show the line and stop.
-Note the output of `git rev-parse HEAD`: it is the HEAD at the gate for step 7.
+Note the output of `git rev-parse HEAD`: it is the HEAD at the gate for steps 6 and 7.
 
 Show: the body in full, the title, the base, what happens to an existing PR, and the warnings
 (flagged subjects, unverified claims).
@@ -92,7 +92,8 @@ say where it is, and stop.
 
 ## 6. Create
 
-1. Push: run `git push -u origin <branch>` as a Bash command of its own,
+1. Push: run `git rev-parse HEAD` first. When it is not the HEAD at the gate, push nothing and go back to step 2: the user did not see the new commit.
+   Then run `git push -u origin <branch>` as a Bash command of its own,
    with nothing before or after it. Do the fetch and the compare in the next command.
    Fetch with `git fetch origin <branch>`, then compare with
    `git rev-parse HEAD origin/<branch>`. If the two hashes differ, stop and report. Never force.
