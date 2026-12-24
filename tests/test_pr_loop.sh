@@ -115,7 +115,8 @@ loop comments 7
 loop comments 7 done
 loop review-start 7
 list "$(finding codex HIGH "$A")" "$(finding codex MEDIUM "$B")"
-loop review-end 7 done "$PRW/list.json" --coderabbit done
+loop record 7 "$PRW/list.json" --coderabbit done
+review_end done
 judge real F2 F3
 fix a.py F2
 loop suite 7 pass --head "$(head_sha)"
@@ -304,7 +305,8 @@ ship
 loop review-start 7
 check "PL12 CodeRabbit gave no review: run again" '[ "$rc" = 0 ] && [ "$(fact coderabbit)" = run ]'
 list
-loop review-end 7 done "$PRW/list.json" --coderabbit done
+loop record 7 "$PRW/list.json" --coderabbit done
+review_end done
 commit b.py
 ship
 loop review-start 7
@@ -316,6 +318,22 @@ commit b.py
 ship
 loop review-start 7
 check "PL12 after a new start: still no" '[ "$rc" = 0 ] && [ "$(fact coderabbit)" = no ]'
+load start
+loop review-start 7
+list "$(finding coderabbit HIGH "$A")"
+keep
+loop review-end 7 done "$PRW/list.json" --coderabbit done
+check "PL12 review-end with --coderabbit done: usage" '[ "$rc" = 2 ] && [[ $one == "usage: "* ]] && kept'
+loop record 7 "$PRW/list.json" --coderabbit
+check "PL12 record with --coderabbit alone: usage" '[ "$rc" = 2 ] && [[ $one == "usage: "* ]] && kept'
+loop record 7 "$PRW/list.json" --coderabbit done
+SID=sess-B
+begin yes
+loop next 7
+is "PL12 another session takes over while the other reviewer runs: the finding is there" 0 'judge F1'
+record "$(with "$(answer F1 false)" ".why=\"line 3 is right\" | $AGREES")"
+loop review-start 7
+check "PL12 and its review does not start CodeRabbit again" '[ "$rc" = 0 ] && [ "$(fact coderabbit)" = no ]'
 
 for sev in CRITICAL HIGH MEDIUM; do
   load start
@@ -1304,12 +1322,21 @@ done
 for how in busy failed; do
   load start
   loop review-start 7
-  list "$(finding coderabbit MEDIUM "$A")"
-  loop review-end 7 $how "$PRW/list.json" --coderabbit done
+  list "$(with "$(finding coderabbit MEDIUM "$A")" '.result="real"')"
+  loop record 7 "$PRW/list.json" --coderabbit done
+  check "PL35c record --coderabbit done during a review: the finding is open" '[ "$rc" = 0 ] && rec_is ".review != null and .coderabbit == \"done\" and .findings[0].result == \"open\""'
+  loop next 7
+  is "PL35c the review runs on" 0 'wait review'
+  review_end $how
   check "PL35c review-end $how keeps the finding and CodeRabbit, and counts no review" '[ "$rc" = 0 ] && rec_is ".reviews == 0 and .review == null and .reviewed == null and .coderabbit == \"done\""'
   loop next 7
   is "PL35c then next" 0 'judge F1'
 done
+load start
+keep
+list "$(finding coderabbit MEDIUM "$A")"
+loop record 7 "$PRW/list.json" --coderabbit done
+check "PL35c record --coderabbit done with no review: refused" '[ "$rc" = 2 ] && [ "$one" = "refused: no review runs" ] && kept'
 
 load start
 loop review-start 7
