@@ -56,6 +56,8 @@ The file ends with a newline, so `--- brief end ---` of C3 is a line of its own.
 | `wait`, end of the bound, third time the same digest | `stalled`, exit 8 | `working`, exit 3, the stall count goes to 0 |
 | `watch`, third idle look | `stopped`, exit 5 | no event |
 
+**`watch --pr`** (D87). `watch` says nothing when the pane of a worker goes away after its `finished`, because the session closes such a pane itself. With `--pr` it says `gone`, exit 5, one time: the worker still had a PR to watch.
+
 The run deadline (`budget`, exit 9), a question, a permission dialog and `finished` keep their rules.
 
 **Team rule 4** (`brief()`), the new text of the sentence on `st-pr`:
@@ -79,5 +81,6 @@ The run deadline (`budget`, exit 9), a question, a permission dialog and `finish
 | SH7 | A live marker and a question: `blocked`, not held | 038 |
 | SH8 | The brief has the two new texts, and the old text of rule 4 is gone | 038, 041 |
 | SH9 | `headless`: the arguments that the fake `claude` got hold `--disallowedTools` and right after it `Bash(git push:*)`. The exact argument list of the test `H1` gets these two too | 037 |
+| SH10 | `watch` after a reported `finished`, then the agent is gone: no event. With `--pr`: `gone`, exit 5, one time (D87) | 038 |
 
 SH6 can be green before the build: it pins that `watch` already does this (KEPT).

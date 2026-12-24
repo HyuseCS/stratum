@@ -12,7 +12,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common 
 | `run` | number | Goes up by 1 at each `start` |
 | `gate_head` | sha | HEAD at the gate of the newest run |
 | `ci` | `yes` or `no` | The repo runs its tests on this PR |
-| `tests_check` | list of names, `none` or null | Names of the checks that run the project's tests. `none`: the session said that no check of this PR runs them. null: not said yet in this run |
+| `tests_check` | list of pairs, `none` or null | The checks that run the project's tests, each as a name and the workflow that it had when it was named (D87). `none`: the session said that no check of this PR runs them. null: not said yet in this run |
 | `suite` | map sha to `pass`, `fail` | Result of a full test suite run on that commit. The session names the commit (D67) |
 | `suite_ok` | list of sha | Commits where the user said "go on" after a skipped or missing test check (D37, D38). It lets `suite` stand in for the check on that commit. Alone it passes nothing: `suite` must also have `pass` for the commit |
 | `no_tests` | true, false | The user said yes to go on in a project with no tests at all (D40). Set by `suite none`, for this run only |
