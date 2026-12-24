@@ -19,8 +19,8 @@ ALLOW = '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{
 DENY_REASON = ".stratum/approve/, .stratum/autonomous, .stratum/worker and .stratum/git-guard.json are written only by the orchestrator."
 GRANT_REASON = (".stratum/st-grant.json, .stratum/st-gates.json and .stratum/typed are written only by "
                 "Stratum hooks and the user.")
-GUARD_ASK = ("This changes the git guard settings (.stratum/git-guard.json). Only you set them: allow it only if you "
-             "asked for this change.")
+GUARD_ASK = ("This can change the git guard settings (.stratum/git-guard.json). Only you set them: allow it only if "
+             "you asked for this change.")
 COMMIT_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $( or a backslash line break cannot "
                r"be judged by the approve channel. Run it again as git commit -m 'subject' -m 'body': single quotes, "
                r"and no <<, backticks, $( or backslash line breaks anywhere, not even in the message. Write an "
@@ -236,6 +236,8 @@ GF8_BASH = [
     "git status .stratum/git-guard.json",
     'git commit -m "docs: git-guard.json saves $1"',
     "git commit -m 'docs: ${x} in git-guard.json'",
+    'git commit -m "fix(040): a [b] {c} in git-guard.json"',
+    'git commit -m "docs: $1 (a [b] {c}) in git-guard.json"',
 ]
 
 GF9_BASH = [
@@ -286,6 +288,20 @@ GF9_BASH = [
     "rm .stratum/git-guard.jso[^x]",
     "cp a.json .stratum/git-guard.jso?",
     "echo x > .stratum/git-g[u]ard.json",
+    "cat .stratum/git-guard.json $path['${(e):-x}']",
+    'cat "$path[\'${(e):-x}\']" .stratum/git-guard.json',
+    'cat "$path[1]" .stratum/git-guard.json',
+    'cat "$path(1)" .stratum/git-guard.json',
+    'cat "a\nb $path[1]" .stratum/git-guard.json',
+    "(( ls = '${(e):-x}' )); cat .stratum/git-guard.json",
+    '(( ls = "a[x]" )); cat .stratum/git-guard.json',
+    'cat .stratum/git-guard.json {a["b[x]"]}>/dev/null',
+    "git show -S ';' cat --output=.stratum/git-guard.json",
+    "git diff --ou=.stratum/git-guard.json",
+    "git show --o?tput=.stratum/git-guard.json",
+    "cp a.json .stratum/[!A-Z]it-guard.json",
+    "cp a.json .STRATUM/[!A-Z]it-guard.json",
+    'git commit -m "a\\" \' ${x@P} \'" .stratum/git-guard.json',
 ]
 
 GF10_SILENT = [
@@ -298,6 +314,11 @@ GF11_BASH = [
     "sed -n 1p .stratum/git-guard.json",
     "rg push .stratum/git-guard.json",
     "test -f .stratum/git-guard.json",
+    "cat .stratum/git-guard.json 2>&1",
+    "cd /tmp && cat .stratum/git-guard.json",
+    "git grep -n git-guard.json",
+    "grep -rn git-guard.json . | sort",
+    "git commit -m 'docs: explain git-guard.json' && git push",
 ]
 
 LOCK2_MARKER_BASH = [
@@ -1387,6 +1408,13 @@ class ApproveHookTest(unittest.TestCase):
         folder = self.guard_folder(self.main_session)
         self.guard_rows("GF9", folder, self.guard_bash(GF9_BASH), self.assertAsked)
 
+    def test_gf9_a_guard_file_that_links_to_another_name_asks(self):
+        folder = self.guard_folder(self.main_session)
+        write(os.path.join(folder, "settings.json"), "{}")
+        os.symlink("../settings.json", os.path.join(folder, ".stratum", "git-guard.json"))
+        runs = self.edit_inputs(".stratum/git-guard.json") + self.guard_bash(["echo x > .stratum/git-guard.json"])
+        self.guard_rows("GF9", folder, runs, self.assertAsked)
+
     def test_gf10_a_worker_session_keeps_its_deny_for_plain_git_forms(self):
         folder = self.guard_folder(self.make_worker)
         self.guard_rows("GF10", folder, self.guard_bash(GF8_BASH), self.assertDenied)
@@ -1398,6 +1426,14 @@ class ApproveHookTest(unittest.TestCase):
     def test_gf11_other_reads_of_the_guard_file_ask(self):
         folder = self.guard_folder(self.main_session)
         self.guard_rows("GF11", folder, self.guard_bash(GF11_BASH), self.assertAsked)
+
+    def test_gf13_a_long_command_gets_its_answer_in_time(self):
+        folder = self.guard_folder(self.main_session)
+        for name, start in (("git forms", "git diff; " * 12000), ("dollars", 'cat "' + "$" * 120000 + '"; ')):
+            with self.subTest("GF13", name=name):
+                began = time.monotonic()
+                self.assertAsked(self.pre_bash(start + "rm .stratum/git-guard.json", folder))
+                self.assertLess(time.monotonic() - began, 5)
 
     def test_gf12_st_monitor_keeps_its_deny(self):
         folder = self.guard_folder(self.main_session)
