@@ -421,7 +421,23 @@ leaves 'a new comment' "gh_comment issues-comments 11 octo User 'look here'" 0 '
 load safe
 watch
 at "PW9a the first look is safe and was not told" 0 0 "safe $SHA"
-quiet "PW9b wait told it, then a new wait"
+check "PW9b wait marks it not as told, and the 7 days begin" 'rec_is ".told == null and .watch_since != null"'
+save printed
+watch
+at "PW9b wait printed it and next did not: a new wait prints it again" 0 0 "safe $SHA"
+mergeable UNKNOWN
+loop next 7
+is "PW9b next says wait mergeable in between" 0 'wait mergeable'
+mergeable MERGEABLE
+watch
+at "PW9b after that a new wait prints it again" 0 0 "safe $SHA"
+load printed
+gh_fails 'connection reset'
+loop next 7
+is "PW9b next has no answer in between" 1 'no answer: connection reset'
+gh_works
+watch
+at "PW9b after that too" 0 0 "safe $SHA"
 load told
 quiet "PW9b next told it, then wait"
 check "PW9b a look each 60 s" '[ "$slept" = 60 ]'

@@ -127,7 +127,7 @@ SID=sess-B
 loop start 7 --head "$(head_sha)" --ci no
 check "PL5 a second start: run 2, 1 of 5 and 1 of 5" '[ "$rc" = 0 ] && [[ $one =~ ^run\ 2($|[[:blank:]]) ]] && [ "$(count "1 of 5")" = 2 ]'
 check "PL5 the counts, findings, areas and commits are kept" '[ "$full" = true ] && [ "$(rec "$KEEPS")" = "$before" ]'
-check "PL5 the new run has its own owner, gate and answers" 'rec_is ".run == 2 and .owner == \"sess-B\" and .gate_head == \"$(head_sha)\" and .ci == \"no\" and .tests_check == null and .suite_ok == [] and .no_tests == false and .review == null"'
+check "PL5 the new run has its own owner, gate and answers" 'rec_is ".run == 2 and .owner == \"sess-B\" and .gate_head == \"$(head_sha)\" and .ci == \"no\" and .tests_check == null and .suite_ok == [] and .no_tests == null and .review == null"'
 SID=sess-A
 keep
 clear_log
@@ -1113,7 +1113,11 @@ ship
 no_checks
 settle
 loop next 7
-is "PL29i the next head: no suite" 0 'review full'
+is "PL29i the next head: suite again" 0 suite
+loop suite 7 none
+review done
+loop next 7
+check "PL29i after suite none there: safe with the fact line" '[ "$rc" = 0 ] && [ "$one" = "safe $(head_sha)" ] && has "$NOTESTS"'
 loop start 7 --head "$(head_sha)" --ci no
 settle
 loop next 7
@@ -1133,7 +1137,7 @@ loop suite 7 none
 loop next 7
 check "PL29i ci yes with only a lint check: safe with the fact line" '[ "$rc" = 0 ] && [ "$one" = "safe $(head_sha)" ] && has "$NOTESTS"'
 loop tests 7 lint
-check "PL29i a named check clears the yes" '[ "$rc" = 0 ] && rec_is ".no_tests == false and .tests_check == [[\"lint\", \"CI\"]]"'
+check "PL29i a named check clears the yes" '[ "$rc" = 0 ] && rec_is ".no_tests == null and .tests_check == [[\"lint\", \"CI\"]]"'
 load safe
 keep
 loop suite 7 none
@@ -1941,6 +1945,21 @@ gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r" "docs|pass|$broken|$((r + 1)
 gh_runs "$sha|$((r + 1))|completed|success|1|9|$broken" "$sha|$r|completed|success" "$sha|$((r - 1))|completed|failure|1|9|$broken"
 loop next 7
 is "PL64 a newer run of the same workflow passed" 0 "safe $sha"
+failed_before() { gh_runs "$sha|$((r + 1))|$1|$2|1|9|$broken" "$sha|$r|completed|success" "$sha|$((r - 1))|completed|failure|1|9|$broken"; }
+gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r" "docs|skipping|$broken|$((r + 1))" "links|pass|$broken|$((r + 1))"
+failed_before completed success
+loop next 7
+is "PL64 a newer run skipped the failed job" 0 "ci $broken no jobs"
+gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r" "docs|skipping|$broken|$((r + 1))"
+failed_before completed skipped
+loop next 7
+is "PL64 a newer run was skipped as a whole" 0 "ci $broken no jobs"
+gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r"
+loop next 7
+is "PL64 a newer run was skipped as a whole and shows no check" 0 "ci $broken no jobs"
+failed_before in_progress ''
+loop next 7
+is "PL64 a newer run still runs" 0 'wait checks'
 
 fresh() {
   load safe
@@ -2197,6 +2216,36 @@ for how in false 'not about'; do
     record "$(with "$drop" "$AGREES")"
     check "PL70 one entry raises a MEDIUM and says $how, $who finding, with agrees: taken" '[ "$rc" = 0 ] && rec_is ".findings[-1] | .result == \"$how\" and .severity == \"HIGH\""'
   done
+done
+
+load start
+review done "$(finding codex HIGH "$A")"
+judge real F1
+fix a.py F1
+ship
+save fixed_high
+for sev in MEDIUM LOW; do
+  load fixed_high
+  review done "$(again F1 codex $sev)"
+  check "PL74 a fixed HIGH that a review reports as $sev stays HIGH" '[ "$rc" = 0 ] && rec_is ".findings[0] | .severity == \"HIGH\" and .result == \"open\""'
+  keep
+  record "$(with "$(answer F1 listed)" '.why="too small"')"
+  check "PL74 a fixed HIGH that comes back as $sev, then listed: refused" 'refused && kept'
+  record "$(with "$(answer F1 false)" '.why="line 3 is right"')"
+  check "PL74 a fixed HIGH that comes back as $sev, then false with no confirmed: refused" 'refused && kept'
+  judge real F1
+  loop next 7
+  is "PL74 a fixed HIGH that comes back as $sev, then real" 3 'ask area F1'
+  load fixed_high
+  record "$(with "$(again F1 comment $sev)" '.result="open"')"
+  check "PL74 a fixed HIGH that a comment reports as $sev stays HIGH" '[ "$rc" = 0 ] && rec_is ".findings[0] | .severity == \"HIGH\" and .source == \"comment\""'
+done
+for how in false 'not about' listed; do
+  load start
+  review done "$(finding codex MEDIUM "$A")"
+  record "$(with "$(answer F1 "$how")" '.why="line 3 is right"')"
+  record "$(with "$(again F1 comment LOW)" '.result="open"')"
+  check "PL74 a MEDIUM with the result $how comes back as LOW: the new word counts" '[ "$rc" = 0 ] && rec_is ".findings[0].severity == \"LOW\""'
 done
 
 flows() {
