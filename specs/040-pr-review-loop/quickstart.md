@@ -46,6 +46,19 @@ A fake cannot prove these. **Gate**: L1 to L6b pass before the first release (th
 | L8a | local | Session id after a compaction. `echo "$CLAUDE_CODE_SESSION_ID"`, `/compact`, the same `echo` | The same id. Another id: the loop would say `end taken over` after a compaction, so stop and report it | types `/compact` |
 | L8b | GitHub | Compaction. Run `/compact` during L2b, after the first review | The count, the areas and the findings are still right in the next report, and the loop goes on | types `/compact` |
 
+### Results
+
+On 2026-12-24, on the branch at `cad8a72`, with Claude Code 2.1.354, Codex 0.180.0, CodeRabbit CLI 1.20261221.1 and herdr 0.9.5. The local rows ran in real `claude -p --plugin-dir` sessions. There a question of the guard shows as a refusal with the text of the question, and nobody has to say no.
+
+| ID | Result | What was seen |
+|----|--------|---------------|
+| L1 | pass | (1) The guard asks with no setting, and also with `ask` in the guard file and `auto` in the option. (2) `auto` in the guard file and (3) `auto` in the option alone: the push runs with no question, and the commit is in `origin.git`. (4) `main`, (5) a subagent, (6) `git remote add` and `git symbolic-ref`: the guard asks. In (6) its text names push `auto`, so the option reached the hook. Claude Code itself asked nothing: Bash was allowed for these sessions |
+| L2a | pass | The id is not empty. Codex named both parts of the planted defect (`coupon.py:9-10` and `coupon.py:10`) as HIGH, CodeRabbit both as `major`, and neither reported another thing. CodeRabbit ended with the line `"type":"complete","status":"review_completed"`. Codex ran headless, because the open Codex tab was in another folder. So the Codex tab with a brief is not checked by this row |
+| L5a | pass | `no advisor: mode off`, and the script ended there |
+| L6a | pass | The worker waited 4.5 minutes. herdr showed it as `done`, `wait` never said `stopped`, and `watch` gave no event. Then `wait` brought its question with the full text. A second question, after `result.md` was written, came through too |
+| L7 | pass | Three refusals with the text of C2.5, the file has the same SHA256, and no file with a space at its end was made. The diff asked nothing. The commit got only the question of the commit mode |
+| L8a | pass | The same id before and after a typed `/compact`, and after 6 automatic compactions of the session that built this feature |
+
 ## Q3. Not checked by any test here
 
 - The 7 days and the 30 minutes in real time. The tests change the times in the record.
