@@ -446,7 +446,7 @@ brief() {
   printf '\n%s\n\n%s\n%s\n' '## Questions' 'Ask a question only with the AskUserQuestion tool, then wait for the answer. Do not ask in plain text and do not guess.' 'Do not edit tasks.md or .stratum/state.json. The orchestrator ticks the task after the merge.'
   printf '\n%s\n\n%s\n' '## When done' 'Write the result file with four lines:'
   printf '%s\n' 'Built: <what you built>' 'Tests: <test command> exit <code>' 'Commit: <sha>' 'Open: <open points, or none>'
-  printf '\n%s\n' 'When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR.'
+  printf '\n%s\n' 'When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. When a later step of the loop is not "safe", first write the file again with why the PR is not safe now, and then do the step. When the PR is safe again, write it again.'
   [ -n "$m" ] || [ ! -f "$(dirname "$0")/st-advisor.sh" ] || printf '\n%s\n\n%s\n' '## Advisor' 'The Codex advisor is installed (`scripts/st-advisor.sh` in the Stratum plugin). At each advisor point your lane names, run it and follow its verdict.'
 }
 

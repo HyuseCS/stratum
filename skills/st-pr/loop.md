@@ -27,7 +27,7 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 | `ask limit reviews`, also with ids | The reviews are at the limit. Only for a MEDIUM or LOW: you can also list it (Judge) and go on | `reviews` |
 | `ask limit ci` | The cause that you found, and what you tried | `ci` |
 | `ask review failed` | Why the reviews gave no verdict | `failed` |
-| `ask unknown commits <shas>` | HEAD is in the list and is a merge that the loop made: ask nothing, do only step 4 of Base. Else: the loop did not make these commits. Are they the user's? They go out all together or not at all | `commits <shas>` with all of them, only when the user said yes to each one |
+| `ask unknown commits <shas>` | HEAD is in the list and is a merge that the loop made: ask nothing, do only step 4 of Base. Else: the loop did not make these commits. Are they the user's? One can also be a commit that someone removed on GitHub: a yes puts it back. They go out all together or not at all | `commits <shas>` with all of them, only when the user said yes to each one |
 | `ask check` | The check failed again after its one new run | no word: do what the user says |
 | `ask branch` | The folder is on another branch. The user switches it back | no word |
 | `ask changed files <files>` | The step needs these files, and they have changes that are not committed. The user commits them or puts them away | no word |
@@ -52,7 +52,12 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
   - The cause is in the PR: `record` a HIGH finding with the source `check` and the result `real`, then fix it.
   - Another cause, and each `cancelled` check: change no code and run `bash <plugin root>/scripts/st-pr-loop.sh rerun <n> <run id>`, with the run id of the output. One time per run id, also when several checks have that id.
     No `rerun` when another check of that run fails because of the PR: its fix starts new runs.
-  - An `app` check and a `no jobs` one have no run to start again. A `no jobs` one is a workflow file that GitHub cannot read, and it has no log: read the file. The cause is not in the PR: ask the user.
+  - An `app` check and a `no jobs` one have no run to start again. A `no jobs` one ended badly, and the list of checks shows no failed job of it. Run `gh run view <run id>` to find its cause:
+    - GitHub cannot read the workflow file. There is no log: read the file.
+    - The run was cancelled before a job started.
+    - The run waits for an approval.
+    - Another check with the same name hides its failed job.
+  - When the cause of such a check is not in the PR, ask the user.
   - `ci full test suite` and the cause is not in the PR: do the `suite` step one more time. It fails again: ask the user.
 - `suite`: note HEAD, run the project's full test suite, then save the result: `bash <plugin root>/scripts/st-pr-loop.sh suite <n> <pass or fail> --head <the noted commit>`.
   - `refused: HEAD is ...`: a commit came in between. Run `next`.
@@ -128,12 +133,13 @@ After a compaction, HEAD can be that merge already: do only step 4.
 
 - `push`: all fixes of the round are in. One push for the round: run `bash <plugin root>/scripts/st-pr-loop.sh check <n> push`, then the `git push` that it prints, as a Bash command with nothing before or after it.
 - After the push of a fix, one time per push and before you wait for CI, correct the PR text:
-  - Read it from GitHub with `gh pr view <n> --json body --jq .body > <scratchpad>/pr-text.md`, not from your old file, because the user can have changed it.
-  - With the Edit tool, correct or remove only the sentences that this fix made false, and leave each other line as it is. No such sentence: change nothing. Else run `gh pr edit <n> --body-file <scratchpad>/pr-text.md`.
+  - Read it from GitHub, not from your old file, because the user can have changed it: `gh pr view <n> --json body --jq .body > <scratchpad>/pr-start.md && cp <scratchpad>/pr-start.md <scratchpad>/pr-text.md`.
+  - In `pr-text.md`, with the Edit tool, correct or remove only the sentences that this fix made false, and leave each other line as it is. No such sentence: change nothing.
+  - Else read the text one more time and compare: `gh pr view <n> --json body --jq .body | cmp - <scratchpad>/pr-start.md`. No output: run `gh pr edit <n> --body-file <scratchpad>/pr-text.md` at once. A line of `cmp`: the user changed the text in between, so start again from the new one.
   - Add no status, no finding and no review result. The rules of step 3 of `<plugin root>/skills/st-pr/SKILL.md` hold: no private data and no AI attribution.
   - The report names the change. A failed read or write stops nothing: say it in the report. After a failed read, write nothing back.
 - `ready`: run `bash <plugin root>/scripts/st-pr-loop.sh ready <n>`.
-- `ask auto-merge`, from one of these two: say that GitHub merges the PR by itself. A yes counts for this one time: run the same command with `--auto-merge-ok` at its end.
+- `ask auto-merge`, from one of these two: name each PR of the output, because the branch can have a second one to another base. Say that GitHub merges them by itself. A yes counts for this one time: run the same command with `--auto-merge-ok` at its end.
 
 ## Report
 
@@ -155,7 +161,7 @@ After a compaction, HEAD can be that merge already: do only step 4.
   - With no output, or stopped but not by the user: it ended early: start it again.
   - `no answer for 30 minutes: <line>`: tell the user, and start it again.
   - `no answer: <line>`: see Order. `slow ...`: see Review.
-  - `replaced`: a newer one runs, do nothing.
+  - `replaced`: a newer one runs, do nothing, and say nothing about the PR, because nobody looked at it.
   - `ask week`: report, ask whether to go on with the watch, and start `wait` again beside the question. Only a "no" ends the watch.
   - Each other answer, also `end ...`: run `next` and follow that, because the line of `wait` can be out of date.
 - `comments <number>`: run `bash <plugin root>/scripts/st-pr-loop.sh comments <n>`.
