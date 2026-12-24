@@ -235,7 +235,12 @@ putcount() {
 }
 # ponytail: a process id that the system gave to another process counts as live, write the start time in the marker too if a worker looks held for no reason
 held() { rx "g=\$(git -C $Q rev-parse --absolute-git-dir) && [ -f \"\$g/st-pr-wait\" ] && p=\$(cat -- \"\$g/st-pr-wait\") && case \$p in '' | 0* | *[!0-9]*) false ;; *) ps -p \"\$p\" >/dev/null ;; esac"; }
-nowatch() { ! grep -qF 'safe at' -- "$1" || held || echo 'no live watch'; }
+now() {
+  local n a
+  n=$(grep -aoE '/pull/[0-9]+' -- "$1" | tail -n 1) || return 0
+  a=$(rx "cd $Q && bash -s -- look ${n##*/}" <"$(dirname "$0")/st-pr-loop.sh" 4>/dev/null | head -n 1) || :
+  printf 'now\t%s\n' "${a:-no answer}"
+}
 perm() { tail -n 15 <<<"$SC" | grep -qaE "$PERM"; }
 block() {
   local n w en tr
@@ -879,7 +884,7 @@ result)
     [ ! -L "$WT/result.md" ] || fail "result.md in $WT is a symlink. Result refused."
     [ -f "$WT/result.md" ] || noresult
     printf 'result\t%s\t%s/result.md\n' "$N" "$WT"
-    nowatch "$WT/result.md"
+    now "$WT/result.md"
     cat -- "$WT/result.md"
     exit 0
   fi
@@ -891,7 +896,7 @@ result)
     noresult
   }
   printf 'result\t%s\t%s/result.md\n' "$N" "$WT"
-  nowatch "$t"
+  now "$t"
   cat -- "$t"
   GIT_SSH_COMMAND='ssh -o BatchMode=yes' git fetch -- "$target:$WT" "$BR:$BR" >/dev/null 2>"$e" || stop "$(head -1 "$e")"
   f=$(git rev-parse --verify "$BR" 2>"$e") || stop "$(head -1 "$e")"

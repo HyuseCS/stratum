@@ -266,12 +266,12 @@ LT50	pin	agents/st-review.md	the value of a secret
 LT51	pin	agents/st-build.md	not refused for its subject
 LT52	pin	skills/st-worker/SKILL.md	then go on with its
 LT53	pin	skills/st-worker/SKILL.md	A question of its loop
-LT54	pin	skills/st-worker/SKILL.md	another head commit: not safe
-LT54	pin	skills/st-worker/SKILL.md	headRefOid,state,mergeable,isDraft
-LT54	pin	skills/st-worker/SKILL.md	a draft (the user or
-LT54	pin	skills/st-worker/SKILL.md	read the result again
-LT54	pin	skills/st-worker/SKILL.md	names the checked commit
-LT54	pin	skills/st-worker/SKILL.md	nobody judged its new comments
+LT54	pin	skills/st-worker/SKILL.md	what the loop of the
+LT54	pin	skills/st-worker/SKILL.md	Right before the merge, run
+LT54	pin	skills/st-worker/SKILL.md	each other answer: not safe
+LT54	pin	skills/st-worker/SKILL.md	A newer safe commit: tell
+LT54	gone	skills/st-worker/SKILL.md	headRefOid,state,mergeable
+LT54	gone	skills/st-worker/SKILL.md	no live watch
 LT114	pin	skills/st-worker/SKILL.md	it is not stopped, so
 LT114	pin	skills/st-worker/SKILL.md	the same text
 LT32	pin	skills/st-pr/loop.md	`ask week`: run `next`, report,
