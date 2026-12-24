@@ -291,6 +291,8 @@ GF9_BASH = [
     "cat .stratum/git-guard.json $path['${(e):-x}']",
     'cat "$path[\'${(e):-x}\']" .stratum/git-guard.json',
     'cat "$path[1]" .stratum/git-guard.json',
+    'cat "$path(1)" .stratum/git-guard.json',
+    'cat "a\nb $path[1]" .stratum/git-guard.json',
     "(( ls = '${(e):-x}' )); cat .stratum/git-guard.json",
     '(( ls = "a[x]" )); cat .stratum/git-guard.json',
     'cat .stratum/git-guard.json {a["b[x]"]}>/dev/null',
@@ -1427,9 +1429,11 @@ class ApproveHookTest(unittest.TestCase):
 
     def test_gf13_a_long_command_gets_its_answer_in_time(self):
         folder = self.guard_folder(self.main_session)
-        start = time.monotonic()
-        self.assertAsked(self.pre_bash("git diff; " * 12000 + "rm .stratum/git-guard.json", folder))
-        self.assertLess(time.monotonic() - start, 5)
+        for name, start in (("git forms", "git diff; " * 12000), ("dollars", 'cat "' + "$" * 120000 + '"; ')):
+            with self.subTest("GF13", name=name):
+                began = time.monotonic()
+                self.assertAsked(self.pre_bash(start + "rm .stratum/git-guard.json", folder))
+                self.assertLess(time.monotonic() - began, 5)
 
     def test_gf12_st_monitor_keeps_its_deny(self):
         folder = self.guard_folder(self.main_session)
