@@ -2240,7 +2240,9 @@ class UserPushTest(unittest.TestCase):
                             "git remote rm origin", "git remote set-head origin x", "git remote set-branches origin x",
                             "git remote prune origin", "git remote update", "git remote -v update",
                             "git remote 2>/dev/null set-url origin x", "git remote -v 2>/dev/null update",
-                            "git remote {set-url,origin,x}>/dev/null"),
+                            "git remote {set-url,origin,x}>/dev/null", "git remote >$(mktemp) set-url origin x",
+                            "git remote > >(show) set-url origin x", "git remote >`cat show f` set-url origin x",
+                            "git remote >${F:-a show b} set-url origin x", "git remote >! show set-url origin x"),
                            self.REMOTE_ASK, env=env)
 
     def test_ng35_symbolic_ref_change_asks_while_push_auto(self):
@@ -2251,7 +2253,9 @@ class UserPushTest(unittest.TestCase):
                             "git symbolic-ref -d refs/remotes/origin/HEAD",
                             "git symbolic-ref --delete refs/remotes/origin/HEAD",
                             'R="refs/remotes/origin/HEAD refs/remotes/origin/x"; git symbolic-ref $R',
-                            "git symbolic-ref refs/remotes/origin/{HEAD,x}", "git symbolic-ref `./names`"),
+                            "git symbolic-ref refs/remotes/origin/{HEAD,x}", "git symbolic-ref `./names`",
+                            "git symbolic-ref refs/remotes/origin/HEAD >$(mktemp) refs/remotes/origin/x",
+                            "git symbolic-ref refs/remotes/origin/HEAD > >(cat) refs/remotes/origin/x"),
                            self.REF_ASK, env=env)
 
     def test_ng36_symbolic_ref_stays_as_today(self):
