@@ -74,6 +74,8 @@ LT105	gone	skills/st-pr/loop.md	hides its failed job
 LT8	pin	skills/st-pr/loop.md	st-pr-loop.sh suite <n>
 LT8	pin	skills/st-pr/loop.md	has no tests at all
 LT8	pin	skills/st-pr/loop.md	the suite ran with them
+LT8	pin	skills/st-pr/loop.md	let git ignore them
+LT8	pin	skills/st-pr/loop.md	git does not know counts
 LT8	pin	skills/st-pr/loop.md	`suite` again on each new
 LT8	pin	skills/st-pr/loop.md	use `none` again
 LT9	pin	skills/st-pr/loop.md	st-pr-loop.sh review-start <n>
@@ -232,6 +234,7 @@ LT104	pin	skills/st-pr/loop.md	stops with no conflict
 LT101	pin	skills/st-pr/SKILL.md	note HEAD
 LT102	pin	README.md	behind a program that it does not know
 LT81	pin	skills/st-pr/loop.md	The "go on" alone is
+LT81	pin	skills/st-pr/loop.md	counts for this commit only
 LT81	gone	skills/st-pr/loop.md	name all test checks again
 LT81	gone	skills/st-pr/loop.md	test check a new name
 LT35	pin	skills/st-pr/loop.md	The loop never merges.

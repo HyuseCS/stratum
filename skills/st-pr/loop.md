@@ -63,12 +63,12 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
   - `ci full test suite` and the cause is not in the PR: do the `suite` step one more time. It fails again: ask the user.
 - `suite`: note HEAD, run the project's full test suite, then save the result: `bash <plugin root>/scripts/st-pr-loop.sh suite <n> <pass or fail> --head <the noted commit>`.
   - `refused: HEAD is ...`: a commit came in between. Run `next`.
-  - `refused: changed files <files>`: show them, and ask the user to commit them or put them away. Then do the whole `suite` step again, because the suite ran with them.
+  - `refused: changed files <files>`: show them, and ask the user to commit them, put them away, or let git ignore them. A new file that git does not know counts too. Then do the whole `suite` step again, because the suite ran with them.
   - The project has no tests at all: ask the user one time per run whether to go on without them. No: stop. Yes: run the `suite` command with `none`. After that, `next` says `suite` again on each new commit. The commit brought a test: run it. Still no test: use `none` again, and ask nothing.
 - `name tests` comes for each new head commit, because a commit can change what a check runs: never repeat the last answer from memory. Read the workflow files as they are in this commit, and take from the list of the output each check that runs the project's tests: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> '<name>' '<workflow>'`, one pair per check, as its line shows them but with no double quotes around a value, so `''` for a check with no workflow. A lint check or a review app does not run them. No check runs them: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> --none`.
 - `ask skipped <names>`: name the check that was skipped or is missing, and ask whether to run the full test suite here in its place.
 - `ask no-checks`: CI did not start for this commit in 30 minutes. Ask whether to go on with no CI, with the full test suite run here in its place.
-- For these two: in a project with no tests, ask only the question of `suite`. On "go on": run the `suite` command with `go-on`, then do the `suite` step. The "go on" alone is not enough.
+- For these two: in a project with no tests, ask only the question of `suite`. On "go on": run the `suite` command with `go-on`, then do the `suite` step. The "go on" alone is not enough, and it counts for this commit only.
 
 ## Review
 
