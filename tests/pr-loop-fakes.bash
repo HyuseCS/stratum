@@ -161,6 +161,17 @@ def pr_checks(rest):
     sys.exit(1 if buckets & {"fail", "cancel"} else 8 if "pending" in buckets else 0)
 
 
+def pr_list(rest):
+    pos, o = parse(rest, ("--json", "--jq", "--repo", "--head", "--base", "--state", "--limit"))
+    if pos:
+        end(f'unknown command "{pos[0]}" for "gh pr list"')
+    rows = [load(x) for x in sorted(os.listdir(f"{W}/gh"), reverse=True) if re.fullmatch(r"pr-\d+\.json", x)]
+    rows = [r for r in rows if o.get("--state", "open") in (r["state"].lower(), "all")]
+    for flag, key in (("--head", "headRefName"), ("--base", "baseRefName")):
+        rows = [r for r in rows if o.get(flag, r[key]) == r[key]]
+    pick(rows[:int(o.get("--limit", 30))], o, VIEW, "pr list")
+
+
 def pr_ready(rest):
     pos, o = parse(rest, ("--repo",))
     n, pr = pull(pos)
@@ -217,6 +228,9 @@ def api(rest):
     args = dict(q.partition("=")[::2] for q in query.split("&") if q)
     if path == "user":
         emit({"id": 1, "login": load("login.json", "octo"), "type": "User"}, o.get("--jq"))
+        later = load("after-user.json")
+        if later:
+            store("pr-7.json", {**load("pr-7.json"), **later})
         return
     m = re.fullmatch(rf"repos/{SLUG}/(issues|pulls)/(\d+)/(comments|reviews)", path)
     pr = m and load(f"pr-{m[2]}.json")
@@ -243,7 +257,7 @@ A = sys.argv[1:]
 log(A)
 if os.path.exists(f"{W}/gh/fail"):
     end(open(f"{W}/gh/fail").read().strip())
-calls = {("pr", "view"): pr_view, ("pr", "checks"): pr_checks, ("pr", "ready"): pr_ready,
+calls = {("pr", "view"): pr_view, ("pr", "checks"): pr_checks, ("pr", "list"): pr_list, ("pr", "ready"): pr_ready,
          ("run", "list"): run_list, ("run", "rerun"): run_rerun, ("repo", "view"): repo_view}
 if A[:1] == ["api"]:
     api(A[1:])
@@ -373,7 +387,7 @@ gh_count_api() { jq -s --arg e "$1" 'map(select(type == "array" and .[0] == "api
 clear_log() { : > "$PRW/gh.log"; }
 gh_log_bad() {
   jq -c 'select((type == "array" and (
-    .[:2] == ["pr","view"] or .[:2] == ["pr","checks"] or .[:2] == ["run","list"] or .[:2] == ["repo","view"]
+    .[:2] == ["pr","view"] or .[:2] == ["pr","checks"] or .[:2] == ["pr","list"] or .[:2] == ["run","list"] or .[:2] == ["repo","view"]
     or (length == 3 and .[:2] == ["pr","ready"] and (.[2]|test("^[0-9]+$")))
     or (length == 4 and .[:2] == ["run","rerun"] and (.[2]|test("^[0-9]+$")) and .[3] == "--failed")
     or (.[0] == "api" and all(.[1:][]; test("^(-[XfF]|--method|--field|--raw-field|--input|graphql)")|not)))) | not)' "$1"
