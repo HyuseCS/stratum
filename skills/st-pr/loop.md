@@ -27,8 +27,8 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 | `ask limit reviews`, also with ids | The reviews are at the limit. Only for a MEDIUM or LOW: you can also list it (Judge) and go on | `reviews` |
 | `ask limit ci` | The cause that you found, and what you tried | `ci` |
 | `ask review failed` | Why the reviews gave no verdict | `failed` |
-| `ask unknown commits <shas>` | The loop did not record these commits, so nothing shows who made them. Ask also about a merge or one that you think is yours. Are they the user's? They go out all together or not at all | `commits <shas>` with all of them, only when the user said yes to each one |
-| `ask removed commits <shas>` | Someone took these commits out on GitHub, and a yes puts them back. On a no, the user takes them out here too. `next` then says `fix` for their findings again: ask first how to fix them now | the same word as in the row above |
+| `ask unknown commits <shas>` | The loop did not record these commits, so nothing shows who made them. Ask also about a merge or one that you think is yours. May they go out? They go out all together or not at all | `commits <shas>` with all of them, only when the user said yes to each one |
+| `ask removed commits <shas>` | Someone took these commits out on GitHub, and a yes puts them back. On a no, the user takes them out here too. `next` then says `fix` for their findings, or `merge base`, again: ask first how to fix them now | the same word as in the row above |
 | `ask check` | The check failed again after its one new run | no word: do what the user says |
 | `ask branch` | The folder is on another branch. The user switches it back | no word |
 | `ask changed files <files>` | The step needs these files, and they have changes that are not committed. The user commits them or puts them away | no word |
@@ -58,7 +58,7 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
     - GitHub cannot read the workflow file. There is no log: read the file.
     - The run was cancelled before a job started.
     - The run waits for an approval.
-    - Another check with the same name hides its failed job. Only this one gets the one `rerun` above.
+    - A check with the same name, from a newer run or another PR of this branch, hides its failed or cancelled job. Only this one gets the one `rerun` above.
   - The other `no jobs` checks and an `app` check have no run to start again: when the cause is not in the PR, ask the user.
   - `ci full test suite` and the cause is not in the PR: do the `suite` step one more time. It fails again: ask the user.
 - `suite`: note HEAD, run the project's full test suite, then save the result: `bash <plugin root>/scripts/st-pr-loop.sh suite <n> <pass or fail> --head <the noted commit>`.

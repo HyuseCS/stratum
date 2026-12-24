@@ -98,8 +98,8 @@ The Stratum hook writes `.stratum/st-grant.json` only from words the user typed,
   commit that the user's word is about: `gh pr merge <n> --merge --match-head-commit <sha>`. The PR
   has a newer one: ask again.
   Never merge a PR before the user says they tested it. When the user says to
-  merge a PR that is not safe to merge, first show what is still open and ask again; a second yes
-  is the word to merge. A session that works a branch
+  merge a PR that is not safe to merge, first show what is still open and the head commit, and
+  ask again; a second yes is the word to merge. A session that works a branch
   toward main opens the PR itself with `/stratum:st-pr` and stays open until the PR is merged.
 - Make a GitHub issue only when the user asks in their own words. Do not end a reply
   with an offer to file issues for the items in a list. Keep the list in the conversation and
