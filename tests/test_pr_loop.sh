@@ -516,7 +516,7 @@ pr_automerge
 save automerge
 loop check 7 push
 is "PL18f auto-merge on a ready PR" 3 'ask auto-merge'
-loop check 7 push --auto-merge-ok
+loop check 7 push --auto-merge-ok 7
 is "PL18f with the user's yes" 0 "$send"
 pr_draft true
 loop check 7 push
@@ -1133,7 +1133,7 @@ loop suite 7 none
 loop next 7
 check "PL29i ci yes with only a lint check: safe with the fact line" '[ "$rc" = 0 ] && [ "$one" = "safe $(head_sha)" ] && has "$NOTESTS"'
 loop tests 7 lint
-check "PL29i a named check clears the yes" '[ "$rc" = 0 ] && rec_is ".no_tests == false and .tests_check == [\"lint\"]"'
+check "PL29i a named check clears the yes" '[ "$rc" = 0 ] && rec_is ".no_tests == false and .tests_check == [[\"lint\", \"CI\"]]"'
 load safe
 keep
 loop suite 7 none
@@ -1961,6 +1961,7 @@ loop next 7
 is "PL65 a new head, and a failed check of another commit" 0 'wait checks'
 fresh
 gh_checks "docs|pass|Docs|$r" 'unit-tests|pass'
+loop tests 7 unit-tests
 loop next 7
 is "PL65 a passed app check with no run link counts" 0 'review full'
 
@@ -2143,8 +2144,21 @@ pr_set '.baseRefName="develop"' 8
 pr_automerge 8
 loop check 7 push
 check "PL69 another PR of the branch is ready and has auto-merge" '[ "$rc" = 3 ] && [ "$out" = "$(printf "ask auto-merge\npr\t8")" ]'
-loop check 7 push --auto-merge-ok
+loop check 7 push --auto-merge-ok 8
 is "PL69 with the user's yes" 0 "$send"
+gh_pr 9
+pr_set '.baseRefName="release"' 9
+pr_automerge 9
+loop check 7 push --auto-merge-ok 8
+check "PL69 a third PR that came after the question: both are named" '[ "$rc" = 3 ] && [ "$one" = "ask auto-merge" ] && [ "$(sort <<< "$out")" = "$(printf "ask auto-merge\npr\t8\npr\t9")" ]'
+loop check 7 push --auto-merge-ok 8 9
+is "PL69 with a yes to both" 0 "$send"
+for bad in '' x '8 x' '#8' 0; do
+  # shellcheck disable=SC2086
+  loop check 7 push --auto-merge-ok $bad
+  check "PL69 --auto-merge-ok with '$bad': usage" '[ "$rc" = 2 ] && [[ $one == "usage: "* ]]'
+done
+pr_draft true 9
 pr_set '.isCrossRepository=true' 8
 loop check 7 push
 is "PL69 a PR from another repository does not count" 0 "$send"
@@ -2183,6 +2197,91 @@ for how in false 'not about'; do
     record "$(with "$drop" "$AGREES")"
     check "PL70 one entry raises a MEDIUM and says $how, $who finding, with agrees: taken" '[ "$rc" = 0 ] && rec_is ".findings[-1] | .result == \"$how\" and .severity == \"HIGH\""'
   done
+done
+
+flows() {
+  local x a=()
+  sha=$(head_sha) r=$(run_id "$(head_sha)")
+  for x in "$@"; do
+    [ "${x##*|}" = A ] || x+="|$((r + 1))"
+    [ "${x##*|}" != A ] || x+="|$r"
+    a+=("$x")
+  done
+  gh_checks "${a[@]}"
+  gh_runs "$sha|$r|completed|success|1|5|A" "$sha|$((r + 1))|completed|success|1|6|B"
+}
+load safe
+loop start 7 --head "$(head_sha)" --ci yes
+save unnamed
+flows 'test|pass|A' 'lint|pass|B'
+loop tests 7 test
+settle
+loop next 7
+is "PL71 the named check of workflow A passed" 0 "safe $(head_sha)"
+flows 'test (a)|pass|A' 'test (b)|pass|A' 'test|skipping|B'
+loop next 7
+is "PL71 a matrix of workflow A, and a skipped check of B with its name" 0 "safe $(head_sha)"
+flows 'test (a)|pass|A' 'test (b)|skipping|A' 'test|pass|B'
+loop next 7
+is "PL71 one part of the matrix of workflow A was skipped" 3 'ask skipped test (b)'
+commit b.py
+ship
+flows 'lint|pass|A' 'test|pass|B'
+settle
+loop next 7
+is "PL71 on the next head only workflow B has the name" 3 'ask skipped test'
+load unnamed
+flows 'test|pass|A' 'test|pass|B'
+loop tests 7 test
+settle
+loop next 7
+is "PL71 two workflows had the name, and both passed" 0 "safe $(head_sha)"
+flows 'test|pass|A' 'lint|pass|B'
+loop next 7
+is "PL71 two workflows had the name, and one lost it" 3 'ask skipped test'
+
+for how in 'on another branch' 'with a newer commit on GitHub' 'when the fetch fails' 'while a review runs'; do
+  load secret
+  case $how in
+    *branch) co checkout -q -b feat/y ;;
+    *GitHub) other_commit feat/x b.py > /dev/null ;;
+    *fails) co remote set-url origin "$tmp/no-such-repo" ;;
+    *)
+      load start
+      loop review-start 7
+      record "$secret"
+      ;;
+  esac
+  loop next 7
+  is "PL72 a secret $how" 3 'ask secret F1'
+done
+
+load HIGH
+red
+r=$(run_id "$(head_sha)")
+commit b.py
+pr_merged
+loop next 7
+ended=$out
+check "PL73 next on a merged PR has each fact" '[ "$rc" = 4 ] && [ "$one" = "end merged" ] && has "open${TAB}F1" && has "not merged$TAB$(head_sha)" && has "remote branch exists"'
+clear_log
+loop check 7 push
+check "PL73 check push on a merged PR: the same facts" '[ "$rc" = 4 ] && [ "$out" = "$ended" ]'
+loop rerun 7 "$r"
+check "PL73 rerun on a merged PR: the same facts, and no run starts" '[ "$rc" = 4 ] && [ "$out" = "$ended" ] && [ "$(gh_count run rerun)" = 0 ] && [ "$(gh_count pr view)" -ge 1 ]'
+pr_closed
+loop check 7 push
+check "PL73 check push on a closed PR" '[ "$rc" = 4 ] && [ "$out" = "end closed" ]'
+loop rerun 7 "$r"
+check "PL73 rerun on a closed PR, and no run starts" '[ "$rc" = 4 ] && [ "$out" = "end closed" ] && [ "$(gh_count run rerun)" = 0 ]'
+for how in red green; do
+  load safe
+  "$how"
+  printf '{"state":"CLOSED"}\n' > "$PRW/gh/after-checks.json"
+  loop next 7
+  is "PL73 closed between the first look and the $how checks" 0 'wait checks'
+  loop next 7
+  is "PL73 the next look after $how checks" 4 'end closed'
 done
 
 calls_in() { jq -e -s "any(.[]; .[:2] == [\"pr\",\"view\"]) and any(.[]; .[:2] == [\"pr\",\"checks\"]) and any(.[]; . == [\"pr\",\"ready\",\"7\"]) and any(.[]; .[:2] == [\"run\",\"list\"]) and any(.[]; .[0] == \"api\")" "$1" > /dev/null; }
