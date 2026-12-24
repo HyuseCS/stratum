@@ -1635,7 +1635,7 @@ ship
 mv "$PRBIN/git" "$PRBIN/git-real"
 cat > "$PRBIN/git" <<'FAKE'
 #!/usr/bin/env bash
-if [ "${1:-}" = fetch ]; then
+if [[ "$*" == fetch*heads/main:* ]]; then
   echo x >> "$PRW/fetches"
   [ "$(wc -l < "$PRW/fetches")" != 2 ] || "$REALGIT" -C "$PRW/origin.git" update-ref refs/heads/main develop
 fi
@@ -2018,6 +2018,25 @@ loop continue 7 commits "$b"
 check "PL67 the yes to the fix is taken at once" '[ "$rc" = 0 ] && rec_is ".commits | map(.kind) == [\"user\"]"'
 loop next 7
 is "PL67 after a yes to the fix" 0 push
+load shipped
+review done "$(finding codex MEDIUM "$B")"
+judge real F2
+fix b.py F2
+rgit -C "$PRW/origin.git" update-ref refs/heads/feat/x "$(co rev-parse HEAD~2)"
+loop check 7 push
+is "PL67 the fetch shows it before the PR does: only the fix that was taken out" 3 "ask unknown commits $b"
+loop continue 7 commits "$b"
+loop next 7
+is "PL67 the PR still shows the old head after the yes" 0 push
+loop check 7 push
+is "PL67 and the yes stands" 0 "$send"
+load shipped
+taken_out
+pr_closed
+loop next 7
+pr_set '.state="OPEN"'
+loop check 7 push
+is "PL67 taken out while the PR was closed" 3 "ask unknown commits $b"
 load shipped
 late
 loop next 7
