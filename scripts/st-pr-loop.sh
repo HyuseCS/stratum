@@ -220,9 +220,10 @@ def due(r, pr):
 def left(r, pr):
     facts = [f"open\t{f['id']}\t{f['severity']}\t{esc(f['area'])}\t{json.dumps(f['text'])}" for f in r["findings"]
         if f["result"] in ("open", "real") and f["severity"] in GLARING]
-    if rev(pr["headRefOid"]):
-        facts += [f"not merged\t{x}" for x in git("rev-list", f"{pr['headRefOid']}..HEAD").split()]
-    else:
+    tip = rev("refs/heads/" + pr["headRefName"])
+    if tip and rev(pr["headRefOid"]):
+        facts += [f"not merged\t{x}" for x in git("rev-list", f"{pr['headRefOid']}..{tip}").split()]
+    elif tip:
         facts.append(f"not compared\tthe merged head {pr['headRefOid']} is not here")
     if git("ls-remote", "origin", f"refs/heads/{pr['headRefName']}").strip():
         facts.append("remote branch exists")
@@ -286,6 +287,11 @@ def step(r):
         return "wait review", []
     if not within(pr["headRefOid"], head):
         return "ask remote commits", [f"head on GitHub\t{pr['headRefOid']}"]
+    last = r["reviewed"]
+    if last and last["head"] == head:
+        for f in r["findings"]:
+            if f["result"] == "fixed" and f["serial"] >= last["serial"] and not within(f["commit"], head):
+                f.update(result="real", commit=None)
     secret = [f for f in r["findings"] if f["secret"] and f["result"] in ("open", "real")]
     if secret:
         return f"ask secret {ids(secret)}", []
@@ -449,7 +455,7 @@ def commit(r, what):
         for a in (f["area"], *f["fix_areas"]) if f["source"] != "check" else ():
             if all(x["area"] != a for x in r["areas"]):
                 r["areas"].append({"area": a, "serial": r["serial"]})
-    entry["findings"] += [f["id"] for f in named]
+    entry["findings"] += [f["id"] for f in named if f not in before]
     entry["light"] = entry["kind"] == "fix" and all(f["severity"] not in GLARING and f["source"] != "check" for f in fixed)
     if entry not in r["commits"]:
         r["commits"].append(entry)
@@ -527,7 +533,7 @@ def review_end(r, how, name, rabbit):
     lines = put_all(r, name, review=True)
     if how == "done":
         r["reviews"] += 1
-        r["reviewed"] = {k: r["review"][k] for k in ("head", "base", "merge_base")}
+        r["reviewed"] = {**{k: r["review"][k] for k in ("head", "base", "merge_base")}, "serial": r["serial"]}
         r["failed_reviews"] = 0
     elif how == "failed":
         r["failed_reviews"] += 1
