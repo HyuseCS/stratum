@@ -15,7 +15,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common 
 | `tests_check` | list of pairs, `none` or null | The checks that run the project's tests, each as a name and the workflow that it had when it was named (D87). `none`: the session said that no check of this PR runs them. null: not said yet in this run |
 | `suite` | map sha to `pass`, `fail` | Result of a full test suite run on that commit. The session names the commit (D67) |
 | `suite_ok` | list of sha | Commits where the user said "go on" after a skipped or missing test check (D37, D38). It lets `suite` stand in for the check on that commit. Alone it passes nothing: `suite` must also have `pass` for the commit |
-| `no_tests` | sha or null | The commit for which the user's yes to go on in a project with no tests at all counts (D40, D88). Set by `suite none` |
+| `no_tests` | sha or null | The commit for which the user's yes to go on in a project with no tests at all counts (D40, D88). Set by `suite none` to the commit of `head_seen` (D89) |
 | `marked_ready` | true, false | This run marked the PR ready, or saw it ready at `start` or in a later look. No second ready mark in this run |
 | `reviews`, `ci_fixes` | number | The two counts of FR-022. Only `continue` sets one to 0. One push counts as one CI fix, whatever number of checks it repairs (D71) |
 | `serial` | number | Number of the newest review. Goes up by 1 at each `review-start`, also for a review that fails later. Never set back. It is not the count of FR-022 |
@@ -31,7 +31,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common 
 | `comments_open` | map | The comments of the last look that are not settled yet |
 | `comments_time` | time | Time of the last look at comments |
 | `head_seen` | object | `sha` and the time this commit was first seen as the head |
-| `told` | sha or null | The commit of the last `safe <sha>` that `next` printed, because only `next` makes a report (D88). null after `next` or `wait` printed an answer that is not `safe`, `wait ...`, `slow ...`, `ask week` or `no answer` |
+| `told` | sha or null | The commit of the last `safe <sha>` that `next` printed, because only `next` makes a report (D88). null as soon as `next` or `wait` prints another answer, also `wait ...`, `slow ...`, `ask week` and `no answer for 30 minutes`, because the user or the result file of a worker then has another last word (D89). A `safe` of `wait` changes nothing |
 | `waiting` | object or null | The `wait ...` answer that lasts now, and since when. `slow` sets the time to now. A new `wait` with the same answer keeps it |
 | `watch_since` | time or null | The first `safe` of this run, or the last 7-day question |
 
