@@ -126,11 +126,6 @@ pr_draft true
 no_checks
 begin no
 save draftno
-load new
-pr_draft true
-ci_state 'lint|pass' completed success
-loop start 7 --head "$(head_sha)" --ci yes
-save draftlint
 SHA=$(head_sha)
 R=$(run_id "$SHA")
 
@@ -247,7 +242,10 @@ loop suite 7 pass
 loop next 7
 is "PW4d the go-on of the old head does not count" 3 'ask skipped unit-tests'
 
-load draftlint
+load new
+pr_draft true
+ci_state 'lint|pass' completed success
+loop start 7 --head "$SHA" --ci yes
 on_sleep 1 'rec_age head_seen 30'
 on_sleep 3 'rec_age head_seen 120'
 watch
@@ -255,7 +253,9 @@ check "PW4e only lint passed: wait checks for 2 minutes, then name tests" '[ "$l
 loop tests 7 --none
 loop next 7
 check "PW4e no check runs the tests: ask, never ready" '[ "$rc" = 3 ] && [[ $one == "ask skipped"* ]]'
-load draft
+load new
+pr_draft true
+begin yes
 ci_state 'lint|pass' completed success
 loop next 7
 is "PW4e the named check is not there yet" 0 'wait checks'
@@ -263,8 +263,10 @@ settle
 loop next 7
 is "PW4e the named check is missing after 2 minutes" 3 'ask skipped unit-tests'
 
-load draftno
+load new
+pr_draft true
 app_check pass
+begin no
 loop next 7
 is "PW4f ci no, an app check passed: first wait for a check" 0 'wait checks'
 settle
@@ -298,7 +300,8 @@ on_sleep 8 'rec_age waiting 1700'
 watch
 at "PW5 another wait answer has its own 30 minutes" 8 0 'slow mergeable'
 for row in 'no_checks:no check' 'app_check pass:only an app check'; do
-  load start
+  load new
+  begin yes
   ${row%%:*}
   on_sleep 2 'rec_age head_seen 1700'
   on_sleep 4 'rec_age head_seen 200; rec_age waiting 3000'

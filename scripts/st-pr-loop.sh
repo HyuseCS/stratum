@@ -434,8 +434,8 @@ def put(r, e, review):
         refuse(f"{who}: an area is <file>::<function, section or rule>")
     if e.get("area", f["area"]) != f["area"]:
         refuse(f"{who} keeps its area {esc(f['area'])}: put another one in fix_areas")
-    if closed and "result" not in e and ("source" in e or "reported" in e):
-        refuse(f"{who} is {f['result']}: a new report of it needs a result")
+    if closed and result not in ("open", "real") and set(e) - {"id", "result", "text", "why", "confirmed"}:
+        refuse(f"{who} is {f['result']}: only text, why and confirmed can change, or a new report with the result open or real")
     if new or review or closed and result in ("open", "real"):
         source, reported = e.get("source"), e.get("reported")
         if source == "coderabbit":
@@ -445,7 +445,7 @@ def put(r, e, review):
         if not new and not closed:
             reported = max(reported, f["reported"], f["severity"], key=SEVERITIES.index)
         f.update(source=source, reported=reported, severity=reported, serial=r["serial"], result="open", why=None, confirmed=None,
-            commit=None, fix_areas=[], area_ok=False)
+            commit=None, fix_areas=[], area_ok=False, found=r["review"]["head"] if review else rev("HEAD"))
     elif any(e.get(k, f[k]) != f[k] for k in ("source", "reported")):
         refuse(f"{who} is {f['result']}: its source and reported severity stay")
     if result not in CHANGES.get(f["result"], (f["result"],)):
@@ -502,8 +502,9 @@ def commit(r, what):
     named = [f for f in r["findings"] if f["id"] in what]
     if len(named) < len(set(what)) or any(f["result"] != "real" or f["secret"] for f in named):
         refuse("commit takes findings with the result real that are no secret")
-    if r["reviewed"] and within(head, r["reviewed"]["head"]):
-        refuse("the last review has read HEAD already: commit the fix first")
+    seen = [f["found"] for f in named] + ([r["reviewed"]["head"]] if r["reviewed"] else [])
+    if any(within(head, x) for x in seen):
+        refuse("HEAD is not newer than the finding and the last review: commit the fix first")
     entry = entry or {"sha": head, "kind": "fix", "light": False, "findings": []}
     before = [f for f in r["findings"] if f["id"] in entry["findings"]]
     fixed = before + named
