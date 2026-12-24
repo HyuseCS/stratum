@@ -102,6 +102,9 @@ LT24	pin	skills/st-pr/loop.md	know that you started it
 LT24	pin	skills/st-pr/loop.md	committed already: skip step 3
 LT25	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> push
 LT25	pin	skills/st-pr/loop.md	One push for the round
+LT106	pin	skills/st-pr/loop.md	sentences that this fix made
+LT106	pin	skills/st-pr/loop.md	Add no status, no finding
+LT106	pin	skills/st-pr/loop.md	gh pr edit <n> --body-file
 LT26	pin	skills/st-pr/loop.md	counts for this one time
 LT27	pin	skills/st-pr/loop.md	after each push of the
 LT28	pin	skills/st-pr/loop.md	At most 5 short, simple
@@ -148,6 +151,7 @@ LT35	pin	skills/st-pr/loop.md	a comment or a status
 LT36	pin	skills/st-pr/SKILL.md	reviewed and fixed until
 LT37	pin	skills/st-pr/SKILL.md	Settle the advisor setting
 LT38	pin	skills/st-pr/SKILL.md	Approve covers until the loop
+LT38	pin	skills/st-pr/SKILL.md	correction of the PR text
 LT38	pin	skills/st-pr/SKILL.md	one new run of a
 LT39	pin	skills/st-pr/SKILL.md	st-pr-loop.sh show
 LT39	pin	skills/st-pr/SKILL.md	the prompts they still cause
