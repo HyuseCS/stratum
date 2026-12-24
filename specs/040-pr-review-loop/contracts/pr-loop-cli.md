@@ -25,7 +25,7 @@ The first line of the output is the answer. More lines are facts for the session
 | `next <pr>` | Prints the next step, see below. Changes no count | 004, 006, 021, 022, 024 |
 | `wait <pr>` | Repeats `next` until there is something to do, see below | 005, 023, 028, 029, 032 |
 | `record <pr> <json file>` | A list of findings: the judgement of old ones, and new ones of a comment or a check. An entry with no `id` is added, one with an `id` is changed by the rules of the data model. A finding that comes back keeps its `id`, and gets the serial of the newest review (data model). Prints each id, and `area touched: <area>` when the area is in `areas` | 010 to 014, 017, 022, 033 |
-| `commit <pr> <finding id>...` | Records HEAD as a commit of the loop: marks the findings `fixed`, adds their `area` and `fix_areas` (not for the source `check`), works out `light`, and adds 1 to `ci_fixes` when a finding has the source `check`. HEAD is already in `commits` (one commit fixed a second finding too): the finding is added to that entry, `light` is worked out again, and `ci_fixes` goes up at most one time per commit. Refused: a finding that is not `real`, a secret, a HEAD that the last finished review has read already, and each `commit` while a review runs (D54). On another branch: `ask branch` | 021, 022, 033 (D34) |
+| `commit <pr> <finding id>...` | Records HEAD as a commit of the loop: marks the findings `fixed`, adds their `area` and `fix_areas` (not for the source `check`), works out `light`, and adds 1 to `ci_fixes` when a finding has the source `check`. HEAD is already in `commits` (one commit fixed a second finding too): the finding is added to that entry, `light` is worked out again, and `ci_fixes` goes up at most one time per commit. Refused: a finding that is not `real`, a secret, a HEAD that the last finished review has read already, a HEAD that is not newer than the commit on which a named finding was found (D62), and each `commit` while a review runs (D54). On another branch: `ask branch` | 021, 022, 033 (D34) |
 | `commit <pr> merge` | Records HEAD, a merge commit, as a commit of the loop | 030 |
 | `check <pr> work [<file>...]` | Before a fix, a commit or a merge, see below | 018, 033 |
 | `check <pr> push [--auto-merge-ok]` | Before a push, see below. Prints `push<TAB>git push origin <branch>` | 018, 020, 033 |
@@ -173,7 +173,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL22g | Area A is fixed after review 1 and again after review 2. A finding of review 2 in area A goes from MEDIUM to HIGH then: `ask area`, exit 3 | 022 |
 | PL22h | The fix of F1 (area A) also changed area B, in `fix_areas`. Review 2 reports HIGH in B: `ask area`, exit 3. A `commit` with a changed file in no area: refused | 022 |
 | PL22i | No ask, `fix <id>`, exit 0: an area first touched after that review; the source `comment`, also after an edit of the comment; MEDIUM; an area that only a `check` fix touched | 022 |
-| PL22j | A finding that comes back with no `source` or no `reported`: refused, the record keeps its bytes. The same in `record` for a closed finding with `source` and `reported` and no `result`, also when both are the old values | 022, 033 |
+| PL22j | A finding that comes back with no `source` or no `reported`: refused, the record keeps its bytes. The same in `record` for a closed finding with `source` and `reported` and no `result`, also when both are the old values. The same for a closed finding that is not brought back and gets `secret`, `severity` or `fix_areas`, with its old `result` and with none (D61) | 022, 033 |
 | PL23 | `reviews` at the limit: a glaring issue, a due review and a real MEDIUM each give `ask limit reviews`. A light review counts | 022 |
 | PL24 | `ci_fixes` at the limit: `ask limit ci`. A second failure below the limit: `fix` | 022 |
 | PL25 | `continue reviews` sets only `reviews` to 0; refused below the limit | 022 |
@@ -208,7 +208,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL43 | The PR is merged and `main` is checked out, with newer commits: no `not merged` line. A commit on the PR's local branch that was not pushed: one `not merged` line | US4-5 |
 | PL44 | Only `gh pr checks` fails, with `--ci no` and `suite pass`: `no answer`, exit 1, not `safe` | 024, 032 |
 | PL45 | A fix of a LOW finding recorded on a commit that is in `commits` as `user`, and one on a merge commit: the next review is `full` | 009 |
-| PL46 | `commit <id>` with no new commit after the review: `refused`. The same while a review runs, for a finding of a comment. On another branch: `ask branch`. Nothing is recorded | 018, 024 |
+| PL46 | `commit <id>` with no new commit after the review: `refused`. The same while a review runs, for a finding of a comment. The same for a finding of a check on the red commit, and for a comment that was recorded during a review that a new `start` ended (D62). On another branch: `ask branch`. Nothing is recorded | 018, 024 |
 | PW1 | Checks: pending to pass, to fail, to cancelled. A failed job while its workflow run is not complete: `wait checks` | 005 |
 | PW2 | An app check that passed and no workflow run yet: `wait checks` | 005, 006 |
 | PW3 | The head on GitHub is still the old commit: its green checks do not count | 005, 006 |

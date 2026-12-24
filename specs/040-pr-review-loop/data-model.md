@@ -55,6 +55,7 @@ Rules:
 | `secret` | true for a secret in a commit |
 | `fix_areas` | Each other area that its fix changed. Set with `record` before `commit` |
 | `serial` | The `serial` of the record when it was added or came back: the review that reported it last |
+| `found` | The commit on which it was reported last: the reviewed head for a review, HEAD for `record` (D62) |
 | `result` | `open`, `real`, `false`, `not about`, `listed`, `fixed`, `revoked` |
 | `why` | Needed for `false`, `not about` and `listed` |
 | `confirmed` | The answer of `st-review` about the reason (FR-012). It must start with `agrees`, else the entry is refused |
@@ -64,11 +65,11 @@ Rules:
 State changes:
 
 - `open` to `real`, `false`, `not about` or `listed`; `real` to `false`, `not about` or `listed`; `real` to `fixed` only by `commit`; `fixed` back to `real` by `next`, when the fix is no longer in HEAD (D49).
-- **A finding comes back** when a later review, comment or check reports it again: `fixed`, `false`, `not about`, `listed` or `revoked` to `open` or `real`. The entry must hold `source` and `reported` of the new report, else it is refused. Then `serial` is the `serial` of the record now, `severity` is the new `reported`, and `area_ok`, `confirmed`, `why`, `commit` and `fix_areas` are cleared. So the "same area" stop of D6 sees it as a new finding, and an old answer of `st-review` cannot drop it.
+- **A finding comes back** when a later review, comment or check reports it again: `fixed`, `false`, `not about`, `listed` or `revoked` to `open` or `real`. The entry must hold `source` and `reported` of the new report, else it is refused. Then `serial` is the `serial` of the record now, `found` is set again, `severity` is the new `reported`, and `area_ok`, `confirmed`, `why`, `commit` and `fix_areas` are cleared. So the "same area" stop of D6 sees it as a new finding, and an old answer of `st-review` cannot drop it.
 - `commit` adds `area` and `fix_areas` of each named finding to `areas`, also for the source `comment`, but not for the source `check` (D34). Only a finding of a review makes `next` stop there (row 9): a comment does not (FR-022). A changed file of the commit that is in no `area` and no `fix_areas` of a named finding: `refused: no area for <files>`, and nothing is recorded. For a finding of the source `check` this test is left out.
 - `reported` is CRITICAL or HIGH and the new result is `false` or `not about`, or the new severity is lower: `confirmed` is needed.
 - `listed` is refused while `severity` is CRITICAL or HIGH (FR-014).
-- `review-end` gives each entry of its list the result `open`, a new one and one that comes back. `record` takes each result. In `record`, an entry with `source` or `reported` and no `result` for a `fixed`, `false`, `not about`, `listed` or `revoked` finding is refused: it is a new report, and it would change nothing.
+- `review-end` gives each entry of its list the result `open`, a new one and one that comes back. `record` takes each result. In `record`, an entry for a `fixed`, `false`, `not about`, `listed` or `revoked` finding that does not bring it back may hold only `id`, `result`, `text`, `why` and `confirmed`, else it is refused (D61).
 - `secret` is true: `revoked` closes it, never `fixed` (FR-017). `false` closes it too, with `confirmed`, when it is no secret. After `revoked`, a secret that is still in the files gets a finding of its own: `real`, HIGH, `secret` false, no secret value in the text. The normal fix path closes that one.
 - `severity` can go up with no `confirmed` (FR-011).
 
