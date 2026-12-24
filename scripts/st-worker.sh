@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage() { echo "usage: st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file> [--machine <m> --repo <path>] [--model <name>] [--autonomous [--push]] [--project <p>] [--env <e>] [--issue <n> [--issue-task]] | adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file> --test <cmd>] | goal <id> --test <cmd> [--machine <m>] | resend <id> [--machine <m>] [--record <file>] | followup <id> --task <file> --test <cmd> [--machine <m>] | wait <id> [--machine <m>] [--beat <file>] [--deadline <epoch>] | answer <id> [--machine <m>] [--screen <hash>] [--record <file>] --keys <key>... | --text <text> | result <id> [--machine <m>] | close <id> [--machine <m>] | list [--machine <m>] | headless <id> --task <file> --test <cmd> [--model <name>] | approve <id> --request <rid> --input-hash <hash> --record <file> [--machine <m>] | pass <id> --request <rid> [--record <file>] [--machine <m>] | autonomous-on | autonomous-off [--roster <file>] | watch --roster <file> | stale <beat file>..." >&2; exit 2; }
+usage() { echo "usage: st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file> [--machine <m> --repo <path>] [--model <name>] [--autonomous [--push]] [--project <p>] [--env <e>] [--issue <n> [--issue-task]] | adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file> --test <cmd>] | goal <id> --test <cmd> [--machine <m>] | resend <id> [--machine <m>] [--record <file>] | followup <id> --task <file> --test <cmd> [--machine <m>] | wait <id> [--machine <m>] [--beat <file>] [--deadline <epoch>] | answer <id> [--machine <m>] [--screen <hash>] [--record <file>] --keys <key>... | --text <text> | result <id> [--machine <m>] | close <id> [--machine <m>] | list [--machine <m>] | headless <id> --task <file> --test <cmd> [--model <name>] | approve <id> --request <rid> --input-hash <hash> --record <file> [--machine <m>] | pass <id> --request <rid> [--record <file>] [--machine <m>] | autonomous-on | autonomous-off [--roster <file>] | watch [--pr] --roster <file> | stale <beat file>..." >&2; exit 2; }
 fail() { echo "$1" >&2; exit 1; }
 [ $# -gt 0 ] || usage
 cmd=$1; shift
@@ -26,13 +26,14 @@ case $cmd in
   autonomous-on) [ $# = 0 ] || usage ;;
   *) usage ;;
 esac
-m= repo= auto= apush= itask=
+m= repo= auto= apush= itask= pr=
 unset proj envn issue bf record scr apane dl
 while [ $# -gt 0 ]; do
   case "$cmd $1" in
     "start --autonomous" | "adopt --autonomous") auto=1; shift; continue ;;
     "start --issue-task") itask=1; shift; continue ;;
     "start --push") apush=1; shift; continue ;;
+    "watch --pr") pr=1; shift; continue ;;
   esac
   [ $# -ge 2 ] || usage
   case "$cmd $1" in
@@ -995,7 +996,7 @@ watch)
       old=$(awk -F'\t' -v n="$N" '$1 == n { v = $2 } END { print v }' "$sf")
       if ! r=$("${H[@]}" agent get "$N" 2>"$e"); then
         [ "$(code)" = agent_not_found ] || stop "$(head -1 "$e")"
-        case $old in gone | finished*) continue ;; esac
+        case $old in gone) continue ;; finished*) [ -n "$pr" ] || continue ;; esac
         mark gone
         printf 'state\tgone\t%s\t-\n' "$N"
         exit 5

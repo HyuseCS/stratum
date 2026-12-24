@@ -3913,7 +3913,7 @@ sh10fin; STUB_FAIL="agent get" STUB_FAIL_CODE=agent_not_found sh10w
 check "SH10 watch, worker-t004 is gone after its reported finished: no event for it, only worker-t005 is reported" '[ "$sh10" = "0 finished worker-t004|5 gone worker-t005|" ]'
 sh10fin --pr; for i in 1 2; do STUB_FAIL="agent get" STUB_FAIL_CODE=agent_not_found sh10w --pr; done
 check "SH10 watch --pr, worker-t004 is gone after its reported finished: exit 5, state gone, one time" '[ "$sh10" = "0 finished worker-t004|5 gone worker-t004|5 gone worker-t005|" ]'
-run bash "$script" watch --pr
+reset; run bash "$script" watch --pr
 check "SH10 watch --pr with no --roster: exit 2, the usage line names the flag, no herdr call" '[ $rc = 2 ] && [[ $out == *"watch [--pr] --roster <file>"* ]] && [ "$(cnt "^agent\tget")" = 0 ]'
 
 exit $fail
