@@ -69,6 +69,7 @@ State changes:
 - `commit` adds `area` and `fix_areas` of each named finding to `areas`, also for the source `comment`, but not for the source `check` (D34). Only a finding of a review makes `next` stop there (row 9): a comment does not (FR-022). A changed file of the commit that is in no `area` and no `fix_areas` of a named finding: `refused: no area for <files>`, and nothing is recorded. For a finding of the source `check` this test is left out.
 - `reported` is CRITICAL or HIGH and the new result is `false` or `not about`, or the new severity is lower: `confirmed` is needed.
 - `listed` is refused while `severity` is CRITICAL or HIGH (FR-014).
+- A review that reports a finding that is still `open` or `real` keeps the highest severity of the old and the new report, and sets it to `open`. Each finding keeps its `area`: another one goes in `fix_areas`. In `record`, a finding that is `open` or `real` keeps its `source` and `reported`, else the entry is refused.
 - `review-end` gives each entry of its list the result `open`, a new one and one that comes back. `record` takes each result. In `record`, an entry for a `fixed`, `false`, `not about`, `listed` or `revoked` finding that does not bring it back may hold only `id`, `result`, `text`, `why` and `confirmed`, else it is refused (D61).
 - `secret` is true: `revoked` closes it, never `fixed` (FR-017). `revoked` is refused for a finding that was not saved as a secret before this entry (D76). `false` closes it too, with `confirmed`, when it is no secret. After `revoked`, a secret that is still in the files gets a finding of its own: `real`, HIGH, `secret` false, no secret value in the text. The normal fix path closes that one.
 - `severity` can go up with no `confirmed` (FR-011).
@@ -79,7 +80,7 @@ A commit is **light** when each finding it names is MEDIUM or LOW, and none has 
 
 ## Limit (FR-040)
 
-File `.stratum/review-limit`, committed: one line, a whole number of 1 or more. The checkout's own file first, else the main checkout's. No file: 5 and no message. Another content: 5 and the message `review limit "<text>" is not a whole number of 1 or more: 5 is used`.
+File `.stratum/review-limit`, committed: one line, a whole number from 1 to 999999999. The checkout's own file first, else the main checkout's. No file: 5 and no message. Another content: 5 and the message `review limit "<text>" is not a whole number of 1 or more: 5 is used`.
 
 ## Push mode (FR-034)
 

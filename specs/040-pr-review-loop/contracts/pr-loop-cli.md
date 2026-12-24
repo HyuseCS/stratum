@@ -19,9 +19,9 @@ The first line of the output is the answer. More lines are facts for the session
 | Command | What it does | FR |
 |---------|--------------|----|
 | `limit` | Prints `limit<TAB><n><TAB><file or default>`. A wrong value: also the message of the data model, exit 0 | 022, 040 |
-| `limit <n>` | Writes `.stratum/review-limit` in this checkout. Not a whole number of 1 or more: `refused`. Last line: `Commit .stratum/review-limit to share it.` | 039, 040 |
+| `limit <n>` | Writes `.stratum/review-limit` in this checkout. Not a whole number from 1 to 999999999: `refused`. Last line: `Commit .stratum/review-limit to share it.` | 039, 040 |
 | `show [<pr>]` | `reviews<TAB><used> of <limit>`, `ci fixes<TAB><used> of <limit>`, then the record: findings, areas, commits, reviewed, CodeRabbit. No number or no record: `0 of <limit>`. Needs no owner | 002, 033 |
-| `start <pr> --head <sha> --ci yes\|no` | Makes the record or takes it over. `<sha>` is HEAD at the gate. Prints `run <n>` and the two counts. An empty or missing `CLAUDE_CODE_SESSION_ID`, or a branch name that starts with `+` or `-`: `refused` | 001, 022, 033 |
+| `start <pr> --head <sha> --ci yes\|no` | Makes the record or takes it over. `<sha>` is HEAD at the gate. Prints `run <n>` and the two counts. An empty or missing `CLAUDE_CODE_SESSION_ID`, a branch name that starts with `+` or `-`, or a `<sha>` that is no commit here: `refused` | 001, 022, 033 |
 | `next <pr>` | Prints the next step, see below. Changes no count | 004, 006, 021, 022, 024 |
 | `wait <pr>` | Repeats `next` until there is something to do, see below | 005, 023, 028, 029, 032 |
 | `record <pr> <json file>` | A list of findings: the judgement of old ones, and new ones of a comment or a check. An entry with no `id` is added, one with an `id` is changed by the rules of the data model. A finding that comes back keeps its `id`, and gets the serial of the newest review (data model). Prints each id, and `area touched: <area>` when the area is in `areas` | 010 to 014, 017, 022, 033 |
@@ -33,11 +33,11 @@ The first line of the output is the answer. More lines are facts for the session
 | `review-start <pr>` | When `next` is `review ...`: fetches the base, writes the brief (contract C4), sets `review`, adds 1 to `serial`. Prints `kind<TAB>full\|light`, `range<TAB><from>..<head>`, `coderabbit<TAB>run\|no`, `brief<TAB><file>` | 006, 008, 009, 021 |
 | `review-end <pr> done\|failed\|busy <json file> [--coderabbit done]` | Writes the findings and the end of the review in one step, so no answer can come between them. The file is a list in the form of `record`, `[]` for none. Each entry gets the result `open`. A file that is missing or broken, or one entry that is wrong: `refused`, nothing is written, and the review still runs. Then `done`: `reviews` plus 1, `reviewed` set, `failed_reviews` 0. `failed`: no count, `failed_reviews` plus 1. `busy`: only clears `review` | 021, 022, 023 |
 | `rerun <pr> <run id>` | One new run of a failed check: `gh run rerun <run id> --failed`. Keeps the run id with its `attempt` in `reruns`. An id that is no run of the head: `refused`. A second time for the same run on the same commit: `ask check`. When GitHub refuses the new run: `no answer`, and `reruns` keeps nothing | 005 |
-| `suite <pr> pass\|fail --head <sha>` and `suite <pr> go-on\|none` | Result of the full test suite on the commit `<sha>`. Refused with no `--head`, and when `<sha>` is not HEAD now: `refused: HEAD is <sha>, not <sha>` (D67). `none` is the user's yes to go on in a project with no tests at all (D40): it sets `no_tests`, and `ci` to `no`, for this run. Refused when `tests_check` has names. `pass` and `fail` are refused when a tracked file outside `.stratum/` has a change that is not committed: `refused: changed files <files>`. A second run on the same commit replaces the first result. `go-on` is the user's yes and passes nothing alone (D37). After `ask no-checks`, or when `tests_check` is `none`, it sets `ci` to `no`. After `ask skipped` it lets the suite stand in on this commit | 005, 024 |
+| `suite <pr> pass\|fail --head <sha>` and `suite <pr> go-on\|none` | Result of the full test suite on the commit `<sha>`. Refused with no `--head`, and when `<sha>` is not HEAD now: `refused: HEAD is <sha>, not <sha>` (D67). `none` is the user's yes to go on in a project with no tests at all (D40): it sets `no_tests`, and `ci` to `no`, for this run. Refused when `tests_check` has names. `pass` and `fail` are refused when a tracked file outside `.stratum/` has a change that is not committed: `refused: changed files <files>`. A second run on the same commit replaces the first result. `go-on` is the user's yes and passes nothing alone (D37). After `ask no-checks`, or when `tests_check` is `none`, it sets `ci` to `no`. After `ask skipped` it lets the suite stand in on this commit. `next` asks for no go-on: `refused` | 005, 024 |
 | `tests <pr> "<check name>"...` or `tests <pr> --none` | Names the checks that run the project's tests, or says that none does. A name fits a check with exactly this name, and a matrix check: this name, then ` (`. Refused when a name fits no check of the head. A name clears `no_tests` | 024 |
 | `comments <pr>` | Prints each comment that is new or edited: `<key><TAB>judge\|show<TAB><login><TAB><path:line or ->`, then the text as one JSON string | 029, 031 |
 | `comments <pr> done` | The comments of the last look are settled. A comment that came after that look stays new | 029 |
-| `continue <pr> reviews\|ci\|area\|failed` and `continue <pr> commits <sha>...` | Only on the user's word. `reviews`, `ci`: that count goes to 0, refused when it is not at the limit. `area`: the findings of the last `ask area` may be fixed. `commits`: the named local commits are the user's. Refused when they are not exactly the unknown ones (D70). `failed`: `failed_reviews` goes to 1, so one more failed review asks again | 020, 022, 023 |
+| `continue <pr> reviews\|ci\|area\|failed` and `continue <pr> commits <sha>...` | Only on the user's word. `reviews`, `ci`: that count goes to 0, refused when it is not at the limit. `area`: the findings of the last `ask area` may be fixed. `commits`: the named local commits are the user's. Refused when they are not exactly the unknown ones (D70). On another branch: `ask branch`. `failed`: `failed_reviews` goes to 1, so one more failed review asks again. Refused below 2 | 020, 022, 023 |
 
 ## next: the first line that fits
 
@@ -219,6 +219,16 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL54 | `record` with `secret` and `revoked` in one entry, for an open finding and for a new one: refused. As a secret first, then `revoked`: taken | 012, 017 |
 | PL55 | `merge base` prints the base of the PR now, also after a change of the base. `commit merge` on a recorded and pushed merge: refused. Recorded and not pushed: `commit` | 021, 030 |
 | PL56 | `start` on a branch `+feat/x`: refused, no record | 027 |
+| PL57a | `review-end` with `"result": "listed"` in an entry: the finding is `open`, and `next` says `judge` | 012, 024 |
+| PL57b | `record` refuses, one row each: `real` to `fixed`; `revoked` for a finding that is no secret; `secret` from true to false; a secret as `listed` and as `not about`; an unknown key; a value of a wrong type; `false` and `not about` with no `why`; a severity word that does not exist; an area with no `::`; another area for an old finding | 012, 017, 033 |
+| PL57c | An open HIGH of a comment, and a review that reports it as LOW: it stays HIGH and is `open` | 011, 024 |
+| PL58 | `commit` refuses, one row each: `merge` on a HEAD that is no merge commit, and `check push` still asks; a finding that is `open`; an id that does not exist | 020, 021 |
+| PL59a | `next` on another branch: `ask branch`. A reviewed commit that is not in HEAD any more after a rewrite: `review full` | 018, 021 |
+| PL59b | Limit 1: `ci_fixes` at the limit and a `real` finding of a comment: `fix`. `reviews` at the limit and a `real` finding of a check: `fix` | 022 |
+| PL59c | Two failed reviews, then HEAD is the reviewed commit again: `safe`, not `ask review failed` | 023 |
+| PL60 | Two `record` calls at the same time: both findings are in the record | 033 |
+| PL61 | `end merged` with a merged head that is not here: the line `not compared` (D50). A fixed MEDIUM is not in the brief (C4). `start` clears `suite_ok`, `told`, `waiting` and `watch_since`. A finding that comes back has no old `why` and no old `fix_areas` | 009, 033 |
+| PL62 | Refused, one row each: `suite go-on` when `next` asks for none; `continue failed` below 2; `start --head` with an unknown commit. `continue commits` on another branch: `ask branch` | 020, 023 |
 | PW1 | Checks: pending to pass, to fail, to cancelled. A failed job while its workflow run is not complete: `wait checks` | 005 |
 | PW2 | An app check that passed and no workflow run yet: `wait checks` | 005, 006 |
 | PW3 | The head on GitHub is still the old commit: its green checks do not count | 005, 006 |
@@ -250,3 +260,6 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PW19 | `gh` hangs at each look: `no answer for 30 minutes` when looks and sleeps together make 30 minutes | 032 |
 | PW20 | `wait` cannot print `safe`: the next `wait` prints it | 025 |
 | PW21 | A run ends with a new failed job between the two reads of row 15: never `safe` | 024 |
+| PW22 | GitHub shows the old head with green checks at the first read and the new head at the second one: `wait checks` | 005, 024 |
+| PW23 | Two failed runs, a rerun of the first, its attempt 2 still runs: `wait checks`, not `ci` | 005 |
+| PW24 | `ci` `no` after `ask no-checks`, then the named check passes: `suite`, because the user agreed to the suite | 024 |
