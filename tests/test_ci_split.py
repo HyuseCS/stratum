@@ -13,7 +13,7 @@ WORKFLOW = os.environ.get("ST_CI_WORKFLOW") or os.path.join(ROOT, ".github", "wo
 LONG = "tests/test_st_worker.sh"
 PRINT = {".sh": "echo 'ran {}'\n", ".py": "print('ran {}')\n", ".mjs": "console.log('ran {}')\n"}
 FAIL = {".sh": "exit 1\n", ".py": "raise SystemExit(1)\n", ".mjs": "process.exit(1)\n"}
-FILES = sorted(os.path.relpath(f, ROOT) for ext in PRINT for f in glob.glob(os.path.join(ROOT, "tests", "*" + ext)))
+FILES = sorted(f for ext in PRINT for f in glob.glob("tests/*" + ext, root_dir=ROOT))
 
 with open(WORKFLOW, encoding="utf-8") as f:
     JOB = yaml.safe_load(f)["jobs"]["test"]
