@@ -96,7 +96,7 @@ It goes on only when the project's tests passed on the head commit (FR-024, D38)
 |-------|--------|
 | The head on GitHub is not HEAD, or it changed between the two reads | `wait checks` |
 | A run in `reruns` for this commit has no newer `attempt` that is complete | `wait checks` |
-| A check in bucket `fail` or `cancel` whose workflow run is complete, or that has no workflow run of this commit (an app check, D72) | `ci <names>`, with `cancelled` after a cancelled one and `app` after an app check. The run id is a fact line |
+| A check in bucket `fail` or `cancel` whose workflow run is complete, or that has no workflow run of this commit (an app check, D72). Or a workflow run that ended with `failure` or `startup_failure`, that no check of the PR belongs to, and whose workflow has no newer run on this commit (D83) | `ci <names>`, with `cancelled` after a cancelled one, `app` after an app check and `no jobs` after such a run, which has the name of its workflow. The run id is a fact line |
 | A check in bucket `pending`, or a workflow run that is not complete | `wait checks` |
 | `ci` is `yes`, no workflow run on this commit, whatever app checks say: less than 30 minutes since `head_seen` | `wait checks` |
 | The same, 30 minutes or more | `ask no-checks` |
@@ -229,6 +229,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL60 | Two `record` calls at the same time: both findings are in the record | 033 |
 | PL61 | `end merged` with a merged head that is not here: the line `not compared` (D50). A fixed MEDIUM is not in the brief (C4). `start` clears `suite_ok`, `told`, `waiting` and `watch_since`. A finding that comes back has no old `why` and no old `fix_areas` | 009, 033 |
 | PL63 | `record` of a finding with the source `comment` and the reported word `major`: HIGH. The same word from `codex`: HIGH. A comment with no `reported`: refused (D80) | 012, 029 |
+| PL64 | All checks pass, the test check too, and a run of the head commit is complete with `failure`, has no check in `gh pr checks` and is the newest of its workflow: `ci <workflow name> no jobs` with its `run` line, never `safe`. The same with `startup_failure`. A newer run of the same workflow on this commit that passed: `safe` (D83) | 024 |
 | PL62 | Refused, one row each: `suite go-on` when `next` asks for none; `continue failed` below 2; `start --head` with an unknown commit. `continue commits` on another branch: `ask branch` | 020, 023 |
 | PW1 | Checks: pending to pass, to fail, to cancelled. A failed job while its workflow run is not complete: `wait checks` | 005 |
 | PW2 | An app check that passed and no workflow run yet: `wait checks` | 005, 006 |
