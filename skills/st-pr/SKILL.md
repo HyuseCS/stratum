@@ -83,7 +83,7 @@ Show: the body in full, the title, the base, what happens to an existing PR, and
 When step 1.4 named an open PR of this repository to another base, say in one line that the push also updates that PR.
 An open PR that the push updates is no draft and has an `autoMergeRequest`: say in one line that GitHub can merge it by itself after the push of step 6, before the first review, and name `gh pr merge <n> --disable-auto`.
 Show too:
-- "Approve covers until the loop ends: the reviews by outside services (OpenAI, CodeRabbit), the fix commits, the fix pushes to this branch, the correction of the PR text where a fix made it false, and one new run of a failed check. The loop never merges."
+- "Approve covers until the loop ends: the reviews by outside services (OpenAI, CodeRabbit), the fix commits, the fix pushes to this branch, the correction of the PR text where a fix made it false, one new run of a failed check, marking the PR ready when CI passes (also a PR that is a draft now), and a merge of its base into this branch when they conflict. The loop never merges the PR."
 - The `reviews` and `ci fixes` lines of `bash <plugin root>/scripts/st-pr-loop.sh show <n>` (a new PR: no `<n>`), for example "3 of 5 reviews used".
 - The commit mode and the push mode as `/stratum:st-status` step 3 reads them, with the prompts they still cause. Read the guard file with the Read tool, not with Bash.
 
@@ -94,6 +94,7 @@ say where it is, and stop.
 ## 6. Create
 
 1. Push: run `git rev-parse HEAD` first. When it is not the HEAD at the gate, push nothing and go back to step 1.5: the user did not see the new commit, and it can change the path and the `CI:` answer.
+   Run the open-PR list of step 1.4 again too. The list, or the state, `isDraft`, `autoMergeRequest` or base of a PR in it, is not what the gate showed: push nothing and go back to step 1.4.
    Then run `git push -u origin <branch>` as a Bash command of its own,
    with nothing before or after it. Do the fetch and the compare in the next command.
    Fetch with `git fetch origin <branch>`, then compare with
@@ -115,4 +116,4 @@ End each report that says "safe to merge" with: Ready for you to test. I merge o
 
 - Never skip the commit guard. If a push is blocked, tell the user; do not work around it.
 - Never merge the PR. This holds in the loop too: a merge needs the user's word, and the user tests the PR first.
-- The user says to merge, and the PR is not safe to merge: first show what is open and ask again. On a second yes, merge with `gh pr merge --merge`.
+- The user says to merge: right before the merge, run `bash <plugin root>/scripts/st-pr-loop.sh next <n>`. Its answer is `safe <sha>`: run `gh pr merge <n> --merge --match-head-commit <sha>`. Each other answer: the PR is not safe to merge: first show what is open and the head commit, and ask again. On a second yes, run the same command with the commit that you showed.
