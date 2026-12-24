@@ -87,7 +87,7 @@ In a monorepo, custom design screens of an app that are still in `design/app.fig
 **Autonomous mode:** run `/stratum:st-autonomous on` to turn on autonomous build mode for this run only, and `/stratum:st-autonomous off` to turn it off. Only you turn it on: the orchestrator, a worker or a subagent never does. It also ends by itself when the Build or worker run ends, and before the handoff. The statusline shows `autonomous` while it is on. It covers only the roster workers of this session, and it does not change the Claude Code classifier.
 In normal mode the orchestrator answers a worker's permission prompt only for an action on the worker allow list, with the one-time yes. Every other prompt goes to you with the worker's workspace, tab and the exact prompt text.
 
-**Test scope:** agents run the tests of the changed files and of the files that import them. Outside `st-pr`, the full suite runs only when you ask. At `st-pr`, CI is the check: with CI on pull requests the PR path runs only the tests of its own fixes, and the full suite only when no CI check ran the tests and you say "go on". With no CI it runs the full suite at the draft and again on each commit that needs it.
+**Test scope:** agents run the tests of the changed files and of the files that import them. Outside `st-pr`, the full suite runs only when you ask. At `st-pr`, CI is the check: with CI on pull requests the PR path runs the tests of its own fixes, and `st-review` runs the tests of the changed files. The PR path runs the full suite there only when no CI check ran the tests and you say "go on". With no CI it runs the full suite at the draft and again on each commit that needs it.
 When a change touches shared config, test setup, a schema or migration, middleware, or a file more than 20 files import, the orchestrator asks you first: a named list of tests or the full suite.
 
 ### Commands
@@ -246,7 +246,7 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   `push --prune` are blocked: you delete remote branches yourself.
   With `push` `auto`, the guard asks nothing for `git push origin <branch>` or `git push -u origin <branch>`, also with no PR.
   The push must be the whole command and come from the session itself, not from a subagent. The repo must be the project's own, not a clone inside it. The branch must be the checked-out one, and it is not `main`, `master` or the branch `origin/HEAD` points to.
-  The guard also asks when `origin/HEAD` is not set, or when the git config changes what the push sends or where it goes.
+  The guard also asks when `origin/HEAD` is not set, or when the git config changes what the push sends, or which program runs for it. It does not check `pushurl`, `insteadOf`, `pushInsteadOf` or a `pre-push` hook: these are your own settings.
   It reads the `push` mode from the guard file, in a linked worktree with no guard file the main checkout's, then the plugin option. Any other value, or a guard file it cannot read, means `ask`.
   While `push` is `auto`, a change with `git remote` or `git symbolic-ref` asks too.
   When Claude itself would write `.stratum/git-guard.json` in a normal session, you are asked first. Plain `git add`, `commit`, `diff`, `log`, `show` and `status` that name the file do not ask, and `sed -n`, `rg` and `test -f` do.
