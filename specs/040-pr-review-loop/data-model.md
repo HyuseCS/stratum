@@ -76,7 +76,7 @@ State changes:
 
 A finding is a **glaring issue** when its result is `open` or `real`, and its severity is CRITICAL or HIGH.
 
-A commit is **light** when each finding it names is MEDIUM or LOW, and none has the source `check`. The script works this out. The session does not say it.
+A commit is **light** when each finding it names is MEDIUM or LOW, none has the source `check`, and it is not on GitHub yet when it is recorded (D93). The script works this out. The session does not say it.
 
 ## Limit (FR-040)
 

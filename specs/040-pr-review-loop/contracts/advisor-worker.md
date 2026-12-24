@@ -57,7 +57,7 @@ The file ends with a newline, so `--- brief end ---` of C3 is a line of its own.
 | `wait`, end of the bound, third time the same digest | `stalled`, exit 8 | `working`, exit 3, the stall count goes to 0 |
 | `watch`, third idle look | `stopped`, exit 5 | no event |
 
-**`result`** (D90). The file names a PR (`/pull/<number>`, the last one counts): the line `now<TAB><answer>` stands after the first line. `<answer>` is the first line of `st-pr-loop.sh look <number>`, run in the worktree of the worker, on its machine. It looks at the base, the head, the checks and the new comments of now. No output of it: `now<TAB>no answer`. A file with no PR: no such line. This replaces `no live watch` of D88.
+**`result`** (D90, D93). The file names a PR (`/pull/<number>`): the line `now<TAB><n><TAB><answer>` stands after the first line. `<n><TAB><answer>` is the first line of `st-pr-loop.sh look`, run in the worktree of the worker, on its machine. The script finds the PR from the branch of that worktree, and the number in the file is not used, so the answer, its PR and the merge are always about one PR of this worker. It looks at the base, the head, the checks and the new comments of now. No output of it: `now<TAB>no answer`. A file with no PR: no such line. This replaces `no live watch` of D88.
 
 **`watch --pr`** (D87). `watch` says nothing when the pane of a worker goes away after its `finished`, because the session closes such a pane itself. With `--pr` it says `gone`, exit 5, one time: the worker still had a PR to watch.
 
@@ -69,7 +69,7 @@ The run deadline (`budget`, exit 9), a question, a permission dialog and `finish
 
 **When done** (`brief()`), a new last line:
 
-`When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. When a later step of the loop is not "safe", first write the file again with why the PR is not safe now, and then do the step. When the loop says to tell the user something and to go on, also write the file, with that line and `not safe yet` on the Open line, but not while a review runs, because a changed file blocks the review (D88, D89). When the PR is safe again, write it again.`
+`When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that, and not earlier, because the file says that you are finished. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. After that first time, write the file again before you do the next step: when the PR is not safe any more, with why, when the loop says to tell the user something, with that line, and when the PR is safe again. Do not write it while a review runs, because a changed file blocks the review.` (D88, D89, D93)
 
 **Headless** (FR-037). A headless worker runs in the user's checkout with no worker marker, so the user's push `auto` would make the guard silent for it. The `claude -p` call of `headless` gets `--disallowedTools "Bash(git push:*)"` right after `--allowedTools ... "Bash($test)"` (the name stands in `claude --help`). A deny rule wins over an allow rule of the user. The one form that the guard lets through starts with `git push`, so this rule covers it. Each other push form asks, and `dontAsk` denies it.
 
@@ -85,6 +85,6 @@ The run deadline (`budget`, exit 9), a question, a permission dialog and `finish
 | SH8 | The brief has the two new texts, and the old text of rule 4 is gone | 038, 041 |
 | SH9 | `headless`: the arguments that the fake `claude` got hold `--disallowedTools` and right after it `Bash(git push:*)`. The exact argument list of the test `H1` gets these two too | 037 |
 | SH10 | `watch` after a reported `finished`, then the agent is gone: no event. With `--pr`: `gone`, exit 5, one time (D87) | 038 |
-| SH11 | `result` with a PR URL in the file: `now<TAB>safe <sha>`, and `now<TAB>comments 1`, `now<TAB>review full` and `now<TAB>end merged` as the loop says them, `now<TAB>no answer` when `look` prints nothing. A file with no PR URL: no line. The number in the file is only a number: other text in it changes no command. Also on a saved machine (D90) | 021, 024, 038 |
+| SH11 | `result` with a PR URL in the file: `now<TAB>7<TAB>safe <sha>`, and the same with `comments 1`, `review full` and `end merged` as the loop says them, `now<TAB>no answer` when `look` prints nothing. A file with no PR URL: no line. `look` gets no number and no text of the file: a file that names another PR gives the PR of the branch. Also on a saved machine (D90, D93) | 021, 024, 038 |
 
 SH6 can be green before the build: it pins that `watch` already does this (KEPT).

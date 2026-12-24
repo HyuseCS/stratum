@@ -208,7 +208,7 @@ Setup asks for the limit and offers 5. The user can change it later with one com
 **Push**
 
 - **FR-019**: The fix commits of one round MUST go out in one push, before the next review (D21).
-- **FR-020**: Before each push the loop MUST confirm that the PR is open, that the branch on GitHub has no commit that is missing here, and that each commit it sends was on the branch at the gate, was made by the loop, or is already on the base. Else it stops and asks. The push names the commit that was checked, so a commit that is made while the push waits does not go out (D90). A merged or closed PR ends the loop with the report, as US4 says.
+- **FR-020**: Before each push the loop MUST confirm that the PR is open, that the branch on GitHub has no commit that is missing here, and that each commit it sends was on the branch at the gate, was made by the loop, or is already on the base. Else it stops and asks. Only the record shows that the loop made a commit, so the loop asks about each commit that is not in it (D93). The push names the commit that was checked, so a commit that is made while the push waits does not go out (D90). A merged or closed PR ends the loop with the report, as US4 says.
 
 **Repeat and stop**
 
@@ -244,7 +244,7 @@ Setup asks for the limit and offers 5. The user can change it later with one com
 
 **Workers**
 
-- **FR-038**: A worker MUST be able to run the loop and push its fixes to its own branch. It writes its result file with the PR URL and the safe head commit when the PR is safe to merge, before it waits for the merge, or when the loop ends before that. When the PR is no longer safe, the worker writes the file again with why. Right before a merge, the orchestrator MUST get a new answer of the worker's loop for the PR as it is now, and only `safe` with this commit counts (D86, D90). A worker that waits for CI or a review of its loop MUST NOT count as stopped. A question or a permission prompt it shows after the result file MUST still reach the orchestrator.
+- **FR-038**: A worker MUST be able to run the loop and push its fixes to its own branch. It writes its result file with the PR URL and the safe head commit when the PR is safe to merge, before it waits for the merge, or when the loop ends before that, and not earlier (D93). When the PR is no longer safe, the worker writes the file again with why. Right before a merge, the orchestrator MUST get a new answer of the worker's loop for the PR as it is now, and only `safe` with this commit counts (D86, D90). A worker that waits for CI or a review of its loop MUST NOT count as stopped. A question or a permission prompt it shows after the result file MUST still reach the orchestrator.
 
 **Settings and texts**
 
