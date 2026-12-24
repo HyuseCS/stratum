@@ -202,9 +202,28 @@ for v in '' '"verdict":"OK",'; do
   check "AB7 {$v...} with findings: each finding stands between the BLOCKED line and the record line, and not in the record" '[ $rc = 1 ] && [ "$(head -n 4 <<<"$out" | sed "4s/ .*//")" = "$(printf "%s\n" "BLOCKED: no verdict" "- [CRITICAL] a.py:1: auth bypass Evidence: x" "- [LOW] b.py:2: old name Evidence: y" record:)" ] && [ "$(nrec)" = $((n0 + 1)) ] && [ "$(tail -n 1 "$proj/specs/001-demo/advisor.md")" = "reason: no verdict" ]'
 done
 
-answer '{"summary":"s","findings":[{"claim":"c","location":"l","severity":"LOW"}]}'
-run plan specs/001-demo
-check "AB7 no verdict and a bad finding" 'blocked "malformed answer"'
+ab7() {
+  answer "$3"
+  n0=$(nrec)
+  out=$(adv plan specs/001-demo 2>&1); rc=$?
+  reason=$2 want=$(printf '%s\n' "BLOCKED: $2" "${@:4}" record:)
+  check "AB7 $1: $2, with $(($# - 3)) finding lines, and none in the record" '[ $rc = 1 ] && [ "$(sed "/^record: /{s/ .*//;q}" <<<"$out")" = "$want" ] && [ "$(nrec)" = $((n0 + 1)) ] && [ "$(tail -n 1 "$proj/specs/001-demo/advisor.md")" = "reason: $reason" ]'
+}
+good='{"claim":"auth bypass","evidence":"x","location":"a.py:1","severity":"CRITICAL"}'
+good2='{"claim":"old name","evidence":"y","location":"b.py:2","severity":"LOW"}'
+bad='{"claim":"c","location":"l","severity":"LOW"},7,{"claim":"c","evidence":"e","location":"l","severity":"URGENT"}'
+line='- [CRITICAL] a.py:1: auth bypass Evidence: x'
+line2='- [LOW] b.py:2: old name Evidence: y'
+ab7 "no verdict and no summary" "no verdict" "{\"findings\":[$good,$good2]}" "$line" "$line2"
+ab7 "no summary" "malformed answer" "{\"verdict\":\"REVISE\",\"findings\":[$good,$good2]}" "$line" "$line2"
+ab7 "bad findings and a good one" "malformed answer" "{\"verdict\":\"REVISE\",\"summary\":\"s\",\"findings\":[$bad,$good]}" "$line"
+ab7 "no verdict, bad findings and a good one" "no verdict" "{\"summary\":\"s\",\"findings\":[$bad,$good]}" "$line"
+ab7 "no verdict and only bad findings" "no verdict" "{\"summary\":\"s\",\"findings\":[$bad]}"
+ab7 "an empty object" "no verdict" '{}'
+for v in '"text"' null; do
+  ab7 "no verdict, findings is $v" "no verdict" "{\"summary\":\"s\",\"findings\":$v}"
+  ab7 "findings is $v" "malformed answer" "{\"verdict\":\"REVISE\",\"summary\":\"s\",\"findings\":$v}"
+done
 
 answer '{"verdict":"APPROVED","summary":"bad \ud800 x","findings":[]}'
 n0=$(nrec)
