@@ -465,7 +465,7 @@ PY
 
 begin() {
   loop start 7 --head "$(head_sha)" --ci "$1"
-  [ "$1" = no ] || loop tests 7 unit-tests
+  [ "$1" = no ] || loop tests 7 unit-tests CI
 }
 settle() { loop next 7; rec_age head_seen 180; }
 list() { printf '%s\n' "$@" | jq -s . > "$PRW/list.json"; }
@@ -491,7 +491,8 @@ change() {
   for f in "$@"; do printf '# more\n' >> "$PRW/co/$f"; done
 }
 commit() { change "$@"; co add -- "$@"; co commit -q -m "change $*"; }
-fix() { commit "$1"; loop commit 7 "${@:2}"; }
+note() { loop commit 7 "$(head_sha)" "$@"; }
+fix() { commit "$1"; note "${@:2}"; }
 push() { co push -q origin feat/x 2>/dev/null; }
 ship() { push; green; }
 other_commit() {
