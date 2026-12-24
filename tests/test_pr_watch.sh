@@ -25,6 +25,13 @@ if [ -e "$PRW/gh/fail-one" ] && [[ "$*" =~ $(cat "$PRW/gh/fail-one") ]]; then
   echo 'HTTP 502: Bad Gateway (https://api.github.com/)' >&2
   exit 1
 fi
+if [ -d "$PRW/gh/then" ] && [[ "$1 $2" == 'pr checks' || "$1 $2" == 'run list' ]]; then
+  "$PRBIN/gh-fake" "$@"
+  rc=$?
+  mv "$PRW/gh/then/"* "$PRW/gh/"
+  rmdir "$PRW/gh/then"
+  exit "$rc"
+fi
 exec "$PRBIN/gh-fake" "$@"
 FAKE
 chmod +x "$PRBIN/gh"
@@ -217,7 +224,7 @@ settle
 loop next 7
 is "PW4b the test check was skipped" 3 'ask skipped unit-tests'
 save asked
-loop suite 7 pass
+loop suite 7 pass --head "$(head_sha)"
 loop next 7
 is "PW4b suite pass with no go-on" 3 'ask skipped unit-tests'
 load asked
@@ -225,11 +232,11 @@ loop suite 7 go-on
 loop next 7
 is "PW4c go-on with no suite run" 0 suite
 save goon
-loop suite 7 fail
+loop suite 7 fail --head "$(head_sha)"
 loop next 7
 is "PW4c go-on, then suite fail" 0 'ci full test suite'
 load goon
-loop suite 7 pass
+loop suite 7 pass --head "$(head_sha)"
 loop next 7
 check "PW4c go-on, then suite pass: ready, and the skipped check is named" '[ "$rc" = 0 ] && [ "$one" = ready ] && has unit-tests'
 commit b.py
@@ -238,7 +245,7 @@ skipped
 settle
 loop next 7
 is "PW4d the next head asks again" 3 'ask skipped unit-tests'
-loop suite 7 pass
+loop suite 7 pass --head "$(head_sha)"
 loop next 7
 is "PW4d the go-on of the old head does not count" 3 'ask skipped unit-tests'
 
@@ -272,7 +279,7 @@ is "PW4f ci no, an app check passed: first wait for a check" 0 'wait checks'
 settle
 loop next 7
 is "PW4f then the suite, not ready" 0 suite
-loop suite 7 pass
+loop suite 7 pass --head "$(head_sha)"
 loop next 7
 is "PW4f after suite pass" 0 ready
 load draftno
@@ -719,6 +726,66 @@ on_sleep 4 pr_merged
 loop wait 7
 looked
 at "PW17 the id of a dead process ends nothing" 4 4 'end merged'
+
+for row in fail: 'cancel: cancelled'; do
+  load safe
+  gh_checks "lint|pass|CI|$R" "unit-tests|${row%%:*}|CI|999"
+  loop next 7
+  check "PW18 a check in ${row%%:*} whose run is no run of the head" '[ "$rc" = 0 ] && [ "$out" = "ci unit-tests${row#*:} app" ]'
+done
+
+load told
+sed 's/timeout=60/timeout=0.3/; s/time\.monotonic()/(200 * time.monotonic())/g' "$script" > "$tmp/fast.sh"
+mv "$PRBIN/gh" "$PRBIN/gh-works"
+printf '#!/usr/bin/env bash\nexec "$REALSLEEP" 50\n' > "$PRBIN/gh"
+chmod +x "$PRBIN/gh"
+# shellcheck disable=SC2016
+on_sleep 1 '"$REALSLEEP" 0.5'
+real=$script script=$tmp/fast.sh
+watch
+script=$real
+mv "$PRBIN/gh-works" "$PRBIN/gh"
+check "PW19 gh hangs at each look: looks of 60 s and sleeps of 20 s make the 30 minutes" '[ "$rc" = 1 ] && [[ $one == "no answer for 30 minutes: gh pr"* ]] && [ "$looks" -ge 12 ] && [ "$looks" -le 22 ]'
+
+load safe
+run_loop wait 7 2> /dev/null | :
+watch
+at "PW20 a wait that could not print safe: the next one prints it" 0 0 "safe $SHA"
+
+load safe
+ci_state 'lint|pass' 'unit-tests|pass' 'deploy|fail' completed failure
+mkdir "$PRW/gh/then"
+mv "$PRW/gh/checks-7.json" "$PRW/gh/runs.json" "$PRW/gh/then"
+ci_state 'lint|pass' 'unit-tests|pass' in_progress ''
+watch
+at "PW21 a run ends with a new failed job between the two reads" 1 0 'ci deploy'
+
+load safe
+commit b.py
+push
+new=$(head_sha)
+gh_runs "$SHA|$R|completed|success|1" "$new|$(run_id "$new")|completed|failure|1"
+printf '{"headRefOid":"%s"}\n' "$new" > "$PRW/gh/after-checks.json"
+loop next 7
+is "PW22 the old head with green checks, then the new head" 0 'wait checks'
+
+load start
+gh_checks "lint|fail|CI|$R" "unit-tests|fail|Tests|$((R + 1))"
+gh_runs "$SHA|$R|completed|failure|1" "$SHA|$((R + 1))|completed|failure|1"
+loop rerun 7 "$R"
+gh_checks "lint|pending|CI|$R" "unit-tests|fail|Tests|$((R + 1))"
+gh_runs "$SHA|$R|in_progress||2" "$SHA|$((R + 1))|completed|failure|1"
+loop next 7
+is "PW23 the rerun of one of two failed runs still runs" 0 'wait checks'
+
+load start
+no_checks
+settle
+rec_age head_seen 1900
+loop suite 7 go-on
+green
+loop next 7
+is "PW24 a yes to the suite, then the named check passes" 0 suite
 
 check "PW15 the marker is gone after each end, with exit 0, 1, 3 and 4" '[ -z "$left" ] && [ "$(sort -u <<< "$codes" | paste -sd" ")" = " 0 1 3 4" ]'
 exit $fail
