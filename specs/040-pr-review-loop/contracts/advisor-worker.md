@@ -57,7 +57,7 @@ The file ends with a newline, so `--- brief end ---` of C3 is a line of its own.
 | `wait`, end of the bound, third time the same digest | `stalled`, exit 8 | `working`, exit 3, the stall count goes to 0 |
 | `watch`, third idle look | `stopped`, exit 5 | no event |
 
-**`result`** (D90, D93). The file names a PR (`/pull/<number>`): the line `now<TAB><n><TAB><answer>` stands after the first line. `<n><TAB><answer>` is the first line of `st-pr-loop.sh look`, run in the worktree of the worker, on its machine. The script finds the PR from the branch of that worktree, and the number in the file is not used, so the answer, its PR and the merge are always about one PR of this worker. It looks at the base, the head, the checks and the new comments of now. No output of it: `now<TAB>no answer`. A file with no PR: no such line. This replaces `no live watch` of D88.
+**`result`** (D90, D93). The file names a PR (`/pull/<number>`): the line `now<TAB><n><TAB><answer>` stands after the first line. `<n><TAB><answer>` is the first line of `st-pr-loop.sh look`, run in the worktree of the worker, on its machine. The script finds the PR from the branch of that worktree, and the number in the file is not used, so the answer, its PR and the merge are always about one PR of this worker. It looks at the base, the head, the checks and the new comments of now. No output of it: `now<TAB>no answer`. A refusal has no number: `now<TAB>refused: <why>`. A file with no PR: no such line. This replaces `no live watch` of D88.
 
 **`watch --pr`** (D87). `watch` says nothing when the pane of a worker goes away after its `finished`, because the session closes such a pane itself. With `--pr` it says `gone`, exit 5, one time: the worker still had a PR to watch.
 
