@@ -254,6 +254,7 @@ LT54	pin	skills/st-worker/SKILL.md	names the checked commit
 LT54	pin	skills/st-worker/SKILL.md	nobody judged its new comments
 LT114	pin	skills/st-worker/SKILL.md	it is not stopped, so
 LT114	pin	skills/st-worker/SKILL.md	the same text
+LT32	pin	skills/st-pr/loop.md	`ask week`: run `next`, report,
 LT55	pin	skills/st-worker/SKILL.md	a finished worker can still
 LT55	pin	skills/st-worker/SKILL.md	watch --pr --roster <file>
 LT55	pin	skills/st-worker/SKILL.md	nobody watches the PR any

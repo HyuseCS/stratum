@@ -165,7 +165,7 @@ After a compaction, HEAD can be that merge already: do only step 4.
   - `no answer for 30 minutes: <line>`: tell the user, and start it again.
   - `no answer: <line>`: see Order. `slow ...`: see Review.
   - `replaced`: a newer one runs. You started it for this PR: do nothing, and say nothing about the PR, because nobody looked at it. It is for another PR: tell the user that this PR is not watched any more, because a checkout has one `wait`, and that a new `/stratum:st-pr` run on it starts the watch again.
-  - `ask week`: report, ask whether to go on with the watch, and start `wait` again beside the question. Only a "no" ends the watch.
+  - `ask week`: run `next`, report, ask whether to go on with the watch, and start `wait` again beside the question. Only a "no" ends the watch.
   - Each other answer, also `end ...`: run `next` and follow that, because the line of `wait` can be out of date.
 - `comments <number>`: run `bash <plugin root>/scripts/st-pr-loop.sh comments <n>`.
   - The output was cut: read the saved file to its end before `comments <n> done`.
