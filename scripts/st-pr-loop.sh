@@ -172,7 +172,7 @@ def look(r):
         raise NoAnswer("gh pr view: a value that this script does not know")
     r["branch"], r["base"] = pr["headRefName"], pr["baseRefName"]
     if not r["head_seen"] or r["head_seen"]["sha"] != pr["headRefOid"]:
-        r["head_seen"] = {"sha": pr["headRefOid"], "time": int(time.time())}
+        r["head_seen"], r["tests_check"] = {"sha": pr["headRefOid"], "time": int(time.time())}, None
     r["marked_ready"] = r["marked_ready"] or not pr["isDraft"]
     return pr
 
@@ -192,7 +192,7 @@ def checks(r):
 
 def runs_of(head):
     return {str(x["databaseId"]): x for x in gh("run", "list", "--commit", head, "--limit", "1000", "--json",
-        "attempt,conclusion,databaseId,status,workflowDatabaseId,workflowName")}
+        "attempt,conclusion,databaseId,status,workflowName")}
 
 
 def fits(name, rows):
@@ -276,26 +276,22 @@ def tests_ran(r, pr, head):
         return "wait checks", []
     runs = runs_of(head)
     rows = checks(r)
-    ended = {i for i, x in runs.items() if x["status"] == "completed"}
     pr.update(look(r))
-    if pr["headRefOid"] != head or pr["state"] != "OPEN":
+    if pr["headRefOid"] != head or pr["state"] != "OPEN" or any(x["status"] != "completed" for x in runs.values()):
         return "wait checks", []
-    if any(str(y["run"]) == i and (i not in ended or x["attempt"] <= y["attempt"]) for i, x in runs.items() for y in r["reruns"]):
+    if any(str(y["run"]) == i and x["attempt"] <= y["attempt"] for i, x in runs.items() for y in r["reruns"]):
         return "wait checks", []
     age, old = time.time() - r["head_seen"]["time"], [c for c in rows if c["run"] and c["run"] not in runs]
     if old and age < 120:
         return "wait checks", []
     bad = [c for c in rows if c["bucket"] in ("fail", "cancel")]
-    red = [c for c in bad if c["run"] not in runs or c["run"] in ended]
-    for i, x in runs.items():
-        last = str(max(y["databaseId"] for y in runs.values() if y["workflowDatabaseId"] == x["workflowDatabaseId"]))
-        if last in ended and i in ended and x["conclusion"] not in ("success", "skipped", "neutral") and all(c["run"] != i for c in bad):
-            red.append({"name": x["workflowName"], "bucket": "no jobs", "run": i})
-    if red:
+    bad += [{"name": x["workflowName"], "bucket": "no jobs", "run": i} for i, x in runs.items()
+        if x["conclusion"] not in ("success", "skipped", "neutral") and all(c["run"] != i for c in bad)]
+    if bad:
         return ("ci " + ", ".join(esc(c["name"]) + " cancelled" * (c["bucket"] == "cancel") + " no jobs" * (c["bucket"] == "no jobs")
-                + " app" * (c["run"] not in runs) for c in red),
-            [f"run\t{c['run']}\t{esc(c['name'])}" for c in red if c["run"] in runs])
-    if any(c["bucket"] not in ("pass", "skipping") for c in rows) or len(ended) < len(runs):
+                + " app" * (c["run"] not in runs) for c in bad),
+            [f"run\t{c['run']}\t{esc(c['name'])}" for c in bad if c["run"] in runs])
+    if any(c["bucket"] not in ("pass", "skipping") for c in rows):
         return "wait checks", []
     if r["ci"] == "yes" and not runs:
         return "wait checks" if age < 1800 else "ask no-checks", []
@@ -485,7 +481,7 @@ def put(r, e, review):
         if not new and (not closed or f["result"] == "fixed"):
             reported = max(reported, f["reported"], f["severity"], key=SEVERITIES.index)
         f.update(source=source, reported=reported, severity=reported, serial=r["serial"], result="open", why=None, confirmed=None,
-            commit=None, fix_areas=[], area_ok=False, found=r["review"]["head"] if review else rev("refs/heads/" + r["branch"]) or rev("HEAD"))
+            commit=None, fix_areas=[], area_ok=False, found=r["review"]["head"] if review else r["head_seen"]["sha"])
     elif any(e.get(k, f[k]) != f[k] for k in ("source", "reported")):
         refuse(f"{who} is {f['result']}: its source and reported severity stay")
     if result not in CHANGES.get(f["result"], (f["result"],)):
@@ -558,7 +554,7 @@ def commit(r, name, what):
     if len(named) < len(set(what)) or any(f["result"] != "real" or f["secret"] for f in named):
         refuse("commit takes findings with the result real that are no secret")
     seen = [f["found"] for f in named] + ([r["reviewed"]["head"]] if r["reviewed"] else [])
-    if any(within(sha, x) for x in seen):
+    if any(rev(x) and within(sha, x) for x in seen):
         refuse(f"{sha} is not newer than the finding and the last review: commit the fix first")
     before = [f for f in r["findings"] if f["id"] in entry["findings"]]
     fixed = before + named
@@ -610,10 +606,13 @@ def check_push(r, auto_merge_ok):
     if unknown:
         out(3, f"ask unknown commits {' '.join(unknown)}")
     prs = gh("pr", "list", "--head", r["branch"], "--state", "open", "--limit", "1000", "--json", "autoMergeRequest,isCrossRepository,isDraft,number")
-    merging = [str(x["number"]) for x in prs if x["autoMergeRequest"] and not x["isDraft"] and not x["isCrossRepository"]]
+    prs = [x for x in prs if not x["isCrossRepository"]]
+    if all(x["number"] != r["pr"] for x in prs):
+        look_open(r)
+        raise NoAnswer(f"gh pr list: PR {r['pr']} is not in the list of open PRs")
+    merging = [str(x["number"]) for x in prs if x["autoMergeRequest"] and not x["isDraft"]]
     if set(merging) - set(auto_merge_ok):
         out(3, "ask auto-merge", *(f"pr\t{x}" for x in merging))
-    look_open(r)
     out(0, "push\tgit push origin " + shlex.quote(f"{head}:refs/heads/{r['branch']}"))
 
 

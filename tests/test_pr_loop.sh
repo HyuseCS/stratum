@@ -1021,11 +1021,26 @@ check "PL29e only a lint check passed" '[ "$rc" = 0 ] && [[ $one == "name tests"
 loop tests 7 lint CI
 loop next 7
 is "PL29e a named check passed" 0 "safe $(head_sha)"
+next_head() {
+  commit b.py
+  push
+  green
+}
+next_head
+ci_state 'lint|pass' completed success
+settle
+loop next 7
+check "PL29e the next head: the same question again" '[ "$rc" = 0 ] && [ "$out" = "$(printf "name tests\nlint\tpass\tCI")" ]'
 load lint
 loop tests 7 --none
 loop next 7
 check "PL29e no check runs the tests" '[ "$rc" = 3 ] && [[ $one == "ask skipped"* ]]'
 save nochecks
+next_head
+settle
+loop next 7
+is "PL29e tests --none and no go-on: the next head asks for the name" 0 'name tests'
+load nochecks
 loop suite 7 go-on
 loop next 7
 is "PL29e then go-on" 0 suite
@@ -1424,6 +1439,7 @@ co fetch -q origin main
 co rebase -q origin/main
 co push -q --force origin feat/x 2>/dev/null
 green
+name_again
 loop next 7
 check "PL42b the user rebases after the fix: a review, not the old fix again" '[ "$rc" = 0 ] && [ "$one" = "review full" ] && ! in_head'
 review done
@@ -1531,10 +1547,9 @@ load safe
 commit a.py
 ship
 loop review-start 7
-read_head=$(head_sha)
-co reset -q --hard HEAD~1
+pr_head "$(co rev-parse HEAD~1)"
+loop next 7
 record "$(with "$(finding comment HIGH "$A")" '.result="real"')"
-co reset -q --hard "$read_head"
 review_end done
 keep
 note F1
@@ -1565,6 +1580,35 @@ check "PL46 commit of a check's finding on the red commit: refused" 'refused && 
 co reset -q --hard HEAD~1
 note F1
 check "PL46 commit of a check's finding on an older commit: refused" 'refused && kept'
+load start
+red
+loop next 7
+failed=$(head_sha)
+commit a.py
+record "$(with "$(finding check HIGH "$A")" '.result="real"')"
+loop check 7 push
+is "PL46 a fix that the user made before the finding was recorded: check push asks" 3 "ask unknown commits $(head_sha)"
+loop continue 7 commits "$(head_sha)"
+keep
+loop commit 7 "$failed" F1
+check "PL46 then commit of the red commit: refused" 'refused && kept'
+note F1
+check "PL46 then commit of the user's fix: taken" '[ "$rc" = 0 ] && rec_is ".findings[0].result == \"fixed\" and .findings[0].commit == \"$(head_sha)\""'
+load start
+loop review-start 7
+gone=$(other_commit feat/x b.py)
+pr_head "$gone"
+loop next 7
+record "$(with "$(finding comment HIGH "$A")" '.result="real"')"
+rgit -C "$PRW/origin.git" update-ref refs/heads/feat/x "$(head_sha)"
+green
+review_end done
+loop next 7
+keep
+note F1
+check "PL46 a finding on a commit that was taken out before a fetch, and no new commit: refused" 'refused && kept && rec_is ".findings[0].found == \"$gone\""'
+fix a.py F1
+check "PL46 a finding on a commit that was taken out before a fetch: its fix is taken" '[ "$rc" = 0 ] && rec_is ".findings[0].result == \"fixed\" and .findings[0].commit == \"$(head_sha)\""'
 load start
 loop review-start 7
 commit a.py
@@ -1860,6 +1904,7 @@ take_back() {
   co reset -q --hard HEAD~1
   co push -q --force origin feat/x 2>/dev/null
   green
+  name_again
 }
 load safe
 co checkout -q -b feat/y
@@ -1982,6 +2027,10 @@ gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r"
 failed_before in_progress ''
 loop next 7
 is "PL64 a newer run still runs" 0 'wait checks'
+gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r" "docs|fail|$broken|$((r - 1))"
+loop next 7
+is "PL64 a newer run still runs, and the failed job of the older one is shown" 0 'wait checks'
+gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r"
 older() { gh_runs "$sha|$r|completed|success" "$sha|$((r - 1))|completed|$1|$2"; }
 own_failed() { [ "$rc" = 0 ] && [ "$out" = "$(printf 'ci CI no jobs\nrun\t%s\tCI' "$((r - 1))")" ]; }
 older failure 1
@@ -2172,7 +2221,10 @@ is "PL67 the late answer is HEAD, and the branch on GitHub is newer" 3 'ask remo
 load safe
 gh_edit ../co/.stratum/advisor/pr/7.json '.head_seen.sha="1111111111111111111111111111111111111111"'
 loop next 7
-is "PL67 the last head is not in this clone" 0 "safe $(head_sha)"
+is "PL67 the last head is not in this clone" 0 'wait checks'
+loop tests 7 unit-tests CI
+loop next 7
+is "PL67 the last head is not in this clone, and the test check is named again" 0 "safe $(head_sha)"
 load shipped
 late
 pr_merged
@@ -2319,12 +2371,14 @@ is "PL71 a matrix of workflow A, and a skipped check of B with its name" 0 "safe
 flows 'test (a)|pass|A' 'test (b)|skipping|A' 'test|pass|B'
 loop next 7
 is "PL71 one part of the matrix of workflow A was skipped" 3 'ask skipped test (b)'
-commit b.py
-ship
+next_head
 flows 'lint|pass|A' 'test|pass|B'
 settle
 loop next 7
-is "PL71 on the next head only workflow B has the name" 3 'ask skipped test'
+is "PL71 on the next head only workflow B has the name" 0 'name tests'
+flows 'test|pass|A' 'test|pass|B'
+loop next 7
+is "PL71 on the next head workflow A has the name too" 0 'name tests'
 load unnamed
 flows 'test|pass|A' 'test|skipping|B'
 loop tests 7 test A
@@ -2396,22 +2450,44 @@ done
 mv "$PRBIN/gh" "$PRBIN/gh-real"
 cat > "$PRBIN/gh" <<'FAKE'
 #!/usr/bin/env bash
-"${0%/*}/gh-real" "$@" || exit
-[ "$1 $2" != 'pr list' ] || mv "$PRW/gh/later.json" "$PRW/gh/pr-7.json"
+"${0%/*}/gh-real" "$@" > "$PRW/answer" || exit
+[ "$1 $2" != 'pr list' ] || [ ! -e "$PRW/unlisted" ] || exec jq -c 'map(select(.number != 7))' "$PRW/answer"
+cat "$PRW/answer"
+[ "$1 $2" != 'pr view' ] || [ ! -d "$PRW/later" ] || { mv "$PRW/later/"* "$PRW/gh/"; rmdir "$PRW/later"; }
 FAKE
 chmod +x "$PRBIN/gh"
+after_the_look() {
+  local f=pr-$2.json
+  cp "$PRW/gh/$f" "$PRW/now.json"
+  "$1" "$2"
+  mkdir "$PRW/later"
+  mv "$PRW/gh/$f" "$PRW/later/$f"
+  mv "$PRW/now.json" "$PRW/gh/$f"
+}
 for how in closed merged; do
   load tosend
-  cp "$PRW/gh/pr-7.json" "$PRW/open.json"
-  "pr_$how"
-  mv "$PRW/gh/pr-7.json" "$PRW/gh/later.json"
-  mv "$PRW/open.json" "$PRW/gh/pr-7.json"
+  after_the_look "pr_$how" 7
   loop check 7 push
   ended=$out
-  check "PL73 $how after the auto-merge list of check push: the end, and no push" '[ "$rc" = 4 ] && [ "$one" = "end $how" ] && ! has "git push"'
+  check "PL73 $how after the first look of check push: the end, and no push" '[ "$rc" = 4 ] && [ "$one" = "end $how" ] && ! has "git push"'
   loop next 7
-  check "PL73 $how after the auto-merge list: the facts of next" '[ "$rc" = 4 ] && [ "$out" = "$ended" ]'
+  check "PL73 $how after the first look: the facts of next" '[ "$rc" = 4 ] && [ "$out" = "$ended" ]'
 done
+load tosend
+touch "$PRW/unlisted"
+loop check 7 push
+check "PL73 the list lacks this PR, and a new look says that it is open: no answer, and no push" '[ "$rc" = 1 ] && [[ $one == "no answer: "* ]] && ! has "git push"'
+for n in 7 8; do
+  load tosend
+  gh_pr 8
+  after_the_look pr_automerge $n
+  loop check 7 push
+  check "PL69 PR $n gets auto-merge after the first look of check push" '[ "$rc" = 3 ] && [ "$out" = "$(printf "ask auto-merge\npr\t$n")" ]'
+done
+load tosend
+clear_log
+loop check 7 push
+check "PL69 nothing is read between the list of the open PRs and the push" '[ "$rc" = 0 ] && [ "$one" = "$(send)" ] && [ "$(tail -n1 "$PRW/gh.log" | jq -c ".[:2]")" = "[\"pr\",\"list\"]" ]'
 mv "$PRBIN/gh-real" "$PRBIN/gh"
 
 looks_like_next() {

@@ -494,7 +494,12 @@ commit() { change "$@"; co add -- "$@"; co commit -q -m "change $*"; }
 note() { loop commit 7 "$(head_sha)" "$@"; }
 fix() { commit "$1"; note "${@:2}"; }
 push() { co push -q origin feat/x 2>/dev/null; }
-ship() { push; green; }
+name_again() {
+  local t
+  mapfile -t t < <(rec '.tests_check | arrays[][]')
+  [ ${#t[@]} = 0 ] || (loop next 7; loop tests 7 "${t[@]}")
+}
+ship() { push; green; name_again; }
 other_commit() {
   local o=$PRW/other
   rgit -C "$o" fetch -q origin
