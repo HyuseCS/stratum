@@ -245,7 +245,7 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   (also in a group, such as `-anm`) are always blocked. Remote branch delete, `push --mirror` and
   `push --prune` are blocked: you delete remote branches yourself.
   With `push` `auto`, the guard asks nothing for `git push origin <branch>` or `git push -u origin <branch>`, also with no PR.
-  The push must be the whole command and come from the session itself, not from a subagent. The branch must be the checked-out one, and it is not `main`, `master` or the branch `origin/HEAD` points to.
+  The push must be the whole command and come from the session itself, not from a subagent. The repo must be the project's own, not a clone inside it. The branch must be the checked-out one, and it is not `main`, `master` or the branch `origin/HEAD` points to.
   The guard also asks when `origin/HEAD` is not set, or when the git config changes what the push sends or where it goes.
   It reads the `push` mode from the guard file, in a linked worktree with no guard file the main checkout's, then the plugin option. Any other value, or a guard file it cannot read, means `ask`.
   While `push` is `auto`, a change with `git remote` or `git symbolic-ref` asks too.
