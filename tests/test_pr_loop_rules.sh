@@ -53,6 +53,7 @@ LT7	pin	skills/st-pr/loop.md	change no code and run
 LT7	pin	skills/st-pr/loop.md	with the source
 LT7	pin	skills/st-pr/loop.md	One time per run id
 LT105	pin	skills/st-pr/loop.md	`no jobs`
+LT105	pin	skills/st-pr/loop.md	hides its failed job
 LT8	pin	skills/st-pr/loop.md	st-pr-loop.sh suite <n>
 LT8	pin	skills/st-pr/loop.md	has no tests at all
 LT8	pin	skills/st-pr/loop.md	the suite ran with them
@@ -105,7 +106,9 @@ LT25	pin	skills/st-pr/loop.md	One push for the round
 LT106	pin	skills/st-pr/loop.md	sentences that this fix made
 LT106	pin	skills/st-pr/loop.md	Add no status, no finding
 LT106	pin	skills/st-pr/loop.md	gh pr edit <n> --body-file
+LT106	pin	skills/st-pr/loop.md	start again from the new
 LT26	pin	skills/st-pr/loop.md	counts for this one time
+LT26	pin	skills/st-pr/loop.md	name each PR of the
 LT27	pin	skills/st-pr/loop.md	after each push of the
 LT28	pin	skills/st-pr/loop.md	At most 5 short, simple
 LT28	pin	skills/st-pr/loop.md	no tests in this project
@@ -140,6 +143,7 @@ LT99	pin	skills/st-pr/loop.md	saved file to its end
 LT100	pin	skills/st-pr/loop.md	commits <shas>` with all
 LT100	pin	skills/st-pr/loop.md	only step 4 of Base
 LT100	pin	skills/st-pr/loop.md	HEAD is in the list
+LT100	pin	skills/st-pr/loop.md	a yes puts it back
 LT103	pin	skills/st-pr/loop.md	the severity that you find
 LT104	pin	skills/st-pr/loop.md	stops with no conflict
 LT101	pin	skills/st-pr/SKILL.md	note HEAD
@@ -155,6 +159,7 @@ LT38	pin	skills/st-pr/SKILL.md	correction of the PR text
 LT38	pin	skills/st-pr/SKILL.md	one new run of a
 LT39	pin	skills/st-pr/SKILL.md	st-pr-loop.sh show
 LT39	pin	skills/st-pr/SKILL.md	the prompts they still cause
+LT107	pin	skills/st-pr/SKILL.md	is not the HEAD at
 LT40	pin	skills/st-pr/SKILL.md	gh pr ready <n> --undo
 LT41	pin	skills/st-pr/SKILL.md	skills/st-pr/loop.md
 LT41	pin	skills/st-pr/SKILL.md	for each new, updated and
@@ -176,6 +181,7 @@ LT47	pin	skills/st-build/advisor.md	In the st-pr loop,
 LT47	pin	skills/st-build/advisor.md	other points keep them
 LT48	pin	skills/st/commit.md	Except a merge of
 LT48	pin	skills/st/commit.md	or that the user gave
+LT48	pin	skills/st/commit.md	HEAD...MERGE_HEAD
 LT48	gone	skills/st/commit.md	Except the base merge of
 LT49	pin	agents/st-review.md	## PR mode
 LT49	pin	agents/st-review.md	with no feature folder
@@ -186,6 +192,8 @@ LT51	pin	agents/st-build.md	not refused for its subject
 LT52	pin	skills/st-worker/SKILL.md	then go on with its
 LT53	pin	skills/st-worker/SKILL.md	A question of its loop
 LT54	pin	skills/st-worker/SKILL.md	another head commit: not safe
+LT54	pin	skills/st-worker/SKILL.md	headRefOid,state,mergeable
+LT54	pin	skills/st-worker/SKILL.md	read the result again
 LT55	pin	skills/st-worker/SKILL.md	a finished worker can still
 LT56	kept	skills/st-worker/SKILL.md	never push,
 LT57	pin	agents/st-monitor.md	a question of the st-pr
