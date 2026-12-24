@@ -1956,6 +1956,10 @@ settle
 loop next 7
 is "PL65 the same after 2 minutes: it did not pass" 3 'ask skipped unit-tests'
 fresh
+gh_checks "docs|pass|Docs|$r" 'unit-tests|fail|CI|999'
+loop next 7
+is "PL65 a new head, and a failed check of another commit" 0 'wait checks'
+fresh
 gh_checks "docs|pass|Docs|$r" 'unit-tests|pass'
 loop next 7
 is "PL65 a passed app check with no run link counts" 0 'review full'
@@ -2011,12 +2015,19 @@ taken_out
 loop check 7 push
 is "PL67 a recorded fix was taken out on GitHub" 3 "ask unknown commits $b"
 loop continue 7 commits "$b"
+check "PL67 the yes to the fix is taken at once" '[ "$rc" = 0 ] && rec_is ".commits | map(.kind) == [\"user\"]"'
 loop next 7
 is "PL67 after a yes to the fix" 0 push
 load shipped
 late
 loop next 7
 check "PL67 GitHub only answers late: the record stays" '[ "$rc" = 0 ] && [ "$one" = "wait checks" ] && rec_is ".head_seen.sha == \"$b\" and (.commits|length) == 1"'
+fresh
+loop next 7
+co reset -q --hard HEAD~1
+green
+loop next 7
+is "PL67 the late answer is HEAD, and the branch on GitHub is newer" 0 'wait checks'
 load safe
 gh_edit ../co/.stratum/advisor/pr/7.json '.head_seen.sha="1111111111111111111111111111111111111111"'
 loop next 7
@@ -2057,13 +2068,13 @@ load MEDIUM
 record "$(with "$(answer F1 real)" '.severity="HIGH"')"
 save raised
 for how in false 'not about' MEDIUM; do
-  e=$(with "$(answer F1 "$how")" '.why="line 3 is right"')
-  [ "$how" != MEDIUM ] || e=$(with "$(answer F1 real)" '.severity="MEDIUM"')
+  drop=$(with "$(answer F1 "$how")" '.why="line 3 is right"')
+  [ "$how" != MEDIUM ] || drop=$(with "$(answer F1 real)" '.severity="MEDIUM"')
   load raised
   keep
-  record "$e"
+  record "$drop"
   check "PL70 a MEDIUM raised to HIGH, then $how with no confirmed: refused" 'refused && kept'
-  record "$(with "$e" "$AGREES")"
+  record "$(with "$drop" "$AGREES")"
   check "PL70 a MEDIUM raised to HIGH, then $how with agrees: taken" '[ "$rc" = 0 ] && rec_is ".findings[0] | .result == \"$how\" or .severity == \"$how\""'
 done
 load HIGH
