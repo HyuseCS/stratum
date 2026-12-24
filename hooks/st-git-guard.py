@@ -423,6 +423,11 @@ def plain_push_config(b, gitdir):
     return True
 
 
+def commit_in_branch(sha, b, gitdir):
+    return git(["merge-base", sha, f"refs/heads/{b}"], gitdir) == sha \
+        and sha not in (git(["for-each-ref", "--format=%(refname)"], gitdir) or sha)
+
+
 def user_push(command, gitdir, elsewhere, agent):
     form = PUSH_FORM.fullmatch(command)
     if not form or not push_auto(gitdir):
@@ -433,8 +438,7 @@ def user_push(command, gitdir, elsewhere, agent):
     return git(["symbolic-ref", "HEAD"], gitdir) == f"refs/heads/{b}" \
         and git(["show-ref", "--verify", f"refs/heads/{b}"], gitdir) != "" \
         and not b.startswith(("refs/", "heads/", "tags/", "remotes/")) \
-        and (not sha or git(["merge-base", sha, f"refs/heads/{b}"], gitdir) == sha
-             and sha not in (git(["for-each-ref", "--format=%(refname)"], gitdir) or sha)) \
+        and (not sha or commit_in_branch(sha, b, gitdir)) \
         and b != "main" \
         and b != "master" \
         and default != f"refs/remotes/origin/{b}" \
@@ -446,11 +450,12 @@ def user_push(command, gitdir, elsewhere, agent):
         and worker_session is not None and not worker_session(gitdir)
 
 
-def own_push(args, gitdir):
-    b, pane = GUARD.get("branch"), GUARD.get("pane")
+def own_push(command, args, gitdir):
+    b, pane, form = GUARD.get("branch"), GUARD.get("pane"), PUSH_FORM.fullmatch(command)
     project = os.environ.get("CLAUDE_PROJECT_DIR")
     if GUARD.get("push") != "auto" or not isinstance(b, str) or not b or autonomous_live is None or not project \
-            or not pane or pane != os.environ.get("HERDR_PANE_ID") or args not in (["origin", b], ["-u", "origin", b]):
+            or not pane or pane != os.environ.get("HERDR_PANE_ID") or args not in (["origin", b], ["-u", "origin", b]) \
+            and not (form and form[2] == b and commit_in_branch(form[1], b, gitdir)):
         return False
     if not plain_push_config(b, gitdir):
         return False
@@ -509,7 +514,7 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, 
                 or any(abbrev(o, f) for o in flags
                                                for f in ("--force", "--force-with-lease", "--force-if-includes")):
             return destructive("force_push", "force push can overwrite remote history.")
-        if bare and not elsewhere and own_push(args, gitdir) or user_push(command, gitdir, elsewhere, agent):
+        if bare and not elsewhere and own_push(command, args, gitdir) or user_push(command, gitdir, elsewhere, agent):
             return None, ""
         return "ask", "git push sends commits to the remote."
     if sub == "reset" and "--hard" in args:
