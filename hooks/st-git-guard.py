@@ -50,7 +50,7 @@ CO_AUTHOR = re.compile(r"(?i)\s*co-authored-by\s*[:=]")
 NO_AI = "the message has an AI attribution line (Co-Authored-By or Generated with)"
 LOCAL = {"add", "commit", "reset", "checkout", "switch", "restore", "clean", "branch", "tag", "stash", "rm", "mv"}
 PUSH_FORM = re.compile(r"git push (?:-u )?origin (\w[\w./@%+=,-]*)")
-FD = re.compile(r"\d+|\{[^{}\s]+\}")
+FD = re.compile(r"\d+|\{\w+(?:\[[^\s,]+\])?\}")
 GLUED = re.compile(r"(?:&&|[;|()]|&(?!>))+(?=&?[<>][<>&|()]*\Z)")
 SCRATCH_WORD = r"[A-Za-z0-9._/=:@,+%-]+"
 FORM = re.compile(rf"git -C ({SCRATCH_WORD}) ({'|'.join(sorted(LOCAL))})"
@@ -161,6 +161,8 @@ def unredirect(words):
         skip = redirect(words, i)
         if not skip:
             out.append(words[i])
+        elif any(c in t for t in words[i + skip - 1:i + skip] for c in "$`(!"):
+            return words
         i += skip or 1
     return out
 
@@ -446,6 +448,7 @@ def user_push(command, gitdir, elsewhere, agent):
         return False
     b = form[1]
     default = git(["symbolic-ref", "refs/remotes/origin/HEAD"], gitdir)
+    project = os.environ.get("CLAUDE_PROJECT_DIR")
     return git(["symbolic-ref", "HEAD"], gitdir) == f"refs/heads/{b}" \
         and b != "main" \
         and b != "master" \
@@ -455,6 +458,7 @@ def user_push(command, gitdir, elsewhere, agent):
         and plain_push_config(b, gitdir) \
         and push_auto(gitdir) \
         and not elsewhere \
+        and bool(project) and git(COMMON, gitdir) == git(COMMON, project) != "" \
         and worker_session is not None and not worker_session(gitdir)
 
 
@@ -550,6 +554,8 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, 
         return "ask", "A git symbolic-ref change asks while push is auto."
     if sub == "remote":
         worker = worker_session is None or worker_session(gitdir) or bool(cwd) and worker_session(cwd)
+        if not worker:
+            args = unredirect(args)
         while args[:1] in (["-v"], ["--verbose"]):
             args = args[1:]
         if (auto or worker) and args and args[0] not in ("show", "get-url"):
