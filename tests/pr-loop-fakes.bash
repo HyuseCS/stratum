@@ -340,8 +340,8 @@ gh_checks() {
 }
 gh_runs() {
   printf '%s\n' "$@" | jq -Rn '[inputs | select(. != "") | split("|") | {
-    headSha:.[0], databaseId:(.[1]|tonumber), status:.[2], conclusion:.[3], attempt:((.[4] // "1")|tonumber), workflowName:"CI", name:"CI",
-    event:"pull_request", headBranch:"feat/x", displayTitle:"A change", number:1, workflowDatabaseId:5,
+    headSha:.[0], databaseId:(.[1]|tonumber), status:.[2], conclusion:.[3], attempt:((.[4] // "1")|tonumber), workflowName:(.[6] // "CI"), name:(.[6] // "CI"),
+    event:"pull_request", headBranch:"feat/x", displayTitle:"A change", number:1, workflowDatabaseId:((.[5] // "5")|tonumber),
     url:"https://github.com/octo/demo/actions/runs/\(.[1])", createdAt:"2026-12-24T00:00:00Z", startedAt:"2026-12-24T00:00:00Z", updatedAt:"2026-12-24T00:01:00Z"}]' > "$PRW/gh/runs.json"
 }
 ci_state() {

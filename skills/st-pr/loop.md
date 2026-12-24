@@ -52,7 +52,7 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
   - The cause is in the PR: `record` a HIGH finding with the source `check` and the result `real`, then fix it.
   - Another cause, and each `cancelled` check: change no code and run `bash <plugin root>/scripts/st-pr-loop.sh rerun <n> <run id>`, with the run id of the output. One time per run id, also when several checks have that id.
     No `rerun` when another check of that run fails because of the PR: its fix starts new runs.
-  - An `app` check has no run to start again. Its cause is not in the PR: ask the user.
+  - An `app` check and a `no jobs` one have no run to start again. A `no jobs` one is a workflow file that GitHub cannot read, and it has no log: read the file. The cause is not in the PR: ask the user.
   - `ci full test suite` and the cause is not in the PR: do the `suite` step one more time. It fails again: ask the user.
 - `suite`: note HEAD, run the project's full test suite, then save the result: `bash <plugin root>/scripts/st-pr-loop.sh suite <n> <pass or fail> --head <the noted commit>`.
   - `refused: HEAD is ...`: a commit came in between. Run `next`.
@@ -135,7 +135,7 @@ After a compaction, HEAD can be that merge already: do only step 4.
 - Report when `next` says `safe`, after each push of the watch, at each stop to ask, and at the end of the loop.
 - At most 5 short, simple lines on what happened. Then, from `show` and the last output:
   - The URL and the state of the PR.
-  - The reviewers that ran, or that no new review was due, and the two counts.
+  - The reviewers that ran, or that no new review was due. Each of Codex and CodeRabbit that did not run, and why. The two counts.
   - Each fixed finding with its commit, each dropped finding with why, each listed one with why not, and what is open.
   - Each skipped check, and each changed file that is not committed.
   - With the fact line `no tests in this project`: the project has no tests.

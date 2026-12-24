@@ -52,6 +52,7 @@ LT6	pin	skills/st-pr/loop.md	before you change a file
 LT7	pin	skills/st-pr/loop.md	change no code and run
 LT7	pin	skills/st-pr/loop.md	with the source
 LT7	pin	skills/st-pr/loop.md	One time per run id
+LT105	pin	skills/st-pr/loop.md	`no jobs`
 LT8	pin	skills/st-pr/loop.md	st-pr-loop.sh suite <n>
 LT8	pin	skills/st-pr/loop.md	has no tests at all
 LT8	pin	skills/st-pr/loop.md	the suite ran with them
@@ -107,6 +108,7 @@ LT28	pin	skills/st-pr/loop.md	At most 5 short, simple
 LT28	pin	skills/st-pr/loop.md	no tests in this project
 LT28	pin	skills/st-pr/loop.md	each dropped finding with why
 LT28	pin	skills/st-pr/loop.md	The reviewers that ran
+LT28	pin	skills/st-pr/loop.md	did not run, and why
 LT29	pin	skills/st-pr/loop.md	only when `next` says `safe`
 LT30	pin	skills/st-pr/loop.md	The user merges.
 LT30	pin	skills/st-pr/loop.md	watch stops when this session

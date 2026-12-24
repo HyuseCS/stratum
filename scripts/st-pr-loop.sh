@@ -187,7 +187,8 @@ def checks(r):
 
 
 def runs_of(head):
-    return {str(x["databaseId"]): x for x in gh("run", "list", "--commit", head, "--limit", "1000", "--json", "attempt,databaseId,status")}
+    return {str(x["databaseId"]): x for x in gh("run", "list", "--commit", head, "--limit", "1000", "--json",
+        "attempt,conclusion,databaseId,status,workflowDatabaseId,workflowName")}
 
 
 def fits(name, rows):
@@ -264,8 +265,13 @@ def tests_ran(r, pr, head):
     if any(x["sha"] == head and not (str(x["run"]) in ended and runs[str(x["run"])]["attempt"] > x["attempt"]) for x in r["reruns"]):
         return "wait checks", []
     red = [c for c in rows if c["bucket"] in ("fail", "cancel") and (c["run"] not in runs or c["run"] in ended)]
+    for i, x in runs.items():
+        newer = any(y["workflowDatabaseId"] == x["workflowDatabaseId"] and y["databaseId"] > x["databaseId"] for y in runs.values())
+        if i in ended and x["conclusion"] in ("failure", "startup_failure") and all(c["run"] != i for c in rows) and not newer:
+            red.append({"name": x["workflowName"], "bucket": "no jobs", "run": i})
     if red:
-        return ("ci " + ", ".join(esc(c["name"]) + " cancelled" * (c["bucket"] == "cancel") + " app" * (c["run"] not in runs) for c in red),
+        return ("ci " + ", ".join(esc(c["name"]) + " cancelled" * (c["bucket"] == "cancel") + " no jobs" * (c["bucket"] == "no jobs")
+                + " app" * (c["run"] not in runs) for c in red),
             [f"run\t{c['run']}\t{esc(c['name'])}" for c in red if c["run"] in runs])
     if any(c["bucket"] not in ("pass", "skipping") for c in rows) or len(ended) < len(runs):
         return "wait checks", []
