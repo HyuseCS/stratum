@@ -23,7 +23,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common 
 | `failed_reviews` | number | Failed reviews in a row, 0 after a finished one |
 | `reviewed` | object or null | Last finished review: `head`, `base` (name), `merge_base`, `serial` |
 | `coderabbit` | `none`, `done` | `done` after one finished CodeRabbit review |
-| `reruns` | list | `sha`, `run` (the id) and `attempt` (the number before the new run) of each workflow run that got its one new run. The run counts as pending until a newer attempt is complete |
+| `reruns` | list | `sha`, `run` (the id) and `attempt` (the number before the new run) of each workflow run that got its one new run. While GitHub lists the run for this commit, it counts as pending until a newer attempt is complete (D93) |
 | `commits` | list | `sha`, `kind` (`fix`, `merge`, or `user` after `continue commits`), `light`, `findings` |
 | `findings` | list | See below |
 | `areas` | list | `area`, and the `serial` at the time of its first fix. A later fix there does not change it |
@@ -76,7 +76,7 @@ State changes:
 
 A finding is a **glaring issue** when its result is `open` or `real`, and its severity is CRITICAL or HIGH.
 
-A commit is **light** when each finding it names is MEDIUM or LOW, none has the source `check`, and it is not on GitHub yet when it is recorded (D93). The script works this out. The session does not say it.
+A commit of the kind `fix` is **light** when each finding it names is MEDIUM or LOW, none has the source `check`, and it is not on GitHub yet when it is recorded (D93). The script works this out. The session does not say it.
 
 ## Limit (FR-040)
 
