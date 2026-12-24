@@ -172,7 +172,11 @@ load start
 gh_checks "lint|fail|CI|$R" "unit-tests|pending|Tests|$((R + 1))"
 gh_runs "$SHA|$R|completed|failure" "$SHA|$((R + 1))|in_progress|"
 loop next 7
-is "PW1 one run failed, another one goes on" 0 'ci lint'
+is "PW1 one run failed, another one goes on" 0 'wait checks'
+gh_checks "lint|fail|CI|$R" "unit-tests|pass|Tests|$((R + 1))"
+gh_runs "$SHA|$R|completed|failure" "$SHA|$((R + 1))|completed|success"
+loop next 7
+is "PW1 one run failed, and the other one is complete" 0 'ci lint'
 load safe
 gh_checks "lint|pass|CI|$R" "unit-tests|pass|CI|$R" 'CodeRabbit|pending'
 on_sleep 2 "gh_checks 'lint|pass|CI|$R' 'unit-tests|pass|CI|$R' 'CodeRabbit|pass'"
@@ -189,14 +193,14 @@ at "PW2 an app check passed: wait for the workflow run" 2 0 'review full'
 load start
 commit b.py
 push
-on_sleep 2 green
+on_sleep 2 'green; name_again'
 watch
 at "PW3 the green checks of the old head do not count" 2 0 'review full'
 load start
 red
 commit b.py
 push
-on_sleep 2 green
+on_sleep 2 'green; name_again'
 watch
 at "PW3 the red checks of the old head do not count" 2 0 'review full'
 load start
@@ -490,6 +494,7 @@ load told
 commit b.py
 ship
 review done
+gh_edit ../co/.stratum/advisor/pr/7.json --arg s "$SHA" '.told=$s'
 watch
 at "PW9e wait prints a newer safe" 0 0 "safe $(head_sha)"
 check "PW9e that changes nothing in told" 'rec_is ".told == \"$SHA\""'
