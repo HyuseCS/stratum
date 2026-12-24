@@ -166,7 +166,7 @@ model {
   skills.st-pr -[reads]-> stratum.git-guard-json 'commit and push mode for the gate'
   skills.st-pr -[passes]-> user 'PR body, title, base, warnings and what Approve covers at the gate'
   skills.st-pr -[passes]-> git 'push of the branch, fix commits and merges of the base'
-  skills.st-pr -[passes]-> github 'draft PR with title and body'
+  skills.st-pr -[passes]-> github 'draft PR with title and body, and the body corrected after a fix'
   skills.st-pr -[runs]-> scripts.st-pr-loop-sh 'start, next, wait and the step that next names, with the PR number'
   skills.st-pr -[reads]-> skills.st-advisor 'Loop form of a review'
   skills.st-pr -[starts]-> agents.st-review 'PR brief of a light review, or one finding for a Reason check'
