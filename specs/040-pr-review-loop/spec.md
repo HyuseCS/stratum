@@ -175,7 +175,7 @@ Setup asks for the limit and offers 5. The user can change it later with one com
 **Start**
 
 - **FR-001**: After the gate, `st-pr` MUST run the loop for each new, updated and reopened PR, with no exception for size, lane or file type (D10, D11).
-- **FR-002**: The gate text MUST say, before the user answers, that Approve covers: the reviews by outside services, the fix commits, the fix pushes to this PR's branch and one new run of a failed check, until the loop ends. It MUST show the used counts with the limit (for example "3 of 5 reviews used"), the commit mode and the push mode in effect, which prompts they still cause, and that the loop never merges (D1).
+- **FR-002**: The gate text MUST say, before the user answers, that Approve covers: the reviews by outside services, the fix commits, the fix pushes to this PR's branch, the correction of the PR text where a fix made it false, and one new run of a failed check, until the loop ends. It MUST show the used counts with the limit (for example "3 of 5 reviews used"), the commit mode and the push mode in effect, which prompts they still cause, and that the loop never merges (D1).
 - **FR-003**: An advisor setting that is missing or broken MUST be settled before the gate, not in the loop.
 
 **CI and ready**
@@ -221,7 +221,7 @@ Setup asks for the limit and offers 5. The user can change it later with one com
 - **FR-024**: The report MUST say "safe to merge" only when all of these hold for the head commit of the PR on GitHub: a clean review covers it as FR-021 says, for the base branch the PR has now; no glaring issue from a review, a comment or a check is open; each comment of FR-029 so far is judged; each check passes; the project's tests passed on this commit; and GitHub says there is no conflict. The tests passed when the check that runs them passed. When the repo has no CI for its tests, or when that check was skipped or did not run and the user said "go on", the project's full test suite MUST pass on this commit in place of that check. A green check that does not run the tests is not enough (D37, D38). When the project has no tests at all, the user's yes takes the place of the test run for this run of the loop, and the report MUST say that the project has no tests (D40).
 - **FR-025**: The report MUST be shown when the PR is safe to merge, after each push of the watch, when the loop stops to ask, and when the loop ends. It MUST tell in at most 5 short, simple lines what happened on the way, and show: the state of the PR, the reviewers that ran, the number of reviews and CI fixes, each fixed finding with its commit, each dropped finding with why, and what is open (D23).
 - **FR-026**: The first report MUST say that the user merges, that the watch stops when this session ends, and that a new `st-pr` run on the PR starts it again. When the user says to merge a PR that is not safe to merge, the session MUST first show what is open and ask again. On a second yes the session merges on the user's word, as today. The loop itself never merges (D3, D23).
-- **FR-027**: The loop MUST NOT merge the PR, force a push, delete a branch, or write a comment or a status on GitHub (D3, D19, D23).
+- **FR-027**: The loop MUST NOT merge the PR, force a push, delete a branch, or write a comment or a status on GitHub (D3, D19, D23). After a fix is pushed, it corrects or removes only the sentences of the PR text that the fix made false. It adds no status, no finding and no review result there (D85).
 
 **Watch**
 
