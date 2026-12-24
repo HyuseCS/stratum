@@ -8,7 +8,6 @@ import shlex
 import subprocess
 import sys
 
-SEPARATORS = {"&&", "||", ";", "|", "&", "\n"}
 GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path",
                        "--config-env"}
 RANK = {None: 0, "ask": 1, "deny": 2}
@@ -50,8 +49,12 @@ CO_AUTHOR = re.compile(r"(?i)\s*co-authored-by\s*[:=]")
 NO_AI = "the message has an AI attribution line (Co-Authored-By or Generated with)"
 LOCAL = {"add", "commit", "reset", "checkout", "switch", "restore", "clean", "branch", "tag", "stash", "rm", "mv"}
 PUSH_FORM = re.compile(r"git push (?:-u )?origin (\w[\w./@%+=,-]*)")
-FD = re.compile(r"\d+|\{\w+(?:\[[^\s,]+\])?\}")
-GLUED = re.compile(r"(?:&&|[;|()]|&(?!>))+(?=&?[<>][<>&|()]*\Z)")
+REF_READ = re.compile(r"HEAD|refs/[\w./-]*\w")
+HIDE = {ord(c): 0x100000 + ord(c) for c in ";&|()<>$`!"}
+SHOW = {v: k for k, v in HIDE.items()}
+GLUED = re.compile(r"(?:&&|[;|()]|&(?![&>]))(?=&?[<>])")
+FD = re.compile(r"(?<![^\s;&|()])(?:\d+|\{(?=\w)(\d?)\w*(?:\[[^\s,;&|()<>]+\])?\})(?=(&?)[<>])", re.A)
+HIDING = re.compile(r"[`(!]|\$[{\[]")
 SCRATCH_WORD = r"[A-Za-z0-9._/=:@,+%-]+"
 FORM = re.compile(rf"git -C ({SCRATCH_WORD}) ({'|'.join(sorted(LOCAL))})"
                   rf"(?: (?:{SCRATCH_WORD}|'[A-Za-z0-9._/=:@,+% -]+'))*")
@@ -99,37 +102,33 @@ def segments(command):
         if not m or m[4] and (m[4][0] == "#" or "`#" in m[4]):
             raise ValueError("a shell comment or an unreadable word in a multi-line command")
         pos = m.end()
-    lex = shlex.shlex(text, posix=True, punctuation_chars=True)
+    text = GLUED.sub(r"\g<0> ", QUOTED.sub(lambda m: m[0].translate(HIDE), text))
+    lex = shlex.shlex(FD.sub(lambda m: " >! " if m[1] or m[2] else " ", text), posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
-    seg = []
+    seg, cuts, target = [], [], False
     for tok in lex:
-        glued = GLUED.match(tok)
-        if tok in SEPARATORS or set(tok) <= set("&|;()") or glued:
-            if seg:
-                yield seg
-            seg = [tok[glued.end():]] if glued else []
-        else:
-            seg.append(tok)
-    if seg:
-        yield seg
-
-
-def redirect(words, i):
-    j = i + bool(FD.fullmatch(words[i]))
-    return j + 2 - i if j < len(words) and set(words[j]) <= set("<>&|") and set(words[j]) & set("<>") else 0
+        if target or tok[:1] == "(" and cuts and cuts[-1][0] == len(seg):
+            cuts.append((len(seg), tok.translate(SHOW), bool(HIDING.search(tok))))
+        redirect = set(tok) <= set("<>&|") and set(tok) & set("<>")
+        if tok and set(tok) <= set("&|;()"):
+            if seg or cuts:
+                yield seg, cuts
+            seg, cuts = [], []
+        elif not target and not redirect:
+            seg.append(tok.translate(SHOW))
+        target = redirect
+    if seg or cuts:
+        yield seg, cuts
 
 
 def parse_git(seg):
-    if os.path.basename(seg[0]) != "git":
+    if not seg or os.path.basename(seg[0]) != "git":
         return None
     i = 1
     elsewhere = False
     cdir, conf = [], []
-    while i < len(seg) and (redirect(seg, i) or seg[i].startswith("-")):
-        if redirect(seg, i):
-            i += redirect(seg, i)
-            continue
+    while i < len(seg) and seg[i].startswith("-"):
         if seg[i].startswith(("--git-dir", "--work-tree")):
             elsewhere = True
         if seg[i] in GIT_OPTS_WITH_VALUE and i + 1 < len(seg):
@@ -153,18 +152,6 @@ def parse_git(seg):
 
 def short_has(args, letter):
     return any(a.startswith("-") and not a.startswith("--") and letter in a[1:] for a in args)
-
-
-def unredirect(words):
-    out, i = [], 0
-    while i < len(words):
-        skip = redirect(words, i)
-        if not skip:
-            out.append(words[i])
-        elif any(c in t for t in words[i + skip - 1:i + skip] for c in "$`(!"):
-            return words
-        i += skip or 1
-    return out
 
 
 def abbrev(word, flag):
@@ -194,23 +181,14 @@ def opts(args, short="", longs=(), stop=False):
 
 
 def config_writes(args):
-    write_flags = {"--unset", "--unset-all", "--add", "--replace-all", "--rename-section",
-                   "--remove-section", "--edit", "-e"}
-    if any(a in write_flags for a in args):
-        return True
-    pos, skip = [], False
-    for a in args:
-        if skip:
-            skip = False
-        elif a in ("-f", "--file", "--blob", "--type", "--default", "--comment"):
-            skip = True
-        elif not a.startswith("-"):
-            pos.append(a)
-    if pos and pos[0] in ("set", "unset", "rename-section", "remove-section", "edit"):
-        return True
-    if pos and pos[0] in ("get", "list"):
+    if args[:1] in (["get"], ["list"]):
         return False
-    return len(pos) >= 2
+    flags = list(opts(args, "f", ("--file", "--blob", "--type", "--default"), stop=True))
+    rest = args[flags[-1][0] if flags else 0:]
+    return len(rest) > 1 or rest == ["edit"] or any(
+        not o.startswith("--") and "e" in o or any(abbrev(o, f) for f in (
+            "--unset", "--unset-all", "--add", "--replace-all", "--rename-section", "--remove-section", "--edit"))
+        for _, o, _ in flags)
 
 
 def message_deny(problem):
@@ -258,7 +236,7 @@ def message_problem(args, standard):
 def git(args, cwd):
     try:
         return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
-                              timeout=5).stdout.strip()
+                              timeout=5).stdout.rstrip("\n")
     except Exception:
         return ""
 
@@ -444,19 +422,20 @@ def plain_push_config(b, gitdir):
 
 def user_push(command, gitdir, elsewhere, agent):
     form = PUSH_FORM.fullmatch(command)
-    if not form:
+    if not form or not push_auto(gitdir):
         return False
     b = form[1]
     default = git(["symbolic-ref", "refs/remotes/origin/HEAD"], gitdir)
     project = os.environ.get("CLAUDE_PROJECT_DIR")
     return git(["symbolic-ref", "HEAD"], gitdir) == f"refs/heads/{b}" \
+        and git(["show-ref", "--verify", f"refs/heads/{b}"], gitdir) != "" \
+        and not b.startswith(("refs/", "heads/", "tags/", "remotes/")) \
         and b != "main" \
         and b != "master" \
         and default != f"refs/remotes/origin/{b}" \
         and default.startswith("refs/remotes/origin/") \
         and not agent \
         and plain_push_config(b, gitdir) \
-        and push_auto(gitdir) \
         and not elsewhere \
         and bool(project) and git(COMMON, gitdir) == git(COMMON, project) != "" \
         and worker_session is not None and not worker_session(gitdir)
@@ -489,7 +468,7 @@ def own_push(args, gitdir):
 
 
 def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, cwd=None, session=None,
-          command="", agent=True, ref_write=False):
+          command="", agent=True, ref_write=False, cuts=()):
     words = list(opts(args, *VALUES.get(sub, ("", ()))))
     flags = [o for _, o, flag in words if flag]
     if "--no-verify" in args or "core.hookspath" in conf or any(abbrev(o, "--no-verify") for o in flags) \
@@ -497,7 +476,7 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, 
         return "deny", "--no-verify and -c core.hooksPath are blocked: hooks must run."
     if sub == "config":
         return ("deny", "git config writes are blocked: change git config yourself.") \
-            if config_writes(args) else (None, "")
+            if config_writes(args) or any(hides for _, _, hides in cuts) else (None, "")
     if sub == "add":
         if "--all" in args or "." in args or short_has(args, "A"):
             return "deny", "git add -A / --all / . is blocked: stage exact paths."
@@ -554,11 +533,9 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, 
         return "ask", "A git symbolic-ref change asks while push is auto."
     if sub == "remote":
         worker = worker_session is None or worker_session(gitdir) or bool(cwd) and worker_session(cwd)
-        if not worker:
-            args = unredirect(args)
-        while args[:1] in (["-v"], ["--verbose"]):
-            args = args[1:]
-        if (auto or worker) and args and args[0] not in ("show", "get-url"):
+        first = next((i for i, a in enumerate(args) if a not in ("-v", "--verbose")), len(args))
+        cut = any(at <= first and (worker or any(c in target for c in "$`(!")) for at, target, _ in cuts)
+        if (auto or worker) and (cut or args[first:first + 1] not in ([], ["show"], ["get-url"])):
             return "ask", f"A git remote change asks {'in a worker session' if worker else 'while push is auto'}."
     if any(c.startswith("alias.") for c in conf):
         return "ask", "git -c alias.* defines a command the guard cannot read."
@@ -645,28 +622,29 @@ def main():
                 decision = d
 
     here, left, commit = cwd, False, False
+    named = GIT_WORD.search(command.translate(UNQUOTE))
 
-    def check(seg, unknown=False, only=False):
+    def check(seg, cuts, unknown=False, only=False):
         nonlocal here, left, commit
-        i, moved, wrap = 0, False, ""
+        i, moved, name = 0, False, ""
         while i < len(seg):
             name = os.path.basename(seg[i])
-            if redirect(seg, i):
-                i += redirect(seg, i)
-            elif wrap and seg[i].startswith("-") and seg[i] != "--":
-                end, o, _ = next(opts(seg[i:], *WRAP[wrap], stop=True))
-                moved = moved or wrap == "env" and (abbrev(o, "--chdir") or not o.startswith("--") and "C" in o)
-                i += end
-            elif seg[i] in PREFIX or seg[i] in LEAD or "=" in seg[i] and not seg[i].startswith("-") \
-                    or wrap and seg[i] == "--":
-                wrap = ""
+            if seg[i] in PREFIX or seg[i] in LEAD or "=" in seg[i] and not seg[i].startswith("-"):
                 i += 1
             elif name in WRAP:
-                wrap = name
-                i += 1
+                end = 0
+                for end, o, _ in opts(seg[i + 1:], *WRAP[name], stop=True):
+                    moved = moved or name == "env" and (abbrev(o, "--chdir") or not o.startswith("--") and "C" in o)
+                i += 1 + end
+                i += seg[i:i + 1] == ["--"]
             else:
                 break
         env = moved or any(w.startswith(("GIT_DIR=", "GIT_WORK_TREE=", "GIT_CONFIG")) for w in seg[:i])
+        parsed = parse_git(seg[i:])
+        args_at = len(seg) - len(parsed[1]) if parsed else len(seg) + 1 if name == "git" else i + 1
+        if any(hides and at < args_at for at, _, hides in cuts) \
+                and (GIT_WORD.search(" ".join(seg[i:]).translate(UNQUOTE)) or seg and not seg[i:] and named):
+            note("ask", "The git guard could not read a git command on this line.")
         seg = seg[i:]
         if not seg:
             return False
@@ -676,25 +654,26 @@ def main():
             left = left or away(logical) or away(physical)
             here = logical if logical and os.path.isdir(logical) else physical
             return False
-        parsed = parse_git(seg)
         if parsed:
             sub, args, cdir, elsewhere, conf = parsed
+            cuts = [(at - args_at, target, hides) for at, target, hides in cuts if at >= args_at]
             commit = commit or sub == "commit"
             gitdir = resolve(here, cdir) if cdir else here
             if shared and sub in ("add", "commit") and not env and not elsewhere and gitdir \
                     and git(COMMON, gitdir) == shared:
                 note("deny", AGENT_DENY)
             words = list(opts(args, "m"))
-            ops = unredirect([a for _, a, flag in words if not flag])
+            ops = [a for _, a, flag in words if not flag]
             delete = any(abbrev(o, "--delete") or not o.startswith("--") and "d" in o for _, o, flag in words if flag)
-            ref_write = sub == "symbolic-ref" and (
-                len(ops) != 1 or any(c in a for a in unredirect(args) for c in "$`{*?[") or delete)
+            moves = sub == "symbolic-ref" and (len(ops) != 1 or "$" in ops[0] or delete)
+            ref_write = moves or sub == "symbolic-ref" and (
+                not REF_READ.fullmatch(ops[0]) or any(hides for _, _, hides in cuts))
             note(*judge(sub, args, gitdir or cwd, unknown or env or elsewhere or left
                         or away(gitdir) or off_branch(gitdir), conf, None if env or elsewhere else gitdir,
                         only and i == 0 and seg[0] == "git" and seg[1:2] == [sub], cwd=cwd,
                         session=data.get("session_id"), command=command, agent="agent_id" in data,
-                        ref_write=ref_write))
-            left = left or sub in ("switch", "checkout") or ref_write
+                        ref_write=ref_write, cuts=cuts))
+            left = left or sub in ("switch", "checkout") or moves
         return bool(parsed and re.fullmatch(r"[a-z][a-z0-9-]*", parsed[0]))
 
     joined = JOIN.sub(r"\1", command)
@@ -703,8 +682,8 @@ def main():
         for text in dict.fromkeys((command, joined)):
             here, left = cwd, False
             segs = list(segments(text))
-            for seg in segs:
-                check(seg, only=len(segs) == 1 and seg == shlex.split(text))
+            for seg, cuts in segs:
+                check(seg, cuts, only=len(segs) == 1 and seg == shlex.split(text))
     except ValueError:
         parsed = False
         decision, reasons, here, left = None, [], cwd, False
@@ -747,8 +726,9 @@ def main():
                     note("ask", "The git guard could not parse the command.")
                     commit = commit or bool(re.search(r"\bcommit\b", line))
                     continue
-                for seg in segs:
-                    if not check(seg, True) and GIT_WORD.search(" ".join(seg).translate(UNQUOTE)):
+                for seg, cuts in segs:
+                    if not check(seg, cuts, True) and GIT_WORD.search(
+                            " ".join(seg + [target for _, target, _ in cuts]).translate(UNQUOTE)):
                         note("ask", "The git guard could not read a git command on this line.")
                         commit = commit or bool(re.search(r"\bcommit\b", line))
     if unjudgeable is None:
