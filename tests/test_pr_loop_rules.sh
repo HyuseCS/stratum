@@ -195,12 +195,16 @@ LT49	pin	agents/st-review.md	with no feature folder
 LT49	pin	agents/st-review.md	is a finding, not a
 LT50	pin	agents/st-review.md	## Reason check
 LT50	pin	agents/st-review.md	does not agree: <why>
+LT50	pin	agents/st-review.md	the value of a secret
 LT51	pin	agents/st-build.md	not refused for its subject
 LT52	pin	skills/st-worker/SKILL.md	then go on with its
 LT53	pin	skills/st-worker/SKILL.md	A question of its loop
 LT54	pin	skills/st-worker/SKILL.md	another head commit: not safe
 LT54	pin	skills/st-worker/SKILL.md	headRefOid,state,mergeable,isDraft
 LT54	pin	skills/st-worker/SKILL.md	read the result again
+LT54	pin	skills/st-worker/SKILL.md	names the checked commit
+LT54	pin	skills/st-worker/SKILL.md	nobody judged its new comments
+LT114	pin	skills/st-worker/SKILL.md	it is not stopped, so
 LT55	pin	skills/st-worker/SKILL.md	a finished worker can still
 LT55	pin	skills/st-worker/SKILL.md	watch --pr --roster <file>
 LT56	kept	skills/st-worker/SKILL.md	never push,

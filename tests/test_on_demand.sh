@@ -384,11 +384,11 @@ phrases <<'EOF'
 #pr-flow worker own PR	skills/st-worker/SKILL.md	opens its own PR:
 #pr-flow worker own PR	skills/st-worker/SKILL.md	committed, run /stratum:st-pr main,
 #pr-flow worker no merge to main	skills/st-worker/SKILL.md	is never merged here:
-#pr-flow worker no merge to main	skills/st-worker/SKILL.md	`gh pr merge --merge`	is never merged here:
+#pr-flow worker no merge to main	skills/st-worker/SKILL.md	`gh pr merge <n> --merge --match-head-commit <sha>`	is never merged here:
 #pr-flow worker no merge to main	skills/st-worker/SKILL.md	user says they tested it	is never merged here:
 #pr-flow worker no merge to main	skills/st-worker/SKILL.md	after the review,
 #pr-flow worker no merge to main	skills/st-worker/SKILL.md	steps 9 and 10,
-#pr-flow worker no merge to main	skills/st-worker/SKILL.md	merge --merge` only after
+#pr-flow worker no merge to main	skills/st-worker/SKILL.md	--match-head-commit <sha>` only after
 #pr-flow worker feature merge	skills/st-worker/SKILL.md	merge into the feature branch
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	main closes only after
 #pr-flow worker close after merged	skills/st-worker/SKILL.md	`gh pr view <branch> --json state -q .state`	main closes only after
