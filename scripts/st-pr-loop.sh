@@ -11,7 +11,7 @@ TOP = os.getcwd()
 ME = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
 STORE = f"{MAIN}/.stratum/advisor/pr"
 ORIGIN = "refs/remotes/origin/"
-USAGE = ("usage: st-pr-loop.sh limit [<n>] | show [<pr>] | start <pr> --head <sha> --ci yes|no | next <pr> | look <pr> | wait <pr> | record <pr> <json file>"
+USAGE = ("usage: st-pr-loop.sh limit [<n>] | show [<pr>] | start <pr> --head <sha> --ci yes|no | next <pr> | look | wait <pr> | record <pr> <json file>"
     " | commit <pr> <sha> <finding id>...|merge | check <pr> work [<file>...] | check <pr> push [--auto-merge-ok <n>...] | ready <pr> [--auto-merge-ok]"
     " | review-start <pr> | review-end <pr> done|failed|busy <json file> [--coderabbit done] | rerun <pr> <run id>"
     " | suite <pr> pass|fail --head <sha> | suite <pr> go-on|none | tests <pr> \"<check name>\" \"<workflow>\"...|--none | comments <pr> [done]"
@@ -263,6 +263,14 @@ def over(r, pr):
     return ("end closed", []) if pr["state"] == "CLOSED" else None
 
 
+def look_open(r):
+    pr = look(r)
+    end = over(r, pr)
+    if end:
+        out(4, end[0], *end[1])
+    return pr
+
+
 def tests_ran(r, pr, head):
     if pr["headRefOid"] != head:
         return "wait checks", []
@@ -272,7 +280,7 @@ def tests_ran(r, pr, head):
     pr.update(look(r))
     if pr["headRefOid"] != head or pr["state"] != "OPEN":
         return "wait checks", []
-    if any(x["sha"] == head and not (str(x["run"]) in ended and runs[str(x["run"])]["attempt"] > x["attempt"]) for x in r["reruns"]):
+    if any(str(y["run"]) == i and (i not in ended or x["attempt"] <= y["attempt"]) for i, x in runs.items() for y in r["reruns"]):
         return "wait checks", []
     age, old = time.time() - r["head_seen"]["time"], [c for c in rows if c["run"] and c["run"] not in runs]
     if old and age < 120:
@@ -570,7 +578,8 @@ def commit(r, name, what):
             if all(x["area"] != a for x in r["areas"]):
                 r["areas"].append({"area": a, "serial": r["serial"]})
     entry["findings"] += [f["id"] for f in named if f not in before]
-    entry["light"] = entry["kind"] == "fix" and all(f["severity"] not in GLARING and f["source"] != "check" for f in fixed)
+    light = entry["kind"] == "fix" and all(f["severity"] not in GLARING and f["source"] != "check" for f in fixed)
+    entry["light"] = light and sha in unsent(r)
     return sha
 
 
@@ -590,9 +599,8 @@ def check_work(r, files):
 
 
 def check_push(r, auto_merge_ok):
-    head, end = rev("HEAD"), over(r, look(r))
-    if end:
-        out(4, end[0], *end[1])
+    head = rev("HEAD")
+    look_open(r)
     on_branch(r)
     fetch(r["branch"], r["base"])
     if not within(ORIGIN + r["branch"], head):
@@ -607,6 +615,7 @@ def check_push(r, auto_merge_ok):
     merging = [str(x["number"]) for x in prs if x["autoMergeRequest"] and not x["isDraft"] and not x["isCrossRepository"]]
     if set(merging) - set(auto_merge_ok):
         out(3, "ask auto-merge", *(f"pr\t{x}" for x in merging))
+    look_open(r)
     out(0, "push\tgit push origin " + shlex.quote(f"{head}:refs/heads/{r['branch']}"))
 
 
@@ -667,10 +676,7 @@ def review_end(r, how, name, rabbit):
 
 
 def rerun(r, name):
-    pr = look(r)
-    end, head = over(r, pr), pr["headRefOid"]
-    if end:
-        out(4, end[0], *end[1])
+    head = look_open(r)["headRefOid"]
     x = runs_of(head).get(name) or refuse(f"{esc(name)} is no run of the head commit")
     if any((y["sha"], y["run"]) == (head, x["databaseId"]) for y in r["reruns"]):
         out(3, "ask check")
@@ -752,12 +758,17 @@ def main():
         out(0, f"limit\t{a[0]}\t{esc(path)}", "Commit .stratum/review-limit to share it.")
     if cmd == "show" and not a:
         out(0, *counts(NEW))
+    if cmd == "look" and not a:
+        here = branch() or refuse("no branch is checked out")
+        prs = gh("pr", "list", "--head", here, "--state", "all", "--limit", "1000", "--json", "isCrossRepository,number")
+        n = max((x["number"] for x in prs if not x["isCrossRepository"]), default=0) or refuse(f"the branch {esc(here)} has no PR")
+        answer, facts = step(load(n) or refuse(f"no loop record for PR {n}: run start first"))
+        out(exit_code(answer), f"{n}\t{answer}", *facts)
     n, rest = a[0] if a and re.fullmatch(r"[1-9][0-9]{0,8}", a[0]) else None, a[1:]
     forms = {
         "show": not rest,
         "start": len(rest) == 4 and rest[0] == "--head" and rest[2] == "--ci" and rest[3] in ("yes", "no"),
         "next": not rest,
-        "look": not rest,
         "wait": not rest,
         "record": len(rest) == 1,
         "commit": len(rest) > 1,
@@ -781,9 +792,6 @@ def main():
             out(0, *counts(NEW))
         rows = [f"{k}\t{json.dumps(x)}" for k, key in (("finding", "findings"), ("area", "areas"), ("commit", "commits")) for x in r[key]]
         out(0, *counts(r), *rows, f"reviewed\t{json.dumps(r['reviewed'])}", f"coderabbit\t{r['coderabbit']}")
-    if cmd == "look":
-        answer, facts = step(load(n) or refuse(f"no loop record for PR {n}: run start first"))
-        out(exit_code(answer), answer, *facts)
     if cmd == "start" and not ME:
         refuse("CLAUDE_CODE_SESSION_ID is empty, so the loop has no owner")
     if cmd == "wait":
