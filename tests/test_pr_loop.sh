@@ -1497,6 +1497,17 @@ begin yes
 keep
 loop commit 7 F1
 check "PL46 commit of that finding after a new start ended the review: refused" 'refused && kept && rec_is ".review == null"'
+load safe
+commit a.py
+ship
+loop review-start 7
+co checkout -q main
+record "$(with "$(finding comment HIGH "$A")" '.result="real"')"
+co checkout -q feat/x
+review_end done
+keep
+loop commit 7 F1
+check "PL46 commit of a finding with an older commit, on a HEAD that a later review read: refused" 'refused && kept && rec_is ".findings[0].result == \"real\" and .findings[0].found != .reviewed.head"'
 load start
 commit a.py
 ship
