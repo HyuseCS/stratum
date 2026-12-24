@@ -21,7 +21,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. Git-ignored, one m
 | `serial` | number | Number of the newest review. Goes up by 1 at each `review-start`, also for a review that fails later. Never set back. It is not the count of FR-022 |
 | `review` | object or null | The review that runs now: `kind` (`full`, `light`), `head`, `base`, `merge_base`, `since` |
 | `failed_reviews` | number | Failed reviews in a row, 0 after a finished one |
-| `reviewed` | object or null | Last finished review: `head`, `base` (name), `merge_base` |
+| `reviewed` | object or null | Last finished review: `head`, `base` (name), `merge_base`, `serial` |
 | `coderabbit` | `none`, `done` | `done` after one finished CodeRabbit review |
 | `reruns` | list | `sha`, `run` (the id) and `attempt` (the number before the new run) of each workflow run that got its one new run. The run counts as pending until a newer attempt is complete |
 | `commits` | list | `sha`, `kind` (`fix`, `merge`, or `user` after `continue commits`), `light`, `findings` |
@@ -63,7 +63,7 @@ Rules:
 
 State changes:
 
-- `open` to `real`, `false`, `not about` or `listed`; `real` to `false`, `not about` or `listed`; `real` to `fixed` only by `commit`.
+- `open` to `real`, `false`, `not about` or `listed`; `real` to `false`, `not about` or `listed`; `real` to `fixed` only by `commit`; `fixed` back to `real` by `next`, when the fix is no longer in HEAD (D49).
 - **A finding comes back** when a later review, comment or check reports it again: `fixed`, `false`, `not about`, `listed` or `revoked` to `open` or `real`. The entry must hold `source` and `reported` of the new report, else it is refused. Then `serial` is the `serial` of the record now, `severity` is the new `reported`, and `area_ok`, `confirmed`, `why`, `commit` and `fix_areas` are cleared. So the "same area" stop of D6 sees it as a new finding, and an old answer of `st-review` cannot drop it.
 - `commit` adds `area` and `fix_areas` of each named finding to `areas`, also for the source `comment`, but not for the source `check` (D34). Only a finding of a review makes `next` stop there (row 9): a comment does not (FR-022). A changed file of the commit that is in no `area` and no `fix_areas` of a named finding: `refused: no area for <files>`, and nothing is recorded. For a finding of the source `check` this test is left out.
 - `reported` is CRITICAL or HIGH and the new result is `false` or `not about`, or the new severity is lower: `confirmed` is needed.

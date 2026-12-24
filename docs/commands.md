@@ -13,7 +13,7 @@ Every Stratum skill and agent. The [README](../README.md) shows how to start.
 | `st-review`, `st-test` | Run one Build-loop agent on demand. A missing feature comes from `.stratum/state.json`, a missing range is `main..HEAD`. |
 | `st-git [files...]` | Commit on demand, only the files you name or pick. |
 | `st-triage <issue#>...` | Check GitHub issues against the code and git history, read-only: verdict, what is built, blocker, next step. |
-| `st-advisor [base \| #PR] [plan file]` | On-demand Codex review of finished work with no spec folder, from the base to HEAD. A PR gets a CodeRabbit review too. |
+| `st-advisor [base \| #PR] [plan file]` | On-demand Codex review of finished work with no spec folder, from the base to HEAD. A PR gets a CodeRabbit review too. The `st-pr` loop runs its reviews through it. |
 | `st-research <words>` | Research on demand: a scope and numbered questions, facts with cites from the code and the web, one research file. No plan or feature needed. |
 | `st-herdr-workspace <folder>` | Open a project folder as a new herdr workspace with the full or basic layout, here or on a saved machine. |
 | `st-worker <task>...` | Run tasks in worker sessions (a `claude` in its own herdr pane and worktree, here or on a saved machine, or headless), then review and merge their branches. |
@@ -21,13 +21,13 @@ Every Stratum skill and agent. The [README](../README.md) shows how to start.
 | `st-status` | Feature, phase, lane, tasks done, git guard options, next gate, missing tools, duplicate installs, days since the last upstream sync, model overrides. |
 | `st-shape arrow\|rounded\|slanted\|blocks\|flat` | Set the statusline shape. |
 | `st-theme <name>` | Set the color theme of the statusline and Token Weather. |
-| `st-model <agent> <value>...`, `st-model advisor [<key> <value>]...` | Set an agent's model or effort for this project. Plain words work too: "make st-close use opus". With `advisor`: show or set the Codex advisor's mode, model and effort in `.stratum/advisor.json`. |
+| `st-model <agent> <value>...`, `st-model advisor [<key> <value>]...`, `st-model reviews <n>` | Set an agent's model or effort for this project. Plain words work too: "make st-close use opus". With `advisor`: show or set the Codex advisor's mode, model and effort in `.stratum/advisor.json`. With `reviews`: show or set how many reviews one PR may get before `st-pr` asks, in `.stratum/review-limit`. |
 | `st-handoff` | Write the session handoff. |
 | `st-init` | Set up a project. |
 | `st-update [folder]` | Audit the project's Stratum files in every checkout, then update the install, statusline and harness lines after one OK. |
 | `st-constitution` | Amend the project rules. |
 | `st-issues` | Turn tasks into GitHub issues. |
-| `st-pr [base]` | Open a draft PR from git facts and the spec; ready when CI passes. |
+| `st-pr [base]` | Open a draft PR from git facts and the spec, fix CI, review and fix it, and watch it until you merge. |
 | `st-sync` | Maintainers: port upstream changes into Stratum's forks. |
 | `st-grill` | Grilling interview, one question at a time. |
 | `st-ui-ux`, `st-impeccable`, `st-hallmark` | Design build rules for Flutter, design review, new-look engine. `st-ui-ux` is deprecated: `st-build` loads it only for Flutter screen tasks. |
