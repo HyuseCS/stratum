@@ -25,7 +25,7 @@ The first line of the output is the answer. More lines are facts for the session
 | `next <pr>` | Prints the next step, see below. Changes no count | 004, 006, 021, 022, 024 |
 | `wait <pr>` | Repeats `next` until there is something to do, see below | 005, 023, 028, 029, 032 |
 | `record <pr> <json file>` | A list of findings: the judgement of old ones, and new ones of a comment or a check. An entry with no `id` is added, one with an `id` is changed by the rules of the data model. A finding that comes back keeps its `id`, and gets the serial of the newest review (data model). Prints each id, and `area touched: <area>` when the area is in `areas` | 010 to 014, 017, 022, 033 |
-| `commit <pr> <finding id>...` | Records HEAD as a commit of the loop: marks the findings `fixed`, adds their `area` and `fix_areas` (not for the source `check`), works out `light`, and adds 1 to `ci_fixes` when a finding has the source `check`. HEAD is already in `commits` (one commit fixed a second finding too): the finding is added to that entry, `light` is worked out again, and `ci_fixes` goes up at most one time per commit. Refused: a finding that is not `real`, a secret, and a HEAD that the last finished review has read already. On another branch: `ask branch` | 021, 022, 033 (D34) |
+| `commit <pr> <finding id>...` | Records HEAD as a commit of the loop: marks the findings `fixed`, adds their `area` and `fix_areas` (not for the source `check`), works out `light`, and adds 1 to `ci_fixes` when a finding has the source `check`. HEAD is already in `commits` (one commit fixed a second finding too): the finding is added to that entry, `light` is worked out again, and `ci_fixes` goes up at most one time per commit. Refused: a finding that is not `real`, a secret, a HEAD that the last finished review has read already, and each `commit` while a review runs (D54). On another branch: `ask branch` | 021, 022, 033 (D34) |
 | `commit <pr> merge` | Records HEAD, a merge commit, as a commit of the loop | 030 |
 | `check <pr> work [<file>...]` | Before a fix, a commit or a merge, see below | 018, 033 |
 | `check <pr> push [--auto-merge-ok]` | Before a push, see below. Prints `push<TAB>git push origin <branch>` | 018, 020, 033 |
@@ -44,7 +44,7 @@ The first line of the output is the answer. More lines are facts for the session
 | # | State | Answer | Exit |
 |---|-------|--------|------|
 | 1 | `owner` is another session | `end taken over` | 4 |
-| 2 | PR merged | `end merged`, then each open glaring issue, each commit of the local branch `<branch>` that is not in the merged head (D50), and `remote branch exists` when it does | 4 |
+| 2 | PR merged | `end merged`, then each open glaring issue, each commit of the local branch `<branch>` that is not in the merged head (D50), and `remote branch exists` when it does. The merged head is not on this machine: `not compared` with that commit | 4 |
 | 3 | PR closed | `end closed` | 4 |
 | 4 | Checked-out branch is not the PR's branch | `ask branch` | 3 |
 | 5 | `review` is set | `wait review` | 0 |
@@ -69,7 +69,7 @@ The first line of the output is the answer. More lines are facts for the session
 
 Row 5 stands before each row that can change a file or push, also before row 6 (its yes brings commits in), so no file changes while a reviewer reads.
 
-Before row 7, `next` looks for a lost fix (D49): HEAD is `reviewed.head`, and a finding with the result `fixed` has a `serial` that is not smaller than `reviewed.serial` and a `commit` that is not in HEAD. Such a finding goes back to `real`, so row 12 says `fix` and not `safe`.
+Before row 7, `next` looks for a lost fix (D49): `reviewed.head` is HEAD or is in HEAD, and a finding with the result `fixed` has a `serial` that is not smaller than `reviewed.serial` and a `commit` that is not in HEAD. Such a finding goes back to `real`, so row 12 says `fix` and not `safe`.
 
 Row 17 stands before rows 18 and 19, so the watch also acts on a comment while the user keeps the PR a draft (FR-029).
 
@@ -203,12 +203,12 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL39 | `commit F1` (MEDIUM), then `commit F2` (HIGH) on the same HEAD: one entry with both, not light, so `review full`. Two `check` findings on one HEAD: `ci_fixes` plus 1 | 021, 022 |
 | PL40 | A draft that the user set back, and a new comment: `comments 1`, then `wait ready` | 029 |
 | PL41 | `review` is set and GitHub has a commit that is not here: `wait review`. After `review-end`: `ask remote commits` | 020, 023 |
-| PL42a | A HIGH of review 1 is fixed and recorded, then `git reset --hard HEAD~1` before the push: `fix <id>`, not `safe`. The same for a finding of a check | 024 |
+| PL42a | A HIGH of review 1 is fixed and recorded, then `git reset --hard HEAD~1` before the push: `fix <id>`, not `safe`. The same for a finding of a check, and when a LOW fix stands between the reviewed commit and the lost HIGH fix | 024 |
 | PL42b | The user rebases the branch after the fix, and a review of the new head is done: the finding stays `fixed`, and the answer is `safe` | 024 |
 | PL43 | The PR is merged and `main` is checked out, with newer commits: no `not merged` line. A commit on the PR's local branch that was not pushed: one `not merged` line | US4-5 |
 | PL44 | Only `gh pr checks` fails, with `--ci no` and `suite pass`: `no answer`, exit 1, not `safe` | 024, 032 |
 | PL45 | A fix of a LOW finding recorded on a commit that is in `commits` as `user`, and one on a merge commit: the next review is `full` | 009 |
-| PL46 | `commit <id>` with no new commit after the review: `refused`. On another branch: `ask branch`. Nothing is recorded | 018, 024 |
+| PL46 | `commit <id>` with no new commit after the review: `refused`. The same while a review runs, for a finding of a comment. On another branch: `ask branch`. Nothing is recorded | 018, 024 |
 | PW1 | Checks: pending to pass, to fail, to cancelled. A failed job while its workflow run is not complete: `wait checks` | 005 |
 | PW2 | An app check that passed and no workflow run yet: `wait checks` | 005, 006 |
 | PW3 | The head on GitHub is still the old commit: its green checks do not count | 005, 006 |
