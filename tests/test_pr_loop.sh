@@ -139,8 +139,8 @@ while read -r c; do
 done <<'EOF'
 next 7
 record 7 LIST
-commit 7 F1
-commit 7 merge
+commit 7 1234567 F1
+commit 7 1234567 merge
 check 7 work a.py
 check 7 push
 ready 7
@@ -148,7 +148,7 @@ review-start 7
 review-end 7 done LIST
 suite 7 pass --head 1234567
 suite 7 none
-tests 7 lint
+tests 7 lint CI
 tests 7 --none
 comments 7
 comments 7 done
@@ -180,7 +180,7 @@ for kind in cut empty link; do
   esac
   keep
   list
-  for c in 'next 7' "start 7 --head $(head_sha) --ci yes" 'show 7' 'review-start 7' 'commit 7 merge' "record 7 $PRW/list.json"; do
+  for c in 'next 7' 'look 7' "start 7 --head $(head_sha) --ci yes" 'show 7' 'review-start 7' "commit 7 $(head_sha) merge" "record 7 $PRW/list.json"; do
     # shellcheck disable=SC2086
     loop $c
     check "PL7 a record that is $kind, '${c%% *}': exit 1, the same bytes" '[ "$rc" = 1 ] && [[ $one == "no answer: "* ]] && kept && { [ "$kind" != link ] || [ -L "$REC" ]; }'
@@ -452,9 +452,9 @@ review done "$(finding codex HIGH "$A")"
 judge real F1
 fix a.py F1
 save tosend
-send="push${TAB}git push origin feat/x"
+send() { echo "push${TAB}git push origin $(head_sha):refs/heads/feat/x"; }
 loop check 7 push
-is "PL18 the state of PL18a to PL18f with no change" 0 "$send"
+is "PL18 the state of PL18a to PL18f with no change" 0 "$(send)"
 SID=sess-B
 loop check 7 push
 is "PL18a another session" 4 'end taken over'
@@ -485,21 +485,21 @@ loop check 7 push
 check "PL18e a commit that the loop did not make" '[ "$rc" = 3 ] && [[ $one == "ask unknown commits "* ]] && has "$(head_sha | cut -c1-7)" && ! has "${own:0:7}"'
 loop continue 7 commits "$(head_sha)"
 loop check 7 push
-check "PL18e after continue commits" '[ "$rc" = 0 ] && [ "$one" = "$send" ] && rec_is "any(.commits[]; .kind == \"user\" and .sha == \"$(head_sha)\")"'
+check "PL18e after continue commits" '[ "$rc" = 0 ] && [ "$one" = "$(send)" ] && rec_is "any(.commits[]; .kind == \"user\" and .sha == \"$(head_sha)\")"'
 load new
 commit b.py
 begin yes
 loop check 7 push
-is "PL18e a commit that was there at the gate" 0 "$send"
+is "PL18e a commit that was there at the gate" 0 "$(send)"
 load tosend
 other_commit main c.py > /dev/null
 co fetch -q origin main
 co merge -q --no-edit origin/main
 loop check 7 push
 check "PL18e a merge that is not recorded" '[ "$rc" = 3 ] && [[ $one =~ ^ask\ unknown\ commits\ ([0-9a-f]+)$ ]] && [[ $(head_sha) == "${BASH_REMATCH[1]}"* ]]'
-loop commit 7 merge
+note merge
 loop check 7 push
-check "PL18e a recorded merge, with the commits of the base" '[ "$rc" = 0 ] && [ "$one" = "$send" ] && rec_is "any(.commits[]; .kind == \"merge\")"'
+check "PL18e a recorded merge, with the commits of the base" '[ "$rc" = 0 ] && [ "$one" = "$(send)" ] && rec_is "any(.commits[]; .kind == \"merge\")"'
 load tosend
 commit b.py
 b=$(head_sha)
@@ -508,7 +508,7 @@ co fetch -q origin main
 co merge -q --no-edit origin/main
 loop check 7 push
 is "PL18e an unknown commit under a merge that is not recorded" 3 "ask unknown commits $b $(head_sha)"
-loop commit 7 merge
+note merge
 loop check 7 push
 is "PL18e the merge is recorded: only the commit under it is named" 3 "ask unknown commits $b"
 load tosend
@@ -517,10 +517,10 @@ save automerge
 loop check 7 push
 is "PL18f auto-merge on a ready PR" 3 'ask auto-merge'
 loop check 7 push --auto-merge-ok 7
-is "PL18f with the user's yes" 0 "$send"
+is "PL18f with the user's yes" 0 "$(send)"
 pr_draft true
 loop check 7 push
-is "PL18f auto-merge on a draft" 0 "$send"
+is "PL18f auto-merge on a draft" 0 "$(send)"
 load draft
 pr_automerge
 clear_log
@@ -557,7 +557,7 @@ fix b.py F2
 loop next 7
 is "PL19 both are recorded" 0 push
 loop check 7 push
-is "PL19 one push for both" 0 "$send"
+is "PL19 one push for both" 0 "$(send)"
 push
 loop next 7
 is "PL19 after the push" 0 'wait checks'
@@ -606,7 +606,7 @@ load safe
 other_commit main c.py > /dev/null
 co fetch -q origin main
 co merge -q --no-edit origin/main
-loop commit 7 merge
+note merge
 ship
 loop next 7
 is "PL20 after a merge of the base" 0 'review full'
@@ -718,10 +718,10 @@ check "PL22g a second fix there does not hide the area" 'ask_area F4'
 load judged
 commit a.py b.py
 keep
-loop commit 7 F1
+note F1
 check "PL22h a changed file in no area: refused" '[ "$rc" = 2 ] && [ "$one" = "refused: no area for b.py" ] && kept'
 record "$(jq -nc --arg b "$B" '{id:"F1",fix_areas:[$b]}')"
-loop commit 7 F1
+note F1
 check "PL22h with fix_areas: recorded, both areas are touched" '[ "$rc" = 0 ] && rec_is "[.areas[].area]|sort == [\"$A\",\"$B\"]"'
 ship
 review done "$(finding codex HIGH "$B")"
@@ -1018,7 +1018,7 @@ check "PL29d go-on, then suite pass: safe, and the skipped check is named" '[ "$
 load lint
 loop next 7
 check "PL29e only a lint check passed" '[ "$rc" = 0 ] && [[ $one == "name tests"* ]] && grep -qE "lint.*pass.*CI" <<< "$out"'
-loop tests 7 lint
+loop tests 7 lint CI
 loop next 7
 is "PL29e a named check passed" 0 "safe $(head_sha)"
 load lint
@@ -1075,7 +1075,7 @@ matrix() {
   settle
 }
 matrix 'test (a)|pass' 'test (b)|pass' 'lint|pass'
-loop tests 7 test
+loop tests 7 test CI
 loop next 7
 is "PL29h both parts of the matrix passed" 0 "safe $(head_sha)"
 ci_state 'test (a)|pass' 'test (b)|skipping' 'lint|pass' completed success
@@ -1083,15 +1083,15 @@ loop next 7
 check "PL29h one part was skipped" '[ "$rc" = 3 ] && [[ $one == "ask skipped test"* ]]'
 matrix 'test2|pass' 'lint|pass'
 keep
-loop tests 7 test
+loop tests 7 test CI
 check "PL29h test2 does not fit the name test: refused" 'refused && kept'
 matrix 'test|pass' 'test2|pass'
-loop tests 7 test
+loop tests 7 test CI
 ci_state 'test2|pass' completed success
 loop next 7
 is "PL29h test2 does not stand in for test" 3 'ask skipped test'
 matrix 'unit|pass' 'e2e|pass'
-loop tests 7 unit e2e
+loop tests 7 unit CI e2e CI
 loop next 7
 is "PL29h two names, both passed" 0 "safe $(head_sha)"
 ci_state 'unit|pass' 'e2e|skipping' completed success
@@ -1147,7 +1147,7 @@ load nochecks
 loop suite 7 none
 loop next 7
 check "PL29i ci yes with only a lint check: safe with the fact line" '[ "$rc" = 0 ] && [ "$one" = "safe $(head_sha)" ] && has "$NOTESTS"'
-loop tests 7 lint
+loop tests 7 lint CI
 check "PL29i a named check clears the yes" '[ "$rc" = 0 ] && rec_is ".no_tests == null and .tests_check == [[\"lint\", \"CI\"]]"'
 load safe
 keep
@@ -1199,7 +1199,7 @@ story() {
   loop check 7 work "$file"; step "${one:0:18}"
   co add -- "$file"
   co commit -q -m change
-  loop commit 7 F1; step commit
+  note F1; step commit
   loop next 7; step "$one"
   loop show 7; step show
   ship
@@ -1295,7 +1295,7 @@ judge real F2
 loop next 7
 check "PL36 then the fixes" '[ "$rc" = 0 ] && ids_are fix F1 F2'
 commit a.py c.py
-loop commit 7 F1 F2
+note F1 F2
 loop next 7
 is "PL36 then the push" 0 push
 
@@ -1337,7 +1337,7 @@ loop next 7
 is "PL38 a conflict" 0 'merge base'
 co fetch -q origin main
 co merge -q --no-edit -X ours origin/main > /dev/null
-loop commit 7 merge
+note merge
 loop next 7
 is "PL38 the merge is recorded" 0 push
 push
@@ -1349,7 +1349,7 @@ review done "$(finding codex MEDIUM "$A")" "$(finding codex HIGH "$A")"
 judge real F1 F2
 fix a.py F1
 check "PL39 the first finding: a light commit" '[ "$rc" = 0 ] && rec_is "(.commits|length) == 1 and .commits[0].light == true and .commits[0].kind == \"fix\""'
-loop commit 7 F2
+note F2
 check "PL39 the second finding: one entry with both, not light" '[ "$rc" = 0 ] && rec_is "(.commits|length) == 1 and .commits[0].light == false and (.commits[0].findings|sort) == [\"F1\",\"F2\"]"'
 ship
 loop next 7
@@ -1357,7 +1357,7 @@ is "PL39 so a full review" 0 'review full'
 load start
 record "$(with "$(finding check HIGH "$A")" '.result="real"')" "$(with "$(finding check HIGH "$A")" '.result="real"')"
 fix a.py F1
-loop commit 7 F2
+note F2
 check "PL39 two check findings on one HEAD: one CI fix" '[ "$rc" = 0 ] && rec_is ".ci_fixes == 1 and (.commits|length) == 1 and all(.findings[]; .result == \"fixed\")"'
 
 load draft
@@ -1401,7 +1401,7 @@ co reset -q --hard HEAD~1
 loop next 7
 is "PL42a the same for a finding of a check" 0 'fix F1'
 co reset -q --hard "$dropped"
-loop commit 7 F1
+note F1
 check "PL42a the dropped commit is back and recorded again: one entry, one CI fix" '[ "$rc" = 0 ] && rec_is "(.commits|length) == 1 and .commits[0].findings == [\"F1\"] and .ci_fixes == 1 and .findings[0].result == \"fixed\""'
 load start
 review done "$(finding codex HIGH "$A")" "$(finding codex LOW "$B")"
@@ -1480,7 +1480,7 @@ load safe
 record "$(with "$(finding comment LOW "$B")" '.result="real"')"
 commit b.py
 loop continue 7 commits "$(head_sha)"
-loop commit 7 F1
+note F1
 check "PL45 a LOW is fixed by a commit of the user: not light" '[ "$rc" = 0 ] && rec_is "(.commits|length) == 1 and .commits[0].kind == \"user\" and .commits[0].light == false and .commits[0].findings == [\"F1\"]"'
 ship
 loop next 7
@@ -1490,8 +1490,8 @@ record "$(with "$(finding comment LOW "$C")" '.result="real"')"
 other_commit main c.py > /dev/null
 co fetch -q origin main
 co merge -q --no-edit origin/main
-loop commit 7 merge
-loop commit 7 F1
+note merge
+note F1
 check "PL45 a LOW is fixed by a merge: not light" '[ "$rc" = 0 ] && rec_is "(.commits|length) == 1 and .commits[0].kind == \"merge\" and .commits[0].light == false and .commits[0].findings == [\"F1\"]"'
 ship
 loop next 7
@@ -1501,7 +1501,7 @@ load start
 review done "$(finding codex HIGH "$A")"
 record "$(jq -nc --arg b "$B" '{id:"F1",result:"real",fix_areas:[$b]}')"
 keep
-loop commit 7 F1
+note F1
 check "PL46 commit with no new commit after the review: refused" 'refused && kept'
 save read
 load safe
@@ -1510,13 +1510,13 @@ ship
 loop review-start 7
 record "$(with "$(finding comment HIGH "$A")" '.result="real"')"
 keep
-loop commit 7 F1
+note F1
 check "PL46 commit of a comment's finding while a review runs: refused" 'refused && kept && rec_is ".review != null"'
 other_commit main c.py > /dev/null
 co fetch -q origin main
 co merge -q --no-edit origin/main
 keep
-loop commit 7 merge
+note merge
 check "PL46 commit merge while a review runs: refused" 'refused && kept'
 load safe
 commit a.py
@@ -1525,7 +1525,7 @@ loop review-start 7
 record "$(with "$(finding comment MEDIUM "$A")" '.result="real"')"
 begin yes
 keep
-loop commit 7 F1
+note F1
 check "PL46 commit of that finding after a new start ended the review: refused" 'refused && kept && rec_is ".review == null"'
 load safe
 commit a.py
@@ -1537,7 +1537,7 @@ record "$(with "$(finding comment HIGH "$A")" '.result="real"')"
 co reset -q --hard "$read_head"
 review_end done
 keep
-loop commit 7 F1
+note F1
 check "PL46 commit of a finding with an older commit, on a HEAD that a later review read: refused" 'refused && kept && rec_is ".findings[0].result == \"real\" and .findings[0].found != .reviewed.head"'
 load safe
 commit a.py
@@ -1546,7 +1546,7 @@ co checkout -q main
 record "$(with "$(finding comment HIGH "$A")" '.result="real"')"
 co checkout -q feat/x
 keep
-loop commit 7 F1
+note F1
 check "PL46 a finding recorded while main is checked out, and no new commit: refused" 'refused && kept'
 co checkout -q main
 co branch -q -D feat/x
@@ -1560,23 +1560,23 @@ ship
 ci_state 'lint|pass' 'unit-tests|fail' completed failure
 record "$(with "$(finding check HIGH "$A")" '.result="real"')"
 keep
-loop commit 7 F1
+note F1
 check "PL46 commit of a check's finding on the red commit: refused" 'refused && kept'
 co reset -q --hard HEAD~1
-loop commit 7 F1
+note F1
 check "PL46 commit of a check's finding on an older commit: refused" 'refused && kept'
 load start
 loop review-start 7
 commit a.py
 review_end failed "$(finding codex HIGH "$A")"
 judge real F1
-loop commit 7 F1
+note F1
 check "PL46 a commit made while a failed review ran is newer than its head: taken" '[ "$rc" = 0 ] && rec_is ".findings[0].result == \"fixed\""'
 load read
 keep
 co checkout -q -b feat/y
 commit a.py
-loop commit 7 F1
+note F1
 check "PL46 commit on another branch: ask branch" '[ "$rc" = 3 ] && [ "$one" = "ask branch" ] && kept'
 
 load noci
@@ -1700,7 +1700,7 @@ loop check 7 push
 is "PL50 the question names both" 3 "ask unknown commits $b $c"
 loop continue 7 commits "$b" "$c"
 loop check 7 push
-is "PL50 after a yes to both" 0 "$send"
+is "PL50 after a yes to both" 0 "$(send)"
 keep
 loop continue 7 commits "$c"
 check "PL50 continue commits with no unknown commit: refused" 'refused && kept'
@@ -1723,7 +1723,7 @@ is "PL51 a red check after the push" 3 'ask limit ci'
 load twochecks
 fix a.py F1
 ship
-loop commit 7 F2
+note F2
 check "PL51 the pushed commit fixed the second check too: one CI fix" '[ "$rc" = 0 ] && rec_is ".ci_fixes == 1 and (.commits|length) == 1"'
 
 at_head() { rgit -C "$CO" rev-parse HEAD; }
@@ -1789,15 +1789,15 @@ load safe
 other_commit main c.py > /dev/null
 co fetch -q origin main
 co merge -q --no-edit origin/main
-loop commit 7 merge
-loop commit 7 merge
+note merge
+note merge
 is "PL55 commit merge on a recorded merge that is not pushed" 0 "commit $(head_sha)"
 push
 keep
-loop commit 7 merge
+note merge
 check "PL55 commit merge on a recorded and pushed merge: refused" 'refused && kept'
 gh_edit ../co/.stratum/advisor/pr/7.json '.commits=[]'
-loop commit 7 merge
+note merge
 is "PL55 commit merge on a pushed merge that is not recorded" 0 "commit $(head_sha)"
 
 for b in +feat/x -x; do
@@ -1842,18 +1842,18 @@ check "PL57c a review reports an open HIGH as LOW: it stays HIGH" '[ "$rc" = 0 ]
 load safe
 commit b.py
 keep
-loop commit 7 merge
+note merge
 check "PL58 commit merge on a plain commit: refused" 'refused && kept'
 loop check 7 push
 is "PL58 so check push still asks" 3 "ask unknown commits $(head_sha)"
 load HIGH
 commit a.py
 keep
-loop commit 7 F1
+note F1
 check "PL58 commit of an open finding: refused" 'refused && kept'
 judge real F1
 keep
-loop commit 7 F1 F9
+note F1 F9
 check "PL58 commit with an id that does not exist: refused" 'refused && kept'
 
 take_back() {
@@ -2002,7 +2002,7 @@ loop next 7
 is "PL65 a new head, and a failed check of another commit" 0 'wait checks'
 fresh
 gh_checks "docs|pass|Docs|$r" 'unit-tests|pass'
-loop tests 7 unit-tests
+loop tests 7 unit-tests ''
 loop next 7
 is "PL65 a passed app check with no run link counts" 0 'review full'
 
@@ -2040,7 +2040,7 @@ asks_for_b() {
   loop next 7
   is "PL67 $1: next after a yes" 0 push
   loop check 7 push
-  is "PL67 $1: check push after a yes" 0 "$send"
+  is "PL67 $1: check push after a yes" 0 "$(send)"
 }
 load new
 commit b.py
@@ -2082,13 +2082,13 @@ load shipped
 other_commit main c.py > /dev/null
 co fetch -q origin main
 co merge -q --no-edit origin/main
-loop commit 7 merge
+note merge
 ship
 loop next 7
 b=$(head_sha)
 taken_out
 loop next 7
-loop commit 7 merge
+note merge
 asks_for_b 'a recorded merge that is recorded again'
 load shipped
 b=$(head_sha)
@@ -2139,12 +2139,12 @@ taken_out
 loop next 7
 rm "$PRW/co/.git/logs/refs/remotes/origin/feat/x"
 loop check 7 push
-is "PL67 no reflog: no question" 0 "$send"
+is "PL67 no reflog: no question" 0 "$(send)"
 load shipped
 taken_out
 rgit -C "$PRW/origin.git" update-ref refs/heads/main "$b"
 loop check 7 push
-is "PL67 a commit that the base has does not count" 0 "$send"
+is "PL67 a commit that the base has does not count" 0 "$(send)"
 load shipped
 late
 loop next 7
@@ -2186,14 +2186,14 @@ pr_automerge 8
 loop check 7 push
 check "PL69 another PR of the branch is ready and has auto-merge" '[ "$rc" = 3 ] && [ "$out" = "$(printf "ask auto-merge\npr\t8")" ]'
 loop check 7 push --auto-merge-ok 8
-is "PL69 with the user's yes" 0 "$send"
+is "PL69 with the user's yes" 0 "$(send)"
 gh_pr 9
 pr_set '.baseRefName="release"' 9
 pr_automerge 9
 loop check 7 push --auto-merge-ok 8
 check "PL69 a third PR that came after the question: both are named" '[ "$rc" = 3 ] && [ "$one" = "ask auto-merge" ] && [ "$(sort <<< "$out")" = "$(printf "ask auto-merge\npr\t8\npr\t9")" ]'
 loop check 7 push --auto-merge-ok 8 9
-is "PL69 with a yes to both" 0 "$send"
+is "PL69 with a yes to both" 0 "$(send)"
 for bad in '' x '8 x' '#8' 0; do
   # shellcheck disable=SC2086
   loop check 7 push --auto-merge-ok $bad
@@ -2202,7 +2202,7 @@ done
 pr_draft true 9
 pr_set '.isCrossRepository=true' 8
 loop check 7 push
-is "PL69 a PR from another repository does not count" 0 "$send"
+is "PL69 a PR from another repository does not count" 0 "$(send)"
 load draft
 pr_automerge
 loop ready 7
@@ -2285,7 +2285,17 @@ load safe
 loop start 7 --head "$(head_sha)" --ci yes
 save unnamed
 flows 'test|pass|A' 'lint|pass|B'
-loop tests 7 test
+keep
+loop tests 7 test B
+check "PL71 a pair that no check has, and another workflow has the name: refused" 'refused && kept'
+loop tests 7 test A lint A
+check "PL71 one pair fits and the other one does not: refused" 'refused && kept'
+for bad in test 'test A lint'; do
+  # shellcheck disable=SC2086
+  loop tests 7 $bad
+  check "PL71 tests $bad: usage" '[ "$rc" = 2 ] && [[ $one == "usage: "* ]] && kept'
+done
+loop tests 7 test A
 settle
 loop next 7
 is "PL71 the named check of workflow A passed" 0 "safe $(head_sha)"
@@ -2302,21 +2312,31 @@ settle
 loop next 7
 is "PL71 on the next head only workflow B has the name" 3 'ask skipped test'
 load unnamed
-flows 'test|pass|A' 'test|pass|B'
-loop tests 7 test
+flows 'test|pass|A' 'test|skipping|B'
+loop tests 7 test A
+check "PL71 two workflows have the name: only the named one is saved" '[ "$rc" = 0 ] && rec_is ".tests_check == [[\"test\", \"A\"]]"'
 settle
 loop next 7
-is "PL71 two workflows had the name, and both passed" 0 "safe $(head_sha)"
+is "PL71 the skipped check of B does not count" 0 "safe $(head_sha)"
+loop tests 7 test A test B
+loop next 7
+is "PL71 both are named, and one was skipped" 3 'ask skipped test'
+flows 'test|pass|A' 'test|pass|B'
+loop next 7
+is "PL71 both are named, and both passed" 0 "safe $(head_sha)"
 flows 'test|pass|A' 'lint|pass|B'
 loop next 7
-is "PL71 two workflows had the name, and one lost it" 3 'ask skipped test'
+is "PL71 both are named, and one lost it" 3 'ask skipped test'
 
-for how in 'on another branch' 'with a newer commit on GitHub' 'when the fetch fails' 'while a review runs'; do
+for how in 'on another branch' 'with a newer commit on GitHub' 'when the fetch fails' 'when gh gives no answer' 'on a closed PR' 'on a merged PR' 'while a review runs'; do
   load secret
   case $how in
     *branch) co checkout -q -b feat/y ;;
     *GitHub) other_commit feat/x b.py > /dev/null ;;
     *fails) co remote set-url origin "$tmp/no-such-repo" ;;
+    *answer) gh_fails 'connection reset' ;;
+    *closed*) pr_closed ;;
+    *merged*) pr_merged ;;
     *)
       load start
       loop review-start 7
@@ -2326,6 +2346,11 @@ for how in 'on another branch' 'with a newer commit on GitHub' 'when the fetch f
   loop next 7
   is "PL72 a secret $how" 3 'ask secret F1'
 done
+load secret
+pr_merged
+judge revoked F1
+loop next 7
+is "PL72 revoked on the merged PR" 4 'end merged'
 
 load HIGH
 red
@@ -2354,6 +2379,133 @@ for how in red green; do
   loop next 7
   is "PL73 the next look after $how checks" 4 'end closed'
 done
+
+looks_like_next() {
+  keep
+  SID=sess-B
+  loop look 7
+  seen=$out
+  check "PL75 look at a PR with $1, from another session" '[ "$rc" = '"$2"' ] && [ "$one" = "'"$3"'" ] && kept'
+  SID=sess-A
+  loop next 7
+  check "PL75 next of the owner with $1: the same lines" '[ "$rc" = '"$2"' ] && [ "$out" = "$seen" ]'
+}
+load safe
+looks_like_next 'nothing to do' 0 "safe $(head_sha)"
+gh_comment issues-comments 11 octo User 'look here'
+looks_like_next 'a new comment' 0 'comments 1'
+load safe
+ci_state 'lint|pass' 'unit-tests|pending' in_progress ''
+looks_like_next 'a check that runs' 0 'wait checks'
+load safe
+pr_set '.baseRefName="develop"'
+looks_like_next 'another base' 0 'review full'
+load HIGH
+commit b.py
+pr_merged
+looks_like_next 'a merge' 4 'end merged'
+load secret
+looks_like_next 'an open secret' 3 'ask secret F1'
+load new
+loop look 7
+check "PL75 look with no record: refused, and it makes none" 'refused && [ ! -e "$REC" ]'
+
+load start
+review done "$(finding codex HIGH "$A")"
+judge real F1
+save to_fix
+commit a.py
+f=$(head_sha)
+commit b.py
+y=$(head_sha)
+loop commit 7 "$f" F1
+check "PL76 a fix with a newer commit on top: only the fix is recorded" '[ "$rc" = 0 ] && [ "$out" = "commit $f" ] && rec_is ".commits == [{sha: \"$f\", kind: \"fix\", light: false, findings: [\"F1\"]}] and .findings[0].result == \"fixed\" and .findings[0].commit == \"$f\""'
+loop next 7
+is "PL76 then next" 0 push
+loop check 7 push
+is "PL76 check push asks about the newer commit" 3 "ask unknown commits $y"
+co reset -q --hard "$f"
+loop next 7
+check "PL76 the newer commit is taken out: the finding stays fixed" '[ "$rc" = 0 ] && [ "$one" = push ] && rec_is ".findings[0].result == \"fixed\""'
+load to_fix
+commit a.py c.py
+f=$(head_sha)
+commit a.py
+keep
+loop commit 7 "$f" F1
+check "PL76 the files are those of the named commit: refused" '[ "$rc" = 2 ] && [ "$one" = "refused: no area for c.py" ] && kept'
+load start
+commit a.py
+ship
+review done "$(finding codex HIGH "$A")"
+judge real F1
+f=$(head_sha)
+commit a.py
+commit a.py
+gone=$(head_sha)
+co reset -q --hard HEAD~1
+other_commit main c.py > /dev/null
+co fetch -q origin main
+keep
+for bad in "the reviewed head|$f" "a commit that is not in HEAD|$gone" 'a hash of nothing|aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' 'the word HEAD|HEAD' 'a branch name|feat/x' 'a finding id|F1'; do
+  loop commit 7 "${bad#*|}" F1
+  check "PL76 commit of ${bad%|*}: refused" 'refused && kept'
+done
+loop commit 7 F1
+check "PL76 commit with no commit named: usage" '[ "$rc" = 2 ] && [[ $one == "usage: "* ]] && kept'
+co merge -q --no-edit origin/main
+m=$(head_sha)
+commit b.py
+y=$(head_sha)
+loop commit 7 "${m:0:10}" merge
+check "PL76 a merge with a newer commit on top: only the merge is recorded" '[ "$rc" = 0 ] && [ "$out" = "commit $m" ] && rec_is ".commits == [{sha: \"$m\", kind: \"merge\", light: false, findings: []}]"'
+note merge
+check "PL76 the newer commit is no merge: refused" refused
+co push -q origin "$m:refs/heads/feat/x"
+co fetch -q origin
+loop commit 7 "$m" merge
+check "PL76 a recorded and pushed merge with a newer commit on top: refused" refused
+
+load tosend
+loop check 7 push
+is "PL77 the printed push names the full hash" 0 "$(send)"
+f=$(head_sha)
+read -ra words <<< "${one#"push${TAB}git "}"
+commit b.py
+co "${words[@]}" 2>/dev/null
+check "PL77 a commit made before the push is not on GitHub after it" '[ "$(co ls-remote origin refs/heads/feat/x | cut -f1)" = "$f" ] && [ "$(head_sha)" != "$f" ]'
+loop next 7
+is "PL77 then next" 0 push
+loop check 7 push
+is "PL77 the next check push asks about it" 3 "ask unknown commits $(head_sha)"
+mv "$PRBIN/gh" "$PRBIN/gh-real"
+cat > "$PRBIN/gh" <<'FAKE'
+#!/usr/bin/env bash
+[ "$1 $2" != 'pr view' ] || "$REALGIT" -C "$PRW/co" $(cat "$PRW/at-view") > /dev/null 2>&1
+exec "${0%/*}/gh-real" "$@"
+FAKE
+chmod +x "$PRBIN/gh"
+load tosend
+checked=$(send)
+echo 'commit --allow-empty -m late' > "$PRW/at-view"
+loop check 7 push
+check "PL77 a new commit while check push runs: the push names the checked one" '[ "$rc" = 0 ] && [ "$one" = "$checked" ] && [ "$(send)" != "$checked" ]'
+load tosend
+checked=$(send)
+other_commit feat/x b.py > /dev/null
+echo 'pull --no-rebase --no-edit origin feat/x' > "$PRW/at-view"
+loop check 7 push
+check "PL77 a pull while check push runs: the checked commit still lacks the remote one" '[ "$rc" = 3 ] && [ "$one" = "ask remote commits" ] && [ "$(send)" != "$checked" ]'
+load tosend
+checked=$(send)
+commit b.py
+push
+branch_is HEAD~1
+echo "reset --hard $(head_sha)" > "$PRW/at-view"
+co reset -q --hard HEAD~1
+loop check 7 push
+check "PL77 a removed commit that comes back while check push runs: the push names the checked one" '[ "$rc" = 0 ] && [ "$one" = "$checked" ] && [ "$(send)" != "$checked" ]'
+mv "$PRBIN/gh-real" "$PRBIN/gh"
 
 calls_in() { jq -e -s "any(.[]; .[:2] == [\"pr\",\"view\"]) and any(.[]; .[:2] == [\"pr\",\"checks\"]) and any(.[]; . == [\"pr\",\"ready\",\"7\"]) and any(.[]; .[:2] == [\"run\",\"list\"]) and any(.[]; .[0] == \"api\")" "$1" > /dev/null; }
 all_gh=$tmp/all-gh.log all_git=$tmp/all-git.log
