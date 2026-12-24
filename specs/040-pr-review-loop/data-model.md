@@ -30,7 +30,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common 
 | `comments` | map | `<list>:<id>` to the hash of its text, for each judged or shown comment |
 | `comments_open` | map | The comments of the last look that are not settled yet |
 | `comments_time` | time | Time of the last look at comments |
-| `head_seen` | object | `sha` and the time this commit was first seen as the head |
+| `head_seen` | object | `sha` and the time this commit was first seen as the head of the open PR, by the PR view and a fetch, or by the fetch of `check push` (D86) |
 | `told` | sha or null | The commit of the last `safe <sha>` that `next` or `wait` printed. null after one of them printed an answer that is not `safe`, `wait ...`, `slow ...`, `ask week` or `no answer` |
 | `waiting` | object or null | The `wait ...` answer that lasts now, and since when. `slow` sets the time to now. A new `wait` with the same answer keeps it |
 | `watch_since` | time or null | The first `safe` of this run, or the last 7-day question |

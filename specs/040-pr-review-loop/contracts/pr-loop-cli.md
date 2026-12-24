@@ -80,7 +80,7 @@ Row 13 looks at the ref and not at the head on GitHub, because GitHub can show t
 | Read | At | Used by |
 |------|----|---------|
 | Nothing | row 1 | the record alone |
-| The PR view | before row 2, one time. It also sets `head_seen`, and `marked_ready` when the PR is not a draft | rows 2 to 23 |
+| The PR view | before row 2, one time. It also sets `marked_ready` when the PR is not a draft, and `head_seen` when the PR is open. A head that is not the last `head_seen` counts only when a fetch of the branch shows the same commit (D86) | rows 2 to 23 |
 | The workflow runs, the checks, then the PR view again for the "head changed" test | only when row 15 is reached | row 15 |
 | The three comment lists and the login of the session | only when row 17 is reached | row 17 |
 
@@ -138,7 +138,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 
 `ready` has the stop of number 6 for its own PR, and there it holds for a draft: with auto-merge on, GitHub could merge as soon as the PR is ready (D29). `ready` marks nothing and is refused when its last look at the PR shows another head or another base than `next` checked, a conflict, or a PR that is not open (D86).
 
-**A commit that was taken out on GitHub (D86).** A look at the PR shows a head that is an older commit of the last `head_seen`, and a fetch shows the same commit as the head of the branch. Then the commits between the two are no longer in `commits`, and a `gate_head` among them becomes the new head. So number 5 asks before one of them goes out again. The fetch shows another head: GitHub only answers late, and nothing changes in the record. `check push` does the same after its own fetch, because the branch can show an older commit before the PR view does.
+**A commit that was taken out on GitHub (D86).** A look at the PR shows a head that is an older commit of the last `head_seen`, and a fetch shows the same commit as the head of the branch. Then the commits between the two are no longer in `commits`, and a `gate_head` among them becomes the new head. So number 5 asks before one of them goes out again. The fetch shows another head: GitHub only answers late, and nothing changes in the record. `check push` sets `head_seen` from its own fetch and does the same, because the branch can show an older commit before the PR view does.
 
 ## Cases
 
