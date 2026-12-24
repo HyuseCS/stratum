@@ -900,6 +900,47 @@ gh_checks "unit-tests|pass|CI|$R"
 loop next 7
 is "PW26 its check is gone too" 0 'review full'
 
+load safe
+no_checks
+rec_age head_seen 1900
+loop next 7
+is "PW27 GitHub lists no run any more, after 30 minutes" 3 'ask no-checks'
+loop suite 7 go-on
+save agreed
+loop suite 7 fail --head "$SHA"
+green
+save failed
+loop next 7
+is "PW27 go-on and suite fail, then the runs come back green" 0 'ci full test suite'
+loop suite 7 pass --head "$SHA"
+loop next 7
+is "PW27 the runs are back, and the suite passes" 0 "safe $SHA"
+load draft
+skipped
+settle
+loop next 7
+is "PW27 the test check was skipped" 3 'ask skipped unit-tests'
+loop suite 7 go-on
+loop suite 7 fail --head "$SHA"
+green
+loop next 7
+is "PW27 go-on and suite fail, then the skipped check ran and passed" 0 'ci full test suite'
+loop suite 7 pass --head "$SHA"
+loop next 7
+is "PW27 the check ran, and the suite passes" 0 ready
+load safe
+loop suite 7 fail --head "$SHA"
+loop next 7
+is "PW27 suite fail with no go-on: the check counts" 0 "safe $SHA"
+load agreed
+green
+loop next 7
+is "PW27 go-on with no suite result: the check counts" 0 "safe $SHA"
+load failed
+begin yes
+loop next 7
+is "PW27 a new start takes the go-on back: the check counts" 0 "safe $SHA"
+
 for bad in '.state="LOCKED"' '.headRefOid="feat/x"'; do
   load safe
   pr_set "$bad"
