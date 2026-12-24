@@ -21,7 +21,7 @@ The guard answers nothing when all of these are true. Each has a row that is the
 | Row | Condition | The row's change | Answer |
 |-----|-----------|------------------|--------|
 | NG1 | all true | none: `git push origin <b>`, `git push -u origin <b>` and `git push origin <sha>:refs/heads/<b>` (D90) | nothing |
-| NG59 | the form with a commit (D90): a full hash of a commit that is in the branch `<b>` | a short hash; a hash that is no commit here; a commit of another branch that is not in `<b>`; `<sha>:<b>`; `<sha>:refs/heads/<other branch>`; `<sha>:refs/tags/<b>`; `HEAD:refs/heads/<b>`; `+<sha>:refs/heads/<b>` (the `force_push` mode); `-u` in front | ask |
+| NG59 | the form with a commit (D90): a full hash of a commit that is in the branch `<b>` | a short hash; a hash that is no commit here; a commit of another branch that is not in `<b>`; a ref that has the hash in its name, because git then sends that ref and not the commit; the refs cannot be read; `<sha>:<b>`; `<sha>:refs/heads/<other branch>`; `<sha>:refs/tags/<b>`; `HEAD:refs/heads/<b>`; `+<sha>:refs/heads/<b>` (the `force_push` mode); `-u` in front | ask |
 | NG2 | the push is the whole command | a command before it; one after it; a pipe; a redirect; `git -C . push`; `VAR=x` in front | ask |
 | NG3 | one of the two exact forms | `git push`; `git push origin`; `git push origin HEAD`; `<b>:<b>`; two branches; `--tags`; `--set-upstream`; `-u` at the end; another remote; a URL | ask |
 | NG4 | the branch is the checked-out one | another local branch; a detached HEAD; `HEAD` at `base<U+00A0>` and a push of `base` | ask |
