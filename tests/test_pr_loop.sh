@@ -1930,6 +1930,18 @@ keep
 record "$(with "$(finding comment HIGH "$A")" 'del(.reported)')"
 check "PL63 a comment with no reported: refused" 'refused && kept'
 
+load safe
+sha=$(head_sha) r=$(run_id "$(head_sha)") broken=.github/workflows/broken.yml
+for end in failure startup_failure; do
+  gh_runs "$sha|$r|completed|success" "$sha|$((r - 1))|completed|$end|1|9|$broken" "$sha|$((r - 2))|completed|success|1|9|$broken"
+  loop next 7
+  check "PL64 a run with no jobs that ended with $end is a failed check" '[ "$rc" = 0 ] && [ "$one" = "ci $broken no jobs" ] && line "run${TAB}$((r - 1))${TAB}$broken" "$out"'
+done
+gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r" "docs|pass|$broken|$((r + 1))"
+gh_runs "$sha|$((r + 1))|completed|success|1|9|$broken" "$sha|$r|completed|success" "$sha|$((r - 1))|completed|failure|1|9|$broken"
+loop next 7
+is "PL64 a newer run of the same workflow passed" 0 "safe $sha"
+
 calls_in() { jq -e -s "any(.[]; .[:2] == [\"pr\",\"view\"]) and any(.[]; .[:2] == [\"pr\",\"checks\"]) and any(.[]; . == [\"pr\",\"ready\",\"7\"]) and any(.[]; .[:2] == [\"run\",\"list\"]) and any(.[]; .[0] == \"api\")" "$1" > /dev/null; }
 all_gh=$tmp/all-gh.log all_git=$tmp/all-git.log
 rc='of the log' one=$(gh_log_bad "$all_gh" | head -n1)
