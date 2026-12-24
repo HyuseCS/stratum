@@ -291,7 +291,7 @@ LT54	pin	skills/st-worker/SKILL.md	A newer safe commit: tell
 LT54	pin	skills/st-worker/SKILL.md	newest PR of the worker
 LT54	pin	skills/st-worker/SKILL.md	tell the user both, and
 LT54	pin	skills/st-worker/SKILL.md	now<TAB><n><TAB>safe <sha>
-LT54	pin	skills/st-worker/SKILL.md	has no number, so merge
+LT54	pin	skills/st-worker/SKILL.md	only the PR and the
 LT54	pin	skills/st-worker/SKILL.md	as step 7 says
 LT54	gone	skills/st-worker/SKILL.md	now<TAB><answer>
 LT54	gone	skills/st-worker/SKILL.md	now<TAB>safe <sha>
