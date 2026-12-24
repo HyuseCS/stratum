@@ -12,7 +12,7 @@ ME = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
 STORE = f"{MAIN}/.stratum/advisor/pr"
 ORIGIN = "refs/remotes/origin/"
 USAGE = ("usage: st-pr-loop.sh limit [<n>] | show [<pr>] | start <pr> --head <sha> --ci yes|no | next <pr> | wait <pr> | record <pr> <json file>"
-    " | commit <pr> <finding id>...|merge | check <pr> work [<file>...] | check <pr> push [--auto-merge-ok] | ready <pr> [--auto-merge-ok]"
+    " | commit <pr> <finding id>...|merge | check <pr> work [<file>...] | check <pr> push [--auto-merge-ok <n>...] | ready <pr> [--auto-merge-ok]"
     " | review-start <pr> | review-end <pr> done|failed|busy <json file> [--coderabbit done] | rerun <pr> <run id>"
     " | suite <pr> pass|fail --head <sha> | suite <pr> go-on|none | tests <pr> \"<check name>\"...|--none | comments <pr> [done]"
     " | continue <pr> reviews|ci|area|failed | continue <pr> commits <sha>...")
@@ -253,6 +253,12 @@ def left(r, pr):
     return facts
 
 
+def over(r, pr):
+    if pr["state"] == "MERGED":
+        return "end merged", left(r, pr)
+    return ("end closed", []) if pr["state"] == "CLOSED" else None
+
+
 def tests_ran(r, pr, head):
     if pr["headRefOid"] != head:
         return "wait checks", []
@@ -260,7 +266,7 @@ def tests_ran(r, pr, head):
     rows = checks(r)
     ended = {i for i, x in runs.items() if x["status"] == "completed"}
     pr.update(look(r))
-    if pr["headRefOid"] != head:
+    if pr["headRefOid"] != head or pr["state"] != "OPEN":
         return "wait checks", []
     if any(x["sha"] == head and not (str(x["run"]) in ended and runs[str(x["run"])]["attempt"] > x["attempt"]) for x in r["reruns"]):
         return "wait checks", []
@@ -283,8 +289,10 @@ def tests_ran(r, pr, head):
         return "wait checks" if age < 1800 else "ask no-checks", []
     skipped = [c["name"] for c in rows if c["bucket"] == "skipping"]
     facts = [f"skipped\t{names(skipped)}"] if skipped else []
-    named = r["tests_check"] if isinstance(r["tests_check"], list) else []
-    lost = [x for name in named for x in ([c["name"] for c in fits(name, rows) if c["bucket"] != "pass" or c in old] if fits(name, rows) else [name])]
+    named, lost = r["tests_check"] if isinstance(r["tests_check"], list) else [], []
+    for name, workflow in named:
+        mine = [c for c in fits(name, rows) if c["workflow"] == workflow]
+        lost += [c["name"] for c in mine if c["bucket"] != "pass" or c in old] if mine else [name]
     if r["ci"] == "yes" and named and not lost:
         return None, facts
     if age < 120:
@@ -303,10 +311,12 @@ def tests_ran(r, pr, head):
 
 def step(r):
     pr, head = look(r), rev("HEAD")
-    if pr["state"] == "MERGED":
-        return "end merged", left(r, pr)
-    if pr["state"] == "CLOSED":
-        return "end closed", []
+    end = over(r, pr)
+    if end:
+        return end
+    secret = [f for f in r["findings"] if f["secret"] and f["result"] in ("open", "real")]
+    if secret:
+        return f"ask secret {ids(secret)}", []
     if branch() != pr["headRefName"]:
         return "ask branch", []
     if r["review"]:
@@ -319,9 +329,6 @@ def step(r):
         for f in r["findings"]:
             if f["result"] == "fixed" and f["serial"] >= last["serial"] and not within(f["commit"], head):
                 f.update(result="real", commit=None)
-    secret = [f for f in r["findings"] if f["secret"] and f["result"] in ("open", "real")]
-    if secret:
-        return f"ask secret {ids(secret)}", []
     unjudged = [f for f in r["findings"] if f["result"] == "open"]
     if unjudged:
         return f"judge {ids(unjudged)}", []
@@ -572,9 +579,9 @@ def check_work(r, files):
 
 
 def check_push(r, auto_merge_ok):
-    pr = look(r)
-    if pr["state"] != "OPEN":
-        out(4, f"end {pr['state'].lower()}")
+    end = over(r, look(r))
+    if end:
+        out(4, end[0], *end[1])
     on_branch(r)
     fetch(r["branch"], r["base"])
     if not within(ORIGIN + r["branch"], "HEAD"):
@@ -586,9 +593,9 @@ def check_push(r, auto_merge_ok):
     if unknown:
         out(3, f"ask unknown commits {' '.join(unknown)}")
     prs = gh("pr", "list", "--head", r["branch"], "--state", "open", "--limit", "1000", "--json", "autoMergeRequest,isCrossRepository,isDraft,number")
-    merging = [f"pr\t{x['number']}" for x in prs if x["autoMergeRequest"] and not x["isDraft"] and not x["isCrossRepository"]]
-    if merging and not auto_merge_ok:
-        out(3, "ask auto-merge", *merging)
+    merging = [str(x["number"]) for x in prs if x["autoMergeRequest"] and not x["isDraft"] and not x["isCrossRepository"]]
+    if set(merging) - set(auto_merge_ok):
+        out(3, "ask auto-merge", *(f"pr\t{x}" for x in merging))
     out(0, f"push\tgit push origin {shlex.quote(r['branch'])}")
 
 
@@ -649,7 +656,10 @@ def review_end(r, how, name, rabbit):
 
 
 def rerun(r, name):
-    head = look(r)["headRefOid"]
+    pr = look(r)
+    end, head = over(r, pr), pr["headRefOid"]
+    if end:
+        out(4, end[0], *end[1])
     x = runs_of(head).get(name) or refuse(f"{esc(name)} is no run of the head commit")
     if any((y["sha"], y["run"]) == (head, x["databaseId"]) for y in r["reruns"]):
         out(3, "ask check")
@@ -668,7 +678,7 @@ def suite(r, how, sha):
         r["suite"][head] = how
     elif how == "none":
         if isinstance(r["tests_check"], list):
-            refuse(f"these checks run the tests: {names(r['tests_check'])}")
+            refuse(f"these checks run the tests: {names(x for x, _ in r['tests_check'])}")
         r["no_tests"], r["ci"] = True, "no"
     else:
         answer = "ask no-checks" if r["tests_check"] == "none" else step(r)[0]
@@ -688,7 +698,7 @@ def tests(r, wanted):
     lost = [x for x in wanted if not fits(x, rows)]
     if lost:
         refuse(f"no check has the name {names(lost)}")
-    r["tests_check"], r["no_tests"] = wanted, False
+    r["tests_check"], r["no_tests"] = [[x, w] for x in wanted for w in dict.fromkeys(c["workflow"] for c in fits(x, rows))], False
 
 
 def go_on(r, what, shas):
@@ -738,7 +748,8 @@ def main():
         "wait": not rest,
         "record": len(rest) == 1,
         "commit": rest,
-        "check": rest[:1] == ["work"] or rest in (["push"], ["push", "--auto-merge-ok"]),
+        "check": rest[:1] == ["work"] or rest == ["push"]
+            or rest[:2] == ["push", "--auto-merge-ok"] and rest[2:] and all(re.fullmatch(r"[1-9][0-9]{0,8}", x) for x in rest[2:]),
         "ready": rest in ([], ["--auto-merge-ok"]),
         "review-start": not rest,
         "review-end": rest[:1] in (["done"], ["failed"], ["busy"]) and len(rest) in (2, 4) and rest[2:] in ([], ["--coderabbit", "done"]),
@@ -793,7 +804,7 @@ def main():
         elif cmd == "check" and rest[0] == "work":
             check_work(r, rest[1:])
         elif cmd == "check":
-            check_push(r, len(rest) == 2)
+            check_push(r, rest[2:])
         elif cmd == "ready":
             ready(r, bool(rest))
         elif cmd == "review-start":
