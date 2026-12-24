@@ -59,6 +59,10 @@ LT6	pin	skills/st-pr/loop.md	before you change a file
 LT7	pin	skills/st-pr/loop.md	change no code and run
 LT7	pin	skills/st-pr/loop.md	with the source
 LT7	pin	skills/st-pr/loop.md	One time per run id
+LT7	pin	skills/st-pr/loop.md	its run id from the
+LT7	pin	skills/st-pr/loop.md	when another check fails because
+LT7	gone	skills/st-pr/loop.md	the run id of the output
+LT7	gone	skills/st-pr/loop.md	another check of that run
 LT105	pin	skills/st-pr/loop.md	`no jobs`
 LT105	pin	skills/st-pr/loop.md	hides its failed or cancelled
 LT105	pin	skills/st-pr/loop.md	or another PR of this
