@@ -37,7 +37,7 @@ Each item: what was chosen, why, and what was not chosen. "Measured" means a com
 
 ## R4. Comments
 
-- **Decision**: three REST lists: `issues/<n>/comments`, `pulls/<n>/reviews`, `pulls/<n>/comments`. A comment is known by its id and a hash of its text, so an edit makes it new again. The two accounts are the login of `gh api user` and `coderabbitai[bot]` with type `Bot`.
+- **Decision**: three REST lists: `issues/<n>/comments`, `pulls/<n>/reviews`, `pulls/<n>/comments`. A comment is known by its id and a hash of its text and of who it is for (`judge` or `show`), so an edit makes it new again, and so does a change of the signed-in account (D96). The two accounts are the login of `gh api user` and `coderabbitai[bot]` with type `Bot`.
 - **Why**: the inline comments are only in the REST list, and a review has no edit time there. The plain name `coderabbitai` is another account (an organization).
 - **Not chosen**: a time stamp as the only key (two comments in one second, and a review edit shows no time). The record still keeps the time of the last look (FR-033).
 

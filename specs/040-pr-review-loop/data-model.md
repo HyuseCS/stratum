@@ -27,7 +27,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common 
 | `commits` | list | `sha`, `kind` (`fix`, `merge`, or `user` after `continue commits`), `light`, `findings` |
 | `findings` | list | See below |
 | `areas` | list | `area`, and the `serial` at the time of its first fix. A later fix there does not change it |
-| `comments` | map | `<list>:<id>` to the hash of its text, for each judged or shown comment |
+| `comments` | map | `<list>:<id>` to the hash of its text and of `judge` or `show`, for each judged or shown comment (D96) |
 | `comments_open` | map | The comments of the last look that are not settled yet |
 | `comments_time` | time | Time of the last look at comments |
 | `head_seen` | object | `sha` and the time this commit was first seen as the head |

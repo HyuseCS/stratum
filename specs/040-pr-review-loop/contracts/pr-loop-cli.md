@@ -276,7 +276,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PW9e | `next` told `safe`, and then `wait` printed `slow ...`, `ask week` or `no answer for 30 minutes`, or `next` printed `wait mergeable`: the next `wait` prints the same `safe` again (D89) | 025, 028, 038 |
 | PW10 | 7 days: `ask week`, also at `wait ready`. After a `next`, the next `wait` goes on for 7 more days (D89) | 028 |
 | PW11 | Comments: the three lists; the user, `coderabbitai[bot]` with type `Bot`: `judge`; `coderabbitai` with type `User` or `Organization`, another bot and another person: `show` | 029 |
-| PW12 | An edited comment is new again. The same comment is not. One that comes between `comments` and `comments done` stays new | 029 |
+| PW12 | An edited comment is new again. The same comment is not. A comment that was settled as `show`, and then the session is signed in with the account of its writer: new again, now as `judge` (D96). One that comes between `comments` and `comments done` stays new | 029 |
 | PW13 | `gh` fails 3 times, then the PR is merged: `end merged`. `gh` fails for 30 minutes: exit 1 | 032 |
 | PW14 | A new `start` while `wait` runs: `end taken over`. `wait` and `rerun` of the first session: the same, and no run starts | 033 |
 | PW15 | The marker holds the live process id during `wait` and is gone after it, also after a SIGTERM | 038 |
