@@ -324,11 +324,11 @@ if not isinstance(a.get("summary"), str) or not isinstance(fs, list) or not all(
     blocked("malformed answer")
 if a["verdict"] == "REVISE" and not fs:
     blocked("REVISE with no findings")
+found = [f"- [{clean(x['severity'])}] {clean(x['location'])}: {clean(x['claim'])} Evidence: {clean(x['evidence'])}" for x in fs]
 if a["verdict"] == "APPROVED" and fs:
-    blocked("APPROVED with findings")
+    blocked("APPROVED with findings", found)
 v = a["verdict"]
 summary = clean(a["summary"])
-found = [f"- [{clean(x['severity'])}] {clean(x['location'])}: {clean(x['claim'])} Evidence: {clean(x['evidence'])}" for x in a["findings"]]
 record(v, [f"summary: {summary}", *found])
 head = [f"BLOCKED: {summary}"] if v == "BLOCKED" else [f"{v} sha256 {h}", f"summary: {summary}"]
 print("\n".join(head + found + [f"record: {f}"]))
