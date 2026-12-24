@@ -116,7 +116,7 @@ loop comments 7 done
 loop review-start 7
 list "$(finding codex HIGH "$A")" "$(finding codex MEDIUM "$B")"
 loop review-end 7 done "$PRW/list.json" --coderabbit done
-judge real F1 F2
+judge real F2 F3
 fix a.py F2
 loop suite 7 pass
 KEEPS='{reviews,ci_fixes,serial,findings,areas,commits,reviewed,failed_reviews,reruns,coderabbit,comments,suite}'
@@ -1320,6 +1320,125 @@ is "PL41 a commit on GitHub while a review runs" 0 'wait review'
 review_end done
 loop next 7
 is "PL41 after review-end" 3 'ask remote commits'
+
+in_head() { co merge-base --is-ancestor "$(rec ".findings[0].commit")" HEAD 2>/dev/null; }
+load start
+review done "$(finding codex HIGH "$A")"
+judge real F1
+fix a.py F1
+loop next 7
+is "PL42a a HIGH is fixed and recorded" 0 push
+co reset -q --hard HEAD~1
+loop next 7
+check "PL42a the fix is dropped before the push" '[ "$rc" = 0 ] && [ "$one" = "fix F1" ] && rec_is ".findings[0].result == \"real\""'
+fix a.py F1
+loop next 7
+check "PL42a the new fix closes it" '[ "$rc" = 0 ] && [ "$one" = push ] && rec_is ".findings[0].result == \"fixed\" and .findings[0].commit == \"$(head_sha)\""'
+load safe
+ci_finding "$A"
+fix a.py F1
+dropped=$(head_sha)
+co reset -q --hard HEAD~1
+loop next 7
+is "PL42a the same for a finding of a check" 0 'fix F1'
+co reset -q --hard "$dropped"
+loop commit 7 F1
+check "PL42a the dropped commit is back and recorded again: one entry, one CI fix" '[ "$rc" = 0 ] && rec_is "(.commits|length) == 1 and .commits[0].findings == [\"F1\"] and .ci_fixes == 1 and .findings[0].result == \"fixed\""'
+
+load start
+review done "$(finding codex HIGH "$A")"
+judge real F1
+fix a.py F1
+ship
+save fixed1
+other_commit main c.py > /dev/null
+co fetch -q origin main
+co rebase -q origin/main
+co push -q --force origin feat/x 2>/dev/null
+green
+loop next 7
+check "PL42b the user rebases after the fix: a review, not the old fix again" '[ "$rc" = 0 ] && [ "$one" = "review full" ] && ! in_head'
+review done
+loop next 7
+check "PL42b after that review it stays fixed" '[ "$rc" = 0 ] && [ "$one" = "safe $(head_sha)" ] && rec_is ".findings[0].result == \"fixed\"" && ! in_head'
+load fixed1
+review done
+gh_edit ../co/.stratum/advisor/pr/7.json '.findings[0].serial = .reviewed.serial'
+loop next 7
+check "PL42b a fix that is in HEAD stays fixed" '[ "$rc" = 0 ] && [ "$one" = "safe $(head_sha)" ] && in_head && rec_is ".findings[0].serial == 2"'
+
+on_main() {
+  newer=$(other_commit main c.py)
+  co checkout -q main
+  co fetch -q origin main
+  co merge -q --ff-only origin/main
+}
+load safe
+pr_merged
+on_main
+loop next 7
+check "PL43 main is checked out, with a newer commit: no commit is named" '[ "$rc" = 4 ] && [ "$one" = "end merged" ] && ! has "not merged" && ! has "${newer:0:7}"'
+co branch -q -D feat/x
+loop next 7
+check "PL43 the same with no local branch of the PR" '[ "$rc" = 4 ] && [ "$one" = "end merged" ] && ! has "not merged"'
+load safe
+commit b.py
+late=$(head_sha)
+pr_merged
+on_main
+loop next 7
+check "PL43 a commit of the local branch that was not pushed: one line" '[ "$rc" = 4 ] && [ "$one" = "end merged" ] && [ "$(count "not merged")" = 1 ] && has "${late:0:7}" && ! has "${newer:0:7}"'
+
+load noci
+app_check pass
+loop suite 7 pass
+loop next 7
+is "PL44 before the error" 0 "safe $(head_sha)"
+mv "$PRBIN/gh" "$PRBIN/gh-real"
+cat > "$PRBIN/gh" <<'FAKE'
+#!/usr/bin/env bash
+if [ "${1:-} ${2:-}" = 'pr checks' ]; then
+  echo 'HTTP 502: Bad Gateway (https://api.github.com/graphql)' >&2
+  exit 1
+fi
+exec "${0%/*}/gh-real" "$@"
+FAKE
+chmod +x "$PRBIN/gh"
+loop next 7
+check "PL44 only gh pr checks fails: no answer, not safe" '[ "$rc" = 1 ] && [ "$one" = "no answer: HTTP 502: Bad Gateway (https://api.github.com/graphql)" ]'
+mv "$PRBIN/gh-real" "$PRBIN/gh"
+
+load safe
+record "$(with "$(finding comment LOW "$B")" '.result="real"')"
+commit b.py
+loop continue 7 commits
+loop commit 7 F1
+check "PL45 a LOW is fixed by a commit of the user: not light" '[ "$rc" = 0 ] && rec_is "(.commits|length) == 1 and .commits[0].kind == \"user\" and .commits[0].light == false and .commits[0].findings == [\"F1\"]"'
+ship
+loop next 7
+is "PL45 so a full review" 0 'review full'
+load safe
+record "$(with "$(finding comment LOW "$C")" '.result="real"')"
+other_commit main c.py > /dev/null
+co fetch -q origin main
+co merge -q --no-edit origin/main
+loop commit 7 merge
+loop commit 7 F1
+check "PL45 a LOW is fixed by a merge: not light" '[ "$rc" = 0 ] && rec_is "(.commits|length) == 1 and .commits[0].kind == \"merge\" and .commits[0].light == false and .commits[0].findings == [\"F1\"]"'
+ship
+loop next 7
+is "PL45 then a full review too" 0 'review full'
+
+load start
+review done "$(finding codex HIGH "$A")"
+record "$(jq -nc --arg b "$B" '{id:"F1",result:"real",fix_areas:[$b]}')"
+keep
+loop commit 7 F1
+check "PL46 commit with no new commit after the review: refused" 'refused && kept'
+co checkout -q -b feat/y
+commit a.py
+loop commit 7 F1
+check "PL46 commit on another branch: ask branch" '[ "$rc" = 3 ] && [ "$one" = "ask branch" ] && kept'
 
 calls_in() { jq -e -s "any(.[]; .[:2] == [\"pr\",\"view\"]) and any(.[]; .[:2] == [\"pr\",\"checks\"]) and any(.[]; . == [\"pr\",\"ready\",\"7\"]) and any(.[]; .[:2] == [\"run\",\"list\"]) and any(.[]; .[0] == \"api\")" "$1" > /dev/null; }
 all_gh=$tmp/all-gh.log all_git=$tmp/all-git.log
