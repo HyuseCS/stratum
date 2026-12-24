@@ -3916,17 +3916,42 @@ check "SH10 watch --pr, worker-t004 is gone after its reported finished: exit 5,
 reset; run bash "$script" watch --pr
 check "SH10 watch --pr with no --roster: exit 2, the usage line names the flag, no herdr call" '[ $rc = 2 ] && [[ $out == *"watch [--pr] --roster <file>"* ]] && [ "$(cnt "^agent\tget")" = 0 ]'
 
-sh11() { [ $rc = 0 ] && [ "$out" = "$(printf 'result\tworker-t004\t%s/result.md\n%sOpen: %s%s' "$1" "$w" "$o" "$2")" ]; }
+cp -rL "$root/scripts" "$tmp/shfake"; cp -rL "$root/scripts" "$tmp/shreal"
+cat > "$tmp/shfake/st-pr-loop.sh" <<'EOF'
+printf '%s|' "$PWD" "$@" >> "$STUB_T/look"
+cat "$STUB_T/answer"
+exit 3
+EOF
+sed 's/-- look /-- limit /' "$script" > "$tmp/shreal/st-worker.sh"
+shpr=https://stub.example/o/r/pull
+sh11() {
+  rm -f "$tmp/look"
+  if [ "$k" = here ]; then
+    shmk 'no file'; d=$(wt) x=; cp "$tmp/shres" "$d/result.md"; run bash "$1/st-worker.sh" result T004
+  else
+    shrmk 'no file'; d=$rw x=$(printf '\nfetched\tworker-t004\t%s' "$sha"); cp "$tmp/shres" "$d/result.md"; STUB_SSH_EXEC=1 rrun bash "$1/st-worker.sh" result T004 --machine laptop
+  fi
+}
+sh11is() { [ $rc = 0 ] && [ "$out" = "$(printf 'result\tworker-t004\t%s/result.md\n' "$d"; printf "$@"; cat "$tmp/shres")$x" ]; }
 git -C "$repo" branch -q rrepo-t004
-for k in 'a live process id' 'a dead process id' 'no file'; do
-  for o in 'safe at abc1234' 'not safe yet'; do
-    w=; [ "$k" = 'a live process id' ] || [ "$o" = 'not safe yet' ] || w=$'no live watch\n'
-    shmk "$k"; printf 'Open: %s\n' "$o" > "$(wt)/result.md"; run bash "$script" result T004
-    check "SH11 result, marker: $k, Open line: $o: the line after the first line is '${w%?}'" 'sh11 "$(wt)" ""'
-    shrmk "$k"; printf 'Open: %s\n' "$o" > "$rw/result.md"; STUB_SSH_EXEC=1 rrun bash "$script" result T004 --machine laptop
-    check "SH11 saved machine result, marker: $k, Open line: $o: the line after the first line is '${w%?}'" 'sh11 "$rw" "$(printf "\nfetched\tworker-t004\t%s" "$sha")"'
+for k in here 'on a saved machine'; do
+  printf 'Open: %s/6, then %s/7 safe at abc1234\n' "$shpr" "$shpr" > "$tmp/shres"
+  for a in 'safe abc1234' 'comments 1' 'review full' 'end merged' ''; do
+    : > "$tmp/answer"; [ -z "$a" ] || printf '%s\n' "$a" 'a fact' > "$tmp/answer"
+    sh11 "$tmp/shfake"
+    check "SH11 result $k, look prints '$a': now and its first line, look ran one time in the worktree for the last PR of the file" 'sh11is "now\t%s\n" "${a:-no answer}" && [ "$(cat "$tmp/look")" = "$d|look|7|" ]'
   done
+  printf 'safe abc1234\n' > "$tmp/answer"
+  printf 'Open: \0 %s/7;touch pwned\n%s/$(touch pwned) %s/`touch pwned`\n' "$shpr" "$shpr" "$shpr" > "$tmp/shres"
+  sh11 "$tmp/shfake" 2>/dev/null
+  check "SH11 result $k, shell text after /pull/ and a NUL byte: look gets only the number, nothing ran" 'sh11is "now\tsafe abc1234\n" 2>/dev/null && [ "$(cat "$tmp/look")" = "$d|look|7|" ] && [ ! -e "$d/pwned" ] && [ ! -e "$repo/pwned" ]'
+  printf 'Open: safe at abc1234\n' > "$tmp/shres"; sh11 "$tmp/shfake"
+  check "SH11 result $k, no PR in the file: no line now, look did not run" 'sh11is "" && [ ! -e "$tmp/look" ]'
+  printf 'Open: %s/7\n' "$shpr" > "$tmp/shres"; sh11 "$tmp/shreal"
+  check "SH11 result $k, the real st-pr-loop.sh goes through stdin and runs in the worktree" 'sh11is "now\tlimit\t7\t%s/.stratum/review-limit\n" "$d" && [ "$(cat "$d/.stratum/review-limit")" = 7 ]'
 done
+STUB_SSH_RC=255 STUB_SSH_ON='-- look' sh11 "$tmp/shfake"
+check "SH11 result $k, ssh fails at look: now no answer, the file and the fetched line follow" 'sh11is "now\tno answer\n" && [ ! -e "$tmp/look" ]'
 git -C "$repo" branch -q -D rrepo-t004
 
 exit $fail
