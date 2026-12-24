@@ -17,7 +17,7 @@ USAGE = ("usage: st-pr-loop.sh limit [<n>] | show [<pr>] | start <pr> --head <sh
     " | suite <pr> pass|fail --head <sha> | suite <pr> go-on|none | tests <pr> \"<check name>\"...|--none | comments <pr> [done]"
     " | continue <pr> reviews|ci|area|failed | continue <pr> commits <sha>...")
 NEW = {"branch": "", "base": "", "owner": "", "run": 0, "gate_head": "", "ci": "", "tests_check": None, "suite": {}, "suite_ok": [],
-    "no_tests": False, "marked_ready": False, "reviews": 0, "ci_fixes": 0, "serial": 0, "review": None, "failed_reviews": 0,
+    "no_tests": None, "marked_ready": False, "reviews": 0, "ci_fixes": 0, "serial": 0, "review": None, "failed_reviews": 0,
     "reviewed": None, "coderabbit": "none", "reruns": [], "commits": [], "findings": [], "areas": [], "comments": {},
     "comments_open": {}, "comments_time": None, "head_seen": None, "told": None, "waiting": None, "watch_since": None}
 REVIEWERS = ("codex", "coderabbit", "st-review")
@@ -275,8 +275,9 @@ def tests_ran(r, pr, head):
         return "wait checks", []
     bad = [c for c in rows if c["bucket"] in ("fail", "cancel")]
     red = [c for c in bad if c["run"] not in runs or c["run"] in ended]
+    part = {c["run"] for c in rows if c["bucket"] == "skipping"} | {i for i, x in runs.items() if x["conclusion"] == "skipped"}
     for i, x in runs.items():
-        newer = any(y["workflowDatabaseId"] == x["workflowDatabaseId"] and y["databaseId"] > x["databaseId"] for y in runs.values())
+        newer = any(y["workflowDatabaseId"] == x["workflowDatabaseId"] and y["databaseId"] > x["databaseId"] and j not in part for j, y in runs.items())
         if i in ended and x["conclusion"] not in ("success", "skipped", "neutral") and all(c["run"] != i for c in bad) and not newer:
             red.append({"name": x["workflowName"], "bucket": "no jobs", "run": i})
     if red:
@@ -302,7 +303,7 @@ def tests_ran(r, pr, head):
             return None, facts
         if r["suite"].get(head) == "fail":
             return "ci full test suite", []
-        if r["no_tests"]:
+        if r["no_tests"] == head:
             return None, [*facts, "no tests in this project"]
         return "suite", []
     answer = "name tests" if r["tests_check"] is None else f"ask skipped {names(lost)}".strip()
@@ -419,6 +420,8 @@ def wait(n):
                 else:
                     now, go = int(time.time()), answer.startswith("wait ") or answer == f"safe {before}"
                     told(r, answer)
+                    if answer.startswith("safe "):
+                        r["told"] = before
                     if go and r["watch_since"] and now - r["watch_since"] >= 7 * 86400:
                         r["watch_since"], answer, go = now, "ask week", False
                     elif go and r["waiting"] and answer != "wait ready" and now - r["waiting"]["since"] >= 1800:
@@ -468,7 +471,7 @@ def put(r, e, review):
         source, reported = e.get("source"), RABBIT.get(e.get("reported"), e.get("reported"))
         if source not in (*REVIEWERS, "comment", "check") or reported not in SEVERITIES:
             refuse(f"{who} needs the source and the reported severity of this report")
-        if not new and not closed:
+        if not new and (not closed or f["result"] == "fixed"):
             reported = max(reported, f["reported"], f["severity"], key=SEVERITIES.index)
         f.update(source=source, reported=reported, severity=reported, serial=r["serial"], result="open", why=None, confirmed=None,
             commit=None, fix_areas=[], area_ok=False, found=r["review"]["head"] if review else rev("refs/heads/" + r["branch"]) or rev("HEAD"))
@@ -679,7 +682,7 @@ def suite(r, how, sha):
     elif how == "none":
         if isinstance(r["tests_check"], list):
             refuse(f"these checks run the tests: {names(x for x, _ in r['tests_check'])}")
-        r["no_tests"], r["ci"] = True, "no"
+        r["no_tests"], r["ci"] = head, "no"
     else:
         answer = "ask no-checks" if r["tests_check"] == "none" else step(r)[0]
         if answer == "ask no-checks":
@@ -698,7 +701,7 @@ def tests(r, wanted):
     lost = [x for x in wanted if not fits(x, rows)]
     if lost:
         refuse(f"no check has the name {names(lost)}")
-    r["tests_check"], r["no_tests"] = [[x, w] for x in wanted for w in dict.fromkeys(c["workflow"] for c in fits(x, rows))], False
+    r["tests_check"], r["no_tests"] = [[x, w] for x in wanted for w in dict.fromkeys(c["workflow"] for c in fits(x, rows))], None
 
 
 def go_on(r, what, shas):
@@ -781,7 +784,7 @@ def main():
             if not gate:
                 refuse(f"{esc(rest[1])} is no commit here")
             r.update(owner=ME, run=r["run"] + 1, gate_head=gate, ci=rest[3], failed_reviews=r["failed_reviews"] + bool(r["review"]), review=None,
-                marked_ready=False, tests_check=None, suite_ok=[], no_tests=False, told=None, waiting=None, watch_since=None)
+                marked_ready=False, tests_check=None, suite_ok=[], no_tests=None, told=None, waiting=None, watch_since=None)
             if look(r)["headRefName"].startswith(("+", "-")):
                 refuse(f"the branch name {esc(r['branch'])} starts with + or -, which changes a push")
             save(r)
