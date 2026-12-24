@@ -173,7 +173,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL22g | Area A is fixed after review 1 and again after review 2. A finding of review 2 in area A goes from MEDIUM to HIGH then: `ask area`, exit 3 | 022 |
 | PL22h | The fix of F1 (area A) also changed area B, in `fix_areas`. Review 2 reports HIGH in B: `ask area`, exit 3. A `commit` with a changed file in no area: refused | 022 |
 | PL22i | No ask, `fix <id>`, exit 0: an area first touched after that review; the source `comment`, also after an edit of the comment; MEDIUM; an area that only a `check` fix touched | 022 |
-| PL22j | A finding that comes back with no `source` or no `reported`: refused, the record keeps its bytes | 022, 033 |
+| PL22j | A finding that comes back with no `source` or no `reported`: refused, the record keeps its bytes. The same in `record` for a closed finding with `source` and `reported` and no `result`, also when both are the old values | 022, 033 |
 | PL23 | `reviews` at the limit: a glaring issue, a due review and a real MEDIUM each give `ask limit reviews`. A light review counts | 022 |
 | PL24 | `ci_fixes` at the limit: `ask limit ci`. A second failure below the limit: `fix` | 022 |
 | PL25 | `continue reviews` sets only `reviews` to 0; refused below the limit | 022 |

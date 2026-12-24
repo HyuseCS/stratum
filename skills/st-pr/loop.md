@@ -111,6 +111,8 @@ With `CI: no`, save the suite run of step 2 with the `suite` command of the CI p
 3. Solve the conflicts. Run the command of Fix step 1 with no file, then commit as `<plugin root>/skills/st/commit.md` says for this merge. The commit holds only the merge and its conflict fixes.
 4. Run the command of Fix step 6 with `merge` in place of the ids.
 
+After a compaction, HEAD can be that merge already: do only step 4.
+
 ## Push and ready
 
 - `push`: all fixes of the round are in. One push for the round: run `bash <plugin root>/scripts/st-pr-loop.sh check <n> push`, then the `git push` that it prints, as a Bash command with nothing before or after it.

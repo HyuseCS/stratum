@@ -68,7 +68,7 @@ State changes:
 - `commit` adds `area` and `fix_areas` of each named finding to `areas`, also for the source `comment`, but not for the source `check` (D34). Only a finding of a review makes `next` stop there (row 9): a comment does not (FR-022). A changed file of the commit that is in no `area` and no `fix_areas` of a named finding: `refused: no area for <files>`, and nothing is recorded. For a finding of the source `check` this test is left out.
 - `reported` is CRITICAL or HIGH and the new result is `false` or `not about`, or the new severity is lower: `confirmed` is needed.
 - `listed` is refused while `severity` is CRITICAL or HIGH (FR-014).
-- `review-end` gives each entry of its list the result `open`, a new one and one that comes back. `record` takes each result.
+- `review-end` gives each entry of its list the result `open`, a new one and one that comes back. `record` takes each result. In `record`, an entry with `source` or `reported` and no `result` for a `fixed`, `false`, `not about`, `listed` or `revoked` finding is refused: it is a new report, and it would change nothing.
 - `secret` is true: `revoked` closes it, never `fixed` (FR-017). `false` closes it too, with `confirmed`, when it is no secret. After `revoked`, a secret that is still in the files gets a finding of its own: `real`, HIGH, `secret` false, no secret value in the text. The normal fix path closes that one.
 - `severity` can go up with no `confirmed` (FR-011).
 

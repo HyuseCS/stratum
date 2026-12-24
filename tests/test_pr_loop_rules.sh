@@ -86,6 +86,7 @@ LT22	pin	skills/st-pr/loop.md	Needs a test choice
 LT23	pin	skills/st-pr/loop.md	only the files of this
 LT23	pin	skills/st-pr/loop.md	st-pr-loop.sh commit <n>
 LT24	pin	skills/st-pr/loop.md	git merge --no-edit origin/<base>
+LT24	pin	skills/st-pr/loop.md	HEAD can be that merge
 LT24	pin	skills/st-pr/loop.md	Never rebase and never
 LT24	pin	skills/st-pr/loop.md	only the merge and its
 LT25	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> push
