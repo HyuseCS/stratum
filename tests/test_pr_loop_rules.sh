@@ -108,6 +108,7 @@ LT28	pin	skills/st-pr/loop.md	At most 5 short, simple
 LT28	pin	skills/st-pr/loop.md	no tests in this project
 LT28	pin	skills/st-pr/loop.md	each dropped finding with why
 LT28	pin	skills/st-pr/loop.md	The reviewers that ran
+LT28	pin	skills/st-pr/loop.md	did not run, and why
 LT29	pin	skills/st-pr/loop.md	only when `next` says `safe`
 LT30	pin	skills/st-pr/loop.md	The user merges.
 LT30	pin	skills/st-pr/loop.md	watch stops when this session
