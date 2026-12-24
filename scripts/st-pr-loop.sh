@@ -275,10 +275,11 @@ def tests_ran(r, pr, head):
         return "wait checks", []
     bad = [c for c in rows if c["bucket"] in ("fail", "cancel")]
     red = [c for c in bad if c["run"] not in runs or c["run"] in ended]
-    part = {c["run"] for c in rows if c["bucket"] == "skipping"} | {i for i, x in runs.items() if x["conclusion"] == "skipped"}
     for i, x in runs.items():
-        newer = any(y["workflowDatabaseId"] == x["workflowDatabaseId"] and y["databaseId"] > x["databaseId"] and j not in part for j, y in runs.items())
-        if i in ended and x["conclusion"] not in ("success", "skipped", "neutral") and all(c["run"] != i for c in bad) and not newer:
+        last = str(max(y["databaseId"] for y in runs.values() if y["workflowDatabaseId"] == x["workflowDatabaseId"]))
+        shown = [c["bucket"] for c in rows if c["run"] == last]
+        hidden = last != i and (last not in ended or shown and "skipping" not in shown)
+        if i in ended and x["conclusion"] not in ("success", "skipped", "neutral") and all(c["run"] != i for c in bad) and not hidden:
             red.append({"name": x["workflowName"], "bucket": "no jobs", "run": i})
     if red:
         return ("ci " + ", ".join(esc(c["name"]) + " cancelled" * (c["bucket"] == "cancel") + " no jobs" * (c["bucket"] == "no jobs")
@@ -369,15 +370,15 @@ def step(r):
     return f"safe {pr['headRefOid']}", facts
 
 
-def told(r, answer):
+def seen(r, answer):
     now = int(time.time())
     if answer.startswith("wait "):
         if not r["waiting"] or r["waiting"]["answer"] != answer:
             r["waiting"] = {"answer": answer, "since": now}
         return
-    r["waiting"] = r["told"] = None
+    r["waiting"] = None
     if answer.startswith("safe "):
-        r["told"], r["watch_since"] = answer[5:], r["watch_since"] or now
+        r["watch_since"] = r["watch_since"] or now
 
 
 def exit_code(answer):
@@ -409,25 +410,25 @@ def wait(n):
                     write(mark, me + "\n")
                 mine, nap, began = r["run"], 20, time.monotonic()
                 try:
-                    before = r["told"]
                     answer, facts = step(r)
                     down = 0
                 except Exception as e:
                     down += time.monotonic() - began
                     if down >= 1800:
+                        save({**load(n), "told": None})
                         out(1, f"no answer for 30 minutes: {why(e)}")
                     down += nap
                 else:
-                    now, go = int(time.time()), answer.startswith("wait ") or answer == f"safe {before}"
-                    told(r, answer)
-                    if answer.startswith("safe "):
-                        r["told"] = before
+                    now, go = int(time.time()), answer.startswith("wait ") or answer == f"safe {r['told']}"
+                    seen(r, answer)
                     if go and r["watch_since"] and now - r["watch_since"] >= 7 * 86400:
                         r["watch_since"], answer, go = now, "ask week", False
                     elif go and r["waiting"] and answer != "wait ready" and now - r["waiting"]["since"] >= 1800:
                         r["waiting"]["since"], answer, go = now, "slow " + answer[5:], False
                     if not go:
                         print(answer, *facts, sep="\n", flush=True)
+                        if not answer.startswith("safe "):
+                            r["told"] = None
                     save(r)
                     if not go:
                         sys.exit(exit_code(answer))
@@ -682,7 +683,7 @@ def suite(r, how, sha):
     elif how == "none":
         if isinstance(r["tests_check"], list):
             refuse(f"these checks run the tests: {names(x for x, _ in r['tests_check'])}")
-        r["no_tests"], r["ci"] = head, "no"
+        r["no_tests"], r["ci"] = r["head_seen"]["sha"], "no"
     else:
         answer = "ask no-checks" if r["tests_check"] == "none" else step(r)[0]
         if answer == "ask no-checks":
@@ -795,7 +796,8 @@ def main():
             out(4, "end taken over")
         if cmd == "next":
             answer, facts = step(r)
-            told(r, answer)
+            seen(r, answer)
+            r["told"] = answer[5:] if answer.startswith("safe ") else None
             save(r)
             out(exit_code(answer), answer, *facts)
         done = [f"{cmd} {rest[0]}" if rest else cmd]

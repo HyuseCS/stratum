@@ -1122,6 +1122,17 @@ loop start 7 --head "$(head_sha)" --ci no
 settle
 loop next 7
 is "PL29i after a new start: suite again" 0 suite
+load noci
+loop next 7
+asked=$(head_sha)
+commit test_a.py
+loop suite 7 none
+check "PL29i a newer commit before suite none: the yes is for the commit of the question" '[ "$rc" = 0 ] && rec_is ".no_tests == \"$asked\""'
+ship
+no_checks
+settle
+loop next 7
+is "PL29i the newer commit: suite again" 0 suite
 load new
 pr_draft true
 no_checks
@@ -1957,6 +1968,17 @@ is "PL64 a newer run was skipped as a whole" 0 "ci $broken no jobs"
 gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r"
 loop next 7
 is "PL64 a newer run was skipped as a whole and shows no check" 0 "ci $broken no jobs"
+failed_before completed success
+loop next 7
+is "PL64 a newer run passed and shows no check" 0 "ci $broken no jobs"
+gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r" "docs|skipping|$broken|$((r + 2))" "links|pass|$broken|$((r + 2))"
+gh_runs "$sha|$((r + 2))|completed|success|1|9|$broken" "$sha|$((r + 1))|completed|success|1|9|$broken" "$sha|$r|completed|success" "$sha|$((r - 1))|completed|failure|1|9|$broken"
+loop next 7
+is "PL64 two newer runs skipped the failed job" 0 "ci $broken no jobs"
+gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r" "docs|pass|$broken|$((r + 2))" "links|pass|$broken|$((r + 2))"
+loop next 7
+is "PL64 the newest of two newer runs passed" 0 "safe $sha"
+gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r"
 failed_before in_progress ''
 loop next 7
 is "PL64 a newer run still runs" 0 'wait checks'

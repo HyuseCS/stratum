@@ -450,15 +450,49 @@ on_sleep 7 'rec_age waiting 200'
 on_sleep 8 pending
 on_sleep 9 green
 quiet "PW9c safe, UNKNOWN, safe, UNKNOWN, pending, safe"
+
+load told
+on_sleep 2 'mergeable UNKNOWN'
+on_sleep 3 'rec_age waiting 1900'
+watch
+at "PW9e slow after safe" 3 0 'slow mergeable'
+mergeable MERGEABLE
+watch
+at "PW9e slow was printed: the same safe is printed again" 0 0 "safe $SHA"
+load told
+rec_age watch_since 605000
+watch
+at "PW9e ask week after safe" 0 3 'ask week'
+watch
+at "PW9e ask week was printed: the same safe is printed again" 0 0 "safe $SHA"
+load told
+keep
+pr_set '.baseRefName="develop"'
+gh_fails_at '^run list'
+sed 's/down >= 1800/down >= 60/' "$script" > "$tmp/short.sh"
+real=$script script=$tmp/short.sh
+watch
+script=$real
+check "PW9e no answer for 30 minutes after safe" '[ "$rc" = 1 ] && [[ $one == "no answer for 30 minutes: "* ]]'
+check "PW9e it changes told and nothing else" 'rec_is ".told == null" && [ "$(jq -S "del(.told)" "$REC")" = "$(jq -S "del(.told)" "$PRT/keep")" ]'
+rm "$PRW/gh/fail-one"
+pr_set '.baseRefName="main"'
+watch
+at "PW9e it was printed: the same safe is printed again" 0 0 "safe $SHA"
 load told
 mergeable UNKNOWN
 loop next 7
-is "PW9c next says wait mergeable" 0 'wait mergeable'
-on_sleep 2 'rec_age waiting 1900'
-watch
-at "PW9c and wait says slow mergeable" 2 0 'slow mergeable'
+is "PW9e next says wait mergeable after safe" 0 'wait mergeable'
 mergeable MERGEABLE
-quiet "PW9c then the same safe"
+watch
+at "PW9e next printed it: the same safe is printed again" 0 0 "safe $SHA"
+load told
+commit b.py
+ship
+review done
+watch
+at "PW9e wait prints a newer safe" 0 0 "safe $(head_sha)"
+check "PW9e that changes nothing in told" 'rec_is ".told == \"$SHA\""'
 
 load told
 on_sleep 2 red
@@ -490,6 +524,8 @@ save old
 on_sleep 3 'rec_age watch_since 1000'
 watch
 at "PW10 7 days at safe, not before" 3 3 'ask week'
+loop next 7
+is "PW10 next tells safe again" 0 "safe $SHA"
 on_sleep 2 'rec_age watch_since 604000'
 on_sleep 5 'rec_age watch_since 1000'
 watch
