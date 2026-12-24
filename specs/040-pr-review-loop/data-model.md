@@ -2,7 +2,7 @@
 
 ## Loop record (FR-033)
 
-File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. Git-ignored, one machine. Written only by `scripts/st-pr-loop.sh`, under a file lock, with a temporary file and a rename. The brief of the newest review is `<PR number>-brief.md` in the same folder.
+File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common dir that is not `<checkout>/.git` (a bare repo, a submodule), that common dir takes the place of `<main checkout>` (D74). Git-ignored, one machine. Written only by `scripts/st-pr-loop.sh`, under a file lock, with a temporary file and a rename. The brief of the newest review is `<PR number>-brief.md` in the same folder.
 
 | Field | Type | Meaning |
 |-------|------|---------|
@@ -13,11 +13,11 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. Git-ignored, one m
 | `gate_head` | sha | HEAD at the gate of the newest run |
 | `ci` | `yes` or `no` | The repo runs its tests on this PR |
 | `tests_check` | list of names, `none` or null | Names of the checks that run the project's tests. `none`: the session said that no check of this PR runs them. null: not said yet in this run |
-| `suite` | map sha to `pass`, `fail` | Result of a full test suite run on that commit |
+| `suite` | map sha to `pass`, `fail` | Result of a full test suite run on that commit. The session names the commit (D67) |
 | `suite_ok` | list of sha | Commits where the user said "go on" after a skipped or missing test check (D37, D38). It lets `suite` stand in for the check on that commit. Alone it passes nothing: `suite` must also have `pass` for the commit |
 | `no_tests` | true, false | The user said yes to go on in a project with no tests at all (D40). Set by `suite none`, for this run only |
 | `marked_ready` | true, false | This run marked the PR ready, or saw it ready at `start` or in a later look. No second ready mark in this run |
-| `reviews`, `ci_fixes` | number | The two counts of FR-022. Only `continue` sets one to 0 |
+| `reviews`, `ci_fixes` | number | The two counts of FR-022. Only `continue` sets one to 0. One push counts as one CI fix, whatever number of checks it repairs (D71) |
 | `serial` | number | Number of the newest review. Goes up by 1 at each `review-start`, also for a review that fails later. Never set back. It is not the count of FR-022 |
 | `review` | object or null | The review that runs now: `kind` (`full`, `light`), `head`, `base`, `merge_base`, `since` |
 | `failed_reviews` | number | Failed reviews in a row, 0 after a finished one |
@@ -55,7 +55,7 @@ Rules:
 | `secret` | true for a secret in a commit |
 | `fix_areas` | Each other area that its fix changed. Set with `record` before `commit` |
 | `serial` | The `serial` of the record when it was added or came back: the review that reported it last |
-| `found` | The commit on which it was reported last: the reviewed head for a review, HEAD for `record` (D62) |
+| `found` | The commit on which it was reported last: the reviewed head for a review, the newest commit of the local PR branch for `record` (D62, D76) |
 | `result` | `open`, `real`, `false`, `not about`, `listed`, `fixed`, `revoked` |
 | `why` | Needed for `false`, `not about` and `listed` |
 | `confirmed` | The answer of `st-review` about the reason (FR-012). It must start with `agrees`, else the entry is refused |
@@ -70,7 +70,7 @@ State changes:
 - `reported` is CRITICAL or HIGH and the new result is `false` or `not about`, or the new severity is lower: `confirmed` is needed.
 - `listed` is refused while `severity` is CRITICAL or HIGH (FR-014).
 - `review-end` gives each entry of its list the result `open`, a new one and one that comes back. `record` takes each result. In `record`, an entry for a `fixed`, `false`, `not about`, `listed` or `revoked` finding that does not bring it back may hold only `id`, `result`, `text`, `why` and `confirmed`, else it is refused (D61).
-- `secret` is true: `revoked` closes it, never `fixed` (FR-017). `false` closes it too, with `confirmed`, when it is no secret. After `revoked`, a secret that is still in the files gets a finding of its own: `real`, HIGH, `secret` false, no secret value in the text. The normal fix path closes that one.
+- `secret` is true: `revoked` closes it, never `fixed` (FR-017). `revoked` is refused for a finding that was not saved as a secret before this entry (D76). `false` closes it too, with `confirmed`, when it is no secret. After `revoked`, a secret that is still in the files gets a finding of its own: `real`, HIGH, `secret` false, no secret value in the text. The normal fix path closes that one.
 - `severity` can go up with no `confirmed` (FR-011).
 
 A finding is a **glaring issue** when its result is `open` or `real`, and its severity is CRITICAL or HIGH.
