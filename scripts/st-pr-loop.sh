@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && main=$(dirname "$common") || main=$PWD
+common=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && main=${common%/.git} || main=$PWD
 here=$PWD
 cd "$(git rev-parse --show-toplevel 2>/dev/null || pwd)" || exit 1
 export GIT_TERMINAL_PROMPT=0
@@ -14,7 +14,8 @@ ORIGIN = "refs/remotes/origin/"
 USAGE = ("usage: st-pr-loop.sh limit [<n>] | show [<pr>] | start <pr> --head <sha> --ci yes|no | next <pr> | wait <pr> | record <pr> <json file>"
     " | commit <pr> <finding id>...|merge | check <pr> work [<file>...] | check <pr> push [--auto-merge-ok] | ready <pr> [--auto-merge-ok]"
     " | review-start <pr> | review-end <pr> done|failed|busy <json file> [--coderabbit done] | rerun <pr> <run id>"
-    " | suite <pr> pass|fail|go-on|none | tests <pr> \"<check name>\"...|--none | comments <pr> [done] | continue <pr> reviews|ci|area|commits|failed")
+    " | suite <pr> pass|fail --head <sha> | suite <pr> go-on|none | tests <pr> \"<check name>\"...|--none | comments <pr> [done]"
+    " | continue <pr> reviews|ci|area|failed | continue <pr> commits <sha>...")
 NEW = {"branch": "", "base": "", "owner": "", "run": 0, "gate_head": "", "ci": "", "tests_check": None, "suite": {}, "suite_ok": [],
     "no_tests": False, "marked_ready": False, "reviews": 0, "ci_fixes": 0, "serial": 0, "review": None, "failed_reviews": 0,
     "reviewed": None, "coderabbit": "none", "reruns": [], "commits": [], "findings": [], "areas": [], "comments": {},
@@ -61,7 +62,7 @@ def ids(findings):
 
 def run(*cmd, ok=(0,)):
     try:
-        p = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=300)
+        p = subprocess.run(cmd, stdin=subprocess.DEVNULL, capture_output=True, timeout=60)
     except (OSError, subprocess.TimeoutExpired) as e:
         raise NoAnswer(f"{cmd[0]} {cmd[1]}: {e}")
     if p.returncode not in ok:
@@ -220,10 +221,22 @@ def due(r, pr):
     last, head = r["reviewed"], pr["headRefOid"]
     if not last or last["base"] != pr["baseRefName"]:
         return "full"
+    fetch(last["base"])
+    if not within(last["merge_base"], ORIGIN + last["base"]):
+        return "full"
     if last["head"] == head:
         return None
     light = {c["sha"] for c in r["commits"] if c["light"]}
     return "light" if within(last["head"], head) and set(git("rev-list", f"{last['head']}..{head}").split()) <= light else "full"
+
+
+def unsent(r):
+    return git("rev-list", "HEAD", "--not", rev(ORIGIN + r["branch"]) or r["head_seen"]["sha"]).split()
+
+
+def ci_waits(r):
+    mine, new = {f["id"] for f in r["findings"] if f["source"] == "check"}, unsent(r)
+    return any(c["sha"] in new and mine & set(c["findings"]) for c in r["commits"])
 
 
 def left(r, pr):
@@ -242,25 +255,23 @@ def left(r, pr):
 def tests_ran(r, pr, head):
     if pr["headRefOid"] != head:
         return "wait checks", []
-    rows = checks(r)
     runs = runs_of(head)
+    rows = checks(r)
     ended = {i for i, x in runs.items() if x["status"] == "completed"}
     pr.update(look(r))
     if pr["headRefOid"] != head:
         return "wait checks", []
     if any(x["sha"] == head and not (str(x["run"]) in ended and runs[str(x["run"])]["attempt"] > x["attempt"]) for x in r["reruns"]):
         return "wait checks", []
-    red = [c for c in rows if c["bucket"] in ("fail", "cancel") and (not c["run"] or c["run"] in ended)]
+    red = [c for c in rows if c["bucket"] in ("fail", "cancel") and (c["run"] not in runs or c["run"] in ended)]
     if red:
-        return ("ci " + ", ".join(esc(c["name"]) + " cancelled" * (c["bucket"] == "cancel") + " app" * (not c["run"]) for c in red),
-            [f"run\t{c['run']}\t{esc(c['name'])}" for c in red if c["run"]])
+        return ("ci " + ", ".join(esc(c["name"]) + " cancelled" * (c["bucket"] == "cancel") + " app" * (c["run"] not in runs) for c in red),
+            [f"run\t{c['run']}\t{esc(c['name'])}" for c in red if c["run"] in runs])
     if any(c["bucket"] not in ("pass", "skipping") for c in rows) or len(ended) < len(runs):
         return "wait checks", []
     age = time.time() - r["head_seen"]["time"]
-    if r["ci"] == "yes" and not runs and age < 1800:
-        return "wait checks", []
     if r["ci"] == "yes" and not runs:
-        return "ask no-checks", []
+        return "wait checks" if age < 1800 else "ask no-checks", []
     skipped = [c["name"] for c in rows if c["bucket"] == "skipping"]
     facts = [f"skipped\t{names(skipped)}"] if skipped else []
     named = r["tests_check"] if isinstance(r["tests_check"], list) else []
@@ -283,8 +294,6 @@ def tests_ran(r, pr, head):
 
 
 def step(r):
-    if r["owner"] != ME:
-        return "end taken over", []
     pr, head = look(r), rev("HEAD")
     if pr["state"] == "MERGED":
         return "end merged", left(r, pr)
@@ -296,8 +305,8 @@ def step(r):
         return "wait review", []
     if not within(pr["headRefOid"], head):
         return "ask remote commits", [f"head on GitHub\t{pr['headRefOid']}"]
-    last = r["reviewed"]
-    if last and within(last["head"], head):
+    last = r["reviewed"] or {"head": r["gate_head"], "serial": 0}
+    if within(last["head"], head):
         for f in r["findings"]:
             if f["result"] == "fixed" and f["serial"] >= last["serial"] and not within(f["commit"], head):
                 f.update(result="real", commit=None)
@@ -310,17 +319,17 @@ def step(r):
     if same_area(r):
         return f"ask area {ids(same_area(r))}", []
     real = [f for f in r["findings"] if f["result"] == "real"]
-    if any(f["source"] == "check" for f in real) and r["ci_fixes"] >= limit()[0]:
+    if any(f["source"] == "check" for f in real) and r["ci_fixes"] >= limit()[0] and not ci_waits(r):
         return "ask limit ci", []
     other = [f for f in real if f["source"] != "check"]
     if other and r["reviews"] >= limit()[0]:
         return f"ask limit reviews {ids(other)}", []
     if real:
         return f"fix {ids(real)}", []
-    if not within(head, rev(ORIGIN + pr["headRefName"]) or pr["headRefOid"]):
+    if unsent(r):
         return "push", []
     if pr["mergeable"] == "CONFLICTING" and pr["headRefOid"] == head:
-        return "merge base", []
+        return "merge base", [f"base\t{esc(pr['baseRefName'])}"]
     answer, facts = tests_ran(r, pr, head)
     if answer:
         return answer, facts
@@ -381,12 +390,13 @@ def wait(n):
                     if mine and other and run("ps", "-p", other, ok=(0, 1))[0] == 0:
                         out(0, "replaced")
                     write(mark, me + "\n")
-                mine, nap = r["run"], 20
+                mine, nap, began = r["run"], 20, time.monotonic()
                 try:
                     before = r["told"]
                     answer, facts = step(r)
                     down = 0
                 except Exception as e:
+                    down += time.monotonic() - began
                     if down >= 1800:
                         out(1, f"no answer for 30 minutes: {why(e)}")
                     down += nap
@@ -397,11 +407,13 @@ def wait(n):
                         r["watch_since"], answer, go = now, "ask week", False
                     elif go and r["waiting"] and answer != "wait ready" and now - r["waiting"]["since"] >= 1800:
                         r["waiting"]["since"], answer, go = now, "slow " + answer[5:], False
+                    if not go:
+                        print(answer, *facts, sep="\n", flush=True)
                     save(r)
                     if not go:
-                        out(exit_code(answer), answer, *facts)
+                        sys.exit(exit_code(answer))
                     nap = 20 if r["waiting"] else 60
-            run("sleep", str(nap))
+            subprocess.run(["sleep", str(nap)], check=True)
     finally:
         if held(mark) == me:
             os.unlink(mark)
@@ -445,7 +457,7 @@ def put(r, e, review):
         if not new and not closed:
             reported = max(reported, f["reported"], f["severity"], key=SEVERITIES.index)
         f.update(source=source, reported=reported, severity=reported, serial=r["serial"], result="open", why=None, confirmed=None,
-            commit=None, fix_areas=[], area_ok=False, found=r["review"]["head"] if review else rev("HEAD"))
+            commit=None, fix_areas=[], area_ok=False, found=r["review"]["head"] if review else rev("refs/heads/" + r["branch"]) or rev("HEAD"))
     elif any(e.get(k, f[k]) != f[k] for k in ("source", "reported")):
         refuse(f"{who} is {f['result']}: its source and reported severity stay")
     if result not in CHANGES.get(f["result"], (f["result"],)):
@@ -453,7 +465,7 @@ def put(r, e, review):
     severity, secret = e.get("severity", f["severity"]), e.get("secret", f["secret"])
     if severity not in SEVERITIES:
         refuse(f"{who}: no severity {esc(severity)}")
-    if f["secret"] and not secret or result == "revoked" and not secret or secret and result in ("not about", "listed"):
+    if f["secret"] and not secret or result == "revoked" and not f["secret"] or secret and result in ("not about", "listed"):
         refuse(f"{who}: only a secret can be revoked, and only revoked or false closes a secret")
     dropped = result != f["result"] and result in ("false", "not about")
     lower = SEVERITIES.index(severity) < min(SEVERITIES.index(f["severity"]), SEVERITIES.index(f["reported"]))
@@ -491,13 +503,16 @@ def commit(r, what):
     if r["review"]:
         refuse("a review runs: commit is for the time after review-end")
     on_branch(r)
-    head = rev("HEAD")
+    head, merge = rev("HEAD"), what == ["merge"]
     entry = next((c for c in r["commits"] if c["sha"] == head), None)
-    if what == ["merge"]:
-        if not rev("HEAD^2"):
-            refuse("HEAD is no merge commit")
-        if not entry:
-            r["commits"].append({"sha": head, "kind": "merge", "light": False, "findings": []})
+    if merge and not rev("HEAD^2"):
+        refuse("HEAD is no merge commit")
+    if merge and entry and head not in unsent(r):
+        refuse("HEAD is recorded and pushed already: the merge changed nothing")
+    if not entry:
+        entry = {"sha": head, "kind": "merge" if merge else "fix", "light": False, "findings": []}
+        r["commits"].append(entry)
+    if merge:
         return
     named = [f for f in r["findings"] if f["id"] in what]
     if len(named) < len(set(what)) or any(f["result"] != "real" or f["secret"] for f in named):
@@ -505,7 +520,6 @@ def commit(r, what):
     seen = [f["found"] for f in named] + ([r["reviewed"]["head"]] if r["reviewed"] else [])
     if any(within(head, x) for x in seen):
         refuse("HEAD is not newer than the finding and the last review: commit the fix first")
-    entry = entry or {"sha": head, "kind": "fix", "light": False, "findings": []}
     before = [f for f in r["findings"] if f["id"] in entry["findings"]]
     fixed = before + named
     if all(f["source"] != "check" for f in fixed):
@@ -514,7 +528,7 @@ def commit(r, what):
         lost = [x for x in files if not any(a.startswith(x + "::") for a in areas)]
         if lost:
             refuse(f"no area for {names(lost)}")
-    elif all(f["source"] != "check" for f in before):
+    elif all(f["source"] != "check" for f in before) and not ci_waits(r):
         r["ci_fixes"] += 1
     for f in named:
         f.update(result="fixed", commit=head)
@@ -523,8 +537,6 @@ def commit(r, what):
                 r["areas"].append({"area": a, "serial": r["serial"]})
     entry["findings"] += [f["id"] for f in named if f not in before]
     entry["light"] = entry["kind"] == "fix" and all(f["severity"] not in GLARING and f["source"] != "check" for f in fixed)
-    if entry not in r["commits"]:
-        r["commits"].append(entry)
 
 
 def check_work(r, files):
@@ -534,7 +546,9 @@ def check_work(r, files):
         for d in (HERE, TOP):
             path = os.path.join(os.path.realpath(d), f)
             named |= {os.path.relpath(path, TOP), os.path.relpath(os.path.realpath(path), TOP)}
-    changed = [x for x in dirty("all") if any(x == f or x.startswith(f + "/") for f in named)]
+    inside = [x for x in named if x.split("/")[0] != ".."]
+    ignored = git("--literal-pathspecs", "ls-files", "-z", "-o", "-i", "--exclude-standard", "--", *inside).split("\0") if inside else []
+    changed = [x for x in dirty("all") + ignored if any(x == f or x.startswith(f + "/") for f in named)]
     if changed:
         out(3, f"ask changed files {names(changed)}")
     out(0, "ok")
@@ -618,9 +632,11 @@ def rerun(r, name):
     r["reruns"].append({"sha": head, "run": x["databaseId"], "attempt": x["attempt"]})
 
 
-def suite(r, how):
+def suite(r, how, sha):
     head = rev("HEAD")
     if how in ("pass", "fail"):
+        if len(sha) < 7 or not head.startswith(sha):
+            refuse(f"HEAD is {head}, not {esc(sha)}")
         changed = [x for x in dirty("no") if not x.startswith(".stratum/")]
         if changed:
             refuse(f"changed files {names(changed)}")
@@ -650,7 +666,7 @@ def tests(r, wanted):
     r["tests_check"], r["no_tests"] = wanted, False
 
 
-def go_on(r, what):
+def go_on(r, what, shas):
     if what in ("reviews", "ci"):
         key = "reviews" if what == "reviews" else "ci_fixes"
         if r[key] < limit()[0]:
@@ -662,7 +678,10 @@ def go_on(r, what):
     elif what == "commits":
         on_branch(r)
         fetch(r["branch"], r["base"])
-        for x in unknown_commits(r) or refuse("no unknown commits"):
+        unknown = unknown_commits(r)
+        if set(shas) != set(unknown):
+            refuse("check push asks about other commits now: run it again")
+        for x in unknown:
             r["commits"].append({"sha": x, "kind": "user", "light": False, "findings": []})
     else:
         if r["failed_reviews"] < 2:
@@ -696,10 +715,10 @@ def main():
         "review-start": not rest,
         "review-end": rest[:1] in (["done"], ["failed"], ["busy"]) and len(rest) in (2, 4) and rest[2:] in ([], ["--coderabbit", "done"]),
         "rerun": len(rest) == 1,
-        "suite": rest in (["pass"], ["fail"], ["go-on"], ["none"]),
+        "suite": rest in (["pass"], ["fail"], ["go-on"], ["none"]) or rest[:2] in (["pass", "--head"], ["fail", "--head"]) and len(rest) == 3,
         "tests": rest,
         "comments": rest in ([], ["done"]),
-        "continue": rest in (["reviews"], ["ci"], ["area"], ["commits"], ["failed"]),
+        "continue": rest in (["reviews"], ["ci"], ["area"], ["failed"]) or rest[:1] == ["commits"],
     }
     if not n or not forms.get(cmd):
         out(2, USAGE)
@@ -724,19 +743,19 @@ def main():
                 refuse(f"{esc(rest[1])} is no commit here")
             r.update(owner=ME, run=r["run"] + 1, gate_head=gate, ci=rest[3], failed_reviews=r["failed_reviews"] + bool(r["review"]), review=None,
                 marked_ready=False, tests_check=None, suite_ok=[], no_tests=False, told=None, waiting=None, watch_since=None)
-            look(r)
+            if look(r)["headRefName"].startswith(("+", "-")):
+                refuse(f"the branch name {esc(r['branch'])} starts with + or -, which changes a push")
             save(r)
             out(0, f"run {r['run']}", *counts(r))
         if not r:
             refuse(f"no loop record for PR {n}: run start first")
-        if cmd == "next":
-            answer, facts = step(r)
-            if r["owner"] == ME:
-                told(r, answer)
-                save(r)
-            out(exit_code(answer), answer, *facts)
         if r["owner"] != ME:
             out(4, "end taken over")
+        if cmd == "next":
+            answer, facts = step(r)
+            told(r, answer)
+            save(r)
+            out(exit_code(answer), answer, *facts)
         done = [f"{cmd} {rest[0]}" if rest else cmd]
         if cmd == "record":
             done = put_all(r, rest[0])
@@ -756,7 +775,7 @@ def main():
         elif cmd == "rerun":
             rerun(r, rest[0])
         elif cmd == "suite":
-            suite(r, rest[0])
+            suite(r, rest[0], "".join(rest[2:]))
         elif cmd == "tests":
             tests(r, rest)
             done = [f"tests {names(rest)}"]
@@ -769,7 +788,7 @@ def main():
             r["comments_open"] = {key: digest for key, digest, _ in new}
             done = [line for _, _, line in new] or ["no new comments"]
         elif cmd == "continue":
-            go_on(r, rest[0])
+            go_on(r, rest[0], rest[1:])
         save(r)
         out(0, *done)
 
