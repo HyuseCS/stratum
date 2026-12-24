@@ -162,30 +162,14 @@ def counts(r):
     return [f"reviews\t{r['reviews']} of {n}", f"ci fixes\t{r['ci_fixes']} of {n}", *message]
 
 
-def see(r, head):
-    seen = r["head_seen"] and r["head_seen"]["sha"]
-    if seen == head:
-        return
-    if seen and rev(seen) and within(head, seen):
-        gone = git("rev-list", f"{head}..{seen}").split()
-        r["commits"] = [c for c in r["commits"] if c["sha"] not in gone]
-        r["gate_head"] = head if r["gate_head"] in gone else r["gate_head"]
-    r["head_seen"] = {"sha": head, "time": int(time.time())}
-
-
 def look(r):
     pr = gh("pr", "view", str(r["pr"]), "--json", "autoMergeRequest,baseRefName,headRefName,headRefOid,isDraft,mergeable,state")
     if pr["state"] not in ("OPEN", "MERGED", "CLOSED") or type(pr["isDraft"]) is not bool or not re.fullmatch(r"[0-9a-f]{40,64}", pr["headRefOid"]):
         raise NoAnswer("gh pr view: a value that this script does not know")
     r["branch"], r["base"] = pr["headRefName"], pr["baseRefName"]
+    if not r["head_seen"] or r["head_seen"]["sha"] != pr["headRefOid"]:
+        r["head_seen"] = {"sha": pr["headRefOid"], "time": int(time.time())}
     r["marked_ready"] = r["marked_ready"] or not pr["isDraft"]
-    head = pr["headRefOid"]
-    if pr["state"] != "OPEN" or r["head_seen"] and r["head_seen"]["sha"] == head:
-        return pr
-    if r["head_seen"]:
-        fetch(r["branch"])
-    if not r["head_seen"] or rev(ORIGIN + r["branch"]) == head:
-        see(r, head)
     return pr
 
 
@@ -248,7 +232,7 @@ def due(r, pr):
 
 
 def unsent(r):
-    return git("rev-list", "HEAD", "--not", rev(ORIGIN + r["branch"]) or r["head_seen"]["sha"]).split()
+    return git("rev-list", "HEAD", "--not", ORIGIN + r["branch"]).split()
 
 
 def ci_waits(r):
@@ -276,7 +260,7 @@ def tests_ran(r, pr, head):
     rows = checks(r)
     ended = {i for i, x in runs.items() if x["status"] == "completed"}
     pr.update(look(r))
-    if {pr["headRefOid"], r["head_seen"]["sha"]} != {head}:
+    if pr["headRefOid"] != head:
         return "wait checks", []
     if any(x["sha"] == head and not (str(x["run"]) in ended and runs[str(x["run"])]["attempt"] > x["attempt"]) for x in r["reruns"]):
         return "wait checks", []
@@ -327,8 +311,9 @@ def step(r):
         return "ask branch", []
     if r["review"]:
         return "wait review", []
-    if not within(pr["headRefOid"], head):
-        return "ask remote commits", [f"head on GitHub\t{pr['headRefOid']}"]
+    fetch(r["branch"])
+    if not within(ORIGIN + r["branch"], head):
+        return "ask remote commits", [f"head on GitHub\t{rev(ORIGIN + r['branch'])}"]
     last = r["reviewed"] or {"head": r["gate_head"], "serial": 0}
     if within(last["head"], head):
         for f in r["findings"]:
@@ -493,7 +478,7 @@ def put(r, e, review):
     lower = SEVERITIES.index(severity) < SEVERITIES.index(f["severity"])
     if "confirmed" in e and not re.match(r"agrees\b", e["confirmed"]):
         refuse(f"{who}: st-review does not agree")
-    if "confirmed" not in e and (dropped and secret or (dropped or lower) and {f["reported"], f["severity"]} & set(GLARING)):
+    if "confirmed" not in e and (dropped and secret or (dropped or lower) and {f["reported"], f["severity"], severity} & set(GLARING)):
         refuse(f"{who} needs confirmed, the answer of st-review")
     if result in ("false", "not about", "listed") and not (e.get("why") or f["why"] or "").strip():
         refuse(f"{who} needs why")
@@ -513,6 +498,13 @@ def put_all(r, name, review=False):
 def on_branch(r):
     if branch() != r["branch"]:
         out(3, "ask branch")
+
+
+def removed_commits(r):
+    tip, base = ORIGIN + r["branch"], ORIGIN + r["base"]
+    said = {c["sha"] for c in r["commits"] if c["kind"] == "user"}
+    never = git("rev-list", "HEAD", "--not", tip, base, *git("rev-list", "-g", tip, "--").split()).split()
+    return [x for x in git("rev-list", "--reverse", "HEAD", "--not", tip, base).split() if x not in never and x not in said]
 
 
 def unknown_commits(r):
@@ -582,10 +574,11 @@ def check_push(r, auto_merge_ok):
         out(4, f"end {pr['state'].lower()}")
     on_branch(r)
     fetch(r["branch"], r["base"])
-    see(r, rev(ORIGIN + r["branch"]))
-    save(r)
     if not within(ORIGIN + r["branch"], "HEAD"):
         out(3, "ask remote commits", *git("rev-list", f"HEAD..{ORIGIN}{r['branch']}").split())
+    removed = removed_commits(r)
+    if removed:
+        out(3, f"ask removed commits {' '.join(removed)}")
     unknown = unknown_commits(r)
     if unknown:
         out(3, f"ask unknown commits {' '.join(unknown)}")
@@ -604,7 +597,7 @@ def ready(r, auto_merge_ok):
     if [pr[k] for k in ("headRefOid", "baseRefName", "state", "mergeable")] != checked:
         refuse("next is not ready any more: the PR changed on GitHub")
     if pr["autoMergeRequest"] and not auto_merge_ok:
-        out(3, "ask auto-merge")
+        out(3, "ask auto-merge", f"pr\t{r['pr']}")
     run("gh", "pr", "ready", str(r["pr"]))
     r["marked_ready"] = True
 
@@ -707,11 +700,14 @@ def go_on(r, what, shas):
     elif what == "commits":
         on_branch(r)
         fetch(r["branch"], r["base"])
-        unknown = unknown_commits(r)
-        if set(shas) != set(unknown):
+        asked, old = removed_commits(r) or unknown_commits(r), {c["sha"]: c for c in r["commits"]}
+        if set(shas) != set(asked):
             refuse("name the commits of check push, all of them or none")
-        for x in unknown:
-            r["commits"].append({"sha": x, "kind": "user", "light": False, "findings": []})
+        for x in asked:
+            if x in old:
+                old[x]["kind"] = "user"
+            else:
+                r["commits"].append({"sha": x, "kind": "user", "light": False, "findings": []})
     else:
         if r["failed_reviews"] < 2:
             refuse("fewer than 2 failed reviews")
