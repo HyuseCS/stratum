@@ -232,6 +232,8 @@ putcount() {
   rm -f -- "$bf.progress" 2>/dev/null || :
   { printf '%s %s\n' "$D" "$1" >"$bf.progress"; } 2>/dev/null || fail "Cannot write the stall count file $bf.progress."
 }
+# ponytail: a process id that the system gave to another process counts as live, write the start time in the marker too if a worker looks held for no reason
+held() { rx "g=\$(git -C $Q rev-parse --absolute-git-dir) && [ -f \"\$g/st-pr-wait\" ] && p=\$(cat -- \"\$g/st-pr-wait\") && case \$p in '' | 0* | *[!0-9]*) false ;; *) ps -p \"\$p\" >/dev/null ;; esac"; }
 perm() { tail -n 15 <<<"$SC" | grep -qaE "$PERM"; }
 block() {
   local n w en tr
@@ -439,11 +441,12 @@ brief() {
     '1. Commit each finished unit yourself, exact paths only. Never commit brief.md, result.md, an .env file, a secret, a key, graphify-out/, .stratum/handoff.md, .stratum/git-guard.json, .stratum/worker or .stratum/approve/, and never write in .stratum/approve/.' \
     "2. Before you build on a teammate's work, merge its branch: \`git log <branch>\`, \`git merge <branch>\`. A teammate on another machine shares no commits with you: send it messages only, and do not build on its work." \
     '3. Ask a teammate by name: on your machine, SendMessage to its name; on another machine, `herdr --machine <label> agent prompt <name> "<text>"`, with `<label>` from `herdr machine list` on your machine.' \
-    "4. Never merge into the base branch and never push. Merging a teammate's branch into your own (rule 2) is fine. When your task says to run /stratum:st-pr, run it: it pushes your branch and opens the PR, and that is the only push allowed. The orchestrator reviews every branch and is the only one who merges into the base. Run that push as a Bash command of its own, with nothing before or after it." \
+    "4. Never merge into the base branch and never push. Merging a teammate's branch into your own (rule 2) is fine. When your task says to run /stratum:st-pr, run it: it pushes your branch, opens the PR, and pushes its own fixes to your branch. Those are the only pushes allowed. The orchestrator reviews every branch and is the only one who merges into the base. Run each push as a Bash command of its own, with nothing before or after it." \
     '5. Commit from the worktree root with `git add <path> <path> && git commit -m '"'"'<subject>'"'"' -m '"'"'<body>'"'"'`. Use no `cd`, no `git -C`, no pipe, no shell variable, no `$(...)`, no heredoc and no `-F` file: the orchestrator approves only this form. The message follows `agents/st-git.md` step 6 in the Stratum plugin, with no `Co-Authored-By`. Run `git status --short` first: if a file outside this commit is already staged, end the command with ` -- <path> <path>`, the same paths, so that file stays out. Only to finish a merge of rule 2, leave that end out: git refuses it there. For a deleted or renamed file, or a path with special characters, follow `skills/st/commit.md` in the plugin. After the commit, check its files with `git log -1 --name-status`.'
   printf '\n%s\n\n%s\n%s\n' '## Questions' 'Ask a question only with the AskUserQuestion tool, then wait for the answer. Do not ask in plain text and do not guess.' 'Do not edit tasks.md or .stratum/state.json. The orchestrator ticks the task after the merge.'
   printf '\n%s\n\n%s\n' '## When done' 'Write the result file with four lines:'
   printf '%s\n' 'Built: <what you built>' 'Tests: <test command> exit <code>' 'Commit: <sha>' 'Open: <open points, or none>'
+  printf '\n%s\n' 'When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR.'
   [ -n "$m" ] || [ ! -f "$(dirname "$0")/st-advisor.sh" ] || printf '\n%s\n\n%s\n' '## Advisor' 'The Codex advisor is installed (`scripts/st-advisor.sh` in the Stratum plugin). At each advisor point your lane names, run it and follow its verdict.'
 }
 
@@ -747,7 +750,7 @@ wait)
       digest
       printf 'progress\t%s\n' "$D"
       if [ -n "${bf+x}" ]; then
-        if count && [ "${BASH_REMATCH[1]}" = "$D" ]; then
+        if ! held && count && [ "${BASH_REMATCH[1]}" = "$D" ]; then
           if [ $((10#${BASH_REMATCH[2]} + 1)) -ge 3 ]; then
             rm -f -- "$bf.progress" 2>/dev/null || :
             st stalled
@@ -787,7 +790,9 @@ wait)
           st unsent
           exit 7
         fi
-        "${H[@]}" agent wait "$N" --until working --until blocked --timeout "$resume" >/dev/null 2>&1 || {
+        hd=
+        ! held || hd=1
+        "${H[@]}" agent wait "$N" --until working --until blocked --timeout "$resume" >/dev/null 2>&1 || [ -n "$hd" ] || held || {
           st stopped
           exit 5
         }
@@ -1029,6 +1034,7 @@ watch)
             key=unsent
           else
             idle[$N]=$((${idle[$N]:-0} + 1))
+            ! held || idle[$N]=0
             [ "${idle[$N]}" -lt 3 ] || key=stopped
           fi
           ;;
@@ -1172,6 +1178,7 @@ headless)
   rc=0
   j=$(timeout -k 10 "$bound" claude -p "$HP" --output-format json --max-turns "$turns" -n "$N" ${model:+--model "$model"} --tools Read,Edit,Write,Glob,Grep,Bash \
     --allowedTools Read Edit Write Glob Grep "Bash($test)" \
+    --disallowedTools "Bash(git push:*)" \
     --permission-mode dontAsk --permission-prompts none --strict-mcp-config) || rc=$?
   new=$(git rev-parse HEAD)
   [ "$old" = "$new" ] || fail "worker committed: $old -> $new"
