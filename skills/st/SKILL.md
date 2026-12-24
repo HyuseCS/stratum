@@ -95,7 +95,8 @@ The Stratum hook writes `.stratum/st-grant.json` only from words the user typed,
 - On `Needs a test choice: <why>`, ask the user: say why in short words, and offer a named list of tests or the full suite.
 - Push only when the user says "push". An Approve at the `/stratum:st-pr` gate counts as that word. It counts for the fix pushes of its loop too, until the loop ends.
 - Every merge into main goes through its GitHub PR, never a local merge into main. It names the
-  commit that you checked or showed: `gh pr merge <n> --merge --match-head-commit <sha>`.
+  commit that the user's word is about: `gh pr merge <n> --merge --match-head-commit <sha>`. The PR
+  has a newer one: ask again.
   Never merge a PR before the user says they tested it. When the user says to
   merge a PR that is not safe to merge, first show what is still open and ask again; a second yes
   is the word to merge. A session that works a branch

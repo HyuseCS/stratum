@@ -65,7 +65,7 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
   - `refused: HEAD is ...`: a commit came in between. Run `next`.
   - `refused: changed files <files>`: show them, and ask the user to commit them or put them away. Then do the whole `suite` step again, because the suite ran with them.
   - The project has no tests at all: ask the user one time per run whether to go on without them. No: stop. Yes: run the `suite` command with `none`. After that, `next` says `suite` again on each new commit. The commit brought a test: run it. Still no test: use `none` again, and ask nothing.
-- `name tests`: read the workflow files of the PR, and take from the list of the output each check that runs the project's tests: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> '<name>'`, with one quoted name per check. A lint check or a review app does not run them. No check runs them: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> --none`.
+- `name tests`: read the workflow files of the PR, and take from the list of the output each check that runs the project's tests: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> '<name>' '<workflow>'`, one pair per check, as its line shows them, and `''` for a check with no workflow. A lint check or a review app does not run them. No check runs them: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> --none`.
 - `ask skipped <names>`: the PR only gave the test check a new name: name all test checks again as at `name tests`, and ask nothing. Else name the check that was skipped or is missing, and ask whether to run the full test suite here in its place.
 - `ask no-checks`: CI did not start for this commit in 30 minutes. Ask whether to go on with no CI, with the full test suite run here in its place.
 - For these two: in a project with no tests, ask only the question of `suite`. On "go on": run the `suite` command with `go-on`, then do the `suite` step. The "go on" alone is not enough.
@@ -104,12 +104,12 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 1. Run `bash <plugin root>/scripts/st-pr-loop.sh check <n> work <files>`, with the files that the fix changes. Never switch the branch yourself.
 2. Start the `stratum:st-build` agent in brief mode, with a failing test first where a test is possible. The brief names the rule that the fix restores, in a line `Restores: <rule>`.
 3. The test of the fix or the command that showed the defect passes before the commit: `bash <plugin root>/scripts/st-verify.sh '<command>' <files>`.
-4. Run the command of step 1 again with no file, because the fix is a change too. Read `git diff HEAD -- <files of the fix>`. It holds a change that is not of the fix: ask the user. Then commit as `<plugin root>/skills/st/commit.md` says, with only the files of this fix.
+4. Run the command of step 1 again with no file, because the fix is a change too. Read `git diff HEAD -- <files of the fix>`, and each new file of the fix in full, because the diff does not show it. A change that is not of the fix: ask the user. Then commit as `<plugin root>/skills/st/commit.md` says, with only the files of this fix.
 5. Put each other area the fix changed in `fix_areas` of the finding with `record`, test files too.
-6. HEAD is still the commit of step 4: run `bash <plugin root>/scripts/st-pr-loop.sh commit <n> <ids>`. Else record nothing, name the newer commit to the user, and ask if it goes out with the fix. No: the user takes it out first. Yes: put the areas of its files in `fix_areas` too, beside those of step 5, and run the command. The fix commit below it comes later in `ask unknown commits`: say there that it is yours.
+6. Run `bash <plugin root>/scripts/st-pr-loop.sh commit <n> <sha> <ids>`, with the hash of the commit of step 4.
 
-- After a compaction, first look at the newest commits. HEAD is already the commit of this fix: do only 5 and 6.
-  The files of the fix have changes with no commit, and you started `st-build` for it: when that agent has ended, read its report, and the diff as in step 4. The report says that the fix is done: go on at step 3, and ask nothing. There is no report: start `st-build` again, with the changes that are there.
+- After a compaction, first look at the newest commits. One of them is already this fix: do only 5 and 6, with its hash.
+  The files of the fix have changes with no commit, and you started `st-build` for it: when that agent has ended, read its report, and the changes as in step 4. The report says that the fix is done: go on at step 3, and ask nothing. There is no report: start `st-build` again, with the changes that are there.
 - Never weaken, skip or delete a test or a check. For a fix that must change a CI workflow file: ask the user.
 - Ask the user when a fix needs a new decision (spec, data model, access rules, public contract, a new dependency), when `st-build` refuses it, or when it is still red after its debug try (`/stratum:st-build` step 4).
 - `Needs a test choice: <why>` from `st-build`: ask nothing, and go on with the test of the fix. CI or the `suite` step runs the rest.
@@ -127,13 +127,11 @@ This part holds each rule on a merge:
    - A merge with no conflict is committed already: skip step 3. A fast-forward made no merge commit: skip steps 3 and 4.
    - Git refuses it and stops with no conflict: tell the user its line. The user commits or puts away the files that it names. Then run `next`.
 3. Solve the conflicts. Run the command of Fix step 1 with no file, then commit as `<plugin root>/skills/st/commit.md` says for this merge. The commit holds only the merge and its conflict fixes.
-4. Run the command of Fix step 6 with `merge` in place of the ids.
-
-After a compaction, HEAD can be that merge already: do only step 4.
+4. Run the command of Fix step 6 with the hash of this merge, and `merge` in place of the ids. After a compaction, HEAD can be that merge already: do only this step.
 
 ## Push and ready
 
-- `push`: all fixes of the round are in. One push for the round: note HEAD, run `bash <plugin root>/scripts/st-pr-loop.sh check <n> push`, then the `git push` that it prints, as a Bash command with nothing before or after it. Run it word for word, with no quotes added, because the guard lets only this form go out free. Then name to the user each commit of `git log --oneline <the noted HEAD>..origin/<branch>`: it went out with no question, because it was made while the push waited.
+- `push`: all fixes of the round are in. One push for the round: run `bash <plugin root>/scripts/st-pr-loop.sh check <n> push`, then the `git push` that it prints, as a Bash command with nothing before or after it. Run it word for word, with no quotes added, because it names the checked commit, and the guard lets only this form go out free.
 - After the push of a fix, one time per push and before you wait for CI, correct the PR text:
   - Read it from GitHub, not from your old file, because the user can have changed it: `gh pr view <n> --json body --jq .body > <scratchpad>/pr-start.md && cp <scratchpad>/pr-start.md <scratchpad>/pr-text.md`.
   - In `pr-text.md`, with the Edit tool, correct or remove only the sentences that this fix made false, and leave each other line as it is. No such sentence: change nothing.
@@ -147,14 +145,14 @@ After a compaction, HEAD can be that merge already: do only step 4.
 
 - Report when `next` says `safe`, after each push of the watch, at each stop to ask, and at the end of the loop.
 - At most 5 short, simple lines on what happened. Then, from `show` and the last output:
-  - The URL, the state and the base of the PR.
+  - The URL, the state, the base and the head commit of the PR.
   - The reviewers that ran, or that no new review was due. Each of Codex and CodeRabbit that did not run, and why. The two counts.
   - Each fixed finding with its commit, each dropped finding with why, each listed one with why not, and what is open.
   - Each skipped check, and each changed file that is not committed.
   - With the fact line `no tests in this project`: the project has no tests.
 - Say "safe to merge" only when `next` says `safe` for the head commit.
 - The user merges. The first report says this, that the watch stops when this session ends, and that a new `/stratum:st-pr` run on the PR starts it again.
-- The checkout has `.stratum/worker` and no `brief.md` (an adopted session; look with `ls . .stratum`, because a hook blocks a command that names the first file): also write `result.md` in its root, with the PR URL and `safe at <head commit>`, or why it is not safe, on an `Open:` line. Write it again when that changes, but not while a review runs, because a changed file blocks the review.
+- The checkout has `.stratum/worker` (look with `ls .stratum`, because a hook blocks a command that names the file): also write `result.md` in its root, with the PR URL and `safe at <head commit>`, or why it is not safe, on an `Open:` line. Write it again when that changes, but not while a review runs, because a changed file blocks the review.
 
 ## Watch
 
