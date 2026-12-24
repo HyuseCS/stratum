@@ -213,6 +213,7 @@ model {
   scripts.st-worker-sh -[runs]-> stratum.worker-setup-sh 'main checkout path, in the new worktree'
   scripts.st-worker-sh -[runs]-> hooks.st-approve-py '--render request file'
   scripts.st-worker-sh -[writes]-> project.brief-md 'task, facts, roster, team rules and later rounds'
+  scripts.st-worker-sh -[reads]-> project.git-st-pr-wait 'process id of a running /st-pr wait in the worker worktree'
   scripts.st-worker-sh -[reads]-> project.result-md 'worker result'
   scripts.st-worker-sh -[writes]-> project.result-md 'renamed to result-roundN.md at followup'
 

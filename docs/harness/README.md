@@ -854,7 +854,6 @@ graph TB
   FeatureAdvisor_md@{ shape: rectangle, label: "specs/NNN-feature/advisor.md" }
   StratumAdvisor_dir@{ shape: rectangle, label: ".stratum/advisor" }
   StratumReview_limit@{ shape: rectangle, label: ".stratum/review-limit" }
-  ProjectGit_st_pr_wait@{ shape: rectangle, label: ".git/st-pr-wait" }
   StratumAdvisor_json@{ shape: rectangle, label: ".stratum/advisor.json" }
   StratumCommit_mode@{ shape: rectangle, label: ".stratum/commit-mode" }
   ProjectAgents_md@{ shape: rectangle, label: "AGENTS.md" }
@@ -866,6 +865,7 @@ graph TB
   StratumModels_json@{ shape: rectangle, label: ".stratum/models.json" }
   StratumWorker@{ shape: rectangle, label: ".stratum/worker" }
   StratumWorker_setup_sh@{ shape: rectangle, label: ".stratum/worker-setup.sh" }
+  ProjectGit_st_pr_wait@{ shape: rectangle, label: ".git/st-pr-wait" }
   ProjectBrief_md@{ shape: rectangle, label: "brief.md" }
   ProjectResult_md@{ shape: rectangle, label: "result.md" }
   ProjectDesign@{ shape: rectangle, label: "design" }
@@ -1111,6 +1111,8 @@ hashed for the plan point`" .-> FeaturePlan_md
   ScriptsSt_update_sh -. "`[...]`" .-> ProjectClaude_settings_local_json
   ScriptsSt_update_sh -. "`[...]`" .-> ProjectGitignore
   ScriptsSt_update_sh -. "`constitution pointer`" .-> ProjectClaude_local_md
+  ScriptsSt_worker_sh -. "`process id of a running /st-pr wait in 
+the worker worktree`" .-> ProjectGit_st_pr_wait
   ScriptsSt_worker_sh -. "`task, facts, roster, team rules and 
 later rounds`" .-> ProjectBrief_md
   ScriptsSt_worker_sh -. "`[...]`" .-> ProjectResult_md

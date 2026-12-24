@@ -297,7 +297,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **In one line.** Hooks that track the phase, set each agent's model, and answer permissions for workers.
 
-**What it does.** When a phase skill starts, one hook writes the phase down and warns if it is out of order. Another sets the model and effort of each agent from the project settings. A third stops workers from touching files they do not own and, in an autonomous run, lets the orchestrator answer their permission requests.
+**What it does.** When a phase skill starts, one hook writes the phase down and warns if it is out of order. Another sets the model and effort of each agent from the project settings. A third stops workers from touching files they do not own and, in an autonomous run, lets the orchestrator answer their permission requests. It also asks you before Claude writes the git guard file in a normal session.
 
 **How it's built.** `hooks/st-phase.py` (PreToolUse matcher Skill|Agent, PostToolUse matcher Bash|Write|Edit|MultiEdit|Agent, Stop, every prompt, SessionStart matcher resume|clear, and SessionEnd) writes `.stratum/state.json`: phase, lane and skill, risk, the new feature folder, phase done and the label clear. The module `hooks/st-typed.mjs` (every prompt) writes the typed stamp that `hooks/st-phase.py` reads. `hooks/st-models.py` (matcher Agent) reads `.stratum/models.json`. `hooks/st-approve.py` (file tools and every PermissionRequest) reads `.stratum/approve` and `.stratum/autonomous`. LikeC4 ids: `hooks.st-phase-py`, `hooks.st-typed-mjs`, `hooks.st-models-py`, `hooks.st-approve-py`.
 
