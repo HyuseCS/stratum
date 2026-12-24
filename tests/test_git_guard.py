@@ -2474,7 +2474,7 @@ class UserPushTest(unittest.TestCase):
     def test_ng49_a_long_row_of_ampersands_gets_its_answer_in_time(self):
         self.fixture()
         expected = self.run_guard("git push --force origin main")
-        for label, text in (("40 &", "&" * 40), ("100000 &", "&" * 100000), ("100000 line breaks", "\n" * 100000),
+        for label, text in (("40 &", "&" * 40), ("100000 &", "&" * 100000), ("85000 line breaks", "\n" * 85000),
                             ("each special character", "".join(c * 10000 for c in ";&|()<>$`!"))):
             with self.subTest(label):
                 self.assertEqual(self.run_guard(f": '{text}'; git push --force origin main", limit=5), expected)

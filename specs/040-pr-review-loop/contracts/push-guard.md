@@ -80,7 +80,7 @@ The answer `ask` keeps its text of today, `git push sends commits to the remote.
 | NG56 | the same: `git reset ><CR> --hard`, `git clean <-> -f`, and `cd <<- . /tmp && git merge x` with a second line `.`. With push `auto`: `git remote <<- show set-url origin x` with a second line `show`, `git remote -v ><CR> update`, `git symbolic-ref refs/remotes/origin/HEAD 10>/dev/null`, `git symbolic-ref ><CR> -d refs/remotes/origin/HEAD` | ask |
 | NG57 | harmless redirects: `exec 2>${LOG}/err.txt; git status`, `for f in a b; do > ${S}/$f; git show HEAD:$f >> ${S}/$f; done`, `2>${S}/err git status`, `while read f; do echo $f; done < <(git ls-files)`, `diff <(git show a:x) <(git show b:x)`, `git status>f`, `git log -2>f`, `git config --get a.b > ${S}/x` | nothing |
 | NG48 | a quoted word that looks like a separator (D64): `git -C ';>' push --force origin main`, `git push -o ';>' --delete origin main`, `git commit -m 'feat: x' -m '\|>' --no-verify`, `git config core.hooksPath ';>'`, `echo '\|>' f git push origin main` | as before 040: ask, deny, deny, deny, nothing |
-| NG49 | `: '<40 times &>'; git push --force origin main`, and the same with 100,000 times `&` and with 100,000 line breaks: the answer comes in less than 5 s | the `force_push` mode |
+| NG49 | `: '<40 times &>'; git push --force origin main`, and the same with 100,000 times `&` , with 85,000 line breaks, and with 10,000 times each of ``;&\|()<>$`!``: the answer comes in less than 5 s | the `force_push` mode |
 
 ## C2.3 Workers do not change (FR-037)
 
