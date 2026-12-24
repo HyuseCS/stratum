@@ -35,7 +35,7 @@ description: "Task list for 040 st-pr review loop"
 
 **Purpose**: each rule has a test that fails now. T002 and T004 to T008 run at the same time. T003 starts after the commit of T002 is merged, because it uses its fakes. Each task ends with its own commit.
 
-- [X] T002 [P] [US1] Write `tests/test_pr_loop.sh` with cases PL1 to PL41 of contract C1, and the fakes for `gh`, `sleep` and the test repos in `tests/pr-loop-fakes.bash` (this name is not run by CI). The fake `gh` reads its answers from files, writes each call to a log, and gives the field names that `gh` 2.108.0 gives (`gh pr view --json` list in its help). Red now: `scripts/st-pr-loop.sh` does not exist. Green command: `bash tests/test_pr_loop.sh`. Owns: `tests/test_pr_loop.sh`, `tests/pr-loop-fakes.bash`. Test: bash tests/test_pr_loop.sh.
+- [X] T002 [P] [US1] Write `tests/test_pr_loop.sh` with cases PL1 to PL46 of contract C1, and the fakes for `gh`, `sleep` and the test repos in `tests/pr-loop-fakes.bash` (this name is not run by CI). The fake `gh` reads its answers from files, writes each call to a log, and gives the field names that `gh` 2.108.0 gives (`gh pr view --json` list in its help). Red now: `scripts/st-pr-loop.sh` does not exist. Green command: `bash tests/test_pr_loop.sh`. Owns: `tests/test_pr_loop.sh`, `tests/pr-loop-fakes.bash`. Test: bash tests/test_pr_loop.sh.
 - [ ] T003 [US4] Write `tests/test_pr_watch.sh` with cases PW1 to PW17 of contract C1, on the fakes of T002. The fake `sleep` changes the answer files between two looks. A 30-minute or 7-day case changes the times in the record, never the clock. Red now: `scripts/st-pr-loop.sh` does not exist. Green command: `bash tests/test_pr_watch.sh`. Test: bash tests/test_pr_watch.sh.
 - [X] T004 [P] [US3] Add class `UserPushTest` to `tests/test_git_guard.py` with rows NG1 to NG40 of contract C2, on a fixture like the one of `WorkerPushTest` (main checkout, linked worktree, `origin/HEAD` set, no real remote). Each ask row of C2.2 is the row NG1 with one change. NG2 to NG14, NG16, NG18 to NG26 and NG30 to NG33 are KEPT rows: they ask today for another reason. Red now: NG1, NG15, NG17 and NG37 (the guard asks today), NG27 and NG34 (it is silent for the main checkout and the plugin option, and has the worker text for the guard file) and NG35, NG38 and NG39 (it is silent today). NG28, NG29, NG36 and NG40 are KEPT. Do not change `WorkerPushTest` or `CommentBorderTest`. Green command: `python3 tests/test_git_guard.py UserPushTest`. T011 runs the whole file. Owns: `tests/test_git_guard.py`. Test: python3 tests/test_git_guard.py UserPushTest.
 - [X] T005 [P] [US3] Add rows GF1 to GF12 of contract C2.5 to `tests/test_approve_hook.py`, and take out `test_orchestrator_guard_file_write_is_silent`, which pins the old rule. Red now: GF1, GF2, GF6, GF9 and GF11 (the hook is silent today). GF3, GF4, GF5, GF7, GF8, GF10 and GF12 are KEPT. Green command: `python3 tests/test_approve_hook.py`. Owns: `tests/test_approve_hook.py`. Test: python3 tests/test_approve_hook.py.
@@ -54,7 +54,7 @@ description: "Task list for 040 st-pr review loop"
 - [ ] T009 [P] [US1] Build `scripts/st-pr-loop.sh` by contract C1 and data-model.md: all commands but `wait` and `rerun` (these two print the usage line until T010). `next` reads the checks only at row 15 and the comments only at row 17 (C1, "What is read when", PL34). Bash that runs `python3 -I`, like `scripts/st-advisor-config.sh`. Atomic writes under a lock. Red before: PL cases of T002. Owns: `scripts/st-pr-loop.sh`. Test: bash tests/test_pr_loop.sh && uvx --from shellcheck-py==0.11.0.1 shellcheck -S warning scripts/st-pr-loop.sh.
 - [ ] T010 [US4] Add `wait` with the marker, and `rerun`, to `scripts/st-pr-loop.sh` by contract C1. It calls `sleep` as a command, so the test can replace it. Test: bash tests/test_pr_watch.sh && bash tests/test_pr_loop.sh && uvx --from shellcheck-py==0.11.0.1 shellcheck -S warning scripts/st-pr-loop.sh.
 - [ ] T011 [P] [US3] Build the push mode, the own-branch rule of a normal session and the rules on `git remote` and `git symbolic-ref` in `hooks/st-git-guard.py` by contract C2.1 to C2.4: take the git config loop out of `own_push()` into a function that both rules call, and pass `agent_id` to `judge()`. Do not read the push mode with `mode()` (C2.1). Skip a redirect in front of a command in `check()` (D41, NG38 to NG40). Add `push` to `userConfig` in `.claude-plugin/plugin.json`. After green: take each condition of C2.2 out one time, see its row go red, and put it back. List the result in the report. Owns: `hooks/st-git-guard.py`, `.claude-plugin/plugin.json`. Test: python3 tests/test_git_guard.py && claude plugin validate . && bash tests/test_st_update.sh.
-- [ ] T012 [P] [US3] Build the ask on a guard file write in `hooks/st-approve.py` by contract C2.5: one function that `lock2()` and `main()` call, and the plain git forms for a normal session only. `tests/test_git_guard.py` loads this file, so run its worker class too. `UserPushTest` in the same file is red until T011 is merged: do not run it here. Owns: `hooks/st-approve.py`. Test: python3 tests/test_approve_hook.py && python3 tests/test_git_guard.py WorkerPushTest.
+- [X] T012 [P] [US3] Build the ask on a guard file write in `hooks/st-approve.py` by contract C2.5: one function that `lock2()` and `main()` call, and the plain git forms for a normal session only. `tests/test_git_guard.py` loads this file, so run its worker class too. `UserPushTest` in the same file is red until T011 is merged: do not run it here. Owns: `hooks/st-approve.py`. Test: python3 tests/test_approve_hook.py && python3 tests/test_git_guard.py WorkerPushTest.
 - [X] T013 [P] [US1] Add `review <base> --brief <file>` to `scripts/st-advisor.sh` by contract C3. Owns: `scripts/st-advisor.sh`. Test: bash tests/test_advisor.sh && bash tests/test_advisor_matrix.sh && bash tests/test_advisor_waive.sh && uvx --from shellcheck-py==0.11.0.1 shellcheck -S warning scripts/st-advisor.sh.
 - [ ] T014 [P] [US4] Add the marker check to `wait` and `watch`, the two brief texts, and the denied `git push` of `headless`, to `scripts/st-worker.sh` by contract C5. The check runs through `rx`, so it works for a saved machine. Owns: `scripts/st-worker.sh`. Test: bash tests/test_st_worker.sh && bash tests/test_lane_steps.sh && uvx --from shellcheck-py==0.11.0.1 shellcheck -S warning scripts/st-worker.sh.
 - [X] T015 [P] [US1] Write `skills/st-pr/loop.md` (LT1 to LT35, LT79 to LT83) and change `skills/st-pr/SKILL.md` (LT36 to LT42) by contract C6.1 and C6.2. The commands are those of contract C1. Keep steps 1 to 4. Owns: `skills/st-pr/loop.md`, `skills/st-pr/SKILL.md`. Test: bash tests/test_pr_loop_rules.sh skills/st-pr && bash tests/test_pr_skill.sh && bash tests/test_on_demand.sh && bash tests/test_test_scope.sh.
@@ -112,7 +112,7 @@ Finish:  T021, T022, T023
 | FR-006 | T002 (PL9, PL12, PL35c, PL38), T003 (PW2, PW3, PW4e), T008 (LT9, LT43, LT45, LT46) | T009, T010, T015, T016 |
 | FR-007 | T008 (LT9, LT44, LT45, LT49, LT91) | T015, T016, T020 |
 | FR-008 | T002 (PL10, PL11), T006 (AB1), T008 (LT43, LT49) | T009, T013, T016 |
-| FR-009 | T002 (PL11), T006 (AB4) | T009, T013 |
+| FR-009 | T002 (PL11, PL45), T006 (AB4) | T009, T013 |
 | FR-010 | T002 (PL13a), T008 (LT12) | T009, T015 |
 | FR-011 | T002 (PL13a), T008 (LT7, LT13) | T009, T015 |
 | FR-012 | T002 (PL13a, PL13b, PL22d), T008 (LT14, LT50) | T009, T015, T016 |
@@ -121,13 +121,13 @@ Finish:  T021, T022, T023
 | FR-015 | T008 (LT21) | T015 |
 | FR-016 | T008 (LT19, LT22, LT51) | T015, T016 |
 | FR-017 | T002 (PL15a, PL15b), T008 (LT17) | T009, T015 |
-| FR-018 | T002 (PL17, PL18c), T008 (LT18, LT23) | T009, T015 |
+| FR-018 | T002 (PL17, PL18c, PL46), T008 (LT18, LT23) | T009, T015 |
 | FR-019 | T002 (PL19, PL36), T008 (LT25) | T009, T015 |
 | FR-020 | T002 (PL18a to PL18f, PL38, PL41), T008 (LT25, LT26, LT83) | T009, T015 |
 | FR-021 | T002 (PL20, PL21, PL30, PL39), T008 (LT2, LT9, LT23) | T009, T015 |
 | FR-022 | T002 (PL1, PL5, PL22a to PL22j, PL23 to PL26), T008 (LT3, LT16, LT53, LT57, LT79, LT80) | T009, T015, T017 |
 | FR-023 | T002 (PL27, PL34, PL35a to PL35c, PL36, PL41), T003 (PW7), T006 (AB3), T008 (LT10, LT11) | T009, T010, T013, T015 |
-| FR-024 | T002 (PL28a to PL28g, PL29a to PL29i, PL35a), T003 (PW4a to PW4f), T008 (LT8, LT28, LT29, LT81, LT82) | T009, T010, T015 |
+| FR-024 | T002 (PL28a to PL28g, PL29a to PL29i, PL35a, PL42a to PL44, PL46), T003 (PW4a to PW4f), T008 (LT8, LT28, LT29, LT81, LT82) | T009, T010, T015 |
 | FR-025 | T002 (PL32), T003 (PW9a, PW9d), T008 (LT27, LT28, LT34) | T009, T015 |
 | FR-026 | T008 (LT30, LT42, LT64) | T015, T018 |
 | FR-027 | T002 (PL31), T008 (LT35) | T009, T015 |
@@ -135,7 +135,7 @@ Finish:  T021, T022, T023
 | FR-029 | T002 (PL40), T003 (PW8, PW11, PW12), T008 (LT33) | T009, T010, T015 |
 | FR-030 | T002 (PL38), T003 (PW16), T008 (LT24, LT48) | T009, T015, T016 |
 | FR-031 | T002 (PL33), T006 (AB1), T008 (LT5, LT49) | T009, T013, T015, T016 |
-| FR-032 | T003 (PW13), T008 (LT4) | T010, T015 |
+| FR-032 | T002 (PL44), T003 (PW13), T008 (LT4) | T010, T015 |
 | FR-033 | T002 (PL4 to PL7, PL18a, PL37), T003 (PW14), T008 (LT2, LT75) | T009, T010, T015, T019 |
 | FR-034 | T004 (NG11, NG15 to NG20, NG30 to NG33, NG37), T008 (LT62, LT72, LT76, LT84, LT86, LT89, LT90, LT92) | T011, T018, T019, T020 |
 | FR-035 | T004 (NG1 to NG14, NG38 to NG40, kept rules NG21 to NG23) | T011 |

@@ -138,7 +138,7 @@ With `CI: no`, save the suite run of step 2 with the `suite` command of the CI p
   - A `show` comment: show it and do nothing else with it.
   - When each one is recorded or shown, and not before, run `bash <plugin root>/scripts/st-pr-loop.sh comments <n> done`.
 - `end ...`, from any command: Push nothing more. Stop, and report what the output of `next` names:
-  - `end merged`: each open CRITICAL or HIGH finding, each commit that is not in the merge, and the remote branch when it exists.
+  - `end merged`: each open CRITICAL or HIGH finding, each commit of the branch that is not in the merge, and the remote branch when it exists.
   - `end closed`: the PR was closed with no merge.
   - `end taken over`: a newer `st-pr` run has the loop.
 
