@@ -1139,6 +1139,20 @@ for new in sub/result.md new.txt; do
   loop suite 7 pass --head "$(head_sha)"
   check "PL29g a worker checkout with $new: refused" '[ "$rc" = 2 ] && [ "$one" = "refused: changed files $new" ] && kept'
 done
+load worker
+commit brief.md
+save tracked
+loop suite 7 pass --head "$(head_sha)"
+check "PL29g a worker checkout with a tracked brief.md and no change in it: taken" '[ "$rc" = 0 ] && rec_is ".suite[\"$(head_sha)\"] == \"pass\""'
+for how in changed 'changed and staged' 'new and staged'; do
+  load tracked
+  [[ $how != new* ]] || load worker
+  change brief.md
+  [[ $how != *staged ]] || co add brief.md
+  keep
+  loop suite 7 pass --head "$(head_sha)"
+  check "PL29g a worker checkout with a brief.md that is $how: refused" '[ "$rc" = 2 ] && [ "$one" = "refused: changed files brief.md" ] && kept'
+done
 load noci
 co checkout -q main
 co worktree add -q "$PRW/wt" feat/x
