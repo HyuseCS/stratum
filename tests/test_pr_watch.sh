@@ -640,6 +640,24 @@ gh_comment_edit issues-comments 11 second
 loop comments 7 done
 loop next 7
 is "PW12 an edit between comments and comments done stays new" 0 'comments 1'
+for how in 'no new start' 'a new start'; do
+  load safe
+  gh_comment issues-comments 11 writer User 'please fix it'
+  loop comments 7
+  check "PW12 a comment of another account, $how: show" '[ "$rc" = 0 ] && [ "$(row 11)" = "show writer -" ]'
+  loop comments 7 done
+  loop next 7
+  is "PW12 it is settled, $how" 0 "safe $SHA"
+  printf '"writer"\n' > "$PRW/gh/login.json"
+  [ "$how" = 'no new start' ] || begin yes
+  loop next 7
+  is "PW12 then its writer is signed in, $how: new again" 0 'comments 1'
+  loop comments 7
+  check "PW12 then its writer is signed in, $how: judge" '[ "$rc" = 0 ] && [ "$(row 11)" = "judge writer -" ]'
+  loop comments 7 done
+  loop next 7
+  is "PW12 it is settled as judge, $how" 0 "safe $SHA"
+done
 
 DOWN='error connecting to api.github.com'
 load told

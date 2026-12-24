@@ -205,10 +205,10 @@ def new_comments(r):
         for page in gh("api", "--paginate", "--slurp", f"repos/{{owner}}/{{repo}}/{url.format(r['pr'])}?per_page=100"):
             for c in page:
                 text, user = c["body"] or "", c["user"] or {"login": "ghost", "type": "User"}
-                key, digest = f"{kind}:{c['id']}", hashlib.sha256(text.encode("utf-8", "surrogatepass")).hexdigest()
+                ours = user["login"] == me or (user["login"], user["type"]) == ("coderabbitai[bot]", "Bot")
+                key, digest = f"{kind}:{c['id']}", hashlib.sha256(f"{ours}\n{text}".encode("utf-8", "surrogatepass")).hexdigest()
                 if not text.strip() or r["comments"].get(key) == digest:
                     continue
-                ours = user["login"] == me or (user["login"], user["type"]) == ("coderabbitai[bot]", "Bot")
                 line = c.get("line") or c.get("original_line")
                 place = c.get("path") and c["path"] + (f":{line}" if line else "")
                 new.append((key, digest, f"{key}\t{'judge' if ours else 'show'}\t{esc(user['login'])}\t{esc(place or '-')}\t{json.dumps(text)}"))
