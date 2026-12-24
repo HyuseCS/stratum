@@ -672,6 +672,14 @@ go w
 ended w
 looked
 check "PW15 it is gone after the end" '[ "$rc" = 4 ] && [ "$one" = "end merged" ] && [ ! -e "$MARK" ]'
+load told
+hold 1 w
+start_wait w
+held w
+kill -TERM "$(marker)"
+ended w
+looked
+check "PW15 it is gone after a SIGTERM" '[ "$rc" = 143 ] && [ ! -e "$MARK" ]'
 load new
 pending
 co checkout -q main
@@ -786,6 +794,13 @@ loop suite 7 go-on
 green
 loop next 7
 is "PW24 a yes to the suite, then the named check passes" 0 suite
+
+for bad in '.state="LOCKED"' '.headRefOid="feat/x"'; do
+  load safe
+  pr_set "$bad"
+  loop next 7
+  is "PW25 gh pr view gives $bad" 1 'no answer: gh pr view: a value that this script does not know'
+done
 
 check "PW15 the marker is gone after each end, with exit 0, 1, 3 and 4" '[ -z "$left" ] && [ "$(sort -u <<< "$codes" | paste -sd" ")" = " 0 1 3 4" ]'
 exit $fail

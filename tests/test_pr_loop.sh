@@ -1603,6 +1603,17 @@ base_back
 review_end done
 loop next 7
 is "PL48 the base went back while the review ran" 0 'review full'
+load start
+commit c.py
+taken=$(head_sha)
+co revert --no-edit HEAD > /dev/null
+ship
+review done
+loop next 7
+is "PL48 a commit of the PR and its revert are reviewed" 0 "safe $(head_sha)"
+rgit -C "$PRW/origin.git" update-ref refs/heads/main "$taken"
+loop next 7
+is "PL48 the base takes the commit that the PR reverts" 0 'review full'
 load safe
 other_commit main c.py > /dev/null
 loop next 7
