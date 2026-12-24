@@ -1984,9 +1984,21 @@ loop next 7
 check "PL66 a failed run whose failed job is shown: only the job" '[ "$rc" = 0 ] && [ "$out" = "$(printf "ci unit-tests\nrun\t%s\tunit-tests" "$r")" ]'
 
 late() { pr_head "$(co rev-parse HEAD~1)"; }
+branch_is() { rgit -C "$PRW/origin.git" update-ref refs/heads/feat/x "$(co rev-parse "$1")"; }
 taken_out() {
-  rgit -C "$PRW/origin.git" update-ref refs/heads/feat/x "$(co rev-parse HEAD~1)"
+  branch_is HEAD~1
   late
+}
+asks_for_b() {
+  loop next 7
+  is "PL67 $1: next" 0 push
+  loop check 7 push
+  is "PL67 $1: check push" 3 "ask removed commits $b"
+  loop continue 7 commits "$b"
+  loop next 7
+  is "PL67 $1: next after a yes" 0 push
+  loop check 7 push
+  is "PL67 $1: check push after a yes" 0 "$send"
 }
 load new
 commit b.py
@@ -1995,58 +2007,98 @@ begin yes
 b=$(head_sha)
 save gate2
 taken_out
-loop next 7
-is "PL67 the gate commit was taken out on GitHub" 0 push
-loop check 7 push
-is "PL67 so its push asks" 3 "ask unknown commits $b"
-loop continue 7 commits "$b"
-loop check 7 push
-is "PL67 after a yes to it" 0 "$send"
+asks_for_b 'the gate commit'
 load gate2
 late
 begin yes
-check "PL67 start with a late answer of GitHub keeps its gate commit" 'rec_is ".gate_head == \"$b\" and .head_seen.sha == \"$b\""'
+loop next 7
+check "PL67 start with a late answer of GitHub keeps its gate commit" '[ "$one" = "wait checks" ] && rec_is ".gate_head == \"$b\""'
+load tosend
+b=$(head_sha)
+push
+branch_is HEAD~1
+asks_for_b 'a commit that the PR never showed'
 load tosend
 ship
 loop next 7
-b=$(head_sha)
 save shipped
 taken_out
-loop check 7 push
-is "PL67 a recorded fix was taken out on GitHub" 3 "ask unknown commits $b"
-loop continue 7 commits "$b"
-check "PL67 the yes to the fix is taken at once" '[ "$rc" = 0 ] && rec_is ".commits | map(.kind) == [\"user\"]"'
-loop next 7
-is "PL67 after a yes to the fix" 0 push
+asks_for_b 'a recorded fix'
+check "PL67 the yes to a recorded fix keeps its other fields" 'rec_is ".commits == [{sha: \"$b\", kind: \"user\", light: false, findings: [\"F1\"]}]"'
 load shipped
+branch_is HEAD~1
+asks_for_b 'the PR still shows it'
+load shipped
+taken_out
+pr_head "$(other_commit feat/x b.py)"
+loop next 7
+loop check 7 push
+is "PL67 another commit in its place" 3 'ask remote commits'
+taken_out
+asks_for_b 'replaced, then the other one taken out too'
+load shipped
+other_commit main c.py > /dev/null
+co fetch -q origin main
+co merge -q --no-edit origin/main
+loop commit 7 merge
+ship
+loop next 7
+b=$(head_sha)
+taken_out
+loop next 7
+loop commit 7 merge
+asks_for_b 'a recorded merge that is recorded again'
+load shipped
+b=$(head_sha)
 review done "$(finding codex MEDIUM "$B")"
 judge real F2
 fix b.py F2
-rgit -C "$PRW/origin.git" update-ref refs/heads/feat/x "$(co rev-parse HEAD~2)"
-loop check 7 push
-is "PL67 the fetch shows it before the PR does: only the fix that was taken out" 3 "ask unknown commits $b"
+save on_top
+branch_is HEAD~2
+asks_for_b 'a new fix on top of it'
+load on_top
+branch_is HEAD~2
+commit c.py
+loop continue 7 commits "$b" "$(head_sha)"
+check "PL67 an unknown commit on top, both named: refused" 'refused && has "all of them or none"'
 loop continue 7 commits "$b"
-loop next 7
-is "PL67 the PR still shows the old head after the yes" 0 push
 loop check 7 push
-is "PL67 and the yes stands" 0 "$send"
+is "PL67 an unknown commit on top: asked after the yes" 3 "ask unknown commits $(head_sha)"
 load shipped
 taken_out
 pr_closed
 loop next 7
 pr_set '.state="OPEN"'
 loop check 7 push
-is "PL67 taken out while the PR was closed" 3 "ask unknown commits $b"
+is "PL67 taken out while the PR was closed" 3 "ask removed commits $b"
+load shipped
+gone=$(co commit-tree 'HEAD^{tree}' -m gone)
+co update-ref refs/remotes/origin/feat/x "$gone"
+co update-ref refs/remotes/origin/feat/x "$b"
+rm -f "$PRW/co/.git/objects/${gone:0:2}/${gone:2}"
+taken_out
+loop check 7 push
+is "PL67 an old head whose object is gone" 3 "ask removed commits $b"
+load shipped
+taken_out
+rm "$PRW/co/.git/logs/refs/remotes/origin/feat/x"
+loop check 7 push
+is "PL67 no reflog: no question" 0 "$send"
+load shipped
+taken_out
+rgit -C "$PRW/origin.git" update-ref refs/heads/main "$b"
+loop check 7 push
+is "PL67 a commit that the base has does not count" 0 "$send"
 load shipped
 late
 loop next 7
-check "PL67 GitHub only answers late: the record stays" '[ "$rc" = 0 ] && [ "$one" = "wait checks" ] && rec_is ".head_seen.sha == \"$b\" and (.commits|length) == 1"'
+check "PL67 GitHub only answers late: the record stays" '[ "$rc" = 0 ] && [ "$one" = "wait checks" ] && rec_is "(.commits|length) == 1"'
 fresh
 loop next 7
 co reset -q --hard HEAD~1
 green
 loop next 7
-is "PL67 the late answer is HEAD, and the branch on GitHub is newer" 0 'wait checks'
+is "PL67 the late answer is HEAD, and the branch on GitHub is newer" 3 'ask remote commits'
 load safe
 gh_edit ../co/.stratum/advisor/pr/7.json '.head_seen.sha="1111111111111111111111111111111111111111"'
 loop next 7
@@ -2082,6 +2134,10 @@ is "PL69 with the user's yes" 0 "$send"
 pr_set '.isCrossRepository=true' 8
 loop check 7 push
 is "PL69 a PR from another repository does not count" 0 "$send"
+load draft
+pr_automerge
+loop ready 7
+check "PL69 ready names its own PR" '[ "$rc" = 3 ] && [ "$out" = "$(printf "ask auto-merge\npr\t7")" ] && no_ready_call'
 
 load MEDIUM
 record "$(with "$(answer F1 real)" '.severity="HIGH"')"
@@ -2101,6 +2157,19 @@ record "$(with "$(answer F1 real)" '.severity="CRITICAL"')"
 keep
 record "$(with "$(answer F1 real)" '.severity="HIGH"')"
 check "PL70 a HIGH raised to CRITICAL, then HIGH with no confirmed: refused" 'refused && kept'
+for how in false 'not about'; do
+  for who in old new; do
+    drop=$(answer F1 "$how")
+    [ $who = old ] || drop=$(finding comment MEDIUM "$A")
+    drop=$(with "$drop" ".result=\"$how\" | .severity=\"HIGH\" | .why=\"line 3 is right\"")
+    load MEDIUM
+    keep
+    record "$drop"
+    check "PL70 one entry raises a MEDIUM and says $how, $who finding, no confirmed: refused" 'refused && kept'
+    record "$(with "$drop" "$AGREES")"
+    check "PL70 one entry raises a MEDIUM and says $how, $who finding, with agrees: taken" '[ "$rc" = 0 ] && rec_is ".findings[-1] | .result == \"$how\" and .severity == \"HIGH\""'
+  done
+done
 
 calls_in() { jq -e -s "any(.[]; .[:2] == [\"pr\",\"view\"]) and any(.[]; .[:2] == [\"pr\",\"checks\"]) and any(.[]; . == [\"pr\",\"ready\",\"7\"]) and any(.[]; .[:2] == [\"run\",\"list\"]) and any(.[]; .[0] == \"api\")" "$1" > /dev/null; }
 all_gh=$tmp/all-gh.log all_git=$tmp/all-git.log
