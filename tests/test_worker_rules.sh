@@ -120,7 +120,7 @@ C4A|docs/harness/model/skills-tools.c4|'start, adopt, watch, wait, answer, appro
 PU1|README.md|A push asks, except the own-branch push of a worker started with `--autonomous --push` (see **Worker guard**), and the own-branch push of a normal session with the `push` mode `auto`.
 PU2|README.md|`start --autonomous --push` also writes `push: auto`.
 PU3|README.md|In a worker session, a `git remote` change asks.
-PU4|README.md|Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch
+PU4|README.md|Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch, or for `git push origin <commit>:refs/heads/<branch>` with the full hash of a commit in it
 PU5|README.md|The push must be the whole command, and every other push asks or is blocked as before. Claude Code's own permission check still judges the push.
 PU6|README.md|The push must also come from the worker's own pane: `start --autonomous --push` writes its pane id as `pane` in the guard file, and the guard asks when `HERDR_PANE_ID` is not that id.
 PU7|README.md|It also saves a digest of the push URLs of `origin` as `url`, and the guard asks when the push would go anywhere else.
