@@ -86,7 +86,7 @@ Row 13 looks at the ref and not at the head on GitHub, because GitHub can show t
 
 No row before 15 needs a check, and no row before 17 needs a comment: findings of a check or a comment in rows 7 to 12 are in the record. Rows 16 to 23 are reached only after row 15, so `safe` has read all of it (PL28a to PL28g, PW8). The command `comments` reads its lists itself (PW11, PW12). A read that is not made cannot give `no answer`.
 
-A review is due when `reviewed` is null (full), its `base` is not the base branch the PR has now (full), its `merge_base` is not in `origin/<base>` after a fetch (full, D68), or its `head` is not the head of the PR. In the last case it is `light` when each commit since `reviewed.head` is a light commit of the loop, else full. A new commit on the base alone makes no review due.
+A review is due when `reviewed` is null (full), its `base` is not the base branch the PR has now (full), after a fetch the merge base of its head and `origin/<base>` is not its `merge_base` (full, D68), or its `head` is not the head of the PR. In the last case it is `light` when each commit since `reviewed.head` is a light commit of the loop, else full. A new commit on the base alone makes no review due.
 
 ## Row 15: checks and tests
 
@@ -210,7 +210,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL45 | A fix of a LOW finding recorded on a commit that is in `commits` as `user`, and one on a merge commit: the next review is `full` | 009 |
 | PL46 | `commit <id>` with no new commit after the review: `refused`. The same while a review runs, for a finding of a comment. The same for a finding of a check on the red commit, and for a comment that was recorded during a review that a new `start` ended (D62). On another branch: `ask branch`. Nothing is recorded | 018, 024 |
 | PL47 | `suite pass --head <A>` while HEAD is B: refused, and `next` says `suite` for B. The same with the suite run of before the gate. With no `--head`: refused | 024 |
-| PL48 | After `safe`, the base on GitHub goes back by one commit: `review full`. Then a light fix: still `review full`. The same between `review-start` and `review-end`. A normal new commit on the base: `safe` | 008, 021, 024 |
+| PL48 | After `safe`, the base on GitHub goes back by one commit: `review full`. Then a light fix: still `review full`. The same between `review-start` and `review-end`. The base takes a commit of the PR that a later commit of the PR reverts: `review full`. A normal new commit on the base: `safe` | 008, 021, 024 |
 | PL49 | The case of PL42a before the first finished review, after a review that failed, and for a comment: `fix <id>` | 024 |
 | PL50 | `check push` names commit b, then commit c is made: `continue commits <b>` is refused, and `check push` names both | 020 |
 | PL51 | Limit 1 and two findings of checks, two commits: `ci_fixes` 1, `next` between them says `fix`, then `push`. After the push a new red check: `ask limit ci` | 022 |
@@ -253,7 +253,8 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PW12 | An edited comment is new again. The same comment is not. One that comes between `comments` and `comments done` stays new | 029 |
 | PW13 | `gh` fails 3 times, then the PR is merged: `end merged`. `gh` fails for 30 minutes: exit 1 | 032 |
 | PW14 | A new `start` while `wait` runs: `end taken over`. `wait` and `rerun` of the first session: the same, and no run starts | 033 |
-| PW15 | The marker holds the live process id during `wait` and is gone after it | 038 |
+| PW15 | The marker holds the live process id during `wait` and is gone after it, also after a SIGTERM | 038 |
+| PW25 | `gh pr view` gives a state that does not exist, or a head that is no sha: `no answer`, never `safe` | 032 |
 | PW16 | A conflict with no checks: `merge base`, not `wait checks` | 030 |
 | PW17 | A second `wait`: the first one ends with `replaced`, and the marker still holds the id of the second one | 028, 038 |
 | PW18 | A failed check and a cancelled one with the link of a run that is no run of the head: `ci <name> app` | 005 |
