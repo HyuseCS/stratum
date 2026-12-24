@@ -127,6 +127,11 @@ After a compaction, HEAD can be that merge already: do only step 4.
 ## Push and ready
 
 - `push`: all fixes of the round are in. One push for the round: run `bash <plugin root>/scripts/st-pr-loop.sh check <n> push`, then the `git push` that it prints, as a Bash command with nothing before or after it.
+- After the push of a fix, one time per push and before you wait for CI, correct the PR text:
+  - Read it from GitHub with `gh pr view <n> --json body --jq .body > <scratchpad>/pr-text.md`, not from your old file, because the user can have changed it.
+  - With the Edit tool, correct or remove only the sentences that this fix made false, and leave each other line as it is. No such sentence: change nothing. Else run `gh pr edit <n> --body-file <scratchpad>/pr-text.md`.
+  - Add no status, no finding and no review result. The rules of step 3 of `<plugin root>/skills/st-pr/SKILL.md` hold: no private data and no AI attribution.
+  - The report names the change. A failed read or write stops nothing: say it in the report. After a failed read, write nothing back.
 - `ready`: run `bash <plugin root>/scripts/st-pr-loop.sh ready <n>`.
 - `ask auto-merge`, from one of these two: say that GitHub merges the PR by itself. A yes counts for this one time: run the same command with `--auto-merge-ok` at its end.
 
