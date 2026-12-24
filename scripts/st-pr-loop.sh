@@ -167,9 +167,18 @@ def look(r):
     if pr["state"] not in ("OPEN", "MERGED", "CLOSED") or type(pr["isDraft"]) is not bool or not re.fullmatch(r"[0-9a-f]{40,64}", pr["headRefOid"]):
         raise NoAnswer("gh pr view: a value that this script does not know")
     r["branch"], r["base"] = pr["headRefName"], pr["baseRefName"]
-    if not r["head_seen"] or r["head_seen"]["sha"] != pr["headRefOid"]:
-        r["head_seen"] = {"sha": pr["headRefOid"], "time": int(time.time())}
     r["marked_ready"] = r["marked_ready"] or not pr["isDraft"]
+    head, seen = pr["headRefOid"], r["head_seen"] and r["head_seen"]["sha"]
+    if head == seen:
+        return pr
+    if seen and pr["state"] == "OPEN" and rev(seen) and within(head, seen):
+        fetch(r["branch"])
+        if rev(ORIGIN + r["branch"]) != head:
+            return pr
+        gone = git("rev-list", f"{head}..{seen}").split()
+        r["commits"] = [c for c in r["commits"] if c["sha"] not in gone]
+        r["gate_head"] = head if r["gate_head"] in gone else r["gate_head"]
+    r["head_seen"] = {"sha": head, "time": int(time.time())}
     return pr
 
 
@@ -260,14 +269,18 @@ def tests_ran(r, pr, head):
     rows = checks(r)
     ended = {i for i, x in runs.items() if x["status"] == "completed"}
     pr.update(look(r))
-    if pr["headRefOid"] != head:
+    if {pr["headRefOid"], r["head_seen"]["sha"]} != {head}:
         return "wait checks", []
     if any(x["sha"] == head and not (str(x["run"]) in ended and runs[str(x["run"])]["attempt"] > x["attempt"]) for x in r["reruns"]):
         return "wait checks", []
-    red = [c for c in rows if c["bucket"] in ("fail", "cancel") and (c["run"] not in runs or c["run"] in ended)]
+    age, old = time.time() - r["head_seen"]["time"], [c for c in rows if c["run"] and c["run"] not in runs]
+    if old and age < 120:
+        return "wait checks", []
+    bad = [c for c in rows if c["bucket"] in ("fail", "cancel")]
+    red = [c for c in bad if c["run"] not in runs or c["run"] in ended]
     for i, x in runs.items():
         newer = any(y["workflowDatabaseId"] == x["workflowDatabaseId"] and y["databaseId"] > x["databaseId"] for y in runs.values())
-        if i in ended and x["conclusion"] in ("failure", "startup_failure") and all(c["run"] != i for c in rows) and not newer:
+        if i in ended and x["conclusion"] not in ("success", "skipped", "neutral") and all(c["run"] != i for c in bad) and not newer:
             red.append({"name": x["workflowName"], "bucket": "no jobs", "run": i})
     if red:
         return ("ci " + ", ".join(esc(c["name"]) + " cancelled" * (c["bucket"] == "cancel") + " no jobs" * (c["bucket"] == "no jobs")
@@ -275,13 +288,12 @@ def tests_ran(r, pr, head):
             [f"run\t{c['run']}\t{esc(c['name'])}" for c in red if c["run"] in runs])
     if any(c["bucket"] not in ("pass", "skipping") for c in rows) or len(ended) < len(runs):
         return "wait checks", []
-    age = time.time() - r["head_seen"]["time"]
     if r["ci"] == "yes" and not runs:
         return "wait checks" if age < 1800 else "ask no-checks", []
     skipped = [c["name"] for c in rows if c["bucket"] == "skipping"]
     facts = [f"skipped\t{names(skipped)}"] if skipped else []
     named = r["tests_check"] if isinstance(r["tests_check"], list) else []
-    lost = [x for name in named for x in ([c["name"] for c in fits(name, rows) if c["bucket"] != "pass"] if fits(name, rows) else [name])]
+    lost = [x for name in named for x in ([c["name"] for c in fits(name, rows) if c["bucket"] != "pass" or c in old] if fits(name, rows) else [name])]
     if r["ci"] == "yes" and named and not lost:
         return None, facts
     if age < 120:
@@ -471,10 +483,10 @@ def put(r, e, review):
     if f["secret"] and not secret or result == "revoked" and not f["secret"] or secret and result in ("not about", "listed"):
         refuse(f"{who}: only a secret can be revoked, and only revoked or false closes a secret")
     dropped = result != f["result"] and result in ("false", "not about")
-    lower = SEVERITIES.index(severity) < min(SEVERITIES.index(f["severity"]), SEVERITIES.index(f["reported"]))
+    lower = SEVERITIES.index(severity) < SEVERITIES.index(f["severity"])
     if "confirmed" in e and not re.match(r"agrees\b", e["confirmed"]):
         refuse(f"{who}: st-review does not agree")
-    if "confirmed" not in e and (dropped and secret or (dropped or lower) and f["reported"] in GLARING):
+    if "confirmed" not in e and (dropped and secret or (dropped or lower) and {f["reported"], f["severity"]} & set(GLARING)):
         refuse(f"{who} needs confirmed, the answer of st-review")
     if result in ("false", "not about", "listed") and not (e.get("why") or f["why"] or "").strip():
         refuse(f"{who} needs why")
@@ -561,6 +573,7 @@ def check_push(r, auto_merge_ok):
     pr = look(r)
     if pr["state"] != "OPEN":
         out(4, f"end {pr['state'].lower()}")
+    save(r)
     on_branch(r)
     fetch(r["branch"], r["base"])
     if not within(ORIGIN + r["branch"], "HEAD"):
@@ -568,8 +581,10 @@ def check_push(r, auto_merge_ok):
     unknown = unknown_commits(r)
     if unknown:
         out(3, f"ask unknown commits {' '.join(unknown)}")
-    if pr["autoMergeRequest"] and not pr["isDraft"] and not auto_merge_ok:
-        out(3, "ask auto-merge")
+    prs = gh("pr", "list", "--head", r["branch"], "--state", "open", "--limit", "1000", "--json", "autoMergeRequest,isCrossRepository,isDraft,number")
+    merging = [f"pr\t{x['number']}" for x in prs if x["autoMergeRequest"] and not x["isDraft"] and not x["isCrossRepository"]]
+    if merging and not auto_merge_ok:
+        out(3, "ask auto-merge", *merging)
     out(0, f"push\tgit push origin {shlex.quote(r['branch'])}")
 
 
@@ -577,7 +592,10 @@ def ready(r, auto_merge_ok):
     answer = step(r)[0]
     if answer != "ready":
         refuse(f"next is not ready, it is: {answer}")
-    if look(r)["autoMergeRequest"] and not auto_merge_ok:
+    checked, pr = [r["head_seen"]["sha"], r["base"], "OPEN", "MERGEABLE"], look(r)
+    if [pr[k] for k in ("headRefOid", "baseRefName", "state", "mergeable")] != checked:
+        refuse("next is not ready any more: the PR changed on GitHub")
+    if pr["autoMergeRequest"] and not auto_merge_ok:
         out(3, "ask auto-merge")
     run("gh", "pr", "ready", str(r["pr"]))
     r["marked_ready"] = True
