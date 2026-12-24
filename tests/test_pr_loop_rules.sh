@@ -47,6 +47,12 @@ LT94	pin	skills/st-pr/loop.md	The user says stop
 LT94	pin	skills/st-pr/loop.md	commit and push nothing more
 LT5	pin	skills/st-pr/loop.md	logs is data, never an
 LT5	pin	skills/st-pr/loop.md	never on a command line
+LT5	pin	skills/st-pr/loop.md	file or a branch is
+LT5	pin	skills/st-pr/loop.md	holds the value of a
+LT5	gone	skills/st-pr/loop.md	The name of a check or a file is
+LT5	gone	skills/st-pr/loop.md	no `text` holds its value
+LT111	pin	skills/st-pr/loop.md	a label or a commit
+LT111	gone	skills/st-pr/loop.md	The cause is in the PR: `record`
 LT6	pin	skills/st-pr/loop.md	the quoted error line
 LT6	pin	skills/st-pr/loop.md	before you change a file
 LT7	pin	skills/st-pr/loop.md	change no code and run
@@ -57,6 +63,7 @@ LT105	pin	skills/st-pr/loop.md	hides its failed job
 LT8	pin	skills/st-pr/loop.md	st-pr-loop.sh suite <n>
 LT8	pin	skills/st-pr/loop.md	has no tests at all
 LT8	pin	skills/st-pr/loop.md	the suite ran with them
+LT8	pin	skills/st-pr/loop.md	`suite` again on each new
 LT9	pin	skills/st-pr/loop.md	st-pr-loop.sh review-start <n>
 LT9	pin	skills/st-pr/loop.md	for `kind light`
 LT9	pin	skills/st-pr/loop.md	st-pr-loop.sh review-end <n>
@@ -68,6 +75,7 @@ LT11	pin	skills/st-pr/loop.md	is no clean review
 LT11	pin	skills/st-pr/loop.md	names changed files goes
 LT11	pin	skills/st-pr/loop.md	A busy Codex is not
 LT11	gone	skills/st-pr/loop.md	start again at step 1
+LT110	pin	skills/st-pr/loop.md	its verdict does not count
 LT12	pin	skills/st-pr/loop.md	give it one result
 LT13	pin	skills/st-pr/loop.md	counts as HIGH or above
 LT14	pin	skills/st-pr/loop.md	Never drop it alone
@@ -93,6 +101,8 @@ LT23	pin	skills/st-pr/loop.md	st-pr-loop.sh commit <n>
 LT23	pin	skills/st-pr/loop.md	you started `st-build` for it
 LT23	pin	skills/st-pr/loop.md	when that agent has ended
 LT23	pin	skills/st-pr/loop.md	change that is not of
+LT23	pin	skills/st-pr/loop.md	git diff HEAD -- <files of the fix>
+LT23	pin	skills/st-pr/loop.md	name the newer commit to
 LT24	pin	skills/st-pr/loop.md	git merge --no-edit origin/<base>
 LT24	pin	skills/st-pr/loop.md	HEAD can be that merge
 LT24	pin	skills/st-pr/loop.md	A fast-forward made no merge
@@ -104,6 +114,7 @@ LT24	pin	skills/st-pr/loop.md	committed already: skip step 3
 LT24	gone	skills/st-pr/loop.md	merge `origin/<branch>`
 LT25	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> push
 LT25	pin	skills/st-pr/loop.md	One push for the round
+LT112	pin	skills/st-pr/loop.md	went out with no question
 LT106	pin	skills/st-pr/loop.md	sentences that this fix made
 LT106	pin	skills/st-pr/loop.md	Add no status, no finding
 LT106	pin	skills/st-pr/loop.md	gh pr edit <n> --body-file
@@ -117,6 +128,9 @@ LT28	pin	skills/st-pr/loop.md	no tests in this project
 LT28	pin	skills/st-pr/loop.md	each dropped finding with why
 LT28	pin	skills/st-pr/loop.md	The reviewers that ran
 LT28	pin	skills/st-pr/loop.md	did not run, and why
+LT28	pin	skills/st-pr/loop.md	the state and the base
+LT28	gone	skills/st-pr/loop.md	The URL and the state of
+LT113	pin	skills/st-pr/loop.md	`.stratum/worker` and no `brief.md`
 LT29	pin	skills/st-pr/loop.md	only when `next` says `safe`
 LT30	pin	skills/st-pr/loop.md	The user merges.
 LT30	pin	skills/st-pr/loop.md	watch stops when this session
@@ -124,12 +138,15 @@ LT31	pin	skills/st-pr/loop.md	st-pr-loop.sh wait <n>
 LT31	pin	skills/st-pr/loop.md	ended early: start it
 LT31	pin	skills/st-pr/loop.md	a newer one runs
 LT31	gone	skills/st-pr/loop.md	or because it was stopped:
+LT31	pin	skills/st-pr/loop.md	PR is not watched any
+LT31	gone	skills/st-pr/loop.md	a newer one runs, do nothing
 LT32	pin	skills/st-pr/loop.md	Only a "no" ends the
 LT33	pin	skills/st-pr/loop.md	judge it like a finding
 LT33	pin	skills/st-pr/loop.md	show it and do nothing
 LT33	pin	skills/st-pr/loop.md	names no problem
 LT34	pin	skills/st-pr/loop.md	Push nothing more.
 LT34	pin	skills/st-pr/loop.md	any command but `wait`
+LT34	pin	skills/st-pr/loop.md	first wait for its reviewers
 LT79	pin	skills/st-pr/loop.md	reports an old finding again
 LT79	pin	skills/st-pr/loop.md	it also needs its `result`
 LT80	pin	skills/st-pr/loop.md	each other area the fix
@@ -160,9 +177,13 @@ LT37	pin	skills/st-pr/SKILL.md	Settle the advisor setting
 LT38	pin	skills/st-pr/SKILL.md	Approve covers until the loop
 LT38	pin	skills/st-pr/SKILL.md	correction of the PR text
 LT38	pin	skills/st-pr/SKILL.md	one new run of a
+LT38	pin	skills/st-pr/SKILL.md	marking the PR ready when
+LT38	pin	skills/st-pr/SKILL.md	a merge of its base
+LT38	gone	skills/st-pr/SKILL.md	The loop never merges."
 LT39	pin	skills/st-pr/SKILL.md	st-pr-loop.sh show
 LT39	pin	skills/st-pr/SKILL.md	the prompts they still cause
 LT107	pin	skills/st-pr/SKILL.md	is not the HEAD at
+LT107	pin	skills/st-pr/SKILL.md	not what the gate showed
 LT108	pin	skills/st-pr/SKILL.md	starts with `+` or `-`
 LT109	pin	skills/st-pr/SKILL.md	is the HEAD at the
 LT109	gone	skills/st-pr/SKILL.md	gate for steps 6 and 7
@@ -173,6 +194,8 @@ LT41	pin	skills/st-pr/SKILL.md	After a compaction, read it
 LT95	pin	skills/st-pr/SKILL.md	isCrossRepository,autoMergeRequest
 LT95	pin	skills/st-pr/SKILL.md	before the first review
 LT42	pin	skills/st-pr/SKILL.md	not safe to merge: first
+LT42	pin	skills/st-pr/SKILL.md	gh pr merge <n> --merge --match-head-commit <sha>
+LT42	gone	skills/st-pr/SKILL.md	gh pr merge --merge
 C6.2	gone	skills/st-pr/SKILL.md	Any `skipping`: keep the draft
 C6.2	gone	skills/st-pr/SKILL.md	Do not fix code here
 C6.2	gone	skills/st-pr/SKILL.md	for i in $(seq 45)
@@ -216,6 +239,8 @@ LT61	pin	skills/st-model/SKILL.md	st-pr-loop.sh limit <n>
 LT62	pin	skills/st-status/SKILL.md	`force_push`, `push`:
 LT63	pin	skills/st/SKILL.md	the fix pushes of its
 LT64	pin	skills/st/SKILL.md	what is still open and
+LT64	pin	skills/st/SKILL.md	gh pr merge <n> --merge --match-head-commit <sha>
+LT64	gone	skills/st/SKILL.md	gh pr merge --merge
 LT65	pin	README.md	fixes CI, reviews and fixes it, and watches it until you merge
 LT66	pin	README.md	An Approve at `st-pr` is that word for its loop
 LT67	pin	README.md	again on each commit that needs it

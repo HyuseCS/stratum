@@ -94,8 +94,9 @@ The Stratum hook writes `.stratum/st-grant.json` only from words the user typed,
   For a task marked `[lock]`, the test command you pass to `st-verify.sh` is the locked command `bash <plugin root>/scripts/st-lock.sh -- bash -c '<test command>'`, and that `st-verify.sh` call is a Bash call with timeout 600000 ms from the first try. A `FAIL test exited 75` whose output holds a `lock: waited ... ran nothing` line is a lock timeout, not a red test, and a lock timeout is not a try: run the same command again, at most 2 more times, and do not send it back. After the third timeout, stop and report the line to the user.
 - On `Needs a test choice: <why>`, ask the user: say why in short words, and offer a named list of tests or the full suite.
 - Push only when the user says "push". An Approve at the `/stratum:st-pr` gate counts as that word. It counts for the fix pushes of its loop too, until the loop ends.
-- Every merge into main goes through its GitHub PR (`gh pr merge --merge`), never a local merge
-  into main. Never merge a PR before the user says they tested it. When the user says to
+- Every merge into main goes through its GitHub PR, never a local merge into main. It names the
+  commit that you checked or showed: `gh pr merge <n> --merge --match-head-commit <sha>`.
+  Never merge a PR before the user says they tested it. When the user says to
   merge a PR that is not safe to merge, first show what is still open and ask again; a second yes
   is the word to merge. A session that works a branch
   toward main opens the PR itself with `/stratum:st-pr` and stays open until the PR is merged.
