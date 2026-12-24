@@ -524,8 +524,8 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, 
     if sub == "update-ref" or sub == "branch" and ("--force" in args or any(short_has(args, c) for c in "fMC")) \
             or sub in ("fetch", "pull") and any(":" in a for a in [a for a in args if not a.startswith("-")][1:]):
         return "ask", f"git {sub} moves a local branch without a commit."
-    if sub == "worktree" and args[:1] in (["remove"], ["prune"]):
-        return destructive(f"worktree_{args[0]}", f"git worktree {args[0]} deletes a worktree; it needs the user's OK.")
+    if sub == "worktree" and (op := next((a for a in args if a in ("remove", "prune")), "")):
+        return destructive(f"worktree_{op}", f"git worktree {op} deletes a worktree; it needs the user's OK.")
     if sub in ("merge", "pull", "cherry-pick", "revert", "am") and elsewhere:
         return "ask", f"git {sub} may target another folder or branch."
     if sub == "rebase":
