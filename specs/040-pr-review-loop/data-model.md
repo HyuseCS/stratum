@@ -14,7 +14,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common 
 | `ci` | `yes` or `no` | The repo runs its tests on this PR |
 | `tests_check` | list of pairs, `none` or null | The checks that run the project's tests, each as a name and its workflow, both as the session gave them (D87, D90). `none`: the session said that no check of this PR runs them. null: not said yet for the head commit. Each new head commit on GitHub makes it null (D95) |
 | `suite` | map sha to `pass`, `fail` | Result of a full test suite run on that commit. The session names the commit (D67) |
-| `suite_ok` | list of sha | Commits where the user said "go on" after a skipped or missing test check (D37, D38), or when CI did not start (D97). It lets `suite` stand in for the check on that commit. Alone it passes nothing: `suite` must also have `pass` for the commit |
+| `suite_ok` | list of sha | Commits where the user said "go on" after a skipped or missing test check (D37, D38), or when CI did not start (D97). It lets `suite` stand in for the check on that commit. Alone it passes nothing: `suite` must also have `pass` for the commit. With `fail` there, a test check that passes later does not count (D102) |
 | `no_tests` | sha or null | The commit for which the user's yes to go on in a project with no tests at all counts (D40, D88). Set by `suite none` to the commit of `head_seen` (D89) |
 | `marked_ready` | true, false | This run marked the PR ready, or saw it ready at `start` or in a later look. No second ready mark in this run |
 | `reviews`, `ci_fixes` | number | The two counts of FR-022. Only `continue` sets one to 0. One push counts as one CI fix, whatever number of checks it repairs (D71) |

@@ -106,7 +106,7 @@ It goes on only when the project's tests passed on the head commit (FR-024, D38)
 | A check in bucket `pending` | `wait checks` |
 | `ci` is `yes`, no workflow run on this commit, whatever app checks say, and this commit is not in `suite_ok`: less than 30 minutes since `head_seen` | `wait checks` |
 | The same, 30 minutes or more | `ask no-checks` |
-| `ci` is `yes`, `tests_check` has names, and for each saved pair of a name and a workflow, each check of that workflow that the name fits passed, with at least one per pair (D87). A check that links to a workflow run of another commit did not pass (D86) | Goes on, and the output names each skipped check |
+| `ci` is `yes`, `tests_check` has names, and for each saved pair of a name and a workflow, each check of that workflow that the name fits passed, with at least one per pair (D87). A check that links to a workflow run of another commit did not pass (D86). Not when this commit is in `suite_ok` and `suite` has `fail` for it: then the rows below hold (D102) | Goes on, and the output names each skipped check |
 | Less than 2 minutes since `head_seen` | `wait checks` |
 | The suite may stand in: `ci` is `no`, or this commit is in `suite_ok`. `suite` has `pass` for this commit | Goes on, and the output names each skipped check |
 | The same, `suite` has `fail` | `ci full test suite` |
@@ -290,4 +290,5 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PW22 | GitHub shows the old head with green checks at the first read and the new head at the second one: `wait checks` | 005, 024 |
 | PW23 | Two failed runs, a rerun of the first, its attempt 2 still runs: `wait checks`, not `ci` | 005 |
 | PW24 | `go-on` after `ask no-checks`, then the test check passes on this commit: `suite`, because the user agreed to the suite | 024 |
+| PW27 | `go-on` and `suite fail` on this commit, then the named test check passes on it: `ci full test suite`, never `ready` or `safe`. After `suite pass`: goes on. Two rows: after `ask no-checks` the runs come back green, and after `ask skipped` the check ran again. With `suite fail` and no `go-on`, or a `go-on` and no result: the check counts, goes on. After a new `start`, which clears `suite_ok`: goes on (D102) | 024 |
 | PW26 | After `rerun`, GitHub does not list this run any more. Its failed check is still there: `ci <name> app`. The check is gone too, and each other check passed: goes on, never `wait checks` for ever (D93) | 005 |
