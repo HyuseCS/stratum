@@ -59,6 +59,10 @@ LT6	pin	skills/st-pr/loop.md	before you change a file
 LT7	pin	skills/st-pr/loop.md	change no code and run
 LT7	pin	skills/st-pr/loop.md	with the source
 LT7	pin	skills/st-pr/loop.md	One time per run id
+LT7	pin	skills/st-pr/loop.md	its run id from the
+LT7	pin	skills/st-pr/loop.md	when another check fails because
+LT7	gone	skills/st-pr/loop.md	the run id of the output
+LT7	gone	skills/st-pr/loop.md	another check of that run
 LT105	pin	skills/st-pr/loop.md	`no jobs`
 LT105	pin	skills/st-pr/loop.md	hides its failed or cancelled
 LT105	pin	skills/st-pr/loop.md	or another PR of this
@@ -212,6 +216,9 @@ LT100	gone	skills/st-pr/loop.md	Are they the user's?
 LT100	gone	skills/st-pr/loop.md	for their findings again
 LT23	pin	skills/st-pr/loop.md	commit of step 4
 LT82	pin	skills/st-pr/loop.md	no double quotes around a
+LT82	pin	skills/st-pr/loop.md	what a check runs
+LT82	pin	skills/st-pr/loop.md	they are in this commit
+LT82	pin	skills/st-pr/loop.md	the last answer from memory
 LT42	pin	skills/st-pr/SKILL.md	`safe <sha>` with this commit
 LT42	pin	skills/st-pr/SKILL.md	then, and ask again
 LT64	pin	skills/st/SKILL.md	has a newer one: ask
@@ -221,7 +228,8 @@ LT104	pin	skills/st-pr/loop.md	stops with no conflict
 LT101	pin	skills/st-pr/SKILL.md	note HEAD
 LT102	pin	README.md	behind a program that it does not know
 LT81	pin	skills/st-pr/loop.md	The "go on" alone is
-LT81	pin	skills/st-pr/loop.md	name all test checks again
+LT81	gone	skills/st-pr/loop.md	name all test checks again
+LT81	gone	skills/st-pr/loop.md	test check a new name
 LT35	pin	skills/st-pr/loop.md	The loop never merges.
 LT35	pin	skills/st-pr/loop.md	a comment or a status
 LT36	pin	skills/st-pr/SKILL.md	reviewed and fixed until
