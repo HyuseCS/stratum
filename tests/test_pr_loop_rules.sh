@@ -81,7 +81,14 @@ LT8	pin	skills/st-pr/loop.md	use `none` again
 LT9	pin	skills/st-pr/loop.md	st-pr-loop.sh review-start <n>
 LT9	pin	skills/st-pr/loop.md	for `kind light`
 LT9	pin	skills/st-pr/loop.md	st-pr-loop.sh review-end <n>
-LT9	pin	skills/st-pr/loop.md	each finding of each reviewer
+LT9	pin	skills/st-pr/loop.md	As soon as CodeRabbit finished
+LT9	pin	skills/st-pr/loop.md	<n> <file> --coderabbit done
+LT9	pin	skills/st-pr/loop.md	each finding of the other
+LT9	gone	skills/st-pr/loop.md	each finding of each reviewer
+LT9	gone	skills/st-pr/loop.md	at its end when CodeRabbit
+LT9	gone	skills/st-pr/loop.md	Never use `record` for a review
+LT10	pin	skills/st-pr/loop.md	the known findings of Codex
+LT10	pin	skills/st-pr/loop.md	finish step 4, then end
 LT10	pin	skills/st-pr/loop.md	beside the review
 LT10	pin	skills/st-pr/loop.md	tell the user and keep
 LT10	pin	skills/st-pr/loop.md	no reviewer runs any more
@@ -89,6 +96,8 @@ LT11	pin	skills/st-pr/loop.md	is no clean review
 LT11	pin	skills/st-pr/loop.md	names changed files goes
 LT11	pin	skills/st-pr/loop.md	A busy Codex is not
 LT11	gone	skills/st-pr/loop.md	start again at step 1
+LT11	pin	skills/st-pr/loop.md	what CodeRabbit found is in
+LT11	gone	skills/st-pr/loop.md	the file holds what CodeRabbit
 LT110	pin	skills/st-pr/loop.md	its verdict does not count
 LT12	pin	skills/st-pr/loop.md	give it one result
 LT13	pin	skills/st-pr/loop.md	counts as HIGH or above
