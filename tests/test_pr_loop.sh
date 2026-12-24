@@ -180,7 +180,7 @@ for kind in cut empty link; do
   esac
   keep
   list
-  for c in 'next 7' 'look 7' "start 7 --head $(head_sha) --ci yes" 'show 7' 'review-start 7' "commit 7 $(head_sha) merge" "record 7 $PRW/list.json"; do
+  for c in 'next 7' look "start 7 --head $(head_sha) --ci yes" 'show 7' 'review-start 7' "commit 7 $(head_sha) merge" "record 7 $PRW/list.json"; do
     # shellcheck disable=SC2086
     loop $c
     check "PL7 a record that is $kind, '${c%% *}': exit 1, the same bytes" '[ "$rc" = 1 ] && [[ $one == "no answer: "* ]] && kept && { [ "$kind" != link ] || [ -L "$REC" ]; }'
@@ -2379,16 +2379,36 @@ for how in red green; do
   loop next 7
   is "PL73 the next look after $how checks" 4 'end closed'
 done
+mv "$PRBIN/gh" "$PRBIN/gh-real"
+cat > "$PRBIN/gh" <<'FAKE'
+#!/usr/bin/env bash
+"${0%/*}/gh-real" "$@" || exit
+[ "$1 $2" != 'pr list' ] || mv "$PRW/gh/later.json" "$PRW/gh/pr-7.json"
+FAKE
+chmod +x "$PRBIN/gh"
+for how in closed merged; do
+  load tosend
+  cp "$PRW/gh/pr-7.json" "$PRW/open.json"
+  "pr_$how"
+  mv "$PRW/gh/pr-7.json" "$PRW/gh/later.json"
+  mv "$PRW/open.json" "$PRW/gh/pr-7.json"
+  loop check 7 push
+  ended=$out
+  check "PL73 $how after the auto-merge list of check push: the end, and no push" '[ "$rc" = 4 ] && [ "$one" = "end $how" ] && ! has "git push"'
+  loop next 7
+  check "PL73 $how after the auto-merge list: the facts of next" '[ "$rc" = 4 ] && [ "$out" = "$ended" ]'
+done
+mv "$PRBIN/gh-real" "$PRBIN/gh"
 
 looks_like_next() {
   keep
   SID=sess-B
-  loop look 7
+  loop look
   seen=$out
-  check "PL75 look at a PR with $1, from another session" '[ "$rc" = '"$2"' ] && [ "$one" = "'"$3"'" ] && kept'
+  check "PL75 look at a PR with $1, from another session" '[ "$rc" = '"$2"' ] && [ "$one" = "7${TAB}'"$3"'" ] && kept'
   SID=sess-A
   loop next 7
-  check "PL75 next of the owner with $1: the same lines" '[ "$rc" = '"$2"' ] && [ "$out" = "$seen" ]'
+  check "PL75 next of the owner with $1: the same lines" '[ "$rc" = '"$2"' ] && [ "7$TAB$out" = "$seen" ]'
 }
 load safe
 looks_like_next 'nothing to do' 0 "safe $(head_sha)"
@@ -2407,8 +2427,32 @@ looks_like_next 'a merge' 4 'end merged'
 load secret
 looks_like_next 'an open secret' 3 'ask secret F1'
 load new
+loop look
+check "PL75 look with no record: refused, and it makes none" 'refused && has "no loop record for PR 7" && [ ! -e "$REC" ]'
+load safe
 loop look 7
-check "PL75 look with no record: refused, and it makes none" 'refused && [ ! -e "$REC" ]'
+check "PL75 look with a number: usage" '[ "$rc" = 2 ] && [[ $one == "usage: "* ]]'
+gh_pr 10
+loop look
+check "PL75 only the older PR of the branch has a record: refused" 'refused && has "no loop record for PR 10"'
+cp "$PRW/gh/checks-7.json" "$PRW/gh/checks-10.json"
+loop start 10 --head "$(head_sha)" --ci yes
+loop tests 10 unit-tests CI
+loop look
+is "PL75 two open PRs of the branch: the higher number" 0 "10${TAB}review full"
+pr_closed 10
+loop look
+is "PL75 the higher number is closed and the other one is open" 4 "10${TAB}end closed"
+pr_set '.isCrossRepository=true' 10
+loop look
+is "PL75 a PR of another repository does not count" 0 "7${TAB}safe $(head_sha)"
+co checkout -q -b feat/y
+loop look
+check "PL75 the branch has no PR: refused" 'refused && has "feat/y has no PR"'
+co checkout -q --detach
+clear_log
+loop look
+check "PL75 no branch is checked out: refused, and GitHub is not asked" 'refused && has "no branch is checked out" && [ "$(gh_count pr)" = 0 ]'
 
 load start
 review done "$(finding codex HIGH "$A")"
@@ -2506,6 +2550,30 @@ co reset -q --hard HEAD~1
 loop check 7 push
 check "PL77 a removed commit that comes back while check push runs: the push names the checked one" '[ "$rc" = 0 ] && [ "$one" = "$checked" ] && [ "$(send)" != "$checked" ]'
 mv "$PRBIN/gh-real" "$PRBIN/gh"
+
+load safe
+record "$(with "$(finding comment MEDIUM "$A")" '.result="real"')"
+save medium
+commit a.py
+ship
+note F1
+check "PL78 a fix that was on GitHub before its record: taken" '[ "$rc" = 0 ] && rec_is ".findings[0].result == \"fixed\""'
+loop next 7
+is "PL78 then a full review" 0 'review full'
+load medium
+commit a.py
+loop check 7 push
+is "PL78 the same commit, not pushed and not recorded: check push asks" 3 "ask unknown commits $(head_sha)"
+loop continue 7 commits "$(head_sha)"
+note F1
+ship
+loop next 7
+is "PL78 after the yes, its record and its push: a full review too" 0 'review full'
+load medium
+fix a.py F1
+ship
+loop next 7
+is "PL78 made and recorded by the loop before its push: a light review" 0 'review light'
 
 calls_in() { jq -e -s "any(.[]; .[:2] == [\"pr\",\"view\"]) and any(.[]; .[:2] == [\"pr\",\"checks\"]) and any(.[]; . == [\"pr\",\"ready\",\"7\"]) and any(.[]; .[:2] == [\"run\",\"list\"]) and any(.[]; .[0] == \"api\")" "$1" > /dev/null; }
 all_gh=$tmp/all-gh.log all_git=$tmp/all-git.log

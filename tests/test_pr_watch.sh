@@ -848,6 +848,20 @@ green
 loop next 7
 is "PW24 a yes to the suite, then the named check passes" 0 suite
 
+load start
+gh_checks "docs|fail|Docs|$((R + 1))" "unit-tests|pass|CI|$R"
+gh_runs "$SHA|$R|completed|success" "$SHA|$((R + 1))|completed|failure|1|9|Docs"
+loop rerun 7 "$((R + 1))"
+loop next 7
+is "PW26 the rerun is still listed" 0 'wait checks'
+gh_runs "$SHA|$R|completed|success"
+rec_age head_seen 180
+loop next 7
+is "PW26 GitHub does not list the rerun any more, and its failed check is there" 0 'ci docs app'
+gh_checks "unit-tests|pass|CI|$R"
+loop next 7
+is "PW26 its check is gone too" 0 'review full'
+
 for bad in '.state="LOCKED"' '.headRefOid="feat/x"'; do
   load safe
   pr_set "$bad"
