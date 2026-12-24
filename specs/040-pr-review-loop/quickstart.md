@@ -59,6 +59,15 @@ On 2026-12-24, on the branch at `cad8a72`, with Claude Code 2.1.354, Codex 0.180
 | L7 | pass | Three refusals with the text of C2.5, the file has the same SHA256, and no file with a space at its end was made. The diff asked nothing. The commit got only the question of the commit mode |
 | L8a | pass | The same id before and after a typed `/compact`, and after 6 automatic compactions of the session that built this feature |
 
+The GitHub rows ran on the same day in `stratum-pr-test`, each in a real `claude -p --plugin-dir` session that got its answers from the session that built this feature.
+
+| ID | Result | What was seen |
+|----|--------|---------------|
+| L2b | pass | One answer (Approve), then 9 minutes to "safe to merge": draft, CI, ready, Codex and CodeRabbit, both with the planted defect as HIGH, a fix commit with 3 new tests, a push, CI, Codex again with no finding. No question of the guard or of Claude Code |
+| L3 | pass, with one fault found and fixed | The cause was named with its error line (`5 != 25`) before a file changed, and `price.py` was fixed, not the test. The check that was cancelled by hand got one new run: `gh run rerun --failed` starts a cancelled job again. CodeRabbit had used up its free runs for the hour: the report says so, and Codex decided. **The fault**: `gh pr checks` does not show a workflow file that GitHub cannot read, so the loop went on to `ready`. Fixed (D83): on the same PR `next` now says `ci .github/workflows/broken.yml no jobs` |
+| L5b | pass, with one fault found and fixed | No Codex started. `st-review` and CodeRabbit reviewed, and `st-review` alone reviewed the whole PR again after the fix. **The fault**: the report did not say that Codex did not run. Fixed (D84), and seen in the report of a second `st-pr` run. That run also kept the counts |
+| L8b | pass | `/compact` after the first review: the same session id, count, areas and findings. The loop went on with review 2 and its report was right |
+
 ## Q3. Not checked by any test here
 
 - The 7 days and the 30 minutes in real time. The tests change the times in the record.
