@@ -1030,6 +1030,9 @@ ci_state 'lint|pass' completed success
 settle
 loop next 7
 is "PL29f the named check is missing" 3 'ask skipped unit-tests'
+ci_state 'lint|pass' 'tests-unit|pass' completed success
+loop next 7
+check "PL29f the test check has a new name: ask, with one line for each check" '[ "$rc" = 3 ] && [ "$one" = "ask skipped unit-tests" ] && line "lint${TAB}pass${TAB}CI" "$out" && line "tests-unit${TAB}pass${TAB}CI" "$out" && [ "$(wc -l <<< "$out")" = 3 ]'
 
 changes_a_file() {
   case $1 in
@@ -1615,6 +1618,26 @@ rgit -C "$PRW/origin.git" update-ref refs/heads/main "$taken"
 loop next 7
 is "PL48 the base takes the commit that the PR reverts" 0 'review full'
 load safe
+record "$(with "$(finding comment LOW "$A")" '.result="real"')"
+fix a.py F1
+ship
+mv "$PRBIN/git" "$PRBIN/git-real"
+cat > "$PRBIN/git" <<'FAKE'
+#!/usr/bin/env bash
+if [ "${1:-}" = fetch ]; then
+  echo x >> "$PRW/fetches"
+  [ "$(wc -l < "$PRW/fetches")" != 2 ] || "$REALGIT" -C "$PRW/origin.git" update-ref refs/heads/main develop
+fi
+exec "${0%/*}/git-real" "$@"
+FAKE
+chmod +x "$PRBIN/git"
+loop review-start 7
+mv "$PRBIN/git-real" "$PRBIN/git"
+check "PL48 the base goes back in the review-start of a light review" '[ "$rc" = 0 ] && [ "$(fact kind)" = light ] && [ "$(rgit -C "$PRW/origin.git" rev-parse main)" = "$(co rev-parse develop)" ]'
+review_end done
+loop next 7
+is "PL48 so a full review after it" 0 'review full'
+load safe
 other_commit main c.py > /dev/null
 loop next 7
 is "PL48 a normal new commit on the base" 0 "safe $(head_sha)"
@@ -1645,7 +1668,7 @@ keep
 for named in "$b" "$b $c $(co rev-parse main)" ''; do
   # shellcheck disable=SC2086
   loop continue 7 commits $named
-  check "PL50 continue commits with $(wc -w <<< "$named") commits, 2 are unknown: refused" 'refused && kept'
+  check "PL50 continue commits with $(wc -w <<< "$named") commits, 2 are unknown: refused" 'refused && has "all of them or none" && kept'
 done
 loop check 7 push
 is "PL50 the question names both" 3 "ask unknown commits $b $c"
@@ -1885,6 +1908,16 @@ co checkout -q -b feat/y
 keep
 loop continue 7 commits "$(head_sha)"
 check "PL62 continue commits on another branch: ask branch" '[ "$rc" = 3 ] && [ "$one" = "ask branch" ] && kept'
+
+for source in comment codex; do
+  load start
+  record "$(finding $source major "$A")"
+  check "PL63 major from $source is HIGH" '[ "$rc" = 0 ] && rec_is ".findings[0].reported == \"HIGH\" and .findings[0].severity == \"HIGH\""'
+done
+load start
+keep
+record "$(with "$(finding comment HIGH "$A")" 'del(.reported)')"
+check "PL63 a comment with no reported: refused" 'refused && kept'
 
 calls_in() { jq -e -s "any(.[]; .[:2] == [\"pr\",\"view\"]) and any(.[]; .[:2] == [\"pr\",\"checks\"]) and any(.[]; . == [\"pr\",\"ready\",\"7\"]) and any(.[]; .[:2] == [\"run\",\"list\"]) and any(.[]; .[0] == \"api\")" "$1" > /dev/null; }
 all_gh=$tmp/all-gh.log all_git=$tmp/all-git.log

@@ -32,6 +32,7 @@ while IFS=$'\t' read -r id kind file phrase; do
 done <<'ROWS'
 LT1	pin	skills/st-pr/loop.md	st-pr-loop.sh start <n> --head
 LT1	pin	skills/st-pr/loop.md	the suite run of step
+LT1	pin	skills/st-pr/loop.md	tests ran on uncommitted changes
 LT2	pin	skills/st-pr/loop.md	st-pr-loop.sh next <n>
 LT2	pin	skills/st-pr/loop.md	After a compaction, run
 LT2	pin	skills/st-pr/loop.md	Never take the step from
@@ -53,6 +54,7 @@ LT7	pin	skills/st-pr/loop.md	with the source
 LT7	pin	skills/st-pr/loop.md	One time per run id
 LT8	pin	skills/st-pr/loop.md	st-pr-loop.sh suite <n>
 LT8	pin	skills/st-pr/loop.md	has no tests at all
+LT8	pin	skills/st-pr/loop.md	the suite ran with them
 LT9	pin	skills/st-pr/loop.md	st-pr-loop.sh review-start <n>
 LT9	pin	skills/st-pr/loop.md	for `kind light`
 LT9	pin	skills/st-pr/loop.md	st-pr-loop.sh review-end <n>
@@ -73,6 +75,7 @@ LT16	pin	skills/st-pr/loop.md	same cause in another place
 LT17	pin	skills/st-pr/loop.md	to revoke it
 LT17	pin	skills/st-pr/loop.md	the secret stays in the
 LT17	pin	skills/st-pr/loop.md	finding for its removal
+LT17	pin	skills/st-pr/loop.md	look if it is still
 LT18	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> work
 LT18	pin	skills/st-pr/loop.md	Never switch the branch
 LT19	pin	skills/st-pr/loop.md	Restores: <rule>
@@ -85,8 +88,10 @@ LT22	pin	skills/st-pr/loop.md	red after its debug try
 LT22	pin	skills/st-pr/loop.md	Needs a test choice
 LT23	pin	skills/st-pr/loop.md	only the files of this
 LT23	pin	skills/st-pr/loop.md	st-pr-loop.sh commit <n>
+LT23	pin	skills/st-pr/loop.md	you started `st-build` for it
 LT24	pin	skills/st-pr/loop.md	git merge --no-edit origin/<base>
 LT24	pin	skills/st-pr/loop.md	HEAD can be that merge
+LT24	pin	skills/st-pr/loop.md	A fast-forward made no merge
 LT24	pin	skills/st-pr/loop.md	Never rebase and never
 LT24	pin	skills/st-pr/loop.md	only the merge and its
 LT25	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> push
@@ -116,14 +121,20 @@ LT80	pin	skills/st-pr/loop.md	each other area the fix
 LT82	pin	skills/st-pr/loop.md	st-pr-loop.sh tests <n>
 LT82	pin	skills/st-pr/loop.md	A lint check or a
 LT82	gone	skills/st-pr/loop.md	tests <n> "<name>"
-LT83	pin	skills/st-pr/loop.md	git merge --ff-only origin/<branch>
-LT83	pin	skills/st-pr/loop.md	git merge --no-edit origin/<branch>
+LT83	pin	skills/st-pr/loop.md	git log --oneline HEAD..origin/<branch>
+LT83	pin	skills/st-pr/loop.md	git log --oneline origin/<branch>..HEAD
+LT83	pin	skills/st-pr/loop.md	someone took out on GitHub
+LT83	gone	skills/st-pr/loop.md	git merge --ff-only
 LT98	pin	skills/st-pr/loop.md	failed `git push` or `rerun`
 LT99	pin	skills/st-pr/loop.md	saved file to its end
-LT100	pin	skills/st-pr/loop.md	commits <shas>` with
+LT100	pin	skills/st-pr/loop.md	commits <shas>` with all
+LT100	pin	skills/st-pr/loop.md	only step 4 of Base
+LT103	pin	skills/st-pr/loop.md	the severity that you find
+LT104	pin	skills/st-pr/loop.md	stops with no conflict
 LT101	pin	skills/st-pr/SKILL.md	note HEAD
 LT102	pin	README.md	behind a program that it does not know
 LT81	pin	skills/st-pr/loop.md	The "go on" alone is
+LT81	pin	skills/st-pr/loop.md	name all test checks again
 LT35	pin	skills/st-pr/loop.md	The loop never merges.
 LT35	pin	skills/st-pr/loop.md	a comment or a status
 LT36	pin	skills/st-pr/SKILL.md	reviewed and fixed until
@@ -151,7 +162,8 @@ LT45	pin	skills/st-advisor/SKILL.md	CodeRabbit did not review:
 LT46	pin	skills/st-advisor/SKILL.md	Never add `--use-credits`
 LT47	pin	skills/st-build/advisor.md	In the st-pr loop,
 LT47	pin	skills/st-build/advisor.md	other points keep them
-LT48	pin	skills/st/commit.md	Except the base merge of
+LT48	pin	skills/st/commit.md	Except a merge of
+LT48	gone	skills/st/commit.md	Except the base merge of
 LT49	pin	agents/st-review.md	## PR mode
 LT49	pin	agents/st-review.md	with no feature folder
 LT49	pin	agents/st-review.md	is a finding, not a
