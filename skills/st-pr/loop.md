@@ -135,7 +135,7 @@ After a compaction, HEAD can be that merge already: do only step 4.
 - Report when `next` says `safe`, after each push of the watch, at each stop to ask, and at the end of the loop.
 - At most 5 short, simple lines on what happened. Then, from `show` and the last output:
   - The URL and the state of the PR.
-  - The reviewers that ran, or that no new review was due, and the two counts.
+  - The reviewers that ran, or that no new review was due. Each of Codex and CodeRabbit that did not run, and why. The two counts.
   - Each fixed finding with its commit, each dropped finding with why, each listed one with why not, and what is open.
   - Each skipped check, and each changed file that is not committed.
   - With the fact line `no tests in this project`: the project has no tests.
