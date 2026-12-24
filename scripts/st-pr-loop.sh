@@ -162,23 +162,30 @@ def counts(r):
     return [f"reviews\t{r['reviews']} of {n}", f"ci fixes\t{r['ci_fixes']} of {n}", *message]
 
 
+def see(r, head):
+    seen = r["head_seen"] and r["head_seen"]["sha"]
+    if seen == head:
+        return
+    if seen and rev(seen) and within(head, seen):
+        gone = git("rev-list", f"{head}..{seen}").split()
+        r["commits"] = [c for c in r["commits"] if c["sha"] not in gone]
+        r["gate_head"] = head if r["gate_head"] in gone else r["gate_head"]
+    r["head_seen"] = {"sha": head, "time": int(time.time())}
+
+
 def look(r):
     pr = gh("pr", "view", str(r["pr"]), "--json", "autoMergeRequest,baseRefName,headRefName,headRefOid,isDraft,mergeable,state")
     if pr["state"] not in ("OPEN", "MERGED", "CLOSED") or type(pr["isDraft"]) is not bool or not re.fullmatch(r"[0-9a-f]{40,64}", pr["headRefOid"]):
         raise NoAnswer("gh pr view: a value that this script does not know")
     r["branch"], r["base"] = pr["headRefName"], pr["baseRefName"]
     r["marked_ready"] = r["marked_ready"] or not pr["isDraft"]
-    head, seen = pr["headRefOid"], r["head_seen"] and r["head_seen"]["sha"]
-    if head == seen:
+    head = pr["headRefOid"]
+    if pr["state"] != "OPEN" or r["head_seen"] and r["head_seen"]["sha"] == head:
         return pr
-    if seen and pr["state"] == "OPEN" and rev(seen) and within(head, seen):
+    if r["head_seen"]:
         fetch(r["branch"])
-        if rev(ORIGIN + r["branch"]) != head:
-            return pr
-        gone = git("rev-list", f"{head}..{seen}").split()
-        r["commits"] = [c for c in r["commits"] if c["sha"] not in gone]
-        r["gate_head"] = head if r["gate_head"] in gone else r["gate_head"]
-    r["head_seen"] = {"sha": head, "time": int(time.time())}
+    if not r["head_seen"] or rev(ORIGIN + r["branch"]) == head:
+        see(r, head)
     return pr
 
 
@@ -573,9 +580,10 @@ def check_push(r, auto_merge_ok):
     pr = look(r)
     if pr["state"] != "OPEN":
         out(4, f"end {pr['state'].lower()}")
-    save(r)
     on_branch(r)
     fetch(r["branch"], r["base"])
+    see(r, rev(ORIGIN + r["branch"]))
+    save(r)
     if not within(ORIGIN + r["branch"], "HEAD"):
         out(3, "ask remote commits", *git("rev-list", f"HEAD..{ORIGIN}{r['branch']}").split())
     unknown = unknown_commits(r)
