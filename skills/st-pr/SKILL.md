@@ -18,7 +18,7 @@ When they differ, stop and tell the user both names and the command that sets th
    which base they meant, offering the closest names from `git branch -r`.
 3. Stop and tell the user when the current branch is the base, or
    `git log origin/<base>..HEAD` is empty.
-4. List the PRs of the branch in two calls, each with `--json number,state,url,baseRefName,headRefOid,headRepositoryOwner,isCrossRepository`.
+4. List the PRs of the branch in two calls, each with `--json number,state,url,baseRefName,headRefOid,headRepositoryOwner,isCrossRepository,autoMergeRequest,isDraft`.
    First `gh pr list --head <branch> --state open` for the open PRs.
    Then `gh pr list --head <branch> --state all --limit 200` for the closed and merged PRs only. It lists the newest first.
    The rules below hold for both lists, and each PR is named one time.
@@ -80,6 +80,7 @@ Note the output of `git rev-parse HEAD`: it is the HEAD at the gate for step 7.
 Show: the body in full, the title, the base, what happens to an existing PR, and the warnings
 (flagged subjects, unverified claims).
 When step 1.4 named an open PR of this repository to another base, say in one line that the push also updates that PR.
+An open PR that the push updates is no draft and has an `autoMergeRequest`: say in one line that GitHub can merge it by itself after the push of step 6, before the first review, and name `gh pr merge <n> --disable-auto`.
 Show too:
 - "Approve covers until the loop ends: the reviews by outside services (OpenAI, CodeRabbit), the fix commits, the fix pushes to this branch, and one new run of a failed check. The loop never merges."
 - The `reviews` and `ci fixes` lines of `bash <plugin root>/scripts/st-pr-loop.sh show <n>` (a new PR: no `<n>`), for example "3 of 5 reviews used".
@@ -105,6 +106,7 @@ say where it is, and stop.
 ## 7. Loop
 
 Read `<plugin root>/skills/st-pr/loop.md` with the Read tool and follow it, for each new, updated and reopened PR, whatever its size, lane or files. The read fails: stop and tell the user.
+After a compaction, read it again before the next step.
 End each report that says "safe to merge" with: Ready for you to test. I merge only on your word.
 
 ## Always
