@@ -684,7 +684,9 @@ def suite(r, how, sha):
     if how in ("pass", "fail"):
         if len(sha) < 7 or not head.startswith(sha):
             refuse(f"HEAD is {head}, not {esc(sha)}")
-        changed = [x for x in dirty("normal") if not x.startswith(".stratum/")]
+        worker = os.path.isfile(f"{TOP}/.stratum/worker")
+        changed = [x for x in dirty("normal") if not x.startswith(".stratum/")
+            and not (worker and re.fullmatch(r"(brief|result(-round[0-9]+)?)\.md", x))]
         if changed:
             refuse(f"changed files {names(changed)}")
         r["suite"][head] = how
