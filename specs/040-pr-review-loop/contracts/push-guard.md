@@ -83,7 +83,7 @@ All methods of `WorkerPushTest` stay as they are and stay green. New rows:
 
 While the mode of C2.1 is `auto` in a normal session:
 
-- Each `git remote` form asks but the four read forms: no word, `-v`, `show` and `get-url`. It is the test of today (`args[0] not in ("show", "get-url")`) with one more condition for it, not a list of write forms. Redirects are taken out before the test, for a normal session only (D53). Text: `A git remote change asks while push is auto.`
+- Each `git remote` form asks but the four read forms: no word, `-v`, `show` and `get-url`. It is the test of today (`args[0] not in ("show", "get-url")`) with one more condition for it, not a list of write forms. Redirects are taken out before the test, for a normal session only (D53). A redirect whose target has a `$`, a backtick, a `(` or a `!` stays in, because the shell can build more words from it: the command then asks. `{name}>` counts as a redirect only with a shell name between the braces, so a brace list does not. Text: `A git remote change asks while push is auto.`
 - Each `git symbolic-ref` that can write or delete asks. It is the test that the guard already has for this command (in the function `check()`): not exactly one name, a `$` in it, or a delete. A `{` and a backtick count like the `$`. A read of one plain name asks nothing. Text: `A git symbolic-ref change asks while push is auto.` It could move `origin/HEAD` and so take away the stop of NG7.
 
 The conditions and the text for a worker session stay.
@@ -91,8 +91,8 @@ The conditions and the text for a worker session stay.
 | Row | Case | Answer |
 |-----|------|--------|
 | NG27 | `git remote set-url` with mode `auto` from the guard file, from the main checkout, from the plugin option: one row each | ask, the new text |
-| NG34 | mode `auto`, from each of the three places: `git remote` with `add`, `rename`, `remove`, `rm`, `set-head`, `set-branches`, `prune`, `update`, and `-v update` | ask, the new text |
-| NG35 | mode `auto`, from each of the three places: `git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/x`, the same with `-m x` in front, `-d refs/remotes/origin/HEAD`, `--delete refs/remotes/origin/HEAD`, `R="refs/remotes/origin/HEAD refs/remotes/origin/x"; git symbolic-ref $R`, `git symbolic-ref refs/remotes/origin/{HEAD,x}` | ask, the new text |
+| NG34 | mode `auto`, from each of the three places: `git remote` with `add`, `rename`, `remove`, `rm`, `set-head`, `set-branches`, `prune`, `update`, and `-v update`. The same with a redirect that hides a word: `>$(mktemp) set-url origin x`, `{set-url,origin,x}>/dev/null` | ask, the new text |
+| NG35 | mode `auto`, from each of the three places: `git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/x`, the same with `-m x` in front, `-d refs/remotes/origin/HEAD`, `--delete refs/remotes/origin/HEAD`, `R="refs/remotes/origin/HEAD refs/remotes/origin/x"; git symbolic-ref $R`, `git symbolic-ref refs/remotes/origin/{HEAD,x}`, `git symbolic-ref refs/remotes/origin/HEAD >$(mktemp) refs/remotes/origin/x` | ask, the new text |
 | NG36 | mode `auto`: `git symbolic-ref HEAD`, `--short HEAD`, `-q refs/remotes/origin/HEAD`. Mode `ask`: the first form of NG35 | nothing, as today |
 | NG28 | mode `ask`: `git remote set-url` | as today |
 | NG29 | mode `auto`: the four read forms, and `git remote -v 2>/dev/null` and `git remote 2>/dev/null` (D53) | nothing |
