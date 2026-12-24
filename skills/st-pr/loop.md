@@ -27,7 +27,8 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 | `ask limit reviews`, also with ids | The reviews are at the limit. Only for a MEDIUM or LOW: you can also list it (Judge) and go on | `reviews` |
 | `ask limit ci` | The cause that you found, and what you tried | `ci` |
 | `ask review failed` | Why the reviews gave no verdict | `failed` |
-| `ask unknown commits <shas>` | HEAD is in the list and is a merge that the loop made: ask nothing, do only step 4 of Base. Else: the loop did not make these commits. Are they the user's? One can also be a commit that someone removed on GitHub: a yes puts it back. They go out all together or not at all | `commits <shas>` with all of them, only when the user said yes to each one |
+| `ask unknown commits <shas>` | HEAD is in the list and is a merge that the loop made: ask nothing, do only step 4 of Base. Else: the loop did not make these commits. Are they the user's? They go out all together or not at all | `commits <shas>` with all of them, only when the user said yes to each one |
+| `ask removed commits <shas>` | Someone took these commits out on GitHub, and a yes puts them back. Ask this for a merge of the loop too. On a no, the user takes them out here too | the same word as in the row above |
 | `ask check` | The check failed again after its one new run | no word: do what the user says |
 | `ask branch` | The folder is on another branch. The user switches it back | no word |
 | `ask changed files <files>` | The step needs these files, and they have changes that are not committed. The user commits them or puts them away | no word |
@@ -35,7 +36,7 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 - `ask remote commits`: `git status` shows a merge in progress: do what Base says for it. Else run `git fetch origin <branch>`, and name the commits of two lists:
   - `git log --oneline HEAD..origin/<branch>`: only on GitHub.
   - `git log --oneline origin/<branch>..HEAD`: only here. They are fixes that wait for their push, or commits that someone took out on GitHub.
-  - Ask whether both go together. Yes: do Base with `origin/<branch>`. No: the user brings the folder to the state that they want. Never force.
+  - Ask whether both go together. Yes: do Base with `origin/<branch>`. It is also the yes for a later `ask removed commits`, when you named each of its commits here. No: the user brings the folder to the state that they want. Never force.
 
 ## Data
 
@@ -52,12 +53,12 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
   - The cause is in the PR: `record` a HIGH finding with the source `check` and the result `real`, then fix it.
   - Another cause, and each `cancelled` check: change no code and run `bash <plugin root>/scripts/st-pr-loop.sh rerun <n> <run id>`, with the run id of the output. One time per run id, also when several checks have that id.
     No `rerun` when another check of that run fails because of the PR: its fix starts new runs.
-  - An `app` check and a `no jobs` one have no run to start again. A `no jobs` one ended badly, and the list of checks shows no failed job of it. Run `gh run view <run id>` to find its cause:
+  - A `no jobs` check ended badly, and the list of checks shows no failed job of it. Run `gh run view <run id>` to find its cause:
     - GitHub cannot read the workflow file. There is no log: read the file.
     - The run was cancelled before a job started.
     - The run waits for an approval.
-    - Another check with the same name hides its failed job.
-  - When the cause of such a check is not in the PR, ask the user.
+    - Another check with the same name hides its failed job. Only this one gets the one `rerun` above.
+  - The other `no jobs` checks and an `app` check have no run to start again: when the cause is not in the PR, ask the user.
   - `ci full test suite` and the cause is not in the PR: do the `suite` step one more time. It fails again: ask the user.
 - `suite`: note HEAD, run the project's full test suite, then save the result: `bash <plugin root>/scripts/st-pr-loop.sh suite <n> <pass or fail> --head <the noted commit>`.
   - `refused: HEAD is ...`: a commit came in between. Run `next`.

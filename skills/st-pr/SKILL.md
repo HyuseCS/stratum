@@ -92,7 +92,7 @@ say where it is, and stop.
 
 ## 6. Create
 
-1. Push: run `git rev-parse HEAD` first. When it is not the HEAD at the gate, push nothing and go back to step 2: the user did not see the new commit.
+1. Push: run `git rev-parse HEAD` first. When it is not the HEAD at the gate, push nothing and go back to step 1.5: the user did not see the new commit, and it can change the path and the `CI:` answer.
    Then run `git push -u origin <branch>` as a Bash command of its own,
    with nothing before or after it. Do the fetch and the compare in the next command.
    Fetch with `git fetch origin <branch>`, then compare with
