@@ -2581,6 +2581,15 @@ class UserPushTest(unittest.TestCase):
                     "true&&2>f git status", "cd . 2>f && git merge x", "{ git status; } >f",
                     "cat <<'EOF'\nprint(\n{'a':1}\n)\nEOF\ngit status"), self.NOTHING)
 
+    def test_ng58_worktree_operation_behind_an_unreadable_redirect_asks(self):
+        self.fixture()
+        for cmd, plain in (("git worktree 2>${LOG:-/dev/null} remove x", "git worktree remove x"),
+                           ("git worktree 10>f prune", "git worktree prune")):
+            expected = self.run_guard(plain)
+            self.assertEqual(expected[0], "ask")
+            self.check((cmd,), expected)
+        self.check(("git worktree list 2>${LOG:-/dev/null}",), self.NOTHING)
+
 
 if __name__ == "__main__":
     unittest.main()
