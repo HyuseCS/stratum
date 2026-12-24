@@ -60,7 +60,9 @@ LT7	pin	skills/st-pr/loop.md	change no code and run
 LT7	pin	skills/st-pr/loop.md	with the source
 LT7	pin	skills/st-pr/loop.md	One time per run id
 LT105	pin	skills/st-pr/loop.md	`no jobs`
-LT105	pin	skills/st-pr/loop.md	hides its failed job
+LT105	pin	skills/st-pr/loop.md	hides its failed or cancelled
+LT105	pin	skills/st-pr/loop.md	or another PR of this
+LT105	gone	skills/st-pr/loop.md	hides its failed job
 LT8	pin	skills/st-pr/loop.md	st-pr-loop.sh suite <n>
 LT8	pin	skills/st-pr/loop.md	has no tests at all
 LT8	pin	skills/st-pr/loop.md	the suite ran with them
@@ -204,6 +206,10 @@ LT100	gone	skills/st-pr/loop.md	only step 4 of Base
 LT100	gone	skills/st-pr/loop.md	merge that the loop made
 LT100	gone	skills/st-pr/loop.md	for a merge of the loop
 LT100	pin	skills/st-pr/loop.md	ask first how to fix
+LT100	pin	skills/st-pr/loop.md	May they go out?
+LT100	pin	skills/st-pr/loop.md	merge base`, again: ask first
+LT100	gone	skills/st-pr/loop.md	Are they the user's?
+LT100	gone	skills/st-pr/loop.md	for their findings again
 LT23	pin	skills/st-pr/loop.md	commit of step 4
 LT82	pin	skills/st-pr/loop.md	no double quotes around a
 LT42	pin	skills/st-pr/SKILL.md	`safe <sha>` with this commit
@@ -315,7 +321,8 @@ LT61	pin	skills/st-model/SKILL.md	## Target `reviews`
 LT61	pin	skills/st-model/SKILL.md	st-pr-loop.sh limit <n>
 LT62	pin	skills/st-status/SKILL.md	`force_push`, `push`:
 LT63	pin	skills/st/SKILL.md	the fix pushes of its
-LT64	pin	skills/st/SKILL.md	what is still open and
+LT64	pin	skills/st/SKILL.md	open and the head commit
+LT64	gone	skills/st/SKILL.md	still open and ask again
 LT64	pin	skills/st/SKILL.md	gh pr merge <n> --merge --match-head-commit <sha>
 LT64	gone	skills/st/SKILL.md	gh pr merge --merge
 LT64	pin	skills/st/SKILL.md	the user's word is about
