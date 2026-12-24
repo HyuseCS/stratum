@@ -70,7 +70,7 @@ State changes:
 - `reported`, the old or the new `severity` is CRITICAL or HIGH, and the new result is `false` or `not about`, or the new severity is lower: `confirmed` is needed (D86).
 - `listed` is refused while `severity` is CRITICAL or HIGH (FR-014).
 - A review that reports a finding that is still `open` or `real` keeps the highest severity of the old and the new report, and sets it to `open`. Each finding keeps its `area`: another one goes in `fix_areas`. In `record`, a finding that is `open` or `real` keeps its `source` and `reported`, else the entry is refused.
-- `review-end` gives each entry of its list the result `open`, a new one and one that comes back. `record` takes each result. In `record`, an entry for a `fixed`, `false`, `not about`, `listed` or `revoked` finding that does not bring it back may hold only `id`, `result`, `text`, `why` and `confirmed`, else it is refused (D61).
+- `review-end`, and `record` with `--coderabbit done`, give each entry of their list the result `open`, a new one and one that comes back. `record` with no flag takes each result (D98). In `record`, an entry for a `fixed`, `false`, `not about`, `listed` or `revoked` finding that does not bring it back may hold only `id`, `result`, `text`, `why` and `confirmed`, else it is refused (D61).
 - `secret` is true: `revoked` closes it, never `fixed` (FR-017). `revoked` is refused for a finding that was not saved as a secret before this entry (D76). `false` closes it too, with `confirmed`, when it is no secret. After `revoked`, a secret that is still in the files gets a finding of its own: `real`, HIGH, `secret` false, no secret value in the text. The normal fix path closes that one.
 - `severity` can go up with no `confirmed` (FR-011).
 

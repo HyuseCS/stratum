@@ -132,7 +132,7 @@ A pasted file that does not end in a newline gets one before the next label, so 
 | `APPROVED` or `REVISE` | `<VERDICT> sha256 <64 hex>`, `summary: <text>`, one line per finding, `record: <f>/advisor.md` | 0 |
 | `BLOCKED` from Codex | `BLOCKED: <summary>`, one line per finding, `record: <f>/advisor.md` | 1 |
 | Codex exited non-zero (not 124 or 137) | `BLOCKED: codex exited <rc>`, the last stderr line that starts `ERROR:` if there is one, `record: <f>/advisor.md` | 1 |
-| any other `BLOCKED` | `BLOCKED: <reason>`, `record: <f>/advisor.md` | 1 |
+| any other `BLOCKED` | `BLOCKED: <reason>`, one line per finding when the answer has findings in the right form, `record: <f>/advisor.md` | 1 |
 | the input hash cannot be built (D20) | `cannot hash inputs` | 2 |
 
 - Mode `both` adds `mode both: also consult /advisor if one is set` as the first line of every
