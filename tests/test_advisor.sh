@@ -189,10 +189,11 @@ answer '{"verdict":"REVISE","summary":"s","findings":[]}'
 run plan specs/001-demo
 check "REVISE with no findings" 'blocked "REVISE with no findings"'
 
-answer '{"verdict":"APPROVED","summary":"blocking bug","findings":[{"claim":"auth bypass","evidence":"x","location":"a.py:1","severity":"CRITICAL"}]}'
+answer '{"verdict":"APPROVED","summary":"blocking bug","findings":[{"claim":"auth bypass","evidence":"x","location":"a.py:1","severity":"CRITICAL"},{"claim":"old name","evidence":"y","location":"b.py:2","severity":"LOW"}]}'
 n0=$(nrec)
 run plan specs/001-demo
 check "APPROVED with findings" '[ $rc = 1 ] && [ "$(head -n1 <<<"$out")" = "BLOCKED: APPROVED with findings" ] && [ "$(nrec)" = $((n0 + 1)) ] && last_header plan | grep -q "| BLOCKED$" && [ "$(grep -A1 -F "$(last_header plan)" "$proj/specs/001-demo/advisor.md" | tail -n1)" = "reason: APPROVED with findings" ]'
+check "AB6 APPROVED with findings: each finding stands between the BLOCKED line and the record line, and not in the record" '[ $rc = 1 ] && [ "$(head -n 4 <<<"$out" | sed "4s/ .*//")" = "$(printf "%s\n" "BLOCKED: APPROVED with findings" "- [CRITICAL] a.py:1: auth bypass Evidence: x" "- [LOW] b.py:2: old name Evidence: y" record:)" ] && [ "$(tail -n 1 "$proj/specs/001-demo/advisor.md")" = "reason: APPROVED with findings" ]'
 
 answer '{"verdict":"APPROVED","summary":"bad \ud800 x","findings":[]}'
 n0=$(nrec)

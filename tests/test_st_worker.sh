@@ -3837,7 +3837,7 @@ autoclr
 git -C "$repo" worktree add -q --detach "$tmp/shwt"
 shm="$repo/.git/worktrees/shwt/st-pr-wait"
 shbt="$tmp/shbeat"
-shdone='When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. When a later step of the loop is not "safe", first write the file again with why the PR is not safe now, and then do the step. When the PR is safe again, write it again.'
+shdone='When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. When a later step of the loop is not "safe", first write the file again with why the PR is not safe now, and then do the step. When the loop says to tell the user something and to go on, also write the file, with that line and `not safe yet` on the Open line. When the PR is safe again, write it again.'
 shlive=
 trap '[ -z "$shlive" ] || kill "$shlive" 2>/dev/null; rm -rf "$tmp"' EXIT
 sleep 3600 > /dev/null 2>&1 & shlive=$!
@@ -3915,5 +3915,18 @@ sh10fin --pr; for i in 1 2; do STUB_FAIL="agent get" STUB_FAIL_CODE=agent_not_fo
 check "SH10 watch --pr, worker-t004 is gone after its reported finished: exit 5, state gone, one time" '[ "$sh10" = "0 finished worker-t004|5 gone worker-t004|5 gone worker-t005|" ]'
 reset; run bash "$script" watch --pr
 check "SH10 watch --pr with no --roster: exit 2, the usage line names the flag, no herdr call" '[ $rc = 2 ] && [[ $out == *"watch [--pr] --roster <file>"* ]] && [ "$(cnt "^agent\tget")" = 0 ]'
+
+sh11() { [ $rc = 0 ] && [ "$out" = "$(printf 'result\tworker-t004\t%s/result.md\n%sOpen: %s%s' "$1" "$w" "$o" "$2")" ]; }
+git -C "$repo" branch -q rrepo-t004
+for k in 'a live process id' 'a dead process id' 'no file'; do
+  for o in 'safe at abc1234' 'not safe yet'; do
+    w=; [ "$k" = 'a live process id' ] || [ "$o" = 'not safe yet' ] || w=$'no live watch\n'
+    shmk "$k"; printf 'Open: %s\n' "$o" > "$(wt)/result.md"; run bash "$script" result T004
+    check "SH11 result, marker: $k, Open line: $o: the line after the first line is '${w%?}'" 'sh11 "$(wt)" ""'
+    shrmk "$k"; printf 'Open: %s\n' "$o" > "$rw/result.md"; STUB_SSH_EXEC=1 rrun bash "$script" result T004 --machine laptop
+    check "SH11 saved machine result, marker: $k, Open line: $o: the line after the first line is '${w%?}'" 'sh11 "$rw" "$(printf "\nfetched\tworker-t004\t%s" "$sha")"'
+  done
+done
+git -C "$repo" branch -q -D rrepo-t004
 
 exit $fail
