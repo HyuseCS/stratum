@@ -15,7 +15,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common 
 | `tests_check` | list of pairs, `none` or null | The checks that run the project's tests, each as a name and the workflow that it had when it was named (D87). `none`: the session said that no check of this PR runs them. null: not said yet in this run |
 | `suite` | map sha to `pass`, `fail` | Result of a full test suite run on that commit. The session names the commit (D67) |
 | `suite_ok` | list of sha | Commits where the user said "go on" after a skipped or missing test check (D37, D38). It lets `suite` stand in for the check on that commit. Alone it passes nothing: `suite` must also have `pass` for the commit |
-| `no_tests` | true, false | The user said yes to go on in a project with no tests at all (D40). Set by `suite none`, for this run only |
+| `no_tests` | sha or null | The commit for which the user's yes to go on in a project with no tests at all counts (D40, D88). Set by `suite none` |
 | `marked_ready` | true, false | This run marked the PR ready, or saw it ready at `start` or in a later look. No second ready mark in this run |
 | `reviews`, `ci_fixes` | number | The two counts of FR-022. Only `continue` sets one to 0. One push counts as one CI fix, whatever number of checks it repairs (D71) |
 | `serial` | number | Number of the newest review. Goes up by 1 at each `review-start`, also for a review that fails later. Never set back. It is not the count of FR-022 |
@@ -31,14 +31,14 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common 
 | `comments_open` | map | The comments of the last look that are not settled yet |
 | `comments_time` | time | Time of the last look at comments |
 | `head_seen` | object | `sha` and the time this commit was first seen as the head |
-| `told` | sha or null | The commit of the last `safe <sha>` that `next` or `wait` printed. null after one of them printed an answer that is not `safe`, `wait ...`, `slow ...`, `ask week` or `no answer` |
+| `told` | sha or null | The commit of the last `safe <sha>` that `next` printed, because only `next` makes a report (D88). null after `next` or `wait` printed an answer that is not `safe`, `wait ...`, `slow ...`, `ask week` or `no answer` |
 | `waiting` | object or null | The `wait ...` answer that lasts now, and since when. `slow` sets the time to now. A new `wait` with the same answer keeps it |
 | `watch_since` | time or null | The first `safe` of this run, or the last 7-day question |
 
 Rules:
 
 - A record that is not valid JSON, or is a symlink, stops the loop with a message. It is never written over, because the counts would be lost.
-- A `start` on an existing record keeps `reviews`, `ci_fixes`, `serial`, `findings`, `areas`, `commits`, `reviewed`, `failed_reviews`, `reruns`, `coderabbit`, `comments` and `suite`. It sets `owner`, `run`, `gate_head`, `ci`, `marked_ready` (true only when the PR is not a draft), `tests_check` (null), `suite_ok` (empty), `no_tests` (false), `told`, `waiting` and `watch_since` (null) and `review` (null, counted as failed when it was not finished).
+- A `start` on an existing record keeps `reviews`, `ci_fixes`, `serial`, `findings`, `areas`, `commits`, `reviewed`, `failed_reviews`, `reruns`, `coderabbit`, `comments` and `suite`. It sets `owner`, `run`, `gate_head`, `ci`, `marked_ready` (true only when the PR is not a draft), `tests_check` (null), `suite_ok` (empty), `no_tests`, `told`, `waiting` and `watch_since` (null) and `review` (null, counted as failed when it was not finished).
 - `start` refuses an empty or missing `CLAUDE_CODE_SESSION_ID`, because then all owners would be equal.
 - Each command except `show`, `limit` and `start` compares `owner` with `CLAUDE_CODE_SESSION_ID`. `wait` also compares `run`. Not the same: `end taken over`.
 
@@ -65,7 +65,7 @@ Rules:
 State changes:
 
 - `open` to `real`, `false`, `not about` or `listed`; `real` to `false`, `not about` or `listed`; `real` to `fixed` only by `commit`; `fixed` back to `real` by `next`, when the fix is no longer in HEAD (D49).
-- **A finding comes back** when a later review, comment or check reports it again: `fixed`, `false`, `not about`, `listed` or `revoked` to `open` or `real`. The entry must hold `source` and `reported` of the new report, else it is refused. Then `serial` is the `serial` of the record now, `found` is set again, `severity` is the new `reported`, and `area_ok`, `confirmed`, `why`, `commit` and `fix_areas` are cleared. So the "same area" stop of D6 sees it as a new finding, and an old answer of `st-review` cannot drop it.
+- **A finding comes back** when a later review, comment or check reports it again: `fixed`, `false`, `not about`, `listed` or `revoked` to `open` or `real`. The entry must hold `source` and `reported` of the new report, else it is refused. Then `serial` is the `serial` of the record now, `found` is set again, `severity` is the new `reported` (for a `fixed` one the highest of the old and the new one, because the fix did not work, D88), and `area_ok`, `confirmed`, `why`, `commit` and `fix_areas` are cleared. So the "same area" stop of D6 sees it as a new finding, and an old answer of `st-review` cannot drop it.
 - `commit` adds `area` and `fix_areas` of each named finding to `areas`, also for the source `comment`, but not for the source `check` (D34). Only a finding of a review makes `next` stop there (row 9): a comment does not (FR-022). A changed file of the commit that is in no `area` and no `fix_areas` of a named finding: `refused: no area for <files>`, and nothing is recorded. For a finding of the source `check` this test is left out.
 - `reported`, the old or the new `severity` is CRITICAL or HIGH, and the new result is `false` or `not about`, or the new severity is lower: `confirmed` is needed (D86).
 - `listed` is refused while `severity` is CRITICAL or HIGH (FR-014).

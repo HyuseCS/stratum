@@ -23,6 +23,7 @@ Follow the review rules of the brief: its range, what is about the PR, and its l
 | AB3 | A brief that cannot be read: exit 2, no Codex | 023 |
 | AB4 | Another brief gives another hash, the same brief the same one, and the same brief with another diff another one | 009 |
 | AB5 | The usage line names `--brief` | 041 |
+| AB6 | `APPROVED` with findings: still `BLOCKED`, and each finding is printed, so the loop can judge it (D88) | 023 |
 
 ## C4 The brief that `review-start` writes
 
@@ -56,6 +57,8 @@ The file ends with a newline, so `--- brief end ---` of C3 is a line of its own.
 | `wait`, end of the bound, third time the same digest | `stalled`, exit 8 | `working`, exit 3, the stall count goes to 0 |
 | `watch`, third idle look | `stopped`, exit 5 | no event |
 
+**`result`** (D88). The file has `safe at`, and the worker is not held: a line `no live watch` stands after the first line. Without `safe at`: no such line.
+
 **`watch --pr`** (D87). `watch` says nothing when the pane of a worker goes away after its `finished`, because the session closes such a pane itself. With `--pr` it says `gone`, exit 5, one time: the worker still had a PR to watch.
 
 The run deadline (`budget`, exit 9), a question, a permission dialog and `finished` keep their rules.
@@ -66,7 +69,7 @@ The run deadline (`budget`, exit 9), a question, a permission dialog and `finish
 
 **When done** (`brief()`), a new last line:
 
-`When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. When a later step of the loop is not "safe", first write the file again with why the PR is not safe now, and then do the step. When the PR is safe again, write it again.`
+`When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. When a later step of the loop is not "safe", first write the file again with why the PR is not safe now, and then do the step. When the loop says to tell the user something and to go on, also write the file, with that line and `not safe yet` on the Open line (D88). When the PR is safe again, write it again.`
 
 **Headless** (FR-037). A headless worker runs in the user's checkout with no worker marker, so the user's push `auto` would make the guard silent for it. The `claude -p` call of `headless` gets `--disallowedTools "Bash(git push:*)"` right after `--allowedTools ... "Bash($test)"` (the name stands in `claude --help`). A deny rule wins over an allow rule of the user. The one form that the guard lets through starts with `git push`, so this rule covers it. Each other push form asks, and `dontAsk` denies it.
 
@@ -82,5 +85,6 @@ The run deadline (`budget`, exit 9), a question, a permission dialog and `finish
 | SH8 | The brief has the two new texts, and the old text of rule 4 is gone | 038, 041 |
 | SH9 | `headless`: the arguments that the fake `claude` got hold `--disallowedTools` and right after it `Bash(git push:*)`. The exact argument list of the test `H1` gets these two too | 037 |
 | SH10 | `watch` after a reported `finished`, then the agent is gone: no event. With `--pr`: `gone`, exit 5, one time (D87) | 038 |
+| SH11 | `result` with `safe at` in the file: with a live marker no extra line, with none or a dead one `no live watch`. A file with no `safe at`: never. Also on a saved machine (D88) | 038 |
 
 SH6 can be green before the build: it pins that `watch` already does this (KEPT).
