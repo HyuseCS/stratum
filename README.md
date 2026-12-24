@@ -256,8 +256,8 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   `branch -f`, `-M` or `-C`, and a `fetch` or `pull` with a `<src>:<dst>` refspec always ask:
   they move a branch with no commit. `-c core.hooksPath` is blocked like `--no-verify`, and
   `-c alias.*` asks. A command the guard cannot parse asks. The guard looks through
-  `env`, `nice`, `nohup` and `time`, and past a redirect in front of the command, such as `2>/dev/null git push`. Known gap: an `export`, `sudo`, `timeout` or `xargs`
-  wrapper, or `env -S`, is not checked.
+  `env`, `nice`, `nohup` and `time`, and past a redirect in front of the command, such as `2>/dev/null git push`. Known gap: the guard reads the text of a command.
+  It does not see a git command behind a program that it does not know, such as `timeout`, `sudo`, `xargs` or `bash -c`. An `export` and `env -S` are not checked either.
   In the lanes the main session commits, and the subagent of a `[P]` task commits its own task in its worktree. `git add` and `git commit` from a Stratum agent other than `st-git` (`/stratum:st-git`) are blocked in the session's repo and its worktrees. A repo with its own git folder, such as a test repo in the scratchpad, is not covered.
   A project with the empty, committed file `.stratum/commit-standard` also gets its commit subjects checked: the guard denies a `git commit -m` subject that is not `type(scope): what` (`agents/st-git.md` step 6). `st-init` asks whether to write it (default no). Delete the file to turn the check off.
   Git in the session's own scratchpad runs with no prompt in one form: one git command `git -C <repo> <command> <words>`, where `<command>` is `add`, `commit`, `reset`, `checkout`, `switch`, `restore`, `clean`, `branch`, `tag`, `stash`, `rm` or `mv`, `<repo>` is the absolute path of the repo's top folder in `<temp folder>/claude-<uid>/s/<12 digits>/scratchpad`, its git folder is a plain `.git` folder there, and each word is a plain word or a single-quoted word with only letters, digits, spaces and `._/=:@,+%-`. Any other form asks as before, and every block stays.

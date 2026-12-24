@@ -6,7 +6,7 @@
 ## Start
 
 Run `bash <plugin root>/scripts/st-pr-loop.sh start <n> --head <HEAD at the gate> --ci <yes or no>`, with the `CI:` answer of step 1.
-With `CI: no`, save the suite run of step 2 with the `suite` command of the CI part, as `pass` or `fail`. `refused` there: go on, `next` asks for the suite again.
+With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-loop.sh suite <n> <pass or fail> --head <HEAD at that run>`. `refused` there: go on, `next` asks for the suite again.
 
 ## Order
 
@@ -14,7 +14,7 @@ With `CI: no`, save the suite run of step 2 with the `suite` command of the CI p
 - After a compaction, run the same command: the record knows the state. Never take the step from memory.
 - Exit 1 of `next`, `no answer: <line>`, is never "no change". Start the `wait` of the Watch part in the background: it tries again.
 - `no answer: <line>` of each other command of the script, and a `git push` or `git fetch` that ran and failed: wait 2 minutes in the background, then run the same command again. The third failure: tell the user the line, and stop.
-  - A failed `git push`: after the 2 minutes run `next` first, because it can name another step.
+  - A failed `git push` or `rerun`: after the 2 minutes run `next` first, because it can name another step, and the user can have started the run already.
   - `start` must succeed before the first `next` or `wait`.
 - Exit 2, `usage: ...` or `refused: <why>`: nothing was written. Correct what the line names, and run the command again. The line says that `next` has another answer: run `next`. You cannot correct it: tell the user and stop.
 - Exit 4, `end ...`: see Watch.
@@ -27,12 +27,12 @@ With `CI: no`, save the suite run of step 2 with the `suite` command of the CI p
 | `ask limit reviews`, also with ids | The reviews are at the limit. Only for a MEDIUM or LOW: you can also list it (Judge) and go on | `reviews` |
 | `ask limit ci` | The cause that you found, and what you tried | `ci` |
 | `ask review failed` | Why the reviews gave no verdict | `failed` |
-| `ask unknown commits <shas>` | The loop did not make these commits. Are they the user's? | `commits` |
+| `ask unknown commits <shas>` | The loop did not make these commits. Are they the user's? | `commits <shas>` with the commits that the user said yes to |
 | `ask check` | The check failed again after its one new run | no word: do what the user says |
 | `ask branch` | The folder is on another branch. The user switches it back | no word |
 | `ask changed files <files>` | The step needs these files, and they have changes that are not committed. The user commits them or puts them away | no word |
 
-- `ask remote commits`: name the commits. On a yes: `git fetch origin <branch>`, then `git merge --ff-only origin/<branch>`. It cannot fast-forward: ask again, never force.
+- `ask remote commits`: name the commits. On a yes: `git fetch origin <branch>`, then `git merge --ff-only origin/<branch>`. It cannot fast-forward, because a fix is here that is not pushed: on the same yes, `git merge --no-edit origin/<branch>`, then `bash <plugin root>/scripts/st-pr-loop.sh commit <n> merge`. Never force.
 
 ## Data
 
@@ -51,7 +51,8 @@ With `CI: no`, save the suite run of step 2 with the `suite` command of the CI p
     No `rerun` when another check of that run fails because of the PR: its fix starts new runs.
   - An `app` check has no run to start again. Its cause is not in the PR: ask the user.
   - `ci full test suite` and the cause is not in the PR: do the `suite` step one more time. It fails again: ask the user.
-- `suite`: run the project's full test suite on HEAD, then save the result: `bash <plugin root>/scripts/st-pr-loop.sh suite <n> <pass or fail>`.
+- `suite`: note HEAD, run the project's full test suite, then save the result: `bash <plugin root>/scripts/st-pr-loop.sh suite <n> <pass or fail> --head <the noted commit>`.
+  - `refused: HEAD is ...`: a commit came in between. Run `next`.
   - `refused: changed files <files>`: show them, and ask the user to commit them or put them away.
   - The project has no tests at all: ask the user one time per run whether to go on without them. Yes: run the `suite` command with `none`. No: stop.
 - `name tests`: read the workflow files of the PR, and take from the list of the output each check that runs the project's tests: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> '<name>'`, with one quoted name per check. A lint check or a review app does not run them. No check runs them: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> --none`.
@@ -104,7 +105,7 @@ With `CI: no`, save the suite run of step 2 with the `suite` command of the CI p
 
 ## Base
 
-`merge base`: the PR has a conflict with its base. A merge of the base is already in progress: start no second one, finish it from step 3.
+`merge base`: the PR has a conflict with its base. `<base>` is the name in the output of `next`, because the PR can have another base now. A merge of the base is already in progress: start no second one, finish it from step 3.
 
 1. Run `git fetch origin <base>`, then the command of Fix step 1 with the files of `git diff --name-only HEAD...origin/<base>`.
 2. Run `git merge --no-edit origin/<base>`. Never rebase and never run `git pull`.
@@ -143,6 +144,7 @@ After a compaction, HEAD can be that merge already: do only step 4.
   - `ask week`: report, ask whether to go on with the watch, and start `wait` again beside the question. Only a "no" ends the watch.
   - Each other answer, also `end ...`: run `next` and follow that, because the line of `wait` can be out of date.
 - `comments <number>`: run `bash <plugin root>/scripts/st-pr-loop.sh comments <n>`.
+  - The output was cut: read the saved file to its end before `comments <n> done`.
   - A `judge` comment that names a problem: judge it like a finding, source `comment`, and `record` it.
   - A `judge` comment that names no problem: nothing to record.
   - A `show` comment: show it and do nothing else with it.

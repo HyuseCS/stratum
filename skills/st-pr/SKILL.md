@@ -56,7 +56,7 @@ Derive every fact with a command or a file. Never from memory.
   (FRs), `tasks.md` (ticked tasks) and `quickstart.md` (test steps). An FR counts as delivered
   only when its tasks are ticked and their files are in the diff.
 - Commit subjects that do not describe their diff: note them for the body.
-- Tests: CI is the check. With `CI: yes`, run no tests. With `CI: no`, run the project's full test suite once from the project root, and note each command, its exit code and its pass and fail counts. Write a secret or personal value in a noted command as `<redacted>`. A failed test is a warning at the gate. Step 6 pushes HEAD, not the working folder: with `CI: no`, when `git status --porcelain` is not empty, the warning `tests ran on uncommitted changes` goes to the gate.
+- Tests: CI is the check. With `CI: yes`, run no tests. With `CI: no`, run the project's full test suite once from the project root, note HEAD beside it for the Start part of the loop, and note each command, its exit code and its pass and fail counts. Write a secret or personal value in a noted command as `<redacted>`. A failed test is a warning at the gate. Step 6 pushes HEAD, not the working folder: with `CI: no`, when `git status --porcelain` is not empty, the warning `tests ran on uncommitted changes` goes to the gate.
 
 ## 3. Draft
 

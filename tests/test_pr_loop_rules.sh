@@ -117,6 +117,12 @@ LT82	pin	skills/st-pr/loop.md	st-pr-loop.sh tests <n>
 LT82	pin	skills/st-pr/loop.md	A lint check or a
 LT82	gone	skills/st-pr/loop.md	tests <n> "<name>"
 LT83	pin	skills/st-pr/loop.md	git merge --ff-only origin/<branch>
+LT83	pin	skills/st-pr/loop.md	git merge --no-edit origin/<branch>
+LT98	pin	skills/st-pr/loop.md	failed `git push` or `rerun`
+LT99	pin	skills/st-pr/loop.md	saved file to its end
+LT100	pin	skills/st-pr/loop.md	commits <shas>` with
+LT101	pin	skills/st-pr/SKILL.md	note HEAD
+LT102	pin	README.md	behind a program that it does not know
 LT81	pin	skills/st-pr/loop.md	The "go on" alone is
 LT35	pin	skills/st-pr/loop.md	The loop never merges.
 LT35	pin	skills/st-pr/loop.md	a comment or a status
