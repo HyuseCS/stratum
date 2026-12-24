@@ -21,7 +21,7 @@ The guard answers nothing when all of these are true. Each has a row that is the
 | Row | Condition | The row's change | Answer |
 |-----|-----------|------------------|--------|
 | NG1 | all true | none: `git push origin <b>`, `git push -u origin <b>` and `git push origin <sha>:refs/heads/<b>` (D90) | nothing |
-| NG59 | the form with a commit (D90): a full hash of a commit that is in the branch `<b>` | a short hash; a hash that is no commit here; a commit of another branch that is not in `<b>`; a ref that has the hash in its name, because git then sends that ref and not the commit; the refs cannot be read; `<sha>:<b>`; `<sha>:refs/heads/<other branch>`; `<sha>:refs/tags/<b>`; `HEAD:refs/heads/<b>`; `+<sha>:refs/heads/<b>` (the `force_push` mode); `-u` in front | ask |
+| NG59 | the form with a commit (D90): a full hash of a commit that is in the branch `<b>` | a short hash; a hash that is no commit here; a commit of another branch that is not in `<b>`; a ref that has the hash in its name, because git then sends that ref and not the commit; a broken ref file with the hash as its name (empty, zeros, garbage), because git then deletes the branch on origin; the refs cannot be read, or git warns while it lists them; `<sha>:<b>`; `<sha>:refs/heads/<other branch>`; `<sha>:refs/tags/<b>`; `HEAD:refs/heads/<b>`; `+<sha>:refs/heads/<b>` (the `force_push` mode); `-u` in front | ask |
 | NG2 | the push is the whole command | a command before it; one after it; a pipe; a redirect; `git -C . push`; `VAR=x` in front | ask |
 | NG3 | one of the two exact forms | `git push`; `git push origin`; `git push origin HEAD`; `<b>:<b>`; two branches; `--tags`; `--set-upstream`; `-u` at the end; another remote; a URL | ask |
 | NG4 | the branch is the checked-out one | another local branch; a detached HEAD; `HEAD` at `base<U+00A0>` and a push of `base` | ask |
@@ -95,6 +95,7 @@ All methods of `WorkerPushTest` keep their cases and stay green. `own_push` take
 | NG26 | worker with no guard file, main checkout `auto` | ask |
 | NG60 | worker with its full push grant and the commit form (D91) | nothing |
 | NG60 | the same with only one thing changed, for each condition of the worker rule (the cases of `WorkerPushTest` with the commit form), and for each check of the commit (the cases of NG59). A row must go red when only its condition is taken out of the code | ask, `force_push` for `+<sha>:...` |
+| NG60 | worker, and git does not answer for the commit: the checks of the commit run one time and not again for `user_push`, so the guard asks inside its time limit | ask |
 | NG60 | worker without `--push` and the commit form | ask |
 
 ## C2.4 git remote and git symbolic-ref
