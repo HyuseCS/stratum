@@ -12,7 +12,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common 
 | `run` | number | Goes up by 1 at each `start` |
 | `gate_head` | sha | HEAD at the gate of the newest run |
 | `ci` | `yes` or `no` | The repo runs its tests on this PR |
-| `tests_check` | list of pairs, `none` or null | The checks that run the project's tests, each as a name and its workflow, both as the session gave them (D87, D90). `none`: the session said that no check of this PR runs them. null: not said yet in this run |
+| `tests_check` | list of pairs, `none` or null | The checks that run the project's tests, each as a name and its workflow, both as the session gave them (D87, D90). `none`: the session said that no check of this PR runs them. null: not said yet for the head commit. Each new head commit on GitHub makes it null (D95) |
 | `suite` | map sha to `pass`, `fail` | Result of a full test suite run on that commit. The session names the commit (D67) |
 | `suite_ok` | list of sha | Commits where the user said "go on" after a skipped or missing test check (D37, D38). It lets `suite` stand in for the check on that commit. Alone it passes nothing: `suite` must also have `pass` for the commit |
 | `no_tests` | sha or null | The commit for which the user's yes to go on in a project with no tests at all counts (D40, D88). Set by `suite none` to the commit of `head_seen` (D89) |
@@ -55,7 +55,7 @@ Rules:
 | `secret` | true for a secret in a commit |
 | `fix_areas` | Each other area that its fix changed. Set with `record` before `commit` |
 | `serial` | The `serial` of the record when it was added or came back: the review that reported it last |
-| `found` | The commit on which it was reported last: the reviewed head for a review, the newest commit of the local PR branch for `record` (D62, D76) |
+| `found` | The commit on which it was reported last: the reviewed head for a review, and for `record` the head commit on GitHub at the last look of the loop, because a check and a comment are about that one (D62, D95) |
 | `result` | `open`, `real`, `false`, `not about`, `listed`, `fixed`, `revoked` |
 | `why` | Needed for `false`, `not about` and `listed` |
 | `confirmed` | The answer of `st-review` about the reason (FR-012). It must start with `agrees`, else the entry is refused |
