@@ -101,15 +101,17 @@ LT22	pin	skills/st-pr/loop.md	needs a new decision
 LT22	pin	skills/st-pr/loop.md	red after its debug try
 LT22	pin	skills/st-pr/loop.md	Needs a test choice
 LT23	pin	skills/st-pr/loop.md	only the files of this
-LT23	pin	skills/st-pr/loop.md	st-pr-loop.sh commit <n>
+LT23	pin	skills/st-pr/loop.md	st-pr-loop.sh commit <n> <sha>
 LT23	pin	skills/st-pr/loop.md	you started `st-build` for it
 LT23	pin	skills/st-pr/loop.md	when that agent has ended
 LT23	pin	skills/st-pr/loop.md	change that is not of
 LT23	pin	skills/st-pr/loop.md	git diff HEAD -- <files of the fix>
-LT23	pin	skills/st-pr/loop.md	name the newer commit to
-LT23	pin	skills/st-pr/loop.md	still the commit of step
-LT23	pin	skills/st-pr/loop.md	the user takes it out
-LT23	gone	skills/st-pr/loop.md	newer commit to the user, and ask.
+LT23	pin	skills/st-pr/loop.md	each new file of the
+LT23	pin	skills/st-pr/loop.md	One of them is already
+LT23	gone	skills/st-pr/loop.md	name the newer commit
+LT23	gone	skills/st-pr/loop.md	still the commit of step
+LT23	gone	skills/st-pr/loop.md	the user takes it out
+LT23	gone	skills/st-pr/loop.md	HEAD is already the commit
 LT24	pin	skills/st-pr/loop.md	git merge --no-edit origin/<base>
 LT24	pin	skills/st-pr/loop.md	HEAD can be that merge
 LT24	pin	skills/st-pr/loop.md	A fast-forward made no merge
@@ -120,12 +122,15 @@ LT24	pin	skills/st-pr/loop.md	know that you started it
 LT24	pin	skills/st-pr/loop.md	committed already: skip step 3
 LT24	pin	skills/st-pr/loop.md	merge the commit that you
 LT24	gone	skills/st-pr/loop.md	merge `origin/<branch>`
+LT24	pin	skills/st-pr/loop.md	the hash of this merge
+LT24	gone	skills/st-pr/loop.md	Fix step 6 with `merge` in place
 LT25	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> push
 LT25	pin	skills/st-pr/loop.md	One push for the round
-LT112	pin	skills/st-pr/loop.md	went out with no question
-LT112	pin	skills/st-pr/loop.md	the round: note HEAD, run
 LT112	pin	skills/st-pr/loop.md	with no quotes added
-LT112	pin	skills/st-pr/SKILL.md	out while the push waited
+LT112	pin	skills/st-pr/loop.md	it names the checked commit
+LT112	gone	skills/st-pr/loop.md	went out with no question
+LT112	gone	skills/st-pr/loop.md	the round: note HEAD
+LT112	gone	skills/st-pr/SKILL.md	out while the push waited
 LT106	pin	skills/st-pr/loop.md	sentences that this fix made
 LT106	pin	skills/st-pr/loop.md	Add no status, no finding
 LT106	pin	skills/st-pr/loop.md	gh pr edit <n> --body-file
@@ -140,10 +145,13 @@ LT28	pin	skills/st-pr/loop.md	no tests in this project
 LT28	pin	skills/st-pr/loop.md	each dropped finding with why
 LT28	pin	skills/st-pr/loop.md	The reviewers that ran
 LT28	pin	skills/st-pr/loop.md	did not run, and why
-LT28	pin	skills/st-pr/loop.md	the state and the base
+LT28	pin	skills/st-pr/loop.md	base and the head commit
+LT28	gone	skills/st-pr/loop.md	the state and the base
 LT28	gone	skills/st-pr/loop.md	The URL and the state of
-LT113	pin	skills/st-pr/loop.md	`.stratum/worker` and no `brief.md`
-LT113	pin	skills/st-pr/loop.md	look with `ls . .stratum`,
+LT113	pin	skills/st-pr/loop.md	has `.stratum/worker`
+LT113	pin	skills/st-pr/loop.md	look with `ls .stratum`,
+LT113	gone	skills/st-pr/loop.md	no `brief.md`
+LT113	gone	skills/st-pr/loop.md	adopted
 LT113	pin	skills/st-pr/loop.md	not while a review runs
 LT29	pin	skills/st-pr/loop.md	only when `next` says `safe`
 LT30	pin	skills/st-pr/loop.md	The user merges.
@@ -167,6 +175,9 @@ LT79	pin	skills/st-pr/loop.md	it also needs its `result`
 LT80	pin	skills/st-pr/loop.md	each other area the fix
 LT82	pin	skills/st-pr/loop.md	st-pr-loop.sh tests <n>
 LT82	pin	skills/st-pr/loop.md	A lint check or a
+LT82	pin	skills/st-pr/loop.md	tests <n> '<name>' '<workflow>'
+LT82	pin	skills/st-pr/loop.md	one pair per check
+LT82	gone	skills/st-pr/loop.md	one quoted name per check
 LT82	gone	skills/st-pr/loop.md	tests <n> "<name>"
 LT83	pin	skills/st-pr/loop.md	git log --oneline HEAD..origin/<branch>
 LT83	pin	skills/st-pr/loop.md	git log --oneline origin/<branch>..HEAD
@@ -201,6 +212,12 @@ LT39	pin	skills/st-pr/SKILL.md	st-pr-loop.sh show
 LT39	pin	skills/st-pr/SKILL.md	the prompts they still cause
 LT107	pin	skills/st-pr/SKILL.md	is not the HEAD at
 LT107	pin	skills/st-pr/SKILL.md	not what the gate showed
+LT107	pin	skills/st-pr/SKILL.md	git push origin <HEAD at the gate>:refs/heads/<branch>
+LT107	pin	skills/st-pr/SKILL.md	is another commit: stop and
+LT107	pin	skills/st-pr/SKILL.md	git branch --set-upstream-to=origin/<branch> <branch>
+LT107	pin	skills/st-pr/SKILL.md	gh pr create --draft --head <branch>
+LT107	gone	skills/st-pr/SKILL.md	git push -u origin
+LT107	gone	skills/st-pr/SKILL.md	If the two hashes differ
 LT108	pin	skills/st-pr/SKILL.md	starts with `+` or `-`
 LT109	pin	skills/st-pr/SKILL.md	is the HEAD at the
 LT109	gone	skills/st-pr/SKILL.md	gate for steps 6 and 7
@@ -216,6 +233,9 @@ LT42	pin	skills/st-pr/SKILL.md	commit that you showed
 LT42	pin	skills/st-pr/SKILL.md	that starts with `wait`: run
 LT42	pin	skills/st-pr/SKILL.md	the full `headRefOid` of
 LT42	pin	skills/st-pr/SKILL.md	gh pr merge <n> --merge --match-head-commit <sha>
+LT42	pin	skills/st-pr/SKILL.md	commit of your last report
+LT42	pin	skills/st-pr/SKILL.md	name the commits since then
+LT42	gone	skills/st-pr/SKILL.md	The answer `safe <sha>`: run
 LT42	gone	skills/st-pr/SKILL.md	gh pr merge --merge
 C6.2	gone	skills/st-pr/SKILL.md	Any `skipping`: keep the draft
 C6.2	gone	skills/st-pr/SKILL.md	Do not fix code here
@@ -273,6 +293,8 @@ LT63	pin	skills/st/SKILL.md	the fix pushes of its
 LT64	pin	skills/st/SKILL.md	what is still open and
 LT64	pin	skills/st/SKILL.md	gh pr merge <n> --merge --match-head-commit <sha>
 LT64	gone	skills/st/SKILL.md	gh pr merge --merge
+LT64	pin	skills/st/SKILL.md	the user's word is about
+LT64	gone	skills/st/SKILL.md	that you checked or showed
 LT65	pin	README.md	fixes CI, reviews and fixes it, and watches it until you merge
 LT66	pin	README.md	An Approve at `st-pr` is that word for its loop
 LT67	pin	README.md	again on each commit that needs it
