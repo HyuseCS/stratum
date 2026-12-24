@@ -37,7 +37,7 @@ The first line of the output is the answer. More lines are facts for the session
 | `tests <pr> "<check name>"...` or `tests <pr> --none` | Names the checks that run the project's tests, or says that none does. A name fits a check with exactly this name, and a matrix check: this name, then ` (`. Refused when a name fits no check of the head. A name clears `no_tests` | 024 |
 | `comments <pr>` | Prints each comment that is new or edited: `<key><TAB>judge\|show<TAB><login><TAB><path:line or ->`, then the text as one JSON string | 029, 031 |
 | `comments <pr> done` | The comments of the last look are settled. A comment that came after that look stays new | 029 |
-| `continue <pr> reviews\|ci\|area\|failed` and `continue <pr> commits <sha>...` | Only on the user's word. `reviews`, `ci`: that count goes to 0, refused when it is not at the limit. `area`: the findings of the last `ask area` may be fixed. `commits`: the named local commits are the user's. Refused when they are not exactly the unknown ones (D70). On another branch: `ask branch`. `failed`: `failed_reviews` goes to 1, so one more failed review asks again. Refused below 2 | 020, 022, 023 |
+| `continue <pr> reviews\|ci\|area\|failed` and `continue <pr> commits <sha>...` | Only on the user's word. `reviews`, `ci`: that count goes to 0, refused when it is not at the limit. `area`: the findings of the last `ask area` may be fixed. `commits`: the named local commits are the user's. Refused when they are not exactly the unknown ones, with the words `all of them or none` (D70, D80). On another branch: `ask branch`. `failed`: `failed_reviews` goes to 1, so one more failed review asks again. Refused below 2 | 020, 022, 023 |
 
 ## next: the first line that fits
 
@@ -86,7 +86,7 @@ Row 13 looks at the ref and not at the head on GitHub, because GitHub can show t
 
 No row before 15 needs a check, and no row before 17 needs a comment: findings of a check or a comment in rows 7 to 12 are in the record. Rows 16 to 23 are reached only after row 15, so `safe` has read all of it (PL28a to PL28g, PW8). The command `comments` reads its lists itself (PW11, PW12). A read that is not made cannot give `no answer`.
 
-A review is due when `reviewed` is null (full), its `base` is not the base branch the PR has now (full), after a fetch the merge base of its head and `origin/<base>` is not its `merge_base` (full, D68), or its `head` is not the head of the PR. In the last case it is `light` when each commit since `reviewed.head` is a light commit of the loop, else full. A new commit on the base alone makes no review due.
+A review is due when `reviewed` is null (full), its `base` is not the base branch the PR has now (full), after a fetch the merge base of its head and `origin/<base>` is not its `merge_base` (full, D68), or its `head` is not the head of the PR. In the last case it is `light` when each commit since `reviewed.head` is a light commit of the loop, else full. A new commit on the base alone makes no review due. `review-start` of a light review keeps the `merge_base` of the last review (D80).
 
 ## Row 15: checks and tests
 
@@ -107,7 +107,7 @@ It goes on only when the project's tests passed on the head commit (FR-024, D38)
 | The same, no result, `no_tests` is true | Goes on. The answers `ready` and `safe` have the fact line `no tests in this project` |
 | The same, no result | `suite` |
 | `tests_check` is null | `name tests`, then one line per check: name, bucket, workflow |
-| The test check was skipped or is missing on this commit, or `tests_check` is `none` | `ask skipped <names>`. A `suite` result with no `go-on` changes nothing |
+| The test check was skipped or is missing on this commit, or `tests_check` is `none` | `ask skipped <names>`, and the same fact lines as `name tests` (D80). A `suite` result with no `go-on` changes nothing |
 
 With `ci` `no` the suite runs on each head commit, also when an app check is there. The checks of an app still count: a failed one is `ci`, a pending one is `wait checks`.
 
@@ -185,7 +185,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL29c | As PL29b, then `suite fail`: `ci full test suite`, never `safe` (D37) | 024 |
 | PL29d | As PL29b, then `suite pass`: `safe` (D37) | 024 |
 | PL29e | `ci yes`, only a lint check passed, else green: `name tests` with its line, never `safe`. After `tests` names it: `safe`. After `tests --none`: `ask skipped`. Then `go-on`: `suite`, and on the next head `suite` with no new question (D38) | 024 |
-| PL29f | `ci yes`, the named test check is missing on this commit and lint passed: `ask skipped`, never `safe` (D38) | 024 |
+| PL29f | `ci yes`, the named test check is missing on this commit and lint passed: `ask skipped` with one fact line per check of this commit, never `safe` (D38, D80) | 024 |
 | PL29g | `suite pass` and `suite fail` with a changed tracked file: refused, no result kept. With only a changed `.stratum/state.json`, or an untracked file: taken | 024 |
 | PL29h | Name `test`, checks `test (a)` and `test (b)`: both pass gives `safe`, one skipped gives `ask skipped`. A check `test2` does not fit. Two names: both must pass | 024 |
 | PL29i | `ci no`, no tests: `suite`. After `suite none`: `ready` for a draft, `safe` when green, each with the fact line. The next head: no `suite`. After a new `start`: `suite` again. `ci yes` with only a lint check, `tests --none`, then `suite none`: `safe` with the fact line, and no more `ask skipped`. `suite none` while `tests_check` has names: refused (D40) | 024 |
@@ -210,9 +210,9 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL45 | A fix of a LOW finding recorded on a commit that is in `commits` as `user`, and one on a merge commit: the next review is `full` | 009 |
 | PL46 | `commit <id>` with no new commit after the review: `refused`. The same while a review runs, for a finding of a comment. The same for a finding of a check on the red commit, and for a comment that was recorded during a review that a new `start` ended (D62). On another branch: `ask branch`. Nothing is recorded | 018, 024 |
 | PL47 | `suite pass --head <A>` while HEAD is B: refused, and `next` says `suite` for B. The same with the suite run of before the gate. With no `--head`: refused | 024 |
-| PL48 | After `safe`, the base on GitHub goes back by one commit: `review full`. Then a light fix: still `review full`. The same between `review-start` and `review-end`. The base takes a commit of the PR that a later commit of the PR reverts: `review full`. A normal new commit on the base: `safe` | 008, 021, 024 |
+| PL48 | After `safe`, the base on GitHub goes back by one commit: `review full`. Then a light fix: still `review full`. The same between `review-start` and `review-end`. The base takes a commit of the PR that a later commit of the PR reverts: `review full`. The base goes back between the two fetches of the `review-start` of a light review: `review full` after its end (D80). A normal new commit on the base: `safe` | 008, 021, 024 |
 | PL49 | The case of PL42a before the first finished review, after a review that failed, and for a comment: `fix <id>` | 024 |
-| PL50 | `check push` names commit b, then commit c is made: `continue commits <b>` is refused, and `check push` names both | 020 |
+| PL50 | `check push` names commit b, then commit c is made: `continue commits <b>` is refused with the words `all of them or none`, and `check push` names both | 020 |
 | PL51 | Limit 1 and two findings of checks, two commits: `ci_fixes` 1, `next` between them says `fix`, then `push`. After the push a new red check: `ask limit ci` | 022 |
 | PL52 | Two bare repos in one folder, each with a worktree and a PR 7, and two submodules of one project: two records | 033 |
 | PL53 | `check work` with a named file that is ignored and exists: `ask changed files`. It does not exist: `ok` | 018 |
@@ -228,6 +228,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL59c | Two failed reviews, then HEAD is the reviewed commit again: `safe`, not `ask review failed` | 023 |
 | PL60 | Two `record` calls at the same time: both findings are in the record | 033 |
 | PL61 | `end merged` with a merged head that is not here: the line `not compared` (D50). A fixed MEDIUM is not in the brief (C4). `start` clears `suite_ok`, `told`, `waiting` and `watch_since`. A finding that comes back has no old `why` and no old `fix_areas` | 009, 033 |
+| PL63 | `record` of a finding with the source `comment` and the reported word `major`: HIGH. The same word from `codex`: HIGH. A comment with no `reported`: refused (D80) | 012, 029 |
 | PL62 | Refused, one row each: `suite go-on` when `next` asks for none; `continue failed` below 2; `start --head` with an unknown commit. `continue commits` on another branch: `ask branch` | 020, 023 |
 | PW1 | Checks: pending to pass, to fail, to cancelled. A failed job while its workflow run is not complete: `wait checks` | 005 |
 | PW2 | An app check that passed and no workflow run yet: `wait checks` | 005, 006 |
