@@ -1344,6 +1344,15 @@ is "PL42a the same for a finding of a check" 0 'fix F1'
 co reset -q --hard "$dropped"
 loop commit 7 F1
 check "PL42a the dropped commit is back and recorded again: one entry, one CI fix" '[ "$rc" = 0 ] && rec_is "(.commits|length) == 1 and .commits[0].findings == [\"F1\"] and .ci_fixes == 1 and .findings[0].result == \"fixed\""'
+load start
+review done "$(finding codex HIGH "$A")" "$(finding codex LOW "$B")"
+judge real F1 F2
+fix b.py F2
+fix a.py F1
+co reset -q --hard HEAD~1
+ship
+loop next 7
+check "PL42a a LOW fix stands under the dropped HIGH fix" '[ "$rc" = 0 ] && [ "$one" = "fix F1" ] && rec_is ".findings[0].result == \"real\" and .findings[1].result == \"fixed\""'
 
 load start
 review done "$(finding codex HIGH "$A")"
@@ -1435,6 +1444,23 @@ record "$(jq -nc --arg b "$B" '{id:"F1",result:"real",fix_areas:[$b]}')"
 keep
 loop commit 7 F1
 check "PL46 commit with no new commit after the review: refused" 'refused && kept'
+save read
+load safe
+commit a.py
+ship
+loop review-start 7
+record "$(with "$(finding comment HIGH "$A")" '.result="real"')"
+keep
+loop commit 7 F1
+check "PL46 commit of a comment's finding while a review runs: refused" 'refused && kept && rec_is ".review != null"'
+other_commit main c.py > /dev/null
+co fetch -q origin main
+co merge -q --no-edit origin/main
+keep
+loop commit 7 merge
+check "PL46 commit merge while a review runs: refused" 'refused && kept'
+load read
+keep
 co checkout -q -b feat/y
 commit a.py
 loop commit 7 F1
