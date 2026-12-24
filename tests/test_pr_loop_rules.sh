@@ -108,19 +108,27 @@ LT23	pin	skills/st-pr/loop.md	change that is not of
 LT23	pin	skills/st-pr/loop.md	git diff HEAD -- <files of the fix>
 LT23	pin	skills/st-pr/loop.md	each new file of the
 LT23	pin	skills/st-pr/loop.md	One of them is already
+LT23	pin	skills/st-pr/loop.md	shows who made it
+LT23	pin	skills/st-pr/loop.md	it asks about no commit
+LT23	pin	skills/st-pr/loop.md	Do not run the push
+LT23	gone	skills/st-pr/loop.md	git show <hash>` as in
 LT23	gone	skills/st-pr/loop.md	name the newer commit
 LT23	gone	skills/st-pr/loop.md	still the commit of step
 LT23	gone	skills/st-pr/loop.md	the user takes it out
 LT23	gone	skills/st-pr/loop.md	HEAD is already the commit
-LT24	pin	skills/st-pr/loop.md	git merge --no-edit origin/<base>
-LT24	pin	skills/st-pr/loop.md	HEAD can be that merge
+LT24	pin	skills/st-pr/loop.md	git merge --no-edit <commit>
+LT24	pin	skills/st-pr/loop.md	git diff --name-only HEAD...<commit>
+LT24	pin	skills/st-pr/loop.md	note this commit: a fetch
+LT24	gone	skills/st-pr/loop.md	git merge --no-edit origin/<base>
+LT24	gone	skills/st-pr/loop.md	HEAD...origin/<base>
+LT24	gone	skills/st-pr/loop.md	HEAD can be that merge
 LT24	pin	skills/st-pr/loop.md	A fast-forward made no merge
 LT24	pin	skills/st-pr/loop.md	Never rebase and never
 LT24	pin	skills/st-pr/loop.md	only the merge and its
 LT24	pin	skills/st-pr/loop.md	yes is for the commits
 LT24	pin	skills/st-pr/loop.md	know that you started it
 LT24	pin	skills/st-pr/loop.md	committed already: skip step 3
-LT24	pin	skills/st-pr/loop.md	merge the commit that you
+LT24	pin	skills/st-pr/loop.md	commit that you noted there
 LT24	gone	skills/st-pr/loop.md	merge `origin/<branch>`
 LT24	pin	skills/st-pr/loop.md	the hash of this merge
 LT24	gone	skills/st-pr/loop.md	Fix step 6 with `merge` in place
@@ -153,6 +161,7 @@ LT113	pin	skills/st-pr/loop.md	look with `ls .stratum`,
 LT113	gone	skills/st-pr/loop.md	no `brief.md`
 LT113	gone	skills/st-pr/loop.md	adopted
 LT113	pin	skills/st-pr/loop.md	not while a review runs
+LT113	pin	skills/st-pr/loop.md	that the worker is finished
 LT29	pin	skills/st-pr/loop.md	only when `next` says `safe`
 LT30	pin	skills/st-pr/loop.md	The user merges.
 LT30	pin	skills/st-pr/loop.md	watch stops when this session
@@ -189,11 +198,13 @@ LT83	gone	skills/st-pr/loop.md	do Base with `origin/<branch>`
 LT98	pin	skills/st-pr/loop.md	failed `git push` or `rerun`
 LT99	pin	skills/st-pr/loop.md	saved file to its end
 LT100	pin	skills/st-pr/loop.md	commits <shas>` with all
-LT100	pin	skills/st-pr/loop.md	only step 4 of Base
-LT100	pin	skills/st-pr/loop.md	merge that the loop made
+LT100	pin	skills/st-pr/loop.md	did not record these commits
+LT100	pin	skills/st-pr/loop.md	one that you think is
+LT100	gone	skills/st-pr/loop.md	only step 4 of Base
+LT100	gone	skills/st-pr/loop.md	merge that the loop made
+LT100	gone	skills/st-pr/loop.md	for a merge of the loop
 LT100	pin	skills/st-pr/loop.md	ask first how to fix
 LT23	pin	skills/st-pr/loop.md	commit of step 4
-LT23	pin	skills/st-pr/loop.md	git show <hash>` as in
 LT82	pin	skills/st-pr/loop.md	no double quotes around a
 LT42	pin	skills/st-pr/SKILL.md	`safe <sha>` with this commit
 LT42	pin	skills/st-pr/SKILL.md	then, and ask again
@@ -277,6 +288,13 @@ LT54	pin	skills/st-worker/SKILL.md	what the loop of the
 LT54	pin	skills/st-worker/SKILL.md	Right before the merge, run
 LT54	pin	skills/st-worker/SKILL.md	each other answer: not safe
 LT54	pin	skills/st-worker/SKILL.md	A newer safe commit: tell
+LT54	pin	skills/st-worker/SKILL.md	newest PR of the worker
+LT54	pin	skills/st-worker/SKILL.md	tell the user both, and
+LT54	pin	skills/st-worker/SKILL.md	now<TAB><n><TAB>safe <sha>
+LT54	pin	skills/st-worker/SKILL.md	has no number, so merge
+LT54	pin	skills/st-worker/SKILL.md	as step 7 says
+LT54	gone	skills/st-worker/SKILL.md	now<TAB><answer>
+LT54	gone	skills/st-worker/SKILL.md	now<TAB>safe <sha>
 LT54	gone	skills/st-worker/SKILL.md	headRefOid,state,mergeable
 LT54	gone	skills/st-worker/SKILL.md	no live watch
 LT114	pin	skills/st-worker/SKILL.md	it is not stopped, so
