@@ -36,6 +36,10 @@ The guard answers nothing when all of these are true. Each has a row that is the
 | NG41 | it is the project's own repo (D51) | plugin option `auto`, and the session's folder is a clone inside the project, or a folder made with `git init`, each with its own `origin`; `CLAUDE_PROJECT_DIR` is not set | ask |
 | NG13 | it is not a worker session | a `.stratum/worker` file; a `.stratum/approve` folder; a `worker-t1` branch; `hooks/st-approve.py` cannot be loaded | ask |
 
+The mode is read first: with push `ask` the guard runs at most one more `git` for a push of this form than before 040 (NG54, a fake `git` that counts its calls; D77).
+
+More inputs for rows that exist, because a reviewer found that no case covers them (code-8): NG11 the option as `AUTO` and `deny`; NG44 the guard file `ask` in the folder of the session below a root with `auto`; NG32 a guard file that is a symlink to nothing; NG27 the mode `auto` only in the target folder of `-C`, only in the folder of the session and only in `CLAUDE_PROJECT_DIR`; NG24 a worker with push `auto` keeps its silent `git symbolic-ref HEAD refs/heads/x`; NG43 `true\|>f`, `true;&>f` and `true&(>f` in front of a push, `true &>f` in front of `ls` as nothing, and `env -- git push --delete origin x`; NG38 `{a[0]}>/dev/null`; NG10e `push.followTags` with no value.
+
 The answer `ask` keeps its text of today, `git push sends commits to the remote.` No row ever gives `allow` (NG14, over all rows).
 
 | Row | Where the mode comes from | Answer |
@@ -70,6 +74,8 @@ The answer `ask` keeps its text of today, `git push sends commits to the remote.
 | NG43 | a redirect glued to a separator: `true;>f git push origin main`, `(>f git push origin main)`; behind a wrapper: `env 2>f -i git push origin main` | ask |
 | NG40 | `2>/dev/null git status`, `2>/dev/null ls`, `> out.txt echo git push` | nothing, as today |
 | NG47 | a redirect between an option and its value (D64): `git -C 2>f . push --force origin main`, `git -c 2>f a.b=c push --force origin main`, `git --git-dir 2>f x push --force origin main`, `env -u 2>f X git push --force origin main`, `nice -n 2>f 1 git push --force origin main`; a target that looks like an option: `git push >-o --delete origin main`, `git push >-- --mirror origin main` | the answer of the command with no redirect |
+| NG52 | a redirect with a target that hides the command, before the command word (D64): each of ``>`echo f` ``, `>${F:-f }`, `>$[1 + 1]`, `>$(echo f)`, `> >(cat)`, `>! f` in front of `git push --force origin main` and between `git` and `push`. With push `auto` also in front of `git remote set-url origin x` | ask |
+| NG53 | the same targets behind the command word: `git log > $(mktemp)`, ``git diff >`echo f` ``, `git log >! f`, `git diff > "$OUT/x"` | nothing |
 | NG48 | a quoted word that looks like a separator (D64): `git -C ';>' push --force origin main`, `git push -o ';>' --delete origin main`, `git commit -m 'feat: x' -m '\|>' --no-verify`, `git config core.hooksPath ';>'`, `echo '\|>' f git push origin main` | as before 040: ask, deny, deny, deny, nothing |
 | NG49 | `: '<40 times &>'; git push --force origin main`, and the same with 100,000 times `&`: the answer comes in less than 5 s | the `force_push` mode |
 
@@ -88,7 +94,7 @@ All methods of `WorkerPushTest` stay as they are and stay green. New rows:
 While the mode of C2.1 is `auto` in a normal session:
 
 - Each `git remote` form asks but the four read forms: no word, `-v`, `show` and `get-url`. It is the test of today (`args[0] not in ("show", "get-url")`) with one more condition for it, not a list of write forms. Redirects are taken out before the test, for a normal session only (D53). A redirect whose target has a `$`, a backtick, a `(` or a `!` stays in, because the shell can build more words from it: the command then asks. `{name}>` counts as a redirect only with a shell name between the braces, so a brace list does not. Text: `A git remote change asks while push is auto.`
-- Each `git symbolic-ref` that can write or delete asks. It is the test that the guard already has for this command (in the function `check()`): not exactly one name, a `$` in it, or a delete. A `{` and a backtick count like the `$`. A read of one plain name asks nothing. Text: `A git symbolic-ref change asks while push is auto.` It could move `origin/HEAD` and so take away the stop of NG7.
+- Each `git symbolic-ref` that can write or delete asks: all but a read of exactly one name that fits `HEAD` or `refs/[\w./-]*\w` as a whole, with no delete option (D77). The test of today for the branch of a later command in the same line (`left`) stays for sessions with push `ask` and for workers. Text: `A git symbolic-ref change asks while push is auto.` It could move `origin/HEAD` and so take away the stop of NG7.
 
 The conditions and the text for a worker session stay.
 
@@ -96,7 +102,7 @@ The conditions and the text for a worker session stay.
 |-----|------|--------|
 | NG27 | `git remote set-url` with mode `auto` from the guard file, from the main checkout, from the plugin option: one row each | ask, the new text |
 | NG34 | mode `auto`, from each of the three places: `git remote` with `add`, `rename`, `remove`, `rm`, `set-head`, `set-branches`, `prune`, `update`, and `-v update`. The same with a redirect that hides a word: `>$(mktemp) set-url origin x`, `{set-url,origin,x}>/dev/null` | ask, the new text |
-| NG35 | mode `auto`, from each of the three places: `git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/x`, the same with `-m x` in front, `-d refs/remotes/origin/HEAD`, `--delete refs/remotes/origin/HEAD`, `R="refs/remotes/origin/HEAD refs/remotes/origin/x"; git symbolic-ref $R`, `git symbolic-ref refs/remotes/origin/{HEAD,x}`, `git symbolic-ref refs/remotes/origin/HEAD >$(mktemp) refs/remotes/origin/x`, and `refs/remotes/origin/HEAD <r> refs/remotes/origin/x` with `2>&-`, `>-m`, `>--` and `{fd}>-m` for `<r>` | ask, the new text |
+| NG35 | mode `auto`, from each of the three places: `git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/x`, the same with `-m x` in front, `-d refs/remotes/origin/HEAD`, `--delete refs/remotes/origin/HEAD`, `R="refs/remotes/origin/HEAD refs/remotes/origin/x"; git symbolic-ref $R`, `git symbolic-ref refs/remotes/origin/{HEAD,x}`, `git symbolic-ref refs/remotes/origin/HEAD >$(mktemp) refs/remotes/origin/x`, and `refs/remotes/origin/HEAD <r> refs/remotes/origin/x` with `2>&-`, `>-m`, `>--` and `{fd}>-m` for `<r>`; `refs/remotes/origin/(HEAD\|x)`, `refs/remotes/origin/*`, `refs/remotes/origin/?` and `refs/remotes/origin/[Hx]` | ask, the new text |
 | NG36 | mode `auto`: `git symbolic-ref HEAD`, `--short HEAD`, `-q refs/remotes/origin/HEAD`. Mode `ask`: the first form of NG35 | nothing, as today |
 | NG28 | mode `ask`: `git remote set-url` | as today |
 | NG50 | `git config` that writes (D65): `--commen get remote.origin.pushurl x`, `--fil get remote.origin.url x`, `--global include.path -x`, `--unset-a remote.origin.push`, `--remove-s push`, `--ed`, `--comm list a.b x` | deny, the text of today |
