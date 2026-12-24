@@ -1114,6 +1114,43 @@ printf '*.log\n' > "$PRW/co/.git/info/exclude"
 printf 'new\n' > "$PRW/co/suite.log"
 loop suite 7 pass --head "$(head_sha)"
 check "PL29g only files in .stratum/ and an ignored file: taken" '[ "$rc" = 0 ] && rec_is ".suite[\"$(head_sha)\"] == \"pass\""'
+worker_files() {
+  printf 'w1\n' > "$1/.stratum/worker"
+  tee "$1/brief.md" "$1/result.md" "$1/result-round1.md" <<< new > /dev/null
+}
+WORKER='refused: changed files brief.md, result-round1.md, result.md'
+load noci
+worker_files "$PRW/co"
+save worker
+loop suite 7 pass --head "$(head_sha)"
+loop next 7
+is "PL29g only the files that Stratum writes for a worker: taken" 0 "safe $(head_sha)"
+load worker
+rm "$PRW/co/.stratum/worker"
+keep
+loop suite 7 pass --head "$(head_sha)"
+check "PL29g the same files with no .stratum/worker: refused" '[ "$rc" = 2 ] && [ "$one" = "$WORKER" ] && kept'
+for new in sub/result.md new.txt; do
+  load worker
+  mkdir "$PRW/co/sub"
+  commit sub/x.py
+  printf 'new\n' > "$PRW/co/$new"
+  keep
+  loop suite 7 pass --head "$(head_sha)"
+  check "PL29g a worker checkout with $new: refused" '[ "$rc" = 2 ] && [ "$one" = "refused: changed files $new" ] && kept'
+done
+load noci
+co checkout -q main
+co worktree add -q "$PRW/wt" feat/x
+CO=$PRW/wt
+worker_files "$CO"
+loop suite 7 pass --head "$(co rev-parse feat/x)"
+loop next 7
+is "PL29g the same in a linked worktree: taken" 0 "safe $(co rev-parse feat/x)"
+mv "$PRW/wt/.stratum/worker" "$PRW/co/.stratum/worker"
+keep
+loop suite 7 pass --head "$(co rev-parse feat/x)"
+check "PL29g only the main checkout has .stratum/worker: refused" '[ "$rc" = 2 ] && [ "$one" = "$WORKER" ] && kept'
 
 matrix() {
   load safe
