@@ -63,25 +63,26 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
   - `ci full test suite` and the cause is not in the PR: do the `suite` step one more time. It fails again: ask the user.
 - `suite`: note HEAD, run the project's full test suite, then save the result: `bash <plugin root>/scripts/st-pr-loop.sh suite <n> <pass or fail> --head <the noted commit>`.
   - `refused: HEAD is ...`: a commit came in between. Run `next`.
-  - `refused: changed files <files>`: show them, and ask the user to commit them or put them away. Then do the whole `suite` step again, because the suite ran with them.
+  - `refused: changed files <files>`: show them, and ask the user to commit them, put them away, or let git ignore them. A new file that git does not know counts too. Then do the whole `suite` step again, because the suite ran with them.
   - The project has no tests at all: ask the user one time per run whether to go on without them. No: stop. Yes: run the `suite` command with `none`. After that, `next` says `suite` again on each new commit. The commit brought a test: run it. Still no test: use `none` again, and ask nothing.
 - `name tests` comes for each new head commit, because a commit can change what a check runs: never repeat the last answer from memory. Read the workflow files as they are in this commit, and take from the list of the output each check that runs the project's tests: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> '<name>' '<workflow>'`, one pair per check, as its line shows them but with no double quotes around a value, so `''` for a check with no workflow. A lint check or a review app does not run them. No check runs them: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> --none`.
 - `ask skipped <names>`: name the check that was skipped or is missing, and ask whether to run the full test suite here in its place.
 - `ask no-checks`: CI did not start for this commit in 30 minutes. Ask whether to go on with no CI, with the full test suite run here in its place.
-- For these two: in a project with no tests, ask only the question of `suite`. On "go on": run the `suite` command with `go-on`, then do the `suite` step. The "go on" alone is not enough.
+- For these two: in a project with no tests, ask only the question of `suite`. On "go on": run the `suite` command with `go-on`, then do the `suite` step. The "go on" alone is not enough, and it counts for this commit only.
 
 ## Review
 
 1. `review full` or `review light`: run `bash <plugin root>/scripts/st-pr-loop.sh review-start <n>`.
 2. Start the `wait` of the Watch part in the background beside the review.
 3. Review as the Loop form of `/stratum:st-advisor` says, with the output of `review-start`. But for `kind light`, the `stratum:st-review` agent, in PR mode with the brief, takes the place of Codex. CodeRabbit follows only its own line: `coderabbit run` or `coderabbit no`.
-4. When all reviewers ended, put each finding of each reviewer, none left out, in one JSON file (`[]` for none). Then run `bash <plugin root>/scripts/st-pr-loop.sh review-end <n> done <file>`, with `--coderabbit done` at its end when CodeRabbit finished. Never use `record` for a review.
+4. As soon as CodeRabbit finished, also while the other reviewer still runs, put each of its findings in a JSON file (`[]` for none). Then run `bash <plugin root>/scripts/st-pr-loop.sh record <n> <file> --coderabbit done`, so that no other session starts it again.
+5. When all reviewers ended, put each finding of the other reviewer, none left out, in one JSON file (`[]` for none). Then run `bash <plugin root>/scripts/st-pr-loop.sh review-end <n> done <file>`. Never use `record` for these.
 
-- An error, a time limit, a block or no verdict of Codex or `st-review` (`PR <n>: no verdict, <why>`) is no clean review. The same when `next` or `wait` said `ask branch` while a reviewer ran: its verdict does not count, because it read the files of another branch. First wait until each reviewer has ended, also CodeRabbit. Then run the command of step 4 with `failed <file>` in place of `done <file>`. Its findings are still judged.
+- An error, a time limit, a block or no verdict of Codex or `st-review` (`PR <n>: no verdict, <why>`) is no clean review. The same when `next` or `wait` said `ask branch` while a reviewer ran: its verdict does not count, because it read the files of another branch. First wait until each reviewer has ended, also CodeRabbit. Then run the command of step 5 with `failed <file>` in place of `done <file>`. Its findings are still judged.
   A block that names changed files goes to the user at once. So does `no change since`: the PR changes nothing against its base.
-- A busy Codex is not a failed review, also when its line starts with `BLOCKED:`. First wait 2 minutes in the background, and until a CodeRabbit run that goes on has ended, with no `review-end`, while the `wait` of step 2 runs. Then run the command of step 4 with `busy <file>` in place of `done <file>`: the file holds what CodeRabbit found, if it finished. Then run `next` at once. Busy for 30 minutes: tell the user, and go on in the same way.
+- A busy Codex is not a failed review, also when its line starts with `BLOCKED:`. First wait 2 minutes in the background, and until a CodeRabbit run that goes on has ended, with no `review-end`, while the `wait` of step 2 runs. Then run the command of step 5 with `busy <file>` in place of `done <file>`: the file is `[]`, because what CodeRabbit found is in the record already. Then run `next` at once. Busy for 30 minutes: tell the user, and go on in the same way.
 - `slow checks`, `slow review` or `slow mergeable`: tell the user and keep waiting: start `wait` again.
-- At `wait review` after a compaction, and at each `slow review`, look if a reviewer still runs. When no reviewer runs any more, end it with `failed <file>` too: the file holds the findings that are known.
+- At `wait review` after a compaction, and at each `slow review`, look if a reviewer still runs. When no reviewer runs any more, finish step 4, then end it with `failed <file>` too: the file holds the known findings of Codex or `st-review`.
 
 ## Judge
 
