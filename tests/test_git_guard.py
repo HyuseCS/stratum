@@ -1588,12 +1588,28 @@ class CommitFormRows:
             self.fixture()
             self.git("-C", self.w, "update-ref", f"refs/heads/{'a' * 40}", "HEAD")
             self.check((self.forms()[2].replace(self.rev(), "a" * 40),), self.ASK)
+        with self.subTest("a ref with a Latin-1 name"):
+            self.fixture()
+            self.git("-C", self.w, "update-ref", b"refs/heads/caf\xe9", "HEAD")
+            self.check((self.forms()[2],), self.NOTHING)
+
+    def test_ng59_ng60_broken_ref_with_the_hash_as_its_name_asks(self):
+        for ref in ("refs/heads/{}", "refs/tags/{}", "refs/remotes/{}", "refs/remotes/{}/HEAD"):
+            for label, text in (("empty", ""), ("zeros", "0" * 40 + "\n"), ("garbage", "garbage\n")):
+                with self.subTest(ref, file=label):
+                    self.fixture()
+                    push = self.forms()[2]
+                    self.check((push,), self.NOTHING)
+                    path = os.path.join(self.m, ".git", ref.format(self.rev()))
+                    os.makedirs(os.path.dirname(path), exist_ok=True)
+                    self.put(path, text)
+                    self.check((push,), self.ASK)
 
     def test_ng59_ng60_git_that_cannot_answer_asks(self):
-        for word in ("merge-base", "for-each-ref"):
-            with self.subTest(word):
+        for word, answer in (("merge-base", "exit 1"), ("for-each-ref", "exit 1"), ("for-each-ref", "echo x >&2")):
+            with self.subTest(word, answer=answer):
                 self.fixture()
-                env = self.fake_git(f'[ "$1" != {word} ] || exit 1')
+                env = self.fake_git(f'[ "$1" != {word} ] || {answer}')
                 self.check((self.BASE,), self.NOTHING, env=env)
                 self.check((self.forms()[2],), self.ASK, env=env)
 
@@ -1768,6 +1784,17 @@ class WorkerPushTest(CommitFormRows, unittest.TestCase):
             with self.subTest(words):
                 self.fixture()
                 self.check(self.forms(), self.ASK, env=self.fake_git(f'case "$*" in {words}) exit 1;; esac'))
+        with self.subTest("git is gone when the refs are listed"):
+            self.fixture()
+            env = self.fake_git('[ "$2" != --short ] || command -p rm "$0"')
+            self.check((self.forms()[2],), self.ASK, env={"PATH": env["PATH"].split(os.pathsep)[0]})
+        with self.subTest("the checks of the commit run one time"):
+            self.fixture()
+            calls = os.path.join(os.path.dirname(self.w), "calls")
+            env = self.fake_git(f'echo "$1" >> \'{calls}\'\n[ "$1" != merge-base ] || exit 1')
+            self.check((self.forms()[2],), self.ASK, env=env)
+            with open(calls) as f:
+                self.assertEqual(f.read().split().count("merge-base"), 1)
 
     def test_push_needs_own_pane(self):
         _, w = self.fixture()
