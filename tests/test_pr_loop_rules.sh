@@ -89,11 +89,16 @@ LT22	pin	skills/st-pr/loop.md	Needs a test choice
 LT23	pin	skills/st-pr/loop.md	only the files of this
 LT23	pin	skills/st-pr/loop.md	st-pr-loop.sh commit <n>
 LT23	pin	skills/st-pr/loop.md	you started `st-build` for it
+LT23	pin	skills/st-pr/loop.md	when that agent has ended
+LT23	pin	skills/st-pr/loop.md	change that is not of
 LT24	pin	skills/st-pr/loop.md	git merge --no-edit origin/<base>
 LT24	pin	skills/st-pr/loop.md	HEAD can be that merge
 LT24	pin	skills/st-pr/loop.md	A fast-forward made no merge
 LT24	pin	skills/st-pr/loop.md	Never rebase and never
 LT24	pin	skills/st-pr/loop.md	only the merge and its
+LT24	pin	skills/st-pr/loop.md	yes is for the commits
+LT24	pin	skills/st-pr/loop.md	know that you started it
+LT24	pin	skills/st-pr/loop.md	committed already: skip step 3
 LT25	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> push
 LT25	pin	skills/st-pr/loop.md	One push for the round
 LT26	pin	skills/st-pr/loop.md	counts for this one time
@@ -129,6 +134,7 @@ LT98	pin	skills/st-pr/loop.md	failed `git push` or `rerun`
 LT99	pin	skills/st-pr/loop.md	saved file to its end
 LT100	pin	skills/st-pr/loop.md	commits <shas>` with all
 LT100	pin	skills/st-pr/loop.md	only step 4 of Base
+LT100	pin	skills/st-pr/loop.md	HEAD is in the list
 LT103	pin	skills/st-pr/loop.md	the severity that you find
 LT104	pin	skills/st-pr/loop.md	stops with no conflict
 LT101	pin	skills/st-pr/SKILL.md	note HEAD
@@ -163,6 +169,7 @@ LT46	pin	skills/st-advisor/SKILL.md	Never add `--use-credits`
 LT47	pin	skills/st-build/advisor.md	In the st-pr loop,
 LT47	pin	skills/st-build/advisor.md	other points keep them
 LT48	pin	skills/st/commit.md	Except a merge of
+LT48	pin	skills/st/commit.md	or that the user gave
 LT48	gone	skills/st/commit.md	Except the base merge of
 LT49	pin	agents/st-review.md	## PR mode
 LT49	pin	agents/st-review.md	with no feature folder

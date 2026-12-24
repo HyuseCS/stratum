@@ -501,6 +501,17 @@ loop commit 7 merge
 loop check 7 push
 check "PL18e a recorded merge, with the commits of the base" '[ "$rc" = 0 ] && [ "$one" = "$send" ] && rec_is "any(.commits[]; .kind == \"merge\")"'
 load tosend
+commit b.py
+b=$(head_sha)
+other_commit main c.py > /dev/null
+co fetch -q origin main
+co merge -q --no-edit origin/main
+loop check 7 push
+is "PL18e an unknown commit under a merge that is not recorded" 3 "ask unknown commits $b $(head_sha)"
+loop commit 7 merge
+loop check 7 push
+is "PL18e the merge is recorded: only the commit under it is named" 3 "ask unknown commits $b"
+load tosend
 pr_automerge
 save automerge
 loop check 7 push

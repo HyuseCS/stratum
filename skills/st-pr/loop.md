@@ -27,16 +27,15 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 | `ask limit reviews`, also with ids | The reviews are at the limit. Only for a MEDIUM or LOW: you can also list it (Judge) and go on | `reviews` |
 | `ask limit ci` | The cause that you found, and what you tried | `ci` |
 | `ask review failed` | Why the reviews gave no verdict | `failed` |
-| `ask unknown commits <shas>` | HEAD is a merge that the loop made: ask nothing, do only step 4 of Base. Else: the loop did not make these commits. Are they the user's? They go out all together or not at all | `commits <shas>` with all of them, only when the user said yes to each one |
+| `ask unknown commits <shas>` | HEAD is in the list and is a merge that the loop made: ask nothing, do only step 4 of Base. Else: the loop did not make these commits. Are they the user's? They go out all together or not at all | `commits <shas>` with all of them, only when the user said yes to each one |
 | `ask check` | The check failed again after its one new run | no word: do what the user says |
 | `ask branch` | The folder is on another branch. The user switches it back | no word |
 | `ask changed files <files>` | The step needs these files, and they have changes that are not committed. The user commits them or puts them away | no word |
 
-- `ask remote commits`: a merge of `origin/<branch>` is in progress: ask nothing, finish it from step 3 of Base. Else run `git fetch origin <branch>`, and name the commits of two lists:
+- `ask remote commits`: `git status` shows a merge in progress: do what Base says for it. Else run `git fetch origin <branch>`, and name the commits of two lists:
   - `git log --oneline HEAD..origin/<branch>`: only on GitHub.
   - `git log --oneline origin/<branch>..HEAD`: only here. They are fixes that wait for their push, or commits that someone took out on GitHub.
-  - Ask whether both go together. Yes: do Base from step 1, with `<branch>` in place of `<base>`. No: the user brings the folder to the state that they want. Never force.
-- `git merge` stops with no conflict: tell the user its line. The user commits or puts away the files that it names. Then run `next`.
+  - Ask whether both go together. Yes: do Base with `origin/<branch>`. No: the user brings the folder to the state that they want. Never force.
 
 ## Data
 
@@ -102,17 +101,24 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 5. Put each other area the fix changed in `fix_areas` of the finding with `record`, test files too.
 6. Run `bash <plugin root>/scripts/st-pr-loop.sh commit <n> <ids>`.
 
-- After a compaction, first look at the newest commits. HEAD is already the commit of this fix: do only 5 and 6. The files of the fix have changes with no commit, and you started `st-build` for it: go on at step 3, and ask nothing.
+- After a compaction, first look at the newest commits. HEAD is already the commit of this fix: do only 5 and 6.
+  The files of the fix have changes with no commit, and you started `st-build` for it: when that agent has ended, read its report and the diff of these files. The diff holds a change that is not of the fix: ask the user. Else the report says that the fix is done: go on at step 3, and ask nothing. There is no report: start `st-build` again, with the changes that are there.
 - Never weaken, skip or delete a test or a check. For a fix that must change a CI workflow file: ask the user.
 - Ask the user when a fix needs a new decision (spec, data model, access rules, public contract, a new dependency), when `st-build` refuses it, or when it is still red after its debug try (`/stratum:st-build` step 4).
 - `Needs a test choice: <why>` from `st-build`: ask nothing, and go on with the test of the fix. CI or the `suite` step runs the rest.
 
 ## Base
 
-`merge base`: the PR has a conflict with its base. `<base>` is the name in the output of `next`, because the PR can have another base now. A merge is already in progress, also one of `origin/<branch>`: start no second one, finish it from step 3.
+This part holds each rule on a merge:
 
-1. Run `git fetch origin <base>`, then the command of Fix step 1 with the files of `git diff --name-only HEAD...origin/<base>`.
-2. Run `git merge --no-edit origin/<base>`. Never rebase and never run `git pull`. A fast-forward made no merge commit: skip steps 3 and 4.
+- `git status` shows a merge in progress: start no second one. Finish it from step 3 only when you know that you started it in this run. Else ask the user whose merge it is, and commit nothing before the answer. The user finishes or aborts it: then run `next`. The user gives it to the loop: finish it from step 3.
+- `merge base`: the PR has a conflict with its base. Merge `origin/<base>`. `<base>` is the name in the output of `next`, because the PR can have another base now.
+- A yes at `ask remote commits`: merge `origin/<branch>`. It takes the place of `origin/<base>` in steps 1 and 2. Do not fetch again, because the yes is for the commits that you named.
+
+1. For `merge base`, run `git fetch origin <base>`. For both, run the command of Fix step 1 with the files of `git diff --name-only HEAD...origin/<base>`.
+2. Run `git merge --no-edit origin/<base>`. Never rebase and never run `git pull`.
+   - A merge with no conflict is committed already: skip step 3. A fast-forward made no merge commit: skip steps 3 and 4.
+   - Git refuses it and stops with no conflict: tell the user its line. The user commits or puts away the files that it names. Then run `next`.
 3. Solve the conflicts. Run the command of Fix step 1 with no file, then commit as `<plugin root>/skills/st/commit.md` says for this merge. The commit holds only the merge and its conflict fixes.
 4. Run the command of Fix step 6 with `merge` in place of the ids.
 
