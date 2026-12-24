@@ -11,9 +11,9 @@ TOP = os.getcwd()
 ME = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
 STORE = f"{MAIN}/.stratum/advisor/pr"
 ORIGIN = "refs/remotes/origin/"
-USAGE = ("usage: st-pr-loop.sh limit [<n>] | show [<pr>] | start <pr> --head <sha> --ci yes|no | next <pr> | look | wait <pr> | record <pr> <json file>"
+USAGE = ("usage: st-pr-loop.sh limit [<n>] | show [<pr>] | start <pr> --head <sha> --ci yes|no | next <pr> | look | wait <pr> | record <pr> <json file> [--coderabbit done]"
     " | commit <pr> <sha> <finding id>...|merge | check <pr> work [<file>...] | check <pr> push [--auto-merge-ok <n>...] | ready <pr> [--auto-merge-ok]"
-    " | review-start <pr> | review-end <pr> done|failed|busy <json file> [--coderabbit done] | rerun <pr> <run id>"
+    " | review-start <pr> | review-end <pr> done|failed|busy <json file> | rerun <pr> <run id>"
     " | suite <pr> pass|fail --head <sha> | suite <pr> go-on|none | tests <pr> \"<check name>\" \"<workflow>\"...|--none | comments <pr> [done]"
     " | continue <pr> reviews|ci|area|failed | continue <pr> commits <sha>...")
 NEW = {"branch": "", "base": "", "owner": "", "run": 0, "gate_head": "", "ci": "", "tests_check": None, "suite": {}, "suite_ok": [],
@@ -293,7 +293,7 @@ def tests_ran(r, pr, head):
             [f"run\t{c['run']}\t{esc(c['name'])}" for c in bad if c["run"] in runs])
     if any(c["bucket"] not in ("pass", "skipping") for c in rows):
         return "wait checks", []
-    if r["ci"] == "yes" and not runs:
+    if r["ci"] == "yes" and not runs and head not in r["suite_ok"]:
         return "wait checks" if age < 1800 else "ask no-checks", []
     skipped = [c["name"] for c in rows if c["bucket"] == "skipping"]
     facts = [f"skipped\t{names(skipped)}"] if skipped else []
@@ -505,7 +505,9 @@ def put(r, e, review):
     return f
 
 
-def put_all(r, name, review=False):
+def put_all(r, name, review):
+    if review and not r["review"]:
+        refuse("no review runs")
     lines = []
     for f in [put(r, e, review) for e in entries(name)]:
         lines += [f["id"]] + [f"area touched: {esc(a['area'])}" for a in r["areas"] if a["area"] == f["area"]]
@@ -656,9 +658,7 @@ def review_start(r):
     return [f"kind\t{kind}", f"range\t{since}..{head}", f"coderabbit\t{'run' if r['coderabbit'] == 'none' else 'no'}", f"brief\t{brief}"]
 
 
-def review_end(r, how, name, rabbit):
-    if not r["review"]:
-        refuse("no review runs")
+def review_end(r, how, name):
     lines = put_all(r, name, review=True)
     if how == "done":
         r["reviews"] += 1
@@ -666,8 +666,6 @@ def review_end(r, how, name, rabbit):
         r["failed_reviews"] = 0
     elif how == "failed":
         r["failed_reviews"] += 1
-    if rabbit:
-        r["coderabbit"] = "done"
     r["review"] = None
     return [f"review {how}", *lines]
 
@@ -686,7 +684,7 @@ def suite(r, how, sha):
     if how in ("pass", "fail"):
         if len(sha) < 7 or not head.startswith(sha):
             refuse(f"HEAD is {head}, not {esc(sha)}")
-        changed = [x for x in dirty("no") if not x.startswith(".stratum/")]
+        changed = [x for x in dirty("normal") if not x.startswith(".stratum/")]
         if changed:
             refuse(f"changed files {names(changed)}")
         r["suite"][head] = how
@@ -695,13 +693,10 @@ def suite(r, how, sha):
             refuse(f"these checks run the tests: {names(x for x, _ in r['tests_check'])}")
         r["no_tests"], r["ci"] = r["head_seen"]["sha"], "no"
     else:
-        answer = "ask no-checks" if r["tests_check"] == "none" else step(r)[0]
-        if answer == "ask no-checks":
-            r["ci"] = "no"
-        elif answer.startswith("ask skipped"):
-            r["suite_ok"].append(head)
-        else:
+        answer = step(r)[0]
+        if not answer.startswith(("ask no-checks", "ask skipped")):
             refuse(f"next asks for no go-on, it is: {answer}")
+        r["suite_ok"].append(head)
 
 
 def tests(r, wanted):
@@ -767,13 +762,13 @@ def main():
         "start": len(rest) == 4 and rest[0] == "--head" and rest[2] == "--ci" and rest[3] in ("yes", "no"),
         "next": not rest,
         "wait": not rest,
-        "record": len(rest) == 1,
+        "record": rest and rest[1:] in ([], ["--coderabbit", "done"]),
         "commit": len(rest) > 1,
         "check": rest[:1] == ["work"] or rest == ["push"]
             or rest[:2] == ["push", "--auto-merge-ok"] and rest[2:] and all(re.fullmatch(r"[1-9][0-9]{0,8}", x) for x in rest[2:]),
         "ready": rest in ([], ["--auto-merge-ok"]),
         "review-start": not rest,
-        "review-end": rest[:1] in (["done"], ["failed"], ["busy"]) and len(rest) in (2, 4) and rest[2:] in ([], ["--coderabbit", "done"]),
+        "review-end": rest[:1] in (["done"], ["failed"], ["busy"]) and len(rest) == 2,
         "rerun": len(rest) == 1,
         "suite": rest in (["pass"], ["fail"], ["go-on"], ["none"]) or rest[:2] in (["pass", "--head"], ["fail", "--head"]) and len(rest) == 3,
         "tests": rest == ["--none"] or rest and len(rest) % 2 == 0,
@@ -816,7 +811,9 @@ def main():
             out(exit_code(answer), answer, *facts)
         done = [f"{cmd} {rest[0]}" if rest else cmd]
         if cmd == "record":
-            done = put_all(r, rest[0])
+            done = put_all(r, rest[0], review=len(rest) > 1)
+            if len(rest) > 1:
+                r["coderabbit"] = "done"
         elif cmd == "commit":
             done = [f"commit {commit(r, rest[0], rest[1:])}"]
         elif cmd == "check" and rest[0] == "work":
@@ -828,7 +825,7 @@ def main():
         elif cmd == "review-start":
             done = review_start(r)
         elif cmd == "review-end":
-            done = review_end(r, rest[0], rest[1], len(rest) == 4)
+            done = review_end(r, *rest)
         elif cmd == "rerun":
             rerun(r, rest[0])
         elif cmd == "suite":

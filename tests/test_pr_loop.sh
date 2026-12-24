@@ -115,7 +115,8 @@ loop comments 7
 loop comments 7 done
 loop review-start 7
 list "$(finding codex HIGH "$A")" "$(finding codex MEDIUM "$B")"
-loop review-end 7 done "$PRW/list.json" --coderabbit done
+loop record 7 "$PRW/list.json" --coderabbit done
+review_end done
 judge real F2 F3
 fix a.py F2
 loop suite 7 pass --head "$(head_sha)"
@@ -304,7 +305,8 @@ ship
 loop review-start 7
 check "PL12 CodeRabbit gave no review: run again" '[ "$rc" = 0 ] && [ "$(fact coderabbit)" = run ]'
 list
-loop review-end 7 done "$PRW/list.json" --coderabbit done
+loop record 7 "$PRW/list.json" --coderabbit done
+review_end done
 commit b.py
 ship
 loop review-start 7
@@ -316,6 +318,22 @@ commit b.py
 ship
 loop review-start 7
 check "PL12 after a new start: still no" '[ "$rc" = 0 ] && [ "$(fact coderabbit)" = no ]'
+load start
+loop review-start 7
+list "$(finding coderabbit HIGH "$A")"
+keep
+loop review-end 7 done "$PRW/list.json" --coderabbit done
+check "PL12 review-end with --coderabbit done: usage" '[ "$rc" = 2 ] && [[ $one == "usage: "* ]] && kept'
+loop record 7 "$PRW/list.json" --coderabbit
+check "PL12 record with --coderabbit alone: usage" '[ "$rc" = 2 ] && [[ $one == "usage: "* ]] && kept'
+loop record 7 "$PRW/list.json" --coderabbit done
+SID=sess-B
+begin yes
+loop next 7
+is "PL12 another session takes over while the other reviewer runs: the finding is there" 0 'judge F1'
+record "$(with "$(answer F1 false)" ".why=\"line 3 is right\" | $AGREES")"
+loop review-start 7
+check "PL12 and its review does not start CodeRabbit again" '[ "$rc" = 0 ] && [ "$(fact coderabbit)" = no ]'
 
 for sev in CRITICAL HIGH MEDIUM; do
   load start
@@ -1044,12 +1062,16 @@ load nochecks
 loop suite 7 go-on
 loop next 7
 is "PL29e then go-on" 0 suite
-commit b.py
-ship
+next_head
 ci_state 'lint|pass' completed success
 settle
 loop next 7
-is "PL29e the next head: no new question" 0 suite
+is "PL29e the next head after go-on: the same question again" 0 'name tests'
+load nochecks
+red
+keep
+loop suite 7 go-on
+check "PL62 suite go-on after tests --none, when next says ci: refused" 'refused && kept'
 
 load safe
 ci_state 'lint|pass' completed success
@@ -1077,11 +1099,21 @@ for kind in content staged mode deleted; do
     check "PL29g suite $how with a changed file ($kind): refused" '[ "$rc" = 2 ] && [ "$one" = "refused: changed files a.py" ] && kept'
   done
 done
+for how in pass fail; do
+  load noci
+  printf 'new\n' > "$PRW/co/new.txt"
+  keep
+  loop suite 7 $how --head "$(head_sha)"
+  check "PL29g suite $how with a new file: refused" '[ "$rc" = 2 ] && [ "$one" = "refused: changed files new.txt" ] && kept'
+done
 load noci
 printf '{"a":1}\n' > "$PRW/co/.stratum/state.json"
-printf 'new\n' > "$PRW/co/new.txt"
+printf 'new\n' > "$PRW/co/.stratum/new.txt"
+mkdir "$PRW/co/.git/info"
+printf '*.log\n' > "$PRW/co/.git/info/exclude"
+printf 'new\n' > "$PRW/co/suite.log"
 loop suite 7 pass --head "$(head_sha)"
-check "PL29g only .stratum/ and an untracked file: taken" '[ "$rc" = 0 ] && rec_is ".suite[\"$(head_sha)\"] == \"pass\""'
+check "PL29g only files in .stratum/ and an ignored file: taken" '[ "$rc" = 0 ] && rec_is ".suite[\"$(head_sha)\"] == \"pass\""'
 
 matrix() {
   load safe
@@ -1290,12 +1322,21 @@ done
 for how in busy failed; do
   load start
   loop review-start 7
-  list "$(finding coderabbit MEDIUM "$A")"
-  loop review-end 7 $how "$PRW/list.json" --coderabbit done
+  list "$(with "$(finding coderabbit MEDIUM "$A")" '.result="real"')"
+  loop record 7 "$PRW/list.json" --coderabbit done
+  check "PL35c record --coderabbit done during a review: the finding is open" '[ "$rc" = 0 ] && rec_is ".review != null and .coderabbit == \"done\" and .findings[0].result == \"open\""'
+  loop next 7
+  is "PL35c the review runs on" 0 'wait review'
+  review_end $how
   check "PL35c review-end $how keeps the finding and CodeRabbit, and counts no review" '[ "$rc" = 0 ] && rec_is ".reviews == 0 and .review == null and .reviewed == null and .coderabbit == \"done\""'
   loop next 7
   is "PL35c then next" 0 'judge F1'
 done
+load start
+keep
+list "$(finding coderabbit MEDIUM "$A")"
+loop record 7 "$PRW/list.json" --coderabbit done
+check "PL35c record --coderabbit done with no review: refused" '[ "$rc" = 2 ] && [ "$one" = "refused: no review runs" ] && kept'
 
 load start
 loop review-start 7
