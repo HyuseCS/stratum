@@ -100,6 +100,16 @@
         "deny"
       ],
       "default": "ask"
+    },
+    "push": {
+      "type": "string",
+      "title": "git push",
+      "description": "Own feature branch only. auto runs with no guard question, ask asks. Each other push asks.",
+      "options": [
+        "auto",
+        "ask"
+      ],
+      "default": "ask"
     }
   }
 }
