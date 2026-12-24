@@ -11,10 +11,10 @@ TOP = os.getcwd()
 ME = os.environ.get("CLAUDE_CODE_SESSION_ID", "")
 STORE = f"{MAIN}/.stratum/advisor/pr"
 ORIGIN = "refs/remotes/origin/"
-USAGE = ("usage: st-pr-loop.sh limit [<n>] | show [<pr>] | start <pr> --head <sha> --ci yes|no | next <pr> | wait <pr> | record <pr> <json file>"
-    " | commit <pr> <finding id>...|merge | check <pr> work [<file>...] | check <pr> push [--auto-merge-ok <n>...] | ready <pr> [--auto-merge-ok]"
+USAGE = ("usage: st-pr-loop.sh limit [<n>] | show [<pr>] | start <pr> --head <sha> --ci yes|no | next <pr> | look <pr> | wait <pr> | record <pr> <json file>"
+    " | commit <pr> <sha> <finding id>...|merge | check <pr> work [<file>...] | check <pr> push [--auto-merge-ok <n>...] | ready <pr> [--auto-merge-ok]"
     " | review-start <pr> | review-end <pr> done|failed|busy <json file> [--coderabbit done] | rerun <pr> <run id>"
-    " | suite <pr> pass|fail --head <sha> | suite <pr> go-on|none | tests <pr> \"<check name>\"...|--none | comments <pr> [done]"
+    " | suite <pr> pass|fail --head <sha> | suite <pr> go-on|none | tests <pr> \"<check name>\" \"<workflow>\"...|--none | comments <pr> [done]"
     " | continue <pr> reviews|ci|area|failed | continue <pr> commits <sha>...")
 NEW = {"branch": "", "base": "", "owner": "", "run": 0, "gate_head": "", "ci": "", "tests_check": None, "suite": {}, "suite_ok": [],
     "no_tests": None, "marked_ready": False, "reviews": 0, "ci_fixes": 0, "serial": 0, "review": None, "failed_reviews": 0,
@@ -84,6 +84,10 @@ def gh(*a):
 
 def rev(name):
     return run("git", "rev-parse", "-q", "--verify", name + "^{commit}", ok=(0, 1))[1].strip()
+
+
+def commit_here(name):
+    return re.fullmatch(r"[0-9a-f]{7,64}", name) and rev(name) or refuse(f"{esc(name)} is no commit here")
 
 
 def within(a, b):
@@ -312,13 +316,13 @@ def tests_ran(r, pr, head):
 
 
 def step(r):
+    secret = [f for f in r["findings"] if f["secret"] and f["result"] in ("open", "real")]
+    if secret:
+        return f"ask secret {ids(secret)}", []
     pr, head = look(r), rev("HEAD")
     end = over(r, pr)
     if end:
         return end
-    secret = [f for f in r["findings"] if f["secret"] and f["result"] in ("open", "real")]
-    if secret:
-        return f"ask secret {ids(secret)}", []
     if branch() != pr["headRefName"]:
         return "ask branch", []
     if r["review"]:
@@ -511,47 +515,49 @@ def on_branch(r):
         out(3, "ask branch")
 
 
-def removed_commits(r):
+def removed_commits(r, head):
     tip, base = ORIGIN + r["branch"], ORIGIN + r["base"]
     said = {c["sha"] for c in r["commits"] if c["kind"] == "user"}
     old = git("rev-list", "-g", tip, "--").split()
     # ponytail: an old head whose object is gone makes this count too low, read the raw log if that ever matters
     old += run("git", "rev-parse", "-q", "--verify", f"{tip}@{{{len(old)}}}^{{commit}}", ok=(0, 1, 128))[1].split()
-    never = git("rev-list", "HEAD", "--not", tip, base, *old).split()
-    return [x for x in git("rev-list", "--reverse", "HEAD", "--not", tip, base).split() if x not in never and x not in said]
+    never = git("rev-list", head, "--not", tip, base, *old).split()
+    return [x for x in git("rev-list", "--reverse", head, "--not", tip, base).split() if x not in never and x not in said]
 
 
-def unknown_commits(r):
+def unknown_commits(r, head):
     known = {c["sha"] for c in r["commits"]}
-    mine = git("rev-list", "--reverse", "HEAD", "--not", ORIGIN + r["branch"], ORIGIN + r["base"], r["gate_head"]).split()
+    mine = git("rev-list", "--reverse", head, "--not", ORIGIN + r["branch"], ORIGIN + r["base"], r["gate_head"]).split()
     return [x for x in mine if x not in known]
 
 
-def commit(r, what):
+def commit(r, name, what):
     if r["review"]:
         refuse("a review runs: commit is for the time after review-end")
     on_branch(r)
-    head, merge = rev("HEAD"), what == ["merge"]
-    entry = next((c for c in r["commits"] if c["sha"] == head), None)
-    if merge and not rev("HEAD^2"):
-        refuse("HEAD is no merge commit")
-    if merge and entry and head not in unsent(r):
-        refuse("HEAD is recorded and pushed already: the merge changed nothing")
+    sha, merge = commit_here(name), what == ["merge"]
+    if not within(sha, "HEAD"):
+        refuse(f"{sha} is not in HEAD")
+    entry = next((c for c in r["commits"] if c["sha"] == sha), None)
+    if merge and not rev(sha + "^2"):
+        refuse(f"{sha} is no merge commit")
+    if merge and entry and sha not in unsent(r):
+        refuse(f"{sha} is recorded and pushed already: the merge changed nothing")
     if not entry:
-        entry = {"sha": head, "kind": "merge" if merge else "fix", "light": False, "findings": []}
+        entry = {"sha": sha, "kind": "merge" if merge else "fix", "light": False, "findings": []}
         r["commits"].append(entry)
     if merge:
-        return
+        return sha
     named = [f for f in r["findings"] if f["id"] in what]
     if len(named) < len(set(what)) or any(f["result"] != "real" or f["secret"] for f in named):
         refuse("commit takes findings with the result real that are no secret")
     seen = [f["found"] for f in named] + ([r["reviewed"]["head"]] if r["reviewed"] else [])
-    if any(within(head, x) for x in seen):
-        refuse("HEAD is not newer than the finding and the last review: commit the fix first")
+    if any(within(sha, x) for x in seen):
+        refuse(f"{sha} is not newer than the finding and the last review: commit the fix first")
     before = [f for f in r["findings"] if f["id"] in entry["findings"]]
     fixed = before + named
     if all(f["source"] != "check" for f in fixed):
-        files = [x for x in git("diff-tree", "-r", "-z", "--name-only", "--no-renames", "HEAD^1", "HEAD").split("\0") if x]
+        files = [x for x in git("diff-tree", "-r", "-z", "--name-only", "--no-renames", sha + "^1", sha).split("\0") if x]
         areas = [a for f in fixed for a in (f["area"], *f["fix_areas"])]
         lost = [x for x in files if not any(a.startswith(x + "::") for a in areas)]
         if lost:
@@ -559,12 +565,13 @@ def commit(r, what):
     elif all(f["source"] != "check" for f in before) and not ci_waits(r):
         r["ci_fixes"] += 1
     for f in named:
-        f.update(result="fixed", commit=head)
+        f.update(result="fixed", commit=sha)
         for a in (f["area"], *f["fix_areas"]) if f["source"] != "check" else ():
             if all(x["area"] != a for x in r["areas"]):
                 r["areas"].append({"area": a, "serial": r["serial"]})
     entry["findings"] += [f["id"] for f in named if f not in before]
     entry["light"] = entry["kind"] == "fix" and all(f["severity"] not in GLARING and f["source"] != "check" for f in fixed)
+    return sha
 
 
 def check_work(r, files):
@@ -583,24 +590,24 @@ def check_work(r, files):
 
 
 def check_push(r, auto_merge_ok):
-    end = over(r, look(r))
+    head, end = rev("HEAD"), over(r, look(r))
     if end:
         out(4, end[0], *end[1])
     on_branch(r)
     fetch(r["branch"], r["base"])
-    if not within(ORIGIN + r["branch"], "HEAD"):
-        out(3, "ask remote commits", *git("rev-list", f"HEAD..{ORIGIN}{r['branch']}").split())
-    removed = removed_commits(r)
+    if not within(ORIGIN + r["branch"], head):
+        out(3, "ask remote commits", *git("rev-list", f"{head}..{ORIGIN}{r['branch']}").split())
+    removed = removed_commits(r, head)
     if removed:
         out(3, f"ask removed commits {' '.join(removed)}")
-    unknown = unknown_commits(r)
+    unknown = unknown_commits(r, head)
     if unknown:
         out(3, f"ask unknown commits {' '.join(unknown)}")
     prs = gh("pr", "list", "--head", r["branch"], "--state", "open", "--limit", "1000", "--json", "autoMergeRequest,isCrossRepository,isDraft,number")
     merging = [str(x["number"]) for x in prs if x["autoMergeRequest"] and not x["isDraft"] and not x["isCrossRepository"]]
     if set(merging) - set(auto_merge_ok):
         out(3, "ask auto-merge", *(f"pr\t{x}" for x in merging))
-    out(0, f"push\tgit push origin {shlex.quote(r['branch'])}")
+    out(0, "push\tgit push origin " + shlex.quote(f"{head}:refs/heads/{r['branch']}"))
 
 
 def ready(r, auto_merge_ok):
@@ -698,11 +705,11 @@ def tests(r, wanted):
     if wanted == ["--none"]:
         r["tests_check"] = "none"
         return
-    rows = checks(r)
-    lost = [x for x in wanted if not fits(x, rows)]
-    if lost:
-        refuse(f"no check has the name {names(lost)}")
-    r["tests_check"], r["no_tests"] = [[x, w] for x in wanted for w in dict.fromkeys(c["workflow"] for c in fits(x, rows))], None
+    rows, pairs = checks(r), [list(x) for x in zip(wanted[::2], wanted[1::2])]
+    for name, workflow in pairs:
+        if all(c["workflow"] != workflow for c in fits(name, rows)):
+            refuse(f"no check has the name {esc(name)} and the workflow {esc(workflow)}")
+    r["tests_check"], r["no_tests"] = pairs, None
 
 
 def go_on(r, what, shas):
@@ -717,7 +724,8 @@ def go_on(r, what, shas):
     elif what == "commits":
         on_branch(r)
         fetch(r["branch"], r["base"])
-        asked, old = removed_commits(r) or unknown_commits(r), {c["sha"]: c for c in r["commits"]}
+        head, old = rev("HEAD"), {c["sha"]: c for c in r["commits"]}
+        asked = removed_commits(r, head) or unknown_commits(r, head)
         if set(shas) != set(asked):
             refuse("name the commits of check push, all of them or none")
         for x in asked:
@@ -749,9 +757,10 @@ def main():
         "show": not rest,
         "start": len(rest) == 4 and rest[0] == "--head" and rest[2] == "--ci" and rest[3] in ("yes", "no"),
         "next": not rest,
+        "look": not rest,
         "wait": not rest,
         "record": len(rest) == 1,
-        "commit": rest,
+        "commit": len(rest) > 1,
         "check": rest[:1] == ["work"] or rest == ["push"]
             or rest[:2] == ["push", "--auto-merge-ok"] and rest[2:] and all(re.fullmatch(r"[1-9][0-9]{0,8}", x) for x in rest[2:]),
         "ready": rest in ([], ["--auto-merge-ok"]),
@@ -759,7 +768,7 @@ def main():
         "review-end": rest[:1] in (["done"], ["failed"], ["busy"]) and len(rest) in (2, 4) and rest[2:] in ([], ["--coderabbit", "done"]),
         "rerun": len(rest) == 1,
         "suite": rest in (["pass"], ["fail"], ["go-on"], ["none"]) or rest[:2] in (["pass", "--head"], ["fail", "--head"]) and len(rest) == 3,
-        "tests": rest,
+        "tests": rest == ["--none"] or rest and len(rest) % 2 == 0,
         "comments": rest in ([], ["done"]),
         "continue": rest in (["reviews"], ["ci"], ["area"], ["failed"]) or rest[:1] == ["commits"],
     }
@@ -772,6 +781,9 @@ def main():
             out(0, *counts(NEW))
         rows = [f"{k}\t{json.dumps(x)}" for k, key in (("finding", "findings"), ("area", "areas"), ("commit", "commits")) for x in r[key]]
         out(0, *counts(r), *rows, f"reviewed\t{json.dumps(r['reviewed'])}", f"coderabbit\t{r['coderabbit']}")
+    if cmd == "look":
+        answer, facts = step(load(n) or refuse(f"no loop record for PR {n}: run start first"))
+        out(exit_code(answer), answer, *facts)
     if cmd == "start" and not ME:
         refuse("CLAUDE_CODE_SESSION_ID is empty, so the loop has no owner")
     if cmd == "wait":
@@ -781,11 +793,8 @@ def main():
         r = load(n)
         if cmd == "start":
             r = r or {"pr": int(n), **NEW}
-            gate = re.fullmatch(r"[0-9a-f]{7,64}", rest[1]) and rev(rest[1])
-            if not gate:
-                refuse(f"{esc(rest[1])} is no commit here")
-            r.update(owner=ME, run=r["run"] + 1, gate_head=gate, ci=rest[3], failed_reviews=r["failed_reviews"] + bool(r["review"]), review=None,
-                marked_ready=False, tests_check=None, suite_ok=[], no_tests=None, told=None, waiting=None, watch_since=None)
+            r.update(owner=ME, run=r["run"] + 1, gate_head=commit_here(rest[1]), ci=rest[3],
+                failed_reviews=r["failed_reviews"] + bool(r["review"]), review=None, marked_ready=False, tests_check=None, suite_ok=[], no_tests=None, told=None, waiting=None, watch_since=None)
             if look(r)["headRefName"].startswith(("+", "-")):
                 refuse(f"the branch name {esc(r['branch'])} starts with + or -, which changes a push")
             save(r)
@@ -804,8 +813,7 @@ def main():
         if cmd == "record":
             done = put_all(r, rest[0])
         elif cmd == "commit":
-            commit(r, rest)
-            done = [f"commit {rev('HEAD')}"]
+            done = [f"commit {commit(r, rest[0], rest[1:])}"]
         elif cmd == "check" and rest[0] == "work":
             check_work(r, rest[1:])
         elif cmd == "check":
@@ -822,7 +830,6 @@ def main():
             suite(r, rest[0], "".join(rest[2:]))
         elif cmd == "tests":
             tests(r, rest)
-            done = [f"tests {names(rest)}"]
         elif cmd == "comments" and rest:
             done = [f"settled {len(r['comments_open'])}"]
             r["comments"].update(r["comments_open"])
