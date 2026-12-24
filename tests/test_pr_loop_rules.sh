@@ -228,6 +228,7 @@ LT54	pin	skills/st-worker/SKILL.md	read the result again
 LT54	pin	skills/st-worker/SKILL.md	names the checked commit
 LT54	pin	skills/st-worker/SKILL.md	nobody judged its new comments
 LT114	pin	skills/st-worker/SKILL.md	it is not stopped, so
+LT114	pin	skills/st-worker/SKILL.md	the same text
 LT55	pin	skills/st-worker/SKILL.md	a finished worker can still
 LT55	pin	skills/st-worker/SKILL.md	watch --pr --roster <file>
 LT56	kept	skills/st-worker/SKILL.md	never push,
