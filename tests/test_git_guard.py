@@ -2255,7 +2255,8 @@ class UserPushTest(unittest.TestCase):
         with self.subTest("a worker keeps the answer of today"):
             self.fixture()
             self.put(os.path.join(self.w, ".stratum", "worker"), "")
-            self.check(("git remote -v 2>/dev/null", "git remote 2>/dev/null"), WorkerPushTest.REMOTE_ASK)
+            self.check(("git remote -v 2>/dev/null", "git remote 2>/dev/null", "git remote --verbose &>f"),
+                       WorkerPushTest.REMOTE_ASK)
             self.check(("git remote show origin 2>/dev/null",), self.NOTHING)
 
     def test_ng30_wrong_value_never_falls_through_to_the_option(self):
@@ -2496,7 +2497,8 @@ class UserPushTest(unittest.TestCase):
         self.check(reads + [f"{cmd} 2>/dev/null" for cmd in reads], self.NOTHING)
 
     UNREAD = (">`echo f`", ">${F:-f }", ">$[1 + 1]", ">$(echo f)", "> >(cat)", ">! f", ">$(echo f)x",
-              "2>/tmp/push-$(date +%s).log", ">${LOG:-$(echo f)}", "10>f", "{fd}>f", "{a[0]}>f", "2&>f", "<<- x")
+              "2>/tmp/push-$(date +%s).log", ">${LOG:-$(echo f)}", "10>f", "{fd}>f", "{fd} >f", "{a[0]}>f", "2&>f",
+              ">f(N)", "2&>&1", "<<- x")
 
     def test_ng52_unreadable_redirect_where_a_command_word_must_be_asks(self):
         self.fixture()
@@ -2545,6 +2547,7 @@ class UserPushTest(unittest.TestCase):
         for cmd in ("git config <<- get core.hooksPath x\nget", "git config core.hooksPath 10>/dev/null",
                     "git config core.hooksPath {a[1]}>/dev/null", "git config core.hooksPath <1-9>",
                     "git config >\r core.hooksPath x", "git config core.hooksPath \r>f",
+                    "git config core.hooksPath \u0662>f",
                     "git config set (N) core.hooksPath x", "git config unset (N) core.hooksPath", "git add <-> .",
                     "git commit -m 'feat: x' <-> --no-verify", "git push -o <-> --delete origin main",
                     "git push >f&>g --delete origin main", "git push >f\r --delete origin main"):
@@ -2566,7 +2569,10 @@ class UserPushTest(unittest.TestCase):
         self.check(("exec 2>${LOG}/err.txt; git status",
                     "for f in a b; do > ${S}/$f; git show HEAD:$f >> ${S}/$f; done", "2>${S}/err git status",
                     "while read f; do echo $f; done < <(git ls-files)", "diff <(git show a:x) <(git show b:x)",
-                    "git status>f", "git log -2>f", "git config --get a.b > ${S}/x"), self.NOTHING)
+                    "git status>f", "git log -2>f", "git config --get a.b > ${S}/x",
+                    '2>"$(git rev-parse --git-dir)/err" git status', ">|f git status", "&>>f git status",
+                    "2>& 1 git status", "2>&- git status", ">a\\ b git status", '>"a\\" b" git status',
+                    "true&&2>f git status", "cd . >$(mktemp) && git merge x"), self.NOTHING)
 
 
 if __name__ == "__main__":
