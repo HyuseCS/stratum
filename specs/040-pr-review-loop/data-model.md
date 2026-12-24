@@ -24,7 +24,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common 
 | `reviewed` | object or null | Last finished review: `head`, `base` (name), `merge_base`, `serial` |
 | `coderabbit` | `none`, `done` | `done` after one finished CodeRabbit review |
 | `reruns` | list | `sha`, `run` (the id) and `attempt` (the number before the new run) of each workflow run that got its one new run. The run counts as pending until a newer attempt is complete |
-| `commits` | list | `sha`, `kind` (`fix`, `merge`, or `user` after `continue commits`), `light`, `findings` |
+| `commits` | list | `sha`, `kind` (`fix`, `merge`, or `user` after `continue commits`), `light`, `findings`. A commit that was taken out on GitHub leaves the list (D86) |
 | `findings` | list | See below |
 | `areas` | list | `area`, and the `serial` at the time of its first fix. A later fix there does not change it |
 | `comments` | map | `<list>:<id>` to the hash of its text, for each judged or shown comment |
@@ -67,7 +67,7 @@ State changes:
 - `open` to `real`, `false`, `not about` or `listed`; `real` to `false`, `not about` or `listed`; `real` to `fixed` only by `commit`; `fixed` back to `real` by `next`, when the fix is no longer in HEAD (D49).
 - **A finding comes back** when a later review, comment or check reports it again: `fixed`, `false`, `not about`, `listed` or `revoked` to `open` or `real`. The entry must hold `source` and `reported` of the new report, else it is refused. Then `serial` is the `serial` of the record now, `found` is set again, `severity` is the new `reported`, and `area_ok`, `confirmed`, `why`, `commit` and `fix_areas` are cleared. So the "same area" stop of D6 sees it as a new finding, and an old answer of `st-review` cannot drop it.
 - `commit` adds `area` and `fix_areas` of each named finding to `areas`, also for the source `comment`, but not for the source `check` (D34). Only a finding of a review makes `next` stop there (row 9): a comment does not (FR-022). A changed file of the commit that is in no `area` and no `fix_areas` of a named finding: `refused: no area for <files>`, and nothing is recorded. For a finding of the source `check` this test is left out.
-- `reported` is CRITICAL or HIGH and the new result is `false` or `not about`, or the new severity is lower: `confirmed` is needed.
+- `reported` or `severity` is CRITICAL or HIGH, and the new result is `false` or `not about`, or the new severity is lower: `confirmed` is needed (D86).
 - `listed` is refused while `severity` is CRITICAL or HIGH (FR-014).
 - A review that reports a finding that is still `open` or `real` keeps the highest severity of the old and the new report, and sets it to `open`. Each finding keeps its `area`: another one goes in `fix_areas`. In `record`, a finding that is `open` or `real` keeps its `source` and `reported`, else the entry is refused.
 - `review-end` gives each entry of its list the result `open`, a new one and one that comes back. `record` takes each result. In `record`, an entry for a `fixed`, `false`, `not about`, `listed` or `revoked` finding that does not bring it back may hold only `id`, `result`, `text`, `why` and `confirmed`, else it is refused (D61).

@@ -21,7 +21,7 @@ Follow the review rules of the brief: its range, what is about the PR, and its l
 | AB1 | The prompt has the two lines, the markers and the text of the brief | 008, 031 |
 | AB2 | `review <base>` and `review <base> <plan>`: the prompt equals the one of today | 041 |
 | AB3 | A brief that cannot be read: exit 2, no Codex | 023 |
-| AB4 | Another brief gives another hash, the same brief the same one | 009 |
+| AB4 | Another brief gives another hash, the same brief the same one, and the same brief with another diff another one | 009 |
 | AB5 | The usage line names `--brief` | 041 |
 
 ## C4 The brief that `review-start` writes
@@ -64,7 +64,7 @@ The run deadline (`budget`, exit 9), a question, a permission dialog and `finish
 
 **When done** (`brief()`), a new last line:
 
-`When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR.`
+`When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. When a later step of the loop is not "safe", first write the file again with why the PR is not safe now, and then do the step. When the PR is safe again, write it again.`
 
 **Headless** (FR-037). A headless worker runs in the user's checkout with no worker marker, so the user's push `auto` would make the guard silent for it. The `claude -p` call of `headless` gets `--disallowedTools "Bash(git push:*)"` right after `--allowedTools ... "Bash($test)"` (the name stands in `claude --help`). A deny rule wins over an allow rule of the user. The one form that the guard lets through starts with `git push`, so this rule covers it. Each other push form asks, and `dontAsk` denies it.
 
