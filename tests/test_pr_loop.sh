@@ -2079,8 +2079,22 @@ rm -f "$PRW/co/.git/objects/${gone:0:2}/${gone:2}"
 taken_out
 loop check 7 push
 is "PL67 an old head whose object is gone" 3 "ask removed commits $b"
+load gate2
+rm -rf "$PRW/co"
+GIT_TEMPLATE_DIR=$PRT/empty rgit clone -q -b feat/x "$PRW/origin.git" "$PRW/co"
+b=$(head_sha)
+begin yes
+loop next 7
+taken_out
+asks_for_b 'a fresh clone'
+load shipped
+b=$(head_sha)
+co reflog expire --expire=all refs/remotes/origin/feat/x
+taken_out
+asks_for_b 'an emptied reflog'
 load shipped
 taken_out
+loop next 7
 rm "$PRW/co/.git/logs/refs/remotes/origin/feat/x"
 loop check 7 push
 is "PL67 no reflog: no question" 0 "$send"

@@ -503,7 +503,10 @@ def on_branch(r):
 def removed_commits(r):
     tip, base = ORIGIN + r["branch"], ORIGIN + r["base"]
     said = {c["sha"] for c in r["commits"] if c["kind"] == "user"}
-    never = git("rev-list", "HEAD", "--not", tip, base, *git("rev-list", "-g", tip, "--").split()).split()
+    old = git("rev-list", "-g", tip, "--").split()
+    # ponytail: an old head whose object is gone makes this count too low, read the raw log if that ever matters
+    old += run("git", "rev-parse", "-q", "--verify", f"{tip}@{{{len(old)}}}^{{commit}}", ok=(0, 1, 128))[1].split()
+    never = git("rev-list", "HEAD", "--not", tip, base, *old).split()
     return [x for x in git("rev-list", "--reverse", "HEAD", "--not", tip, base).split() if x not in never and x not in said]
 
 
