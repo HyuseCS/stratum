@@ -48,7 +48,7 @@ ATTRIBUTION = re.compile(r"(?im)^[^\w\n]*(co-authored-by:|generated (with|by) \[
 CO_AUTHOR = re.compile(r"(?i)\s*co-authored-by\s*[:=]")
 NO_AI = "the message has an AI attribution line (Co-Authored-By or Generated with)"
 LOCAL = {"add", "commit", "reset", "checkout", "switch", "restore", "clean", "branch", "tag", "stash", "rm", "mv"}
-PUSH_FORM = re.compile(r"git push (?:-u )?origin (\w[\w./@%+=,-]*)")
+PUSH_FORM = re.compile(r"git push (?:(?:-u )?origin |origin ([0-9a-f]+):refs/heads/)(\w[\w./@%+=,-]*)")
 REF_READ = re.compile(r"HEAD|refs/[\w./-]*\w")
 HIDE = {ord(c): 0x86 + i for i, c in enumerate(";&|()<>$`!")}
 SHOW = {v: k for k, v in HIDE.items()}
@@ -427,12 +427,14 @@ def user_push(command, gitdir, elsewhere, agent):
     form = PUSH_FORM.fullmatch(command)
     if not form or not push_auto(gitdir):
         return False
-    b = form[1]
+    sha, b = form.groups()
     default = git(["symbolic-ref", "refs/remotes/origin/HEAD"], gitdir)
     project = os.environ.get("CLAUDE_PROJECT_DIR")
     return git(["symbolic-ref", "HEAD"], gitdir) == f"refs/heads/{b}" \
         and git(["show-ref", "--verify", f"refs/heads/{b}"], gitdir) != "" \
         and not b.startswith(("refs/", "heads/", "tags/", "remotes/")) \
+        and (not sha or git(["merge-base", sha, f"refs/heads/{b}"], gitdir) == sha
+             and sha not in (git(["for-each-ref", "--format=%(refname)"], gitdir) or sha)) \
         and b != "main" \
         and b != "master" \
         and default != f"refs/remotes/origin/{b}" \

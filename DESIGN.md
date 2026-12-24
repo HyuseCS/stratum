@@ -264,8 +264,9 @@ dependency.
     repo's `.stratum/git-guard.json` (git-ignored, written by `st-init`) overrides them key by
     key. The hook reads the file, then `CLAUDE_PLUGIN_OPTION_<KEY>`. `commit` `ask` and `deny` show a staged-file summary.
   - A push asks, except the own-branch push of a session with `push` `auto` or of a `--push` worker. `rebase` and `commit --amend` always ask.
-  - The own-branch push of a session is `git push origin <branch>` or `git push -u origin <branch>` as the whole command, for the checked-out
-    branch, from the session itself and not from a subagent. It is never `main`, `master` or the branch `origin/HEAD` points to.
+  - The own-branch push of a session is `git push origin <branch>`, `git push -u origin <branch>` or `git push origin <commit>:refs/heads/<branch>`
+    (the full hash of a commit in that branch) as the whole command, for the checked-out branch, from the session itself and not
+    from a subagent. It is never `main`, `master` or the branch `origin/HEAD` points to.
     The `push` key comes from the guard file, in a linked worktree with no guard file from the main checkout's, then from the option.
   - Only the user sets the guard modes: in a normal session `st-approve.py` asks before Claude writes the guard file. While `push` is
     `auto`, a change with `git remote` or `git symbolic-ref` asks too.
