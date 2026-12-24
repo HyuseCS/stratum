@@ -318,13 +318,14 @@ if not isinstance(a, dict):
     blocked("malformed answer")
 keys = ("claim", "evidence", "location", "severity")
 fs = a.get("findings")
-if not isinstance(a.get("summary"), str) or not isinstance(fs, list) or not all(isinstance(x, dict) and all(isinstance(x.get(k), str) for k in keys) and x["severity"] in ("CRITICAL", "HIGH", "MEDIUM", "LOW") for x in fs):
-    blocked("malformed answer")
-found = [f"- [{clean(x['severity'])}] {clean(x['location'])}: {clean(x['claim'])} Evidence: {clean(x['evidence'])}" for x in fs]
+good = [x for x in (fs if isinstance(fs, list) else []) if isinstance(x, dict) and all(isinstance(x.get(k), str) for k in keys) and x["severity"] in ("CRITICAL", "HIGH", "MEDIUM", "LOW")]
+found = [f"- [{clean(x['severity'])}] {clean(x['location'])}: {clean(x['claim'])} Evidence: {clean(x['evidence'])}" for x in good]
 if a.get("verdict") not in ("APPROVED", "REVISE", "BLOCKED"):
     blocked("no verdict", found)
+if not isinstance(a.get("summary"), str) or not isinstance(fs, list) or len(good) < len(fs):
+    blocked("malformed answer", found)
 if a["verdict"] == "REVISE" and not fs:
-    blocked("REVISE with no findings")
+    blocked("REVISE with no findings", found)
 if a["verdict"] == "APPROVED" and fs:
     blocked("APPROVED with findings", found)
 v = a["verdict"]
