@@ -14,8 +14,8 @@ import time
 REASON = ".stratum/approve/, .stratum/autonomous, .stratum/worker and .stratum/git-guard.json are written only by the orchestrator."
 GRANT_REASON = (".stratum/st-grant.json, .stratum/st-gates.json and .stratum/typed are written only by "
                 "Stratum hooks and the user.")
-GUARD_REASON = ("This changes the git guard settings (.stratum/git-guard.json). Only you set them: allow it only if "
-                "you asked for this change.")
+GUARD_REASON = ("This can change the git guard settings (.stratum/git-guard.json). Only you set them: allow it only "
+                "if you asked for this change.")
 GRANT_FILES = re.compile(r"/\.stratum/(?:st-(?:grant|typed|gates)\.json|typed(?:/.*)?)$")
 GRANT_NAME = re.compile(r"(?<![\w.-])st-(?:grant|typed|gates)\.json(?![\w.-])|\.stratum/typed(?![\w.-])")
 GRANT_NAMES = ("st-grant.json", "st-gates.json", "st-typed.json")
@@ -36,8 +36,9 @@ GUARD_READS = {"cat", "head", "tail", "jq", "grep", "wc", "ls", "stat", "diff"}
 GUARD_GIT_OUTPUT = {"diff", "log", "show"}
 GUARD_GIT = {"add", "commit", "status"} | GUARD_GIT_OUTPUT
 EXPANDS = re.compile(r"[${*?\[]")
-SINGLE_QUOTED = re.compile(r"'[^']*'|(\"(?:\\.|[^\"\\])*\"|\\.)", re.S)
-STRATUM_NAME = re.compile(r"\.stratum/(?:\.?/)*([^\s;&|()<>`/]+)")
+SHELL_PARTS = re.compile(r"'[^']*'|\\.|\"(?:\\.|[^\"\\])*\"|[{\[(]")
+RUNS_TEXT = re.compile(r"[{\[(]|\"(?:.*\s)?[^\s$]*\$\S*[{\[(]", re.S)
+STRATUM_NAME = re.compile(r"\.stratum/(?:\.?/)*([^\s;&|()<>`/]+)", re.I)
 G = r"\bgit\b[^;&|\n]*"
 # ponytail: the never list matches text, the orchestrator's approve rule is the main check; move to a full shell parser if a bypass shows up in use
 NEVER = re.compile("|".join([
@@ -154,9 +155,10 @@ def guard_write(data, cwd, normal=False):
     ti = data.get("tool_input") or {}
     if tool == "Bash":
         command = str(ti.get("command") or "")
-        text = strip_quotes(command + "\n" + JOIN.sub(r"\1", command)).lower()
-        named = "git-guard.json" in text or normal and any(
-            fnmatch.fnmatchcase("git-guard.json", p.replace("[^", "[!")) for p in STRATUM_NAME.findall(text))
+        text = strip_quotes(command + "\n" + JOIN.sub(r"\1", command))
+        named = "git-guard.json" in text.lower() or normal and any(
+            fnmatch.fnmatchcase("git-guard.json", p.replace("[^", "[!"))
+            for name in STRATUM_NAME.findall(text) for p in (name, name.lower()))
         return named and not guard_read(command, normal)
     return tool in EDIT_TOOLS and any(p.lower().endswith("/.stratum/git-guard.json")
                                       for key in ("file_path", "notebook_path") if isinstance(ti.get(key), str)
@@ -282,7 +284,7 @@ def shell_tokens(command, commenters=""):
 
 
 def guard_read(command, normal=False):
-    if unjudgeable(command) or normal and re.search(r"\$[{\[]", SINGLE_QUOTED.sub(r"\1", command)):
+    if unjudgeable(command) or normal and any(map(RUNS_TEXT.match, SHELL_PARTS.findall(command))):
         return False
     try:
         tokens = shell_tokens(command)
@@ -290,7 +292,7 @@ def guard_read(command, normal=False):
             return False
     except ValueError:
         return False
-    start, target = True, False
+    start, target, behind_git, expands = True, False, False, EXPANDS.search(command)
     for prev, tok, nxt in zip([""] + tokens, tokens, tokens[1:] + [""]):
         if target:
             target = False
@@ -303,10 +305,10 @@ def guard_read(command, normal=False):
                 start = True
         elif start:
             form = normal and tok == "git" and prev != "/dev/null" and nxt in GUARD_GIT
-            if not form and tok not in GUARD_READS or form and nxt in GUARD_GIT_OUTPUT and EXPANDS.search(command):
+            if not form and tok not in GUARD_READS or form and nxt in GUARD_GIT_OUTPUT and expands:
                 return False
-            start = False
-        elif form and tok.startswith("--ou"):
+            start, behind_git = False, behind_git or form
+        elif behind_git and tok.startswith("--ou"):
             return False
     return True
 
