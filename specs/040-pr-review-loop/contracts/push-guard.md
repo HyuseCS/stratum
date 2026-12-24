@@ -6,7 +6,7 @@ Files: `hooks/st-git-guard.py`, `hooks/st-approve.py`, `.claude-plugin/plugin.js
 
 The first line that fits decides:
 
-1. The guard file of the session's folder is there. It cannot be read, is broken JSON or is no object: `ask`. It has the key `push`: only the text `auto` is auto, each other value is `ask`. It has no such key: go to 3.
+1. The guard file of the session's folder, or else of the root of its checkout, is there. It cannot be read, is broken JSON or is no object: `ask`. It has the key `push`: only the text `auto` is auto, each other value is `ask`. It has no such key: go to 3.
 2. No guard file there, and the folder is a linked worktree: the same rule for `<main checkout>/.stratum/git-guard.json`. No file there: go to 3.
 3. `CLAUDE_PLUGIN_OPTION_PUSH`: only `auto` is auto. All else is `ask`.
 
@@ -32,6 +32,7 @@ The guard answers nothing when all of these are true. Each has a row that is the
 | NG10a, NG10b, NG10c, NG10d, NG10e, NG10f, NG10g | each git config check of the worker rule | `remote.origin.push`; `remote.origin.receivepack`; `core.sshCommand`; `branch.<b>.merge` to another branch; `push.followTags`; `push.recurseSubmodules`; `submodule.recurse` | ask |
 | NG11 | the mode is `auto` | `ask`; `deny`; `AUTO`; `true` (JSON); no key and no option | ask |
 | NG12 | the push is not elsewhere | a guard file whose `branch` is another branch | ask |
+| NG41 | it is the project's own repo (D51) | plugin option `auto`, and the session's folder is a clone inside the project, or a folder made with `git init`, each with its own `origin`; `CLAUDE_PROJECT_DIR` is not set | ask |
 | NG13 | it is not a worker session | a `.stratum/worker` file; a `.stratum/approve` folder; a `worker-t1` branch; `hooks/st-approve.py` cannot be loaded | ask |
 
 The answer `ask` keeps its text of today, `git push sends commits to the remote.` No row ever gives `allow` (NG14, over all rows).
@@ -49,6 +50,8 @@ The answer `ask` keeps its text of today, `git push sends commits to the remote.
 | NG32 | own guard file that is broken JSON, a list, or not readable, plugin option `auto` | ask |
 | NG33 | linked worktree with no guard file, the main checkout's file as in NG32, plugin option `auto` | ask |
 | NG37 | own guard file with no `push` key, plugin option `auto` | nothing |
+| NG44 | the session is in a folder below the root with an empty `.stratum` folder of its own, the root's guard file has `ask`, plugin option `auto` | ask |
+| NG45 | push `auto`, the allowed push with quotes around the branch, with a line break at its end, or with `agent_id` as `null` or empty | ask |
 
 | Row | Kept rules (green before and after) | Answer |
 |-----|------------------------------------|--------|
@@ -62,6 +65,8 @@ The answer `ask` keeps its text of today, `git push sends commits to the remote.
 |-----|------|--------|
 | NG38 | each of `2>/dev/null`, `>/dev/null`, `> out.txt`, `>> out.txt`, `&>/dev/null`, `2>&1`, `< in.txt`, `2>/dev/null >out.txt`, `X=1 2>/dev/null` and `{fd}>/dev/null` in front of: `git push --force origin main`, `git push origin --delete x`, `git reset --hard`, `git commit --no-verify -m 'x'`, `git push origin main` | the answer of the command with no redirect |
 | NG39 | push `auto`: `2>/dev/null git push origin <b>`, `2>/dev/null git remote set-url origin x`, `2>/dev/null git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/x`. A worker with its full push grant: `2>/dev/null git push origin <b>` | ask |
+| NG42 | a redirect between `git` and its command word: `git 2>/dev/null push origin main`, `git 2>/dev/null push --force origin main` | the answer of the command with no redirect |
+| NG43 | a redirect glued to a separator: `true;>f git push origin main`, `(>f git push origin main)`; behind a wrapper: `env 2>f -i git push origin main` | ask |
 | NG40 | `2>/dev/null git status`, `2>/dev/null ls`, `> out.txt echo git push` | nothing, as today |
 
 ## C2.3 Workers do not change (FR-037)
@@ -78,7 +83,7 @@ All methods of `WorkerPushTest` stay as they are and stay green. New rows:
 
 While the mode of C2.1 is `auto` in a normal session:
 
-- Each `git remote` form asks but the four read forms: no word, `-v`, `show` and `get-url`. It is the test of today (`args[0] not in ("show", "get-url")`) with one more condition for it, not a list of write forms. Text: `A git remote change asks while push is auto.`
+- Each `git remote` form asks but the four read forms: no word, `-v`, `show` and `get-url`. It is the test of today (`args[0] not in ("show", "get-url")`) with one more condition for it, not a list of write forms. Redirects are taken out before the test, for a normal session only (D53). Text: `A git remote change asks while push is auto.`
 - Each `git symbolic-ref` that can write or delete asks. It is the test that the guard already has for this command (in the function `check()`): not exactly one name, a `$` in it, or a delete. A `{` and a backtick count like the `$`. A read of one plain name asks nothing. Text: `A git symbolic-ref change asks while push is auto.` It could move `origin/HEAD` and so take away the stop of NG7.
 
 The conditions and the text for a worker session stay.
@@ -90,7 +95,7 @@ The conditions and the text for a worker session stay.
 | NG35 | mode `auto`, from each of the three places: `git symbolic-ref refs/remotes/origin/HEAD refs/remotes/origin/x`, the same with `-m x` in front, `-d refs/remotes/origin/HEAD`, `--delete refs/remotes/origin/HEAD`, `R="refs/remotes/origin/HEAD refs/remotes/origin/x"; git symbolic-ref $R`, `git symbolic-ref refs/remotes/origin/{HEAD,x}` | ask, the new text |
 | NG36 | mode `auto`: `git symbolic-ref HEAD`, `--short HEAD`, `-q refs/remotes/origin/HEAD`. Mode `ask`: the first form of NG35 | nothing, as today |
 | NG28 | mode `ask`: `git remote set-url` | as today |
-| NG29 | mode `auto`: the four read forms | nothing |
+| NG29 | mode `auto`: the four read forms, and `git remote -v 2>/dev/null` and `git remote 2>/dev/null` (D53) | nothing |
 
 ## C2.5 A write to a guard file in a normal session (FR-036)
 
@@ -101,7 +106,7 @@ In a normal session a Bash command that names the file asks nothing when each of
 - a read of `guard_read()` as today (`cat`, `head`, `jq` and the others)
 - `git add`, `git commit`, `git diff`, `git log`, `git show` or `git status`, with nothing in front of `git` and nothing between `git` and that word, and with no word that starts with `--ou` (`--output`, also cut short). With `git diff`, `git log` or `git show` in it, the command also has no `$`, `{`, `*`, `?`, `[` and no backtick, because the shell can build `--output` from them (D42)
 
-For a normal session two more rules hold. A `${` outside single quotes asks, also behind a read (D46). A pattern with `*`, `?` or `[` right after `.stratum/` that fits `git-guard.json` counts as the name of the file, so the command asks when it is no read and no plain git form (D47). The known limits are in D48.
+For a normal session two more rules hold. A `${` or a `$[` outside single quotes asks, also behind a read (D46). A pattern with `*`, `?` or `[` right after `.stratum/` that fits `git-guard.json` counts as the name of the file, so the command asks when it is no read and no plain git form (D47). The known limits are in D48.
 
 The other rules of `guard_read()` stay: a command it cannot parse, and each redirect other than to `/dev/null`, asks. So this is `guard_read()` with a second set of first words, for a normal session only. A pipe of the two kinds, as in `git diff <file> | head`, asks nothing. A try on a copy of the hook gave the right answer for 11 silent and 26 asking commands.
 
@@ -115,10 +120,10 @@ The other rules of `guard_read()` stay: a command it cannot parse, and each redi
 | GF4 | `Write` to another file of `.stratum/` | nothing |
 | GF5 | worker session: the write | deny, the text of today |
 | GF6 | subagent of a normal session (`agent_id`) | ask |
-| GF7 | the grant lock still wins: a write to `.stratum/st-grant.json` | deny |
+| GF7 | the grant lock still wins: a write to `.stratum/st-grant.json`, and `rm .stratum/*` | deny |
 | GF8 | normal session: `git add <file>`, `git commit -m '...git-guard.json...'` with one and with two `-m`, `git add a.md && git commit -m ...`, `git diff <file>`, `git diff -- <file> \| head -5`, `git log -- <file>`, `git show HEAD:<file>`, `git status <file>`, `git commit -m "docs: git-guard.json saves $1"`, `git commit -m 'docs: ${x} in git-guard.json'` | nothing |
-| GF9 | normal session: `git diff --output=<file>`, `git diff --outp=<file>`, `git log --output <file>`, `git show HEAD:x > <file>`, `git -C . diff <file>`, `X=1 git diff <file>`, `git checkout -- <file>`, `git restore <file>`, `git rm <file>`, `git add a && echo x > <file>`, `git diff <file> \| tee <file>`, `git diff {--output=<file>,HEAD}`, `git diff --{output=<file>,stat}`, `git show ${x:---output=<file>}`, `git log -1 $EMPTY--output=<file>`, `git diff --o[u]tput=<file>`, `git diff --o?tput=<file>`, `git diff --o*=<file>`, `>/dev/null git diff <file>`, `git commit -m "${x@P}" <file>`, `git add "${x}" <file>`, `git status "${x}" <file>`, `cat "${x@P}" <file>`, `rm .stratum/git-*`, `cp a.json .stratum/git-guard.jso?`, `echo x > .stratum/git-g[u]ard.json` | ask |
-| GF10 | worker session: each command of GF8 that names the file | deny, as today |
+| GF9 | normal session: `git diff --output=<file>`, `git diff --outp=<file>`, `git log --output <file>`, `git show HEAD:x > <file>`, `git -C . diff <file>`, `X=1 git diff <file>`, `git checkout -- <file>`, `git restore <file>`, `git rm <file>`, `git add a && echo x > <file>`, `git diff <file> \| tee <file>`, `git diff {--output=<file>,HEAD}`, `git diff --{output=<file>,stat}`, `git show ${x:---output=<file>}`, `git log -1 $EMPTY--output=<file>`, `git diff --o[u]tput=<file>`, `git diff --o?tput=<file>`, `git diff --o*=<file>`, `>/dev/null git diff <file>`, `git commit -m "${x@P}" <file>`, `git commit -m "don't ${x@P} can't" <file>`, `git commit -m $['${x@P}'] <file>`, `git add "${x}" <file>`, `git status "${x}" <file>`, `cat "${x@P}" <file>`, `rm .stratum/git-*`, `cp a.json .stratum/git-guard.jso?`, `echo x > .stratum/git-g[u]ard.json` | ask |
+| GF10 | worker session: each command of GF8 that names the file | deny, as today. A worker gets no new ask: `rm .stratum/git-*` and `cat "${x@P}" <file>` stay silent |
 | GF11 | normal session, false questions that stay: `sed -n 1p <file>`, `rg push <file>`, `test -f <file>` | ask |
 | GF12 | normal session, agent type `stratum:st-monitor`: `Write` to the file and `echo x > <file>` | deny, the text of today |
 
