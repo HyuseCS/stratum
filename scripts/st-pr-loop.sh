@@ -554,7 +554,7 @@ def commit(r, name, what):
     if len(named) < len(set(what)) or any(f["result"] != "real" or f["secret"] for f in named):
         refuse("commit takes findings with the result real that are no secret")
     seen = [f["found"] for f in named] + ([r["reviewed"]["head"]] if r["reviewed"] else [])
-    if any(within(sha, x) for x in seen):
+    if any(rev(x) and within(sha, x) for x in seen):
         refuse(f"{sha} is not newer than the finding and the last review: commit the fix first")
     before = [f for f in r["findings"] if f["id"] in entry["findings"]]
     fixed = before + named

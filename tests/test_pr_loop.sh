@@ -1596,6 +1596,21 @@ note F1
 check "PL46 then commit of the user's fix: taken" '[ "$rc" = 0 ] && rec_is ".findings[0].result == \"fixed\" and .findings[0].commit == \"$(head_sha)\""'
 load start
 loop review-start 7
+gone=$(other_commit feat/x b.py)
+pr_head "$gone"
+loop next 7
+record "$(with "$(finding comment HIGH "$A")" '.result="real"')"
+rgit -C "$PRW/origin.git" update-ref refs/heads/feat/x "$(head_sha)"
+green
+review_end done
+loop next 7
+keep
+note F1
+check "PL46 a finding on a commit that was taken out before a fetch, and no new commit: refused" 'refused && kept && rec_is ".findings[0].found == \"$gone\""'
+fix a.py F1
+check "PL46 a finding on a commit that was taken out before a fetch: its fix is taken" '[ "$rc" = 0 ] && rec_is ".findings[0].result == \"fixed\" and .findings[0].commit == \"$(head_sha)\""'
+load start
+loop review-start 7
 commit a.py
 review_end failed "$(finding codex HIGH "$A")"
 judge real F1
