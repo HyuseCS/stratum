@@ -2353,7 +2353,7 @@ class UserPushTest(unittest.TestCase):
                 self.assertTrue(expected[1])
                 self.check([f"{redirect} {cmd}" for redirect in (
                     "2>/dev/null", ">/dev/null", "> out.txt", ">> out.txt", "&>/dev/null", "2>&1", "< in.txt",
-                    "2>/dev/null >out.txt", "X=1 2>/dev/null", "{fd}>/dev/null", "{a[0]}>/dev/null")], expected)
+                    "2>/dev/null >out.txt", "X=1 2>/dev/null", "2>$S/err", "2>${S}/err", '2>"$S/a b"')], expected)
 
     def test_ng39_redirect_in_front_is_not_the_whole_command(self):
         self.fixture()
@@ -2370,7 +2370,7 @@ class UserPushTest(unittest.TestCase):
     def test_ng40_redirect_in_front_of_a_harmless_command_asks_nothing(self):
         self.fixture()
         self.check(("2>/dev/null git status", "2>/dev/null ls", "> out.txt echo git push", ">$(mktemp) ls",
-                    ">$(mktemp) ls; git status", "2>/dev/null X=$(git status) ls", "env >$(mktemp) -i ls", "git add .1>f",
+                    "2>/dev/null X=$(git status) ls", "env >$(mktemp) -i ls", "git add .1>f",
                     '2>"$(mktemp)" git status', '>"${OUT}/x" git log', "2>'!' git status"), self.NOTHING)
 
     def test_ng41_push_outside_the_project_repo_asks(self):
@@ -2473,16 +2473,17 @@ class UserPushTest(unittest.TestCase):
     def test_ng49_a_long_row_of_ampersands_gets_its_answer_in_time(self):
         self.fixture()
         expected = self.run_guard("git push --force origin main")
-        for count in (40, 100000):
-            with self.subTest(count=count):
-                self.assertEqual(self.run_guard(f": '{'&' * count}'; git push --force origin main", limit=5), expected)
+        for label, text in (("40 &", "&" * 40), ("100000 &", "&" * 100000), ("100000 line breaks", "\n" * 100000),
+                            ("each special character", "".join(c * 10000 for c in ";&|()<>$`!"))):
+            with self.subTest(label):
+                self.assertEqual(self.run_guard(f": '{text}'; git push --force origin main", limit=5), expected)
 
     def test_ng50_git_config_write_is_denied(self):
         self.fixture()
         self.check([f"git config {args}" for args in (
             "--commen get remote.origin.pushurl x", "--fil get remote.origin.url x", "--global include.path -x",
             "--unset-a remote.origin.push", "--remove-s push", "--ed", "--comm list a.b x", "-ze", "edit",
-            "--add $X", "--replace-all $X", "--rename-section $X",
+            "--add $X", "--replace-all $X", "--rename-section $X", "set", "unset", "rename-section", "remove-section",
             "a.b >$(mktemp) x", "a.b 2&>f")],
                    ("deny", "git config writes are blocked: change git config yourself."))
 
@@ -2494,13 +2495,17 @@ class UserPushTest(unittest.TestCase):
             "-f x a.b", "--file x a.b", "--blob x a.b")]
         self.check(reads + [f"{cmd} 2>/dev/null" for cmd in reads], self.NOTHING)
 
-    HIDING = (">`echo f`", ">${F:-f }", ">$[1 + 1]", ">$(echo f)", "> >(cat)", ">! f")
+    UNREAD = (">`echo f`", ">${F:-f }", ">$[1 + 1]", ">$(echo f)", "> >(cat)", ">! f", ">$(echo f)x",
+              "2>/tmp/push-$(date +%s).log", ">${LOG:-$(echo f)}", "10>f", "{fd}>f", "{a[0]}>f", "2&>f", "<<- x")
 
-    def test_ng52_redirect_target_that_hides_the_command_word_asks(self):
+    def test_ng52_unreadable_redirect_where_a_command_word_must_be_asks(self):
         self.fixture()
-        for cmd in [*(f"{redirect} git push --force origin main" for redirect in self.HIDING),
-                    *(f"git {redirect} push --force origin main" for redirect in self.HIDING),
-                    *(f"{redirect} git remote set-url origin x" for redirect in self.HIDING),
+        for cmd in [*(f"{redirect} git push --force origin main" for redirect in self.UNREAD),
+                    *(f"git {redirect} push --force origin main" for redirect in self.UNREAD),
+                    *(f"{redirect} git remote set-url origin x" for redirect in self.UNREAD),
+                    "env > >(cat) -u X git push --force origin main", "nice > >(cat) -n 1 git push --force origin main",
+                    "nice -n >`echo f` 1 git push --force origin main", "git -C > (a|b) . push --force origin main",
+                    ">$(mktemp) ls; git status", "exec > >(tee log); git status", "{fd}>f git status",
                     "env >`echo f` -i git push --force origin main", "env >$(echo f) -i git push --force origin main",
                     "git -C >$(echo f) . push --force origin main", "git > =(echo f) push --force origin main",
                     "cat <<'EOF'\nit's\nEOF\nls > \"$(git push origin main)\"",
@@ -2510,7 +2515,9 @@ class UserPushTest(unittest.TestCase):
                     "{fd}&>f git push --force origin main", "git -C {fd}&>f push --force origin main",
                     "{1}>f git push --force origin main", "git -C {1}>f push --force origin main"]:
             with self.subTest(cmd=cmd):
-                self.assertEqual(self.run_guard(cmd)[0], "ask")
+                decision, reason = self.run_guard(cmd)
+                self.assertEqual(decision, "ask")
+                self.assertIn("The git guard could not read a git command on this line.", reason)
 
     def test_ng53_the_same_target_behind_the_command_word_asks_nothing(self):
         self.fixture()
@@ -2532,6 +2539,34 @@ class UserPushTest(unittest.TestCase):
                 self.assertEqual(self.run_guard(cmd, env={"PATH": folder + os.pathsep + self.env["PATH"]}), self.ASK)
                 with open(calls) as f:
                     self.assertIn(len(f.readlines()), range(1, before_040 + 2))
+
+    def test_ng55_no_word_of_a_denied_command_gets_lost(self):
+        self.fixture()
+        for cmd in ("git config <<- get core.hooksPath x\nget", "git config core.hooksPath 10>/dev/null",
+                    "git config core.hooksPath {a[1]}>/dev/null", "git config core.hooksPath <1-9>",
+                    "git config >\r core.hooksPath x", "git config core.hooksPath \r>f",
+                    "git config set (N) core.hooksPath x", "git config unset (N) core.hooksPath", "git add <-> .",
+                    "git commit -m 'feat: x' <-> --no-verify", "git push -o <-> --delete origin main",
+                    "git push >f&>g --delete origin main", "git push >f\r --delete origin main"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_guard(cmd)[0], "deny")
+
+    def test_ng56_no_word_of_an_asked_command_gets_lost(self):
+        self.fixture()
+        for cmd in ("git reset >\r --hard", "git clean <-> -f", "cd <<- . /tmp && git merge x\n.",
+                    "cd 10>f . && git merge x"):
+            with self.subTest(cmd=cmd):
+                self.assertEqual(self.run_guard(cmd)[0], "ask")
+        self.check(("git remote <<- show set-url origin x\nshow", "git remote -v >\r update"), self.REMOTE_ASK)
+        self.check(("git symbolic-ref refs/remotes/origin/HEAD 10>/dev/null",
+                    "git symbolic-ref >\r -d refs/remotes/origin/HEAD"), self.REF_ASK)
+
+    def test_ng57_harmless_redirect_asks_nothing(self):
+        self.fixture()
+        self.check(("exec 2>${LOG}/err.txt; git status",
+                    "for f in a b; do > ${S}/$f; git show HEAD:$f >> ${S}/$f; done", "2>${S}/err git status",
+                    "while read f; do echo $f; done < <(git ls-files)", "diff <(git show a:x) <(git show b:x)",
+                    "git status>f", "git log -2>f", "git config --get a.b > ${S}/x"), self.NOTHING)
 
 
 if __name__ == "__main__":
