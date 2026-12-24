@@ -3849,6 +3849,7 @@ shput() {
     'a dead process id') printf '%s\n' "$shdead" > "$shm" ;;
     'an empty file') : > "$shm" ;;
     'a text that is no number') printf 'self\n' > "$shm" ;;
+    'two process ids') printf '%s %s\n' "$shlive" "$shlive" > "$shm" ;;
   esac
 }
 shmk() { mk; cp "$tmp/shwt/.git" "$(wt)/.git"; shput "$1"; rm -f "$wr.seen"; }
@@ -3864,7 +3865,7 @@ check "SH1 wait, idle, a live process id in the marker, a deadline 60 s away: ex
 shrmk 'a live process id'; states idle; shrwait
 check "SH5 saved machine wait, idle, a live process id in the marker: exit 3, state working, not stopped" '[ $rc = 3 ] && shstate working'
 check "SH5 the marker and the process are looked at over ssh" 'grep -qF st-pr-wait "$tmp/ssh" && grep -qE "kill|/proc/|ps " "$tmp/ssh"'
-for k in 'a dead process id' 'an empty file' 'a text that is no number' 'no file'; do
+for k in 'a dead process id' 'an empty file' 'a text that is no number' 'two process ids' 'no file'; do
   shmk "$k"; states idle; shwait
   check "SH2 wait, idle, marker: $k: exit 5, state stopped" '[ $rc = 5 ] && shstate stopped'
   shrmk "$k"; states idle; shrwait
