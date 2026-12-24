@@ -3906,4 +3906,14 @@ mk
 check "SH8 the brief has the new text of team rule 4, the old text is gone" 'grep -qxF -- "$(sed -n 4p "$rules")" "$(wt)/brief.md" && ! grep -qF "the only push allowed" "$(wt)/brief.md" && ! grep -qF "Run that push" "$(wt)/brief.md"'
 check "SH8 the last line of When done in the brief names the result file and the watch of st-pr" '[ "$(awk "/^## /{ s = \$0 == \"## When done\" } s && NF { l = \$0 } END { print l }" "$(wt)/brief.md")" = "$shdone" ]'
 
+printf 'worker-t004\tlocal\tworker-t004\tT004\nworker-t005\tlocal\tworker-t005\tT005\n' > "$tmp/wr10"
+sh10w() { run "$rto" 60 bash "$script" watch "$@" --roster "$tmp/wr10"; sh10+="$rc $(cut -f2,3 <<<"$out" | tr '\t' ' ')|"; }
+sh10fin() { mk; rm -f "$tmp/wr10.seen"; states done; printf 'R\n' > "$(wt)/result.md"; sh10=; sh10w "$@"; }
+sh10fin; STUB_FAIL="agent get" STUB_FAIL_CODE=agent_not_found sh10w
+check "SH10 watch, worker-t004 is gone after its reported finished: no event for it, only worker-t005 is reported" '[ "$sh10" = "0 finished worker-t004|5 gone worker-t005|" ]'
+sh10fin --pr; for i in 1 2; do STUB_FAIL="agent get" STUB_FAIL_CODE=agent_not_found sh10w --pr; done
+check "SH10 watch --pr, worker-t004 is gone after its reported finished: exit 5, state gone, one time" '[ "$sh10" = "0 finished worker-t004|5 gone worker-t004|5 gone worker-t005|" ]'
+reset; run bash "$script" watch --pr
+check "SH10 watch --pr with no --roster: exit 2, the usage line names the flag, no herdr call" '[ $rc = 2 ] && [[ $out == *"watch [--pr] --roster <file>"* ]] && [ "$(cnt "^agent\tget")" = 0 ]'
+
 exit $fail

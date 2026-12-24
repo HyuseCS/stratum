@@ -33,10 +33,10 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 | `ask branch` | The folder is on another branch. The user switches it back | no word |
 | `ask changed files <files>` | The step needs these files, and they have changes that are not committed. The user commits them or puts them away | no word |
 
-- `ask remote commits`: `git status` shows a merge in progress: do what Base says for it. Else run `git fetch origin <branch>`, and name the commits of two lists:
+- `ask remote commits`: `git status` shows a merge in progress: do what Base says for it. Else run `git fetch origin <branch>`, then `git rev-parse origin/<branch>`, and note this commit. Use it in place of `origin/<branch>` in both lists and in Base, because the name can move while the user answers. Name the commits of the two lists:
   - `git log --oneline HEAD..origin/<branch>`: only on GitHub.
   - `git log --oneline origin/<branch>..HEAD`: only here. They are fixes that wait for their push, or commits that someone took out on GitHub.
-  - Ask whether both go together. Yes: do Base with `origin/<branch>`. It is also the yes for a later `ask removed commits`, when you named each of its commits here. No: the user brings the folder to the state that they want. Never force.
+  - Ask whether both go together. Yes: do Base with the commit that you noted. It is also the yes for a later `ask removed commits`, when you named each of its commits here. No: the user brings the folder to the state that they want. Never force.
 
 ## Data
 
@@ -119,7 +119,7 @@ This part holds each rule on a merge:
 
 - `git status` shows a merge in progress: start no second one. Finish it from step 3 only when you know that you started it in this run. Else ask the user whose merge it is, and commit nothing before the answer. The user finishes or aborts it: then run `next`. The user gives it to the loop: finish it from step 3.
 - `merge base`: the PR has a conflict with its base. Merge `origin/<base>`. `<base>` is the name in the output of `next`, because the PR can have another base now.
-- A yes at `ask remote commits`: merge `origin/<branch>`. It takes the place of `origin/<base>` in steps 1 and 2. Do not fetch again, because the yes is for the commits that you named.
+- A yes at `ask remote commits`: merge the commit that you noted there. It takes the place of `origin/<base>` in steps 1 and 2. Do not fetch again, because the yes is for the commits that you named.
 
 1. For `merge base`, run `git fetch origin <base>`. For both, run the command of Fix step 1 with the files of `git diff --name-only HEAD...origin/<base>`.
 2. Run `git merge --no-edit origin/<base>`. Never rebase and never run `git pull`.
@@ -140,7 +140,7 @@ After a compaction, HEAD can be that merge already: do only step 4.
   - Add no status, no finding and no review result. The rules of step 3 of `<plugin root>/skills/st-pr/SKILL.md` hold: no private data and no AI attribution.
   - The report names the change. A failed read or write stops nothing: say it in the report. After a failed read, write nothing back.
 - `ready`: run `bash <plugin root>/scripts/st-pr-loop.sh ready <n>`.
-- `ask auto-merge`, from one of these two: name each PR of the output, because the branch can have a second one to another base. Say that GitHub merges them by itself. A yes counts for this one time: run the same command with `--auto-merge-ok` at its end.
+- `ask auto-merge`, from one of these two: name each PR of the output, because the branch can have a second one to another base. Say that GitHub merges them by itself. A yes counts for this one time, and only for the PRs that you named: run the same command with `--auto-merge-ok`. For `check push`, put the number of each of these PRs after it. For `ready`, put no number.
 
 ## Report
 

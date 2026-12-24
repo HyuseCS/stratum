@@ -18,6 +18,7 @@ When they differ, stop and tell the user both names and the command that sets th
    which base they meant, offering the closest names from `git branch -r`.
 3. Stop and tell the user when the current branch is the base, or
    `git log origin/<base>..HEAD` is empty.
+   Stop too when the branch name starts with `+` or `-`: git reads it as a forced push or an option.
 4. List the PRs of the branch in two calls, each with `--json number,state,url,baseRefName,headRefOid,headRepositoryOwner,isCrossRepository,autoMergeRequest,isDraft`.
    First `gh pr list --head <branch> --state open` for the open PRs.
    Then `gh pr list --head <branch> --state all --limit 200` for the closed and merged PRs only. It lists the newest first.
@@ -30,7 +31,8 @@ When they differ, stop and tell the user both names and the command that sets th
    - no open PR, and the newest one is closed: ask the user: reopen it and rewrite its body (keeps review threads) or open a new one;
    - no open PR, and the newest one is merged: when HEAD is its `headRefOid`, stop and tell the user the branch has no commit after the merge; else open a new PR and ask nothing about the merged one.
    No PR counts: open a new PR.
-5. Path. Count commits with `git rev-list --count origin/<base>..HEAD` and files with
+5. Path. First note the output of `git rev-parse HEAD`. It is the HEAD at the gate, because the facts of steps 1 to 4 are about this commit.
+   Count commits with `git rev-list --count origin/<base>..HEAD` and files with
    `git diff --name-only origin/<base>...HEAD | wc -l`. Ultracode is on when the latest system-reminder about Ultracode says so.
    Take the workflow path only when Ultracode is on and the branch has more than 30 commits or more than 40 changed files.
    Else take the current path: steps 2 to 4.
@@ -75,7 +77,6 @@ confirm, or mark it unverified under Notes.
 ## 5. Gate
 
 Settle the advisor setting first: run `bash <plugin root>/scripts/st-advisor-config.sh`. `mode not set`: ask the advisor question of `/stratum:st-init` step 11, and write the answer with the same script and `mode <answer>`. `refused`: show the line and stop.
-Note the output of `git rev-parse HEAD`: it is the HEAD at the gate for steps 6 and 7.
 
 Show: the body in full, the title, the base, what happens to an existing PR, and the warnings
 (flagged subjects, unverified claims).
