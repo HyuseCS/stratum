@@ -160,7 +160,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL15b | After `revoked`, a new `real` HIGH finding for the removal: `fix <id>`, and `commit` closes it. The answer to a `false` secret with `agrees`: no `ask secret` | 017 |
 | PL16 | `next` with a real MEDIUM: `fix`. With `listed`: goes on. `listed` with no `why`: refused | 013 |
 | PL17 | `check work`: other branch, changed file of the fix, changed other file (goes on) | 018 |
-| PL18a, PL18b, PL18c, PL18d, PL18e, PL18f | `check push`: one row for each stop 1 to 6, each with all other conditions true | 018, 020, 033 |
+| PL18a, PL18b, PL18c, PL18d, PL18e, PL18f | `check push`: one row for each stop 1 to 6, each with all other conditions true. PL18e also: an unknown commit under a merge of the loop. Both are named, and after `commit <n> merge` only the one under it (D82) | 018, 020, 033 |
 | PL19 | Two fixes in one round: `next` says `fix` until both are recorded, then `push` one time | 019 |
 | PL20 | After a light commit: `review light` with only the new range. After a mixed commit, a CI fix, a merge, a user's commit: `review full` | 021 |
 | PL21 | The base branch of the PR changes: `review full`. A new commit on the base alone: `safe` stays | 021 |
