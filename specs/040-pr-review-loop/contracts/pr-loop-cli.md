@@ -37,7 +37,7 @@ The first line of the output is the answer. More lines are facts for the session
 | `tests <pr> "<check name>"...` or `tests <pr> --none` | Names the checks that run the project's tests, or says that none does. A name fits a check with exactly this name, and a matrix check: this name, then ` (`. Refused when a name fits no check of the head. A name clears `no_tests` | 024 |
 | `comments <pr>` | Prints each comment that is new or edited: `<key><TAB>judge\|show<TAB><login><TAB><path:line or ->`, then the text as one JSON string | 029, 031 |
 | `comments <pr> done` | The comments of the last look are settled. A comment that came after that look stays new | 029 |
-| `continue <pr> reviews\|ci\|area\|failed` and `continue <pr> commits <sha>...` | Only on the user's word. `reviews`, `ci`: that count goes to 0, refused when it is not at the limit. `area`: the findings of the last `ask area` may be fixed. `commits`: the named local commits are the user's. Refused when they are not exactly the unknown ones, with the words `all of them or none` (D70, D80). On another branch: `ask branch`. `failed`: `failed_reviews` goes to 1, so one more failed review asks again. Refused below 2 | 020, 022, 023 |
+| `continue <pr> reviews\|ci\|area\|failed` and `continue <pr> commits <sha>...` | Only on the user's word. `reviews`, `ci`: that count goes to 0, refused when it is not at the limit. `area`: the findings of the last `ask area` may be fixed. `commits`: the user says yes to the named local commits: their kind is `user` from then on, and an older entry keeps its other fields. Refused when they are not exactly those of the first question of `check push` on commits, with the words `all of them or none` (D70, D80). On another branch: `ask branch`. `failed`: `failed_reviews` goes to 1, so one more failed review asks again. Refused below 2 | 020, 022, 023 |
 
 ## next: the first line that fits
 
@@ -48,14 +48,14 @@ The first line of the output is the answer. More lines are facts for the session
 | 3 | PR closed | `end closed` | 4 |
 | 4 | Checked-out branch is not the PR's branch | `ask branch` | 3 |
 | 5 | `review` is set | `wait review` | 0 |
-| 6 | Head on GitHub is not an ancestor of HEAD, or is not here | `ask remote commits` | 3 |
+| 6 | After a fetch, `origin/<branch>` has a commit that is not in HEAD | `ask remote commits` | 3 |
 | 7 | Finding with `secret` and the result `open` or `real` | `ask secret <ids>` | 3 |
 | 8 | Findings with result `open` | `judge <ids>` | 0 |
 | 9 | A glaring `real` finding with the source `codex`, `coderabbit` or `st-review`, whose area is in `areas` with a smaller `serial` than its own, and `area_ok` is not true | `ask area <ids>` | 3 |
 | 10 | `real` finding of the source `check`, `ci_fixes` at the limit, and no fix of a check waits for its push (D71) | `ask limit ci` | 3 |
 | 11 | Other `real` finding, and `reviews` at the limit | `ask limit reviews <ids>` | 3 |
 | 12 | `real` findings | `fix <ids>` | 0 |
-| 13 | HEAD has a commit that is not pushed: it is not in `refs/remotes/origin/<branch>`, or, with no such ref, not in the head on GitHub | `push` | 0 |
+| 13 | HEAD has a commit that is not in `origin/<branch>` | `push` | 0 |
 | 14 | `mergeable` is `CONFLICTING`, and the head on GitHub is HEAD | `merge base`, with the fact line `base<TAB><name>` | 0 |
 | 15 | Checks and tests, see below | `ci ...`, `wait checks`, `name tests ...`, `suite`, `ask no-checks`, `ask skipped ...` | 0 or 3 |
 | 16 | `mergeable` is `UNKNOWN` | `wait mergeable` | 0 |
@@ -73,14 +73,15 @@ Before row 7, `next` looks for a lost fix (D49): `reviewed.head` is HEAD or is i
 
 Row 17 stands before rows 18 and 19, so the watch also acts on a comment while the user keeps the PR a draft (FR-029).
 
-Row 13 looks at the ref and not at the head on GitHub, because GitHub can show the old head for some seconds after a push. In that time row 14 does not fit, because the conflict it shows is the old one, and row 15 answers `wait checks`.
+Rows 6 and 13 look at the branch that `next` just fetched and not at the PR view, because the PR view can show the old head for some seconds after a push (D86). In that time row 14 does not fit, because the conflict it shows is the old one, and row 15 answers `wait checks`.
 
 **What is read when.** `next` reads from GitHub only what the row it is at needs.
 
 | Read | At | Used by |
 |------|----|---------|
 | Nothing | row 1 | the record alone |
-| The PR view | before row 2, one time. It also sets `marked_ready` when the PR is not a draft, and `head_seen` when the PR is open. A head that is not the last `head_seen` counts only when a fetch of the branch shows the same commit (D86) | rows 2 to 23 |
+| The PR view | before row 2, one time. It also sets `head_seen`, and `marked_ready` when the PR is not a draft | rows 2 to 23 |
+| The branch, with a fetch | before row 6, one time (D86) | rows 6 to 23 |
 | The workflow runs, the checks, then the PR view again for the "head changed" test | only when row 15 is reached | row 15 |
 | The three comment lists and the login of the session | only when row 17 is reached | row 17 |
 
@@ -133,12 +134,13 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 2. the PR is open, else `end merged` or `end closed`
 3. the checked-out branch is the PR's branch, else `ask branch`
 4. after a fetch, the branch on GitHub has no commit that is missing here, else `ask remote commits`
-5. each commit to send was in `gate_head`, is in `commits`, or is in `origin/<base>`, else `ask unknown commits <shas>`
-6. no open PR of this branch in this repository, to any base, is ready and has auto-merge on, or `--auto-merge-ok` was given, else `ask auto-merge`, with one line `pr<TAB><number>` for each such PR (D86)
+5. no commit to send was on GitHub before, else `ask removed commits <shas>`: someone took it out there (D86)
+6. each commit to send was in `gate_head`, is in `commits`, or is in `origin/<base>`, else `ask unknown commits <shas>`
+7. no open PR of this branch in this repository, to any base, is ready and has auto-merge on, or `--auto-merge-ok` was given, else `ask auto-merge`, with one line `pr<TAB><number>` for each such PR (D86)
 
-`ready` has the stop of number 6 for its own PR, and there it holds for a draft: with auto-merge on, GitHub could merge as soon as the PR is ready (D29). `ready` marks nothing and is refused when its last look at the PR shows another head or another base than `next` checked, a conflict, or a PR that is not open (D86).
+`ready` has the stop of number 7 for its own PR, and there it holds for a draft: with auto-merge on, GitHub could merge as soon as the PR is ready (D29). `ready` marks nothing and is refused when its last look at the PR shows another head or another base than `next` checked, a conflict, or a PR that is not open (D86).
 
-**A commit that was taken out on GitHub (D86).** A look at the PR shows a head that is an older commit of the last `head_seen`, and a fetch shows the same commit as the head of the branch. Then the commits between the two are no longer in `commits`, and a `gate_head` among them becomes the new head. So number 5 asks before one of them goes out again. The fetch shows another head: GitHub only answers late, and nothing changes in the record. `check push` sets `head_seen` from its own fetch and does the same, because the branch can show an older commit before the PR view does.
+**Was on GitHub before.** The commit is in one of the old heads that the reflog of `refs/remotes/origin/<branch>` keeps, from each push and fetch here. A commit that is in `origin/<base>` does not count, and a commit with the kind `user` in `commits` does not count, because the user said yes to it. With no reflog, number 5 finds nothing. The record holds no state for this rule.
 
 ## Cases
 
@@ -235,10 +237,10 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL64 | All checks pass, the test check too, and a run of the head commit is complete with `failure`, has no check in `gh pr checks` and is the newest of its workflow: `ci <workflow name> no jobs` with its `run` line, never `safe`. The same with `startup_failure`. A newer run of the same workflow on this commit that passed: `safe` (D83) | 024 |
 | PL65 | The named test check passed, and its link is a run that is not in the run list of the head commit, while another workflow of the head commit is complete: `wait checks` before 2 minutes, then `ask skipped <name>`, never `safe`. A passed app check with no run link counts as before (D86) | 024 |
 | PL66 | A complete run with `failure` whose shown jobs all passed: `ci <workflow name> no jobs`. A complete run with `cancelled` and no check: the same. A run with `failure` whose failed job is shown: only the name of the job, one time (D86) | 024 |
-| PL67 | HEAD is B, GitHub showed B and now shows its parent A, and the branch on GitHub is A: `next` does not say `wait checks`; `check push` says `ask unknown commits <B>`, for a B that is the gate commit and for a B that is a recorded fix. After `continue commits <B>`: `push`. The branch on GitHub is still B: `wait checks`, and the record keeps its commits. The branch on GitHub is A, the PR view still shows B, and a new fix is on top of B: `check push` says `ask unknown commits <B>` (D86) | 018, 020 |
+| PL67 | HEAD is B, and the branch on GitHub was set back to its parent A. `next` says `push`, never an endless `wait checks`, and `check push` says `ask removed commits <B>`. The same for a B that is the gate commit, a recorded fix, a recorded merge (also after a second `commit merge`), a B that the PR view never showed, a B that the PR view still shows, and a B that GitHub first replaced by another commit. With a new fix C on top of B: only B. After `continue commits <B>`: `push`. The PR view shows A late while the branch is B: `wait checks`. The PR view shows HEAD while the branch has a newer commit: `ask remote commits`, never `safe` (D86) | 018, 020, 024 |
 | PL68 | The head, the base or `mergeable` changes between the check of `ready` and its last look: refused, and no `gh pr ready` ran (D86) | 004 |
-| PL69 | `check push` with a draft PR of the loop and a second open PR of the branch to another base, ready and with auto-merge: `ask auto-merge` with `pr<TAB><number>` of the second one. With `--auto-merge-ok`: `push`. A PR from another repository with the same branch name does not count (D86) | 020 |
-| PL70 | A reported MEDIUM that `record` raised to HIGH: `false`, `not about` and MEDIUM are refused with no `confirmed`, and taken with `agrees: <proof>` (D86) | 011, 012 |
+| PL69 | `check push` with a draft PR of the loop and a second open PR of the branch to another base, ready and with auto-merge: `ask auto-merge` with `pr<TAB><number>` of the second one. With `--auto-merge-ok`: `push`. `ready` prints the same line for its own PR. A PR from another repository with the same branch name does not count (D86) | 020 |
+| PL70 | A reported MEDIUM that `record` raised to HIGH: `false`, `not about` and MEDIUM are refused with no `confirmed`, and taken with `agrees: <proof>`. The same for one entry that raises it and drops it at the same time, on an old finding and on a new one (D86) | 011, 012 |
 | PL62 | Refused, one row each: `suite go-on` when `next` asks for none; `continue failed` below 2; `start --head` with an unknown commit. `continue commits` on another branch: `ask branch` | 020, 023 |
 | PW1 | Checks: pending to pass, to fail, to cancelled. A failed job while its workflow run is not complete: `wait checks` | 005 |
 | PW2 | An app check that passed and no workflow run yet: `wait checks` | 005, 006 |
