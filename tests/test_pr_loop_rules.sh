@@ -53,6 +53,9 @@ LT5	gone	skills/st-pr/loop.md	The name of a check or a file is
 LT5	gone	skills/st-pr/loop.md	no `text` holds its value
 LT111	pin	skills/st-pr/loop.md	a label or a commit
 LT111	pin	skills/st-pr/loop.md	the user what to change
+LT111	pin	skills/st-pr/loop.md	deletes the old run
+LT111	pin	skills/st-pr/loop.md	a newer run of it
+LT111	pin	skills/st-pr/loop.md	The loop deletes no run
 LT111	gone	skills/st-pr/loop.md	The cause is in the PR: `record`
 LT6	pin	skills/st-pr/loop.md	the quoted error line
 LT6	pin	skills/st-pr/loop.md	before you change a file
@@ -66,6 +69,7 @@ LT7	gone	skills/st-pr/loop.md	another check of that run
 LT105	pin	skills/st-pr/loop.md	`no jobs`
 LT105	pin	skills/st-pr/loop.md	hides its failed or cancelled
 LT105	pin	skills/st-pr/loop.md	or another PR of this
+LT105	pin	skills/st-pr/loop.md	not after a corrected title
 LT105	gone	skills/st-pr/loop.md	hides its failed job
 LT8	pin	skills/st-pr/loop.md	st-pr-loop.sh suite <n>
 LT8	pin	skills/st-pr/loop.md	has no tests at all

@@ -51,14 +51,14 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 
 - `ci <names>`: before you change a file, name the failing check, the quoted error line, and the `file:line` or the outside event that causes it.
   - The cause is in a file of the PR: `record` a HIGH finding with the source `check` and the result `real`, then fix it.
-  - The cause is the title, the text, a label or a commit message of the PR: record nothing, tell the user what to change, and stop. After their answer, run `next`.
+  - The cause is the title, the text, a label or a commit message of the PR: record nothing, tell the user what to change, and stop. After their answer, run `next`. It still names this check, and a newer run of it passed: no `rerun`, because the old run reads the old title, text or label again. The user deletes the old run on GitHub, then run `next`. The loop deletes no run itself.
   - Another cause, and each `cancelled` check: change no code and run `bash <plugin root>/scripts/st-pr-loop.sh rerun <n> <run id>`, with its run id from the output. One time per run id, also when several checks have that id.
     No `rerun` when another check fails because of the PR: its fix starts new runs.
   - A `no jobs` check ended badly, and the list of checks shows no failed job of it. Run `gh run view <run id>` to find its cause:
     - GitHub cannot read the workflow file. There is no log: read the file.
     - The run was cancelled before a job started.
     - The run waits for an approval.
-    - A check with the same name, from a newer run or another PR of this branch, hides its failed or cancelled job. Only this one gets the one `rerun` above.
+    - A check with the same name, from a newer run or another PR of this branch, hides its failed or cancelled job. Only this one gets the one `rerun` above, but not after a corrected title, text or label.
   - The other `no jobs` checks and an `app` check have no run to start again: when the cause is not in the PR, ask the user.
   - `ci full test suite` and the cause is not in the PR: do the `suite` step one more time. It fails again: ask the user.
 - `suite`: note HEAD, run the project's full test suite, then save the result: `bash <plugin root>/scripts/st-pr-loop.sh suite <n> <pass or fail> --head <the noted commit>`.
