@@ -22,7 +22,7 @@ File: `<main checkout>/.stratum/advisor/pr/<PR number>.json`. With a git common 
 | `review` | object or null | The review that runs now: `kind` (`full`, `light`), `head`, `base`, `merge_base`, `since` |
 | `failed_reviews` | number | Failed reviews in a row, 0 after a finished one |
 | `reviewed` | object or null | Last finished review: `head`, `base` (name), `merge_base`, `serial` |
-| `coderabbit` | `none`, `done` | `done` after one finished CodeRabbit review |
+| `coderabbit` | `none`, `done` | `done` after one finished CodeRabbit review, set at once when it ends, also while the other reviewer still runs (D98) |
 | `reruns` | list | `sha`, `run` (the id) and `attempt` (the number before the new run) of each workflow run that got its one new run. While GitHub lists the run for this commit, it counts as pending until a newer attempt is complete (D93) |
 | `commits` | list | `sha`, `kind` (`fix`, `merge`, or `user` after `continue commits`), `light`, `findings` |
 | `findings` | list | See below |
