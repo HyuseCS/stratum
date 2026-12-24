@@ -32,7 +32,7 @@ The first line of the output is the answer. More lines are facts for the session
 | `ready <pr> [--auto-merge-ok]` | When `next` is `ready`: runs `gh pr ready <n>` and sets `marked_ready` | 004 |
 | `review-start <pr>` | When `next` is `review ...`: fetches the base, writes the brief (contract C4), sets `review`, adds 1 to `serial`. Prints `kind<TAB>full\|light`, `range<TAB><from>..<head>`, `coderabbit<TAB>run\|no`, `brief<TAB><file>` | 006, 008, 009, 021 |
 | `review-end <pr> done\|failed\|busy <json file> [--coderabbit done]` | Writes the findings and the end of the review in one step, so no answer can come between them. The file is a list in the form of `record`, `[]` for none. Each entry gets the result `open`. A file that is missing or broken, or one entry that is wrong: `refused`, nothing is written, and the review still runs. Then `done`: `reviews` plus 1, `reviewed` set, `failed_reviews` 0. `failed`: no count, `failed_reviews` plus 1. `busy`: only clears `review` | 021, 022, 023 |
-| `rerun <pr> <run id>` | One new run of a failed check: `gh run rerun <run id> --failed`. Keeps the run id with its `attempt` in `reruns`. An id that is no run of the head: `refused`. A second time on the same commit: `ask check` | 005 |
+| `rerun <pr> <run id>` | One new run of a failed check: `gh run rerun <run id> --failed`. Keeps the run id with its `attempt` in `reruns`. An id that is no run of the head: `refused`. A second time for the same run on the same commit: `ask check`. When GitHub refuses the new run: `no answer`, and `reruns` keeps nothing | 005 |
 | `suite <pr> pass\|fail\|go-on\|none` | Result of the full test suite on HEAD. `none` is the user's yes to go on in a project with no tests at all (D40): it sets `no_tests`, and `ci` to `no`, for this run. Refused when `tests_check` has names. `pass` and `fail` are refused when a tracked file outside `.stratum/` has a change that is not committed: `refused: changed files <files>`. A second run on the same commit replaces the first result. `go-on` is the user's yes and passes nothing alone (D37). After `ask no-checks`, or when `tests_check` is `none`, it sets `ci` to `no`. After `ask skipped` it lets the suite stand in on this commit | 005, 024 |
 | `tests <pr> "<check name>"...` or `tests <pr> --none` | Names the checks that run the project's tests, or says that none does. A name fits a check with exactly this name, and a matrix check: this name, then ` (`. Refused when a name fits no check of the head. A name clears `no_tests` | 024 |
 | `comments <pr>` | Prints each comment that is new or edited: `<key><TAB>judge\|show<TAB><login><TAB><path:line or ->`, then the text as one JSON string | 029, 031 |
@@ -117,10 +117,10 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 
 - Looks each 20 s for a `wait` answer and each 60 s for `safe`.
 - After 30 minutes with the same `wait checks`, `wait review` or `wait mergeable`: exits 0 with `slow <what>`, and the 30 minutes start again. The session tells the user and starts `wait` again. `next` is asked first, so `ask no-checks` comes before `slow checks`.
-- A look with `no answer` is tried again. After 30 minutes with only such looks: exit 1, `no answer for 30 minutes: <line>`.
+- A look with `no answer` is tried again. After 30 minutes of sleep with only such looks, one good look starts them again: exit 1, `no answer for 30 minutes: <line>`.
 - 7 days after `watch_since` by the clock, at each answer that would go on: `ask week`, exit 3, and `watch_since` is now.
-- `run` in the record is not the run it started with: `end taken over`.
-- It writes the wait marker (data model) at its start. A look that finds the process id of another `wait` in the marker: exit 0 with `replaced`, and the marker stays. So at most one `wait` runs in a checkout.
+- `run` in the record is not the run it started with: `end taken over`, and it writes nothing more to the record (D55).
+- It writes the wait marker (data model) at its start, after it saw that the run is its own (D55). The marker holds only the id of the process that lives for the whole `wait`. A look that finds the process id of another `wait` in the marker: exit 0 with `replaced`, and the marker stays. So at most one `wait` runs in a checkout.
 
 ## check
 
