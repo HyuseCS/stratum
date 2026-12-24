@@ -25,7 +25,7 @@ A fake cannot prove these. **Gate**: L1 to L6b pass before the first release (th
 
 **Local setup**, in a new temporary folder: `git init --bare -b main origin.git`, clone it, commit a small project with `.stratum/` and one test, push `main`, `git remote set-head origin main`, then a feature branch with a commit. Start `claude --plugin-dir <this checkout>` in the clone. A push goes only to the folder `origin.git`.
 
-**GitHub setup**: a scratch repo with one small CI workflow on `pull_request` that runs a test, and a clone with `.stratum/`. Nobody makes this repo before the user says yes. The question comes at the build gate. The user deletes the repo after the checks.
+**GitHub setup**: a scratch repo with one small CI workflow on `pull_request` that runs a test, and a clone with `.stratum/`. The user said yes to the private repo `stratum-pr-test` on 2026-12-24, with the limits of D56. The user deletes the repo after the checks.
 
 **Environment that only a real session has** (L23): the hooks read `CLAUDE_PROJECT_DIR` and `CLAUDE_PLUGIN_OPTION_PUSH`, and the script reads `CLAUDE_CODE_SESSION_ID` from the Bash tool. The tests set them, so only L1, L2a and L8a show that they are there.
 
