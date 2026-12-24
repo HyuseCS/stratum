@@ -88,7 +88,7 @@ LT17	pin	skills/st-pr/loop.md	to revoke it
 LT17	pin	skills/st-pr/loop.md	the secret stays in the
 LT17	pin	skills/st-pr/loop.md	finding for its removal
 LT17	pin	skills/st-pr/loop.md	look if it is still
-LT17	pin	skills/st-pr/loop.md	git show <branch>:<file>
+LT17	pin	skills/st-pr/loop.md	git show <headRefOid>:<file>
 LT17	gone	skills/st-pr/loop.md	still in the files, then record
 LT18	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> work
 LT18	pin	skills/st-pr/loop.md	Never switch the branch
@@ -190,7 +190,14 @@ LT98	pin	skills/st-pr/loop.md	failed `git push` or `rerun`
 LT99	pin	skills/st-pr/loop.md	saved file to its end
 LT100	pin	skills/st-pr/loop.md	commits <shas>` with all
 LT100	pin	skills/st-pr/loop.md	only step 4 of Base
-LT100	pin	skills/st-pr/loop.md	HEAD is in the list
+LT100	pin	skills/st-pr/loop.md	merge that the loop made
+LT100	pin	skills/st-pr/loop.md	ask first how to fix
+LT23	pin	skills/st-pr/loop.md	commit of step 4
+LT23	pin	skills/st-pr/loop.md	git show <hash>` as in
+LT82	pin	skills/st-pr/loop.md	no double quotes around a
+LT42	pin	skills/st-pr/SKILL.md	`safe <sha>` with this commit
+LT42	pin	skills/st-pr/SKILL.md	then, and ask again
+LT64	pin	skills/st/SKILL.md	has a newer one: ask
 LT100	pin	skills/st-pr/loop.md	a yes puts them back
 LT103	pin	skills/st-pr/loop.md	the severity that you find
 LT104	pin	skills/st-pr/loop.md	stops with no conflict

@@ -40,7 +40,7 @@ Rules:
 - A record that is not valid JSON, or is a symlink, stops the loop with a message. It is never written over, because the counts would be lost.
 - A `start` on an existing record keeps `reviews`, `ci_fixes`, `serial`, `findings`, `areas`, `commits`, `reviewed`, `failed_reviews`, `reruns`, `coderabbit`, `comments` and `suite`. It sets `owner`, `run`, `gate_head`, `ci`, `marked_ready` (true only when the PR is not a draft), `tests_check` (null), `suite_ok` (empty), `no_tests`, `told`, `waiting` and `watch_since` (null) and `review` (null, counted as failed when it was not finished).
 - `start` refuses an empty or missing `CLAUDE_CODE_SESSION_ID`, because then all owners would be equal.
-- Each command except `show`, `limit` and `start` compares `owner` with `CLAUDE_CODE_SESSION_ID`. `wait` also compares `run`. Not the same: `end taken over`.
+- Each command except `show`, `look`, `limit` and `start` compares `owner` with `CLAUDE_CODE_SESSION_ID`. `wait` also compares `run`. Not the same: `end taken over`.
 
 ## Finding
 

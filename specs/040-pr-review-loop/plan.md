@@ -28,7 +28,7 @@ The size: 1 new script, 1 new skill text, 4 changed code files (`hooks/st-git-gu
 
 **Performance Goals**: no model work while the watch waits. A look each 20 s (waiting) or 60 s (safe). A look reads only what the row it is at needs: 1 GitHub request while a review runs, 8 while CI runs, 12 when the PR is safe or waits for the user's ready mark (research.md R2).
 
-**Constraints**: the guard never answers `allow`. The push rules of workers do not change. The loop script writes to GitHub only with `gh pr ready` and `gh run rerun`.
+**Constraints**: the guard never answers `allow`. The push rules of workers change only by the commit form of D91. The loop script writes to GitHub only with `gh pr ready` and `gh run rerun`.
 
 **Scale/Scope**: 41 FRs. No NEEDS CLARIFICATION is left (research.md R1 to R13).
 
@@ -107,7 +107,7 @@ tests/ (changed) test_git_guard.py, test_approve_hook.py, test_advisor.sh,
 5. **Codex and CodeRabbit run through `/stratum:st-advisor`** in a new Loop form. The forms of today stay byte for byte.
 6. **The tests must have run (D37, D38, FR-024).** `next` goes on only when the named test check passed on this commit, or the full suite passed here and may stand in. With no CI that is always the suite. With a skipped or missing test check the loop asks, and after "go on" the suite must pass. The answer alone passes nothing. One exception: in a project with no tests at all, the user's yes holds for this run, and the report says it (D40, PL29i). Cases: PL29a to PL29i, PW4a to PW4f.
 7. **The "same area" stop (D6).** Each review has a number. A finding holds the number of the review that reported it last, and an area holds the number at its first fix. So a finding that comes back is asked about like a new one, whether it has its old id or a new one (PL22a to PL22j).
-8. **A review ends in one step.** `review-end` writes the findings and the end together (PL35a to PL35c), and no file changes while a review runs (row 5, PL36, PL41).
+8. **A review ends in one step.** `review-end` writes the findings and the end together (PL35a to PL35c), and no file changes while a review runs (`wait review`, PL36, PL41).
 
 Known limit of 7: the script compares the area text word for word. The session must name the same place in the same way, so `record` prints `area touched`, and LT16 tells it to read the touched areas first.
 

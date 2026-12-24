@@ -103,6 +103,8 @@ Run on this branch before any build, all green: `test_git_guard.py` (176 tests, 
 
 ## R13. The walk through `next`
 
+Rows 2 to 7 have the numbers from before D87 and D90: the name of the answer counts.
+
 Each state of the spec, read from row 1 down in contract C1. "Row" is the row that must fit first. "Ends by" says what makes the answer change, so no answer comes back for ever with no one asked. "R15" is the table of row 15.
 
 | State (spec) | Row and answer | Ends by |

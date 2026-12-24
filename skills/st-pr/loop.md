@@ -27,8 +27,8 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 | `ask limit reviews`, also with ids | The reviews are at the limit. Only for a MEDIUM or LOW: you can also list it (Judge) and go on | `reviews` |
 | `ask limit ci` | The cause that you found, and what you tried | `ci` |
 | `ask review failed` | Why the reviews gave no verdict | `failed` |
-| `ask unknown commits <shas>` | HEAD is in the list and is a merge that the loop made: ask nothing, do only step 4 of Base. Else: the loop did not make these commits. Are they the user's? They go out all together or not at all | `commits <shas>` with all of them, only when the user said yes to each one |
-| `ask removed commits <shas>` | Someone took these commits out on GitHub, and a yes puts them back. Ask this for a merge of the loop too. On a no, the user takes them out here too | the same word as in the row above |
+| `ask unknown commits <shas>` | A merge that the loop made is in the list: ask nothing about it, do only step 4 of Base. Else: the loop did not make these commits. Are they the user's? They go out all together or not at all | `commits <shas>` with all of them, only when the user said yes to each one |
+| `ask removed commits <shas>` | Someone took these commits out on GitHub, and a yes puts them back. Ask this for a merge of the loop too. On a no, the user takes them out here too. `next` then says `fix` for their findings again: ask first how to fix them now | the same word as in the row above |
 | `ask check` | The check failed again after its one new run | no word: do what the user says |
 | `ask branch` | The folder is on another branch. The user switches it back | no word |
 | `ask changed files <files>` | The step needs these files, and they have changes that are not committed. The user commits them or puts them away | no word |
@@ -65,7 +65,7 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
   - `refused: HEAD is ...`: a commit came in between. Run `next`.
   - `refused: changed files <files>`: show them, and ask the user to commit them or put them away. Then do the whole `suite` step again, because the suite ran with them.
   - The project has no tests at all: ask the user one time per run whether to go on without them. No: stop. Yes: run the `suite` command with `none`. After that, `next` says `suite` again on each new commit. The commit brought a test: run it. Still no test: use `none` again, and ask nothing.
-- `name tests`: read the workflow files of the PR, and take from the list of the output each check that runs the project's tests: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> '<name>' '<workflow>'`, one pair per check, as its line shows them, and `''` for a check with no workflow. A lint check or a review app does not run them. No check runs them: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> --none`.
+- `name tests`: read the workflow files of the PR, and take from the list of the output each check that runs the project's tests: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> '<name>' '<workflow>'`, one pair per check, as its line shows them but with no double quotes around a value, so `''` for a check with no workflow. A lint check or a review app does not run them. No check runs them: `bash <plugin root>/scripts/st-pr-loop.sh tests <n> --none`.
 - `ask skipped <names>`: the PR only gave the test check a new name: name all test checks again as at `name tests`, and ask nothing. Else name the check that was skipped or is missing, and ask whether to run the full test suite here in its place.
 - `ask no-checks`: CI did not start for this commit in 30 minutes. Ask whether to go on with no CI, with the full test suite run here in its place.
 - For these two: in a project with no tests, ask only the question of `suite`. On "go on": run the `suite` command with `go-on`, then do the `suite` step. The "go on" alone is not enough.
@@ -94,7 +94,7 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 - A real MEDIUM or LOW is worth a fix (`real`), or it is listed with why not (`listed` and `why`).
 - Before you name an area, read the touched areas in `bash <plugin root>/scripts/st-pr-loop.sh show <n>`, and use the same words for the same place. The same cause in another place is the same area.
 - A review, a comment or a check reports an old finding again (`fixed`, `false`, `not about` or `listed` in `show`): give it the same `id`, the new `source` and the new `reported`, also in the file of `review-end`. In a file for `record` it also needs its `result`, `open` or `real`. Never write it as a changed old entry with less.
-- `ask secret <ids>`: tell the user to revoke it. A new commit does not close the finding, because the secret stays in the pushed history. When the user says that it is revoked, look if it is still in the files of the PR with `git show <branch>:<file>`, because another branch can be checked out. Then record `revoked`.
+- `ask secret <ids>`: tell the user to revoke it. A new commit does not close the finding, because the secret stays in the pushed history. When the user says that it is revoked, look if it is still in the files of the PR with `git show <headRefOid>:<file>`, with the value of `gh pr view <n> --json headRefOid`, because another branch can be checked out. Then record `revoked`.
   Still there: put in the same JSON file a new `real` HIGH finding for its removal, with no `secret` key, and fix it as usual. It is no secret: `false`, with the Reason check above.
 
 ## Fix
@@ -108,7 +108,7 @@ With `CI: no`, save the suite run of step 2: `bash <plugin root>/scripts/st-pr-l
 5. Put each other area the fix changed in `fix_areas` of the finding with `record`, test files too.
 6. Run `bash <plugin root>/scripts/st-pr-loop.sh commit <n> <sha> <ids>`, with the hash of the commit of step 4.
 
-- After a compaction, first look at the newest commits. One of them is already this fix: do only 5 and 6, with its hash.
+- First look at the newest commits. One of them is already this fix: read `git show <hash>` as in step 4, then do only 5 and 6, with its hash.
   The files of the fix have changes with no commit, and you started `st-build` for it: when that agent has ended, read its report, and the changes as in step 4. The report says that the fix is done: go on at step 3, and ask nothing. There is no report: start `st-build` again, with the changes that are there.
 - Never weaken, skip or delete a test or a check. For a fix that must change a CI workflow file: ask the user.
 - Ask the user when a fix needs a new decision (spec, data model, access rules, public contract, a new dependency), when `st-build` refuses it, or when it is still red after its debug try (`/stratum:st-build` step 4).
@@ -132,7 +132,7 @@ This part holds each rule on a merge:
 ## Push and ready
 
 - `push`: all fixes of the round are in. One push for the round: run `bash <plugin root>/scripts/st-pr-loop.sh check <n> push`, then the `git push` that it prints, as a Bash command with nothing before or after it. Run it word for word, with no quotes added, because it names the checked commit, and the guard lets only this form go out free.
-- After the push of a fix, one time per push and before you wait for CI, correct the PR text:
+- After the push of a fix, before you wait for CI, and one time after a compaction, correct the PR text:
   - Read it from GitHub, not from your old file, because the user can have changed it: `gh pr view <n> --json body --jq .body > <scratchpad>/pr-start.md && cp <scratchpad>/pr-start.md <scratchpad>/pr-text.md`.
   - In `pr-text.md`, with the Edit tool, correct or remove only the sentences that this fix made false, and leave each other line as it is. No such sentence: change nothing.
   - Else read the text one more time and compare: `gh pr view <n> --json body --jq .body | cmp - <scratchpad>/pr-start.md`. No output: run `gh pr edit <n> --body-file <scratchpad>/pr-text.md` at once. A line of `cmp`: the user changed the text in between, so start again from the new one.
