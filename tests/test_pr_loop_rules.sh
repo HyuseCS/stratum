@@ -101,6 +101,7 @@ LT24	pin	skills/st-pr/loop.md	only the merge and its
 LT24	pin	skills/st-pr/loop.md	yes is for the commits
 LT24	pin	skills/st-pr/loop.md	know that you started it
 LT24	pin	skills/st-pr/loop.md	committed already: skip step 3
+LT24	gone	skills/st-pr/loop.md	merge `origin/<branch>`
 LT25	pin	skills/st-pr/loop.md	st-pr-loop.sh check <n> push
 LT25	pin	skills/st-pr/loop.md	One push for the round
 LT106	pin	skills/st-pr/loop.md	sentences that this fix made
@@ -109,6 +110,7 @@ LT106	pin	skills/st-pr/loop.md	gh pr edit <n> --body-file
 LT106	pin	skills/st-pr/loop.md	start again from the new
 LT26	pin	skills/st-pr/loop.md	counts for this one time
 LT26	pin	skills/st-pr/loop.md	name each PR of the
+LT26	gone	skills/st-pr/loop.md	`--auto-merge-ok` at its end
 LT27	pin	skills/st-pr/loop.md	after each push of the
 LT28	pin	skills/st-pr/loop.md	At most 5 short, simple
 LT28	pin	skills/st-pr/loop.md	no tests in this project
@@ -138,6 +140,7 @@ LT83	pin	skills/st-pr/loop.md	git log --oneline HEAD..origin/<branch>
 LT83	pin	skills/st-pr/loop.md	git log --oneline origin/<branch>..HEAD
 LT83	pin	skills/st-pr/loop.md	someone took out on GitHub
 LT83	gone	skills/st-pr/loop.md	git merge --ff-only
+LT83	gone	skills/st-pr/loop.md	do Base with `origin/<branch>`
 LT98	pin	skills/st-pr/loop.md	failed `git push` or `rerun`
 LT99	pin	skills/st-pr/loop.md	saved file to its end
 LT100	pin	skills/st-pr/loop.md	commits <shas>` with all
@@ -160,6 +163,9 @@ LT38	pin	skills/st-pr/SKILL.md	one new run of a
 LT39	pin	skills/st-pr/SKILL.md	st-pr-loop.sh show
 LT39	pin	skills/st-pr/SKILL.md	the prompts they still cause
 LT107	pin	skills/st-pr/SKILL.md	is not the HEAD at
+LT108	pin	skills/st-pr/SKILL.md	starts with `+` or `-`
+LT109	pin	skills/st-pr/SKILL.md	is the HEAD at the
+LT109	gone	skills/st-pr/SKILL.md	gate for steps 6 and 7
 LT40	pin	skills/st-pr/SKILL.md	gh pr ready <n> --undo
 LT41	pin	skills/st-pr/SKILL.md	skills/st-pr/loop.md
 LT41	pin	skills/st-pr/SKILL.md	for each new, updated and
@@ -183,6 +189,7 @@ LT48	pin	skills/st/commit.md	Except a merge of
 LT48	pin	skills/st/commit.md	or that the user gave
 LT48	pin	skills/st/commit.md	HEAD...MERGE_HEAD
 LT48	gone	skills/st/commit.md	Except the base merge of
+LT48	gone	skills/st/commit.md	For a merge that the user gave
 LT49	pin	agents/st-review.md	## PR mode
 LT49	pin	agents/st-review.md	with no feature folder
 LT49	pin	agents/st-review.md	is a finding, not a
@@ -192,9 +199,10 @@ LT51	pin	agents/st-build.md	not refused for its subject
 LT52	pin	skills/st-worker/SKILL.md	then go on with its
 LT53	pin	skills/st-worker/SKILL.md	A question of its loop
 LT54	pin	skills/st-worker/SKILL.md	another head commit: not safe
-LT54	pin	skills/st-worker/SKILL.md	headRefOid,state,mergeable
+LT54	pin	skills/st-worker/SKILL.md	headRefOid,state,mergeable,isDraft
 LT54	pin	skills/st-worker/SKILL.md	read the result again
 LT55	pin	skills/st-worker/SKILL.md	a finished worker can still
+LT55	pin	skills/st-worker/SKILL.md	watch --pr --roster <file>
 LT56	kept	skills/st-worker/SKILL.md	never push,
 LT57	pin	agents/st-monitor.md	a question of the st-pr
 LT57	pin	specs/022-worker-monitors/contracts/monitor-agent.md	a question of the st-pr
