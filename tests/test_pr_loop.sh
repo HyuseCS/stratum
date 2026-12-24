@@ -945,12 +945,12 @@ is "PL28c an open HIGH of a review" 0 'judge F1'
 judge real F1
 loop next 7
 is "PL28c a real HIGH of a review" 0 'fix F1'
-for row in d:comment e:check; do
+for row in PL28d:comment PL28e:check; do
   for how in open:judge real:fix; do
     load safe
     record "$(with "$(finding "${row#*:}" HIGH "$A")" ".result=\"${how%:*}\"")"
     loop next 7
-    is "PL28${row%:*} an issue of a ${row#*:}, ${how%:*}" 0 "${how#*:} F1"
+    is "${row%:*} an issue of a ${row#*:}, ${how%:*}" 0 "${how#*:} F1"
   done
 done
 load safe
