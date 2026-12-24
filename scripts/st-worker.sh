@@ -236,9 +236,9 @@ putcount() {
 # ponytail: a process id that the system gave to another process counts as live, write the start time in the marker too if a worker looks held for no reason
 held() { rx "g=\$(git -C $Q rev-parse --absolute-git-dir) && [ -f \"\$g/st-pr-wait\" ] && p=\$(cat -- \"\$g/st-pr-wait\") && case \$p in '' | 0* | *[!0-9]*) false ;; *) ps -p \"\$p\" >/dev/null ;; esac"; }
 now() {
-  local n a
-  n=$(grep -aoE '/pull/[0-9]+' -- "$1" | tail -n 1) || return 0
-  a=$(rx "cd $Q && bash -s -- look ${n##*/}" <"$(dirname "$0")/st-pr-loop.sh" 4>/dev/null | head -n 1) || :
+  local a
+  grep -q '/pull/[0-9]' -- "$1" || return 0
+  a=$(rx "cd $Q && bash -s -- look" <"$(dirname "$0")/st-pr-loop.sh" 4>/dev/null | head -n 1) || :
   printf 'now\t%s\n' "${a:-no answer}"
 }
 perm() { tail -n 15 <<<"$SC" | grep -qaE "$PERM"; }
@@ -453,7 +453,7 @@ brief() {
   printf '\n%s\n\n%s\n%s\n' '## Questions' 'Ask a question only with the AskUserQuestion tool, then wait for the answer. Do not ask in plain text and do not guess.' 'Do not edit tasks.md or .stratum/state.json. The orchestrator ticks the task after the merge.'
   printf '\n%s\n\n%s\n' '## When done' 'Write the result file with four lines:'
   printf '%s\n' 'Built: <what you built>' 'Tests: <test command> exit <code>' 'Commit: <sha>' 'Open: <open points, or none>'
-  printf '\n%s\n' 'When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. When a later step of the loop is not "safe", first write the file again with why the PR is not safe now, and then do the step. When the loop says to tell the user something and to go on, also write the file, with that line and `not safe yet` on the Open line, but not while a review runs, because a changed file blocks the review. When the PR is safe again, write it again.'
+  printf '\n%s\n' 'When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that, and not earlier, because the file says that you are finished. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. After that first time, write the file again before you do the next step: when the PR is not safe any more, with why, when the loop says to tell the user something, with that line, and when the PR is safe again. Do not write it while a review runs, because a changed file blocks the review.'
   [ -n "$m" ] || [ ! -f "$(dirname "$0")/st-advisor.sh" ] || printf '\n%s\n\n%s\n' '## Advisor' 'The Codex advisor is installed (`scripts/st-advisor.sh` in the Stratum plugin). At each advisor point your lane names, run it and follow its verdict.'
 }
 

@@ -3837,7 +3837,7 @@ autoclr
 git -C "$repo" worktree add -q --detach "$tmp/shwt"
 shm="$repo/.git/worktrees/shwt/st-pr-wait"
 shbt="$tmp/shbeat"
-shdone='When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. When a later step of the loop is not "safe", first write the file again with why the PR is not safe now, and then do the step. When the loop says to tell the user something and to go on, also write the file, with that line and `not safe yet` on the Open line, but not while a review runs, because a changed file blocks the review. When the PR is safe again, write it again.'
+shdone='When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that, and not earlier, because the file says that you are finished. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. After that first time, write the file again before you do the next step: when the PR is not safe any more, with why, when the loop says to tell the user something, with that line, and when the PR is safe again. Do not write it while a review runs, because a changed file blocks the review.'
 shlive=
 trap '[ -z "$shlive" ] || kill "$shlive" 2>/dev/null; rm -rf "$tmp"' EXIT
 sleep 3600 > /dev/null 2>&1 & shlive=$!
@@ -3922,33 +3922,36 @@ printf '%s|' "$PWD" "$@" >> "$STUB_T/look"
 cat "$STUB_T/answer"
 exit 3
 EOF
-sed 's/-- look /-- limit /' "$script" > "$tmp/shreal/st-worker.sh"
+sed 's/-- look"/-- limit"/' "$script" > "$tmp/shreal/st-worker.sh"
 shpr=https://stub.example/o/r/pull
+sh11put() { cp "$tmp/shres" "$d/result.md"; printf '3\n' > "$d/.stratum/review-limit"; }
 sh11() {
   rm -f "$tmp/look"
   if [ "$k" = here ]; then
-    shmk 'no file'; d=$(wt) x=; cp "$tmp/shres" "$d/result.md"; run bash "$1/st-worker.sh" result T004
+    shmk 'no file'; d=$(wt) x=; sh11put; run bash "$1/st-worker.sh" result T004
   else
-    shrmk 'no file'; d=$rw x=$(printf '\nfetched\tworker-t004\t%s' "$sha"); cp "$tmp/shres" "$d/result.md"; STUB_SSH_EXEC=1 rrun bash "$1/st-worker.sh" result T004 --machine laptop
+    shrmk 'no file'; d=$rw x=$(printf '\nfetched\tworker-t004\t%s' "$sha"); sh11put; STUB_SSH_EXEC=1 rrun bash "$1/st-worker.sh" result T004 --machine laptop
   fi
 }
 sh11is() { [ $rc = 0 ] && [ "$out" = "$(printf 'result\tworker-t004\t%s/result.md\n' "$d"; printf "$@"; cat "$tmp/shres")$x" ]; }
 git -C "$repo" branch -q rrepo-t004
 for k in here 'on a saved machine'; do
-  printf 'Open: %s/6, then %s/7 safe at abc1234\n' "$shpr" "$shpr" > "$tmp/shres"
+  printf 'Open: %s/7 safe at abc1234\n' "$shpr" > "$tmp/shres"
   for a in 'safe abc1234' 'comments 1' 'review full' 'end merged' ''; do
-    : > "$tmp/answer"; [ -z "$a" ] || printf '%s\n' "$a" 'a fact' > "$tmp/answer"
+    : > "$tmp/answer"; [ -z "$a" ] || printf '7\t%s\na fact\n' "$a" > "$tmp/answer"
     sh11 "$tmp/shfake"
-    check "SH11 result $k, look prints '$a': now and its first line, look ran one time in the worktree for the last PR of the file" 'sh11is "now\t%s\n" "${a:-no answer}" && [ "$(cat "$tmp/look")" = "$d|look|7|" ]'
+    check "SH11 result $k, look prints ${a:+7, a tab and }'$a': now and its first line, look ran one time in the worktree with no number" 'sh11is "now\t%b\n" "${a:+7\t}${a:-no answer}" && [ "$(cat "$tmp/look")" = "$d|look|" ]'
   done
-  printf 'safe abc1234\n' > "$tmp/answer"
+  printf '7\tsafe abc1234\n' > "$tmp/answer"
+  printf 'Open: %s/6 safe at abc1234\n' "$shpr" > "$tmp/shres"; sh11 "$tmp/shfake"
+  check "SH11 result $k, the file names another PR: now has the PR that look found, look gets no number" 'sh11is "now\t7\tsafe abc1234\n" && [ "$(cat "$tmp/look")" = "$d|look|" ]'
   printf 'Open: \0 %s/7;touch pwned\n%s/$(touch pwned) %s/`touch pwned`\n' "$shpr" "$shpr" "$shpr" > "$tmp/shres"
   sh11 "$tmp/shfake" 2>/dev/null
-  check "SH11 result $k, shell text after /pull/ and a NUL byte: look gets only the number, nothing ran" 'sh11is "now\tsafe abc1234\n" 2>/dev/null && [ "$(cat "$tmp/look")" = "$d|look|7|" ] && [ ! -e "$d/pwned" ] && [ ! -e "$repo/pwned" ]'
-  printf 'Open: safe at abc1234\n' > "$tmp/shres"; sh11 "$tmp/shfake"
-  check "SH11 result $k, no PR in the file: no line now, look did not run" 'sh11is "" && [ ! -e "$tmp/look" ]'
+  check "SH11 result $k, shell text after /pull/ and a NUL byte: look gets no text of the file, nothing ran" 'sh11is "now\t7\tsafe abc1234\n" 2>/dev/null && [ "$(cat "$tmp/look")" = "$d|look|" ] && [ ! -e "$d/pwned" ] && [ ! -e "$repo/pwned" ]'
+  printf 'Open: safe at abc1234, no PR yet: %s/new\n' "$shpr" > "$tmp/shres"; sh11 "$tmp/shfake"
+  check "SH11 result $k, no PR number in the file: no line now, look did not run" 'sh11is "" && [ ! -e "$tmp/look" ]'
   printf 'Open: %s/7\n' "$shpr" > "$tmp/shres"; sh11 "$tmp/shreal"
-  check "SH11 result $k, the real st-pr-loop.sh goes through stdin and runs in the worktree" 'sh11is "now\tlimit\t7\t%s/.stratum/review-limit\n" "$d" && [ "$(cat "$d/.stratum/review-limit")" = 7 ]'
+  check "SH11 result $k, the real st-pr-loop.sh goes through stdin and runs in the worktree" 'sh11is "now\tlimit\t3\t%s/.stratum/review-limit\n" "$d"'
 done
 STUB_SSH_RC=255 STUB_SSH_ON='-- look' sh11 "$tmp/shfake"
 check "SH11 result $k, ssh fails at look: now no answer, the file and the fetched line follow" 'sh11is "now\tno answer\n" && [ ! -e "$tmp/look" ]'
