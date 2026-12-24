@@ -95,13 +95,13 @@ say where it is, and stop.
 
 1. Push: run `git rev-parse HEAD` first. When it is not the HEAD at the gate, push nothing and go back to step 1.5: the user did not see the new commit, and it can change the path and the `CI:` answer.
    Run the open-PR list of step 1.4 again too. The list, or the state, `isDraft`, `autoMergeRequest` or base of a PR in it, is not what the gate showed: push nothing and go back to step 1.4.
-   Then run `git push -u origin <branch>` as a Bash command of its own,
+   Then run `git push origin <HEAD at the gate>:refs/heads/<branch>` as a Bash command of its own,
    with nothing before or after it. Do the fetch and the compare in the next command.
-   Fetch with `git fetch origin <branch>`, then compare with
-   `git rev-parse HEAD origin/<branch>`. If the two hashes differ, stop and report. Never force.
-   Then name to the user each commit of `git log --oneline <HEAD at the gate>..HEAD`: it went out while the push waited.
+   Fetch with `git fetch origin <branch>`. Then `git rev-parse origin/<branch>` must print the
+   HEAD at the gate. It is another commit: stop and report. Never force.
+   Then run `git branch --set-upstream-to=origin/<branch> <branch>`, because a push by commit sets no upstream.
 2. Create, by the step 1 answer:
-   - new, also after a merged PR: `gh pr create --draft --base <base> --title "<title>" --body-file <scratchpad>/pr-body.md`
+   - new, also after a merged PR: `gh pr create --draft --head <branch> --base <base> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - update: `gh pr edit <n> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - reopen: `gh pr reopen <n>`, then `gh pr ready <n> --undo`, then the update command.
    - close and new: `gh pr close <n>`, then the new command.
@@ -117,4 +117,4 @@ End each report that says "safe to merge" with: Ready for you to test. I merge o
 
 - Never skip the commit guard. If a push is blocked, tell the user; do not work around it.
 - Never merge the PR. This holds in the loop too: a merge needs the user's word, and the user tests the PR first.
-- The user says to merge: right before the merge, run `bash <plugin root>/scripts/st-pr-loop.sh next <n>`. An answer that starts with `wait`: run it again after 10 seconds, at most 3 times. The answer `safe <sha>`: run `gh pr merge <n> --merge --match-head-commit <sha>`. Each other answer: the PR is not safe to merge: first show what is open and the head commit (the full `headRefOid` of `gh pr view <n> --json headRefOid`), and ask again. On a second yes, run the same command with the commit that you showed.
+- The user says to merge: right before the merge, run `bash <plugin root>/scripts/st-pr-loop.sh next <n>`. An answer that starts with `wait`: run it again after 10 seconds, at most 3 times. The user's word is about the commit of your last report before it. `safe <sha>` with this commit: run `gh pr merge <n> --merge --match-head-commit <sha>`. `safe` with another one: name the commits since then, and ask again. Each other answer: the PR is not safe to merge: first show what is open and the head commit (the full `headRefOid` of `gh pr view <n> --json headRefOid`), and ask again. On a second yes, run the same command with the commit that you showed.
