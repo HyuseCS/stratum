@@ -3837,7 +3837,7 @@ autoclr
 git -C "$repo" worktree add -q --detach "$tmp/shwt"
 shm="$repo/.git/worktrees/shwt/st-pr-wait"
 shbt="$tmp/shbeat"
-shdone='When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. When a later step of the loop is not "safe", first write the file again with why the PR is not safe now, and then do the step. When the loop says to tell the user something and to go on, also write the file, with that line and `not safe yet` on the Open line. When the PR is safe again, write it again.'
+shdone='When your task runs /stratum:st-pr: write the result file when its report says "safe to merge", or when its loop ends before that. Put the PR URL and "safe at <head commit>", or why it is not safe, on the Open line. Then go on with the watch of the PR. When a later step of the loop is not "safe", first write the file again with why the PR is not safe now, and then do the step. When the loop says to tell the user something and to go on, also write the file, with that line and `not safe yet` on the Open line, but not while a review runs, because a changed file blocks the review. When the PR is safe again, write it again.'
 shlive=
 trap '[ -z "$shlive" ] || kill "$shlive" 2>/dev/null; rm -rf "$tmp"' EXIT
 sleep 3600 > /dev/null 2>&1 & shlive=$!
