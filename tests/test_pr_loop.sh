@@ -1635,7 +1635,7 @@ ship
 mv "$PRBIN/git" "$PRBIN/git-real"
 cat > "$PRBIN/git" <<'FAKE'
 #!/usr/bin/env bash
-if [ "${1:-}" = fetch ]; then
+if [[ "$*" == fetch*heads/main:* ]]; then
   echo x >> "$PRW/fetches"
   [ "$(wc -l < "$PRW/fetches")" != 2 ] || "$REALGIT" -C "$PRW/origin.git" update-ref refs/heads/main develop
 fi
@@ -1941,6 +1941,166 @@ gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r" "docs|pass|$broken|$((r + 1)
 gh_runs "$sha|$((r + 1))|completed|success|1|9|$broken" "$sha|$r|completed|success" "$sha|$((r - 1))|completed|failure|1|9|$broken"
 loop next 7
 is "PL64 a newer run of the same workflow passed" 0 "safe $sha"
+
+fresh() {
+  load safe
+  commit b.py
+  ship
+  sha=$(head_sha) r=$(run_id "$(head_sha)")
+}
+fresh
+gh_checks "docs|pass|Docs|$r" 'unit-tests|pass|CI|999'
+loop next 7
+is "PL65 a new head, and the test check links to a run of another commit" 0 'wait checks'
+settle
+loop next 7
+is "PL65 the same after 2 minutes: it did not pass" 3 'ask skipped unit-tests'
+fresh
+gh_checks "docs|pass|Docs|$r" 'unit-tests|fail|CI|999'
+loop next 7
+is "PL65 a new head, and a failed check of another commit" 0 'wait checks'
+fresh
+gh_checks "docs|pass|Docs|$r" 'unit-tests|pass'
+loop next 7
+is "PL65 a passed app check with no run link counts" 0 'review full'
+
+load safe
+sha=$(head_sha) r=$(run_id "$(head_sha)")
+gh_runs "$sha|$r|completed|failure"
+loop next 7
+check "PL66 a failed run whose shown jobs all passed" '[ "$rc" = 0 ] && [ "$out" = "$(printf "ci CI no jobs\nrun\t%s\tCI" "$r")" ]'
+for end in cancelled timed_out; do
+  gh_runs "$sha|$r|completed|success" "$sha|$((r - 1))|completed|$end|1|9|$broken"
+  loop next 7
+  is "PL66 a run that ended with $end and has no check" 0 "ci $broken no jobs"
+done
+for end in skipped neutral; do
+  gh_runs "$sha|$r|completed|success" "$sha|$((r - 1))|completed|$end|1|9|$broken"
+  loop next 7
+  is "PL66 a run that ended with $end is no failed check" 0 "safe $sha"
+done
+red
+loop next 7
+check "PL66 a failed run whose failed job is shown: only the job" '[ "$rc" = 0 ] && [ "$out" = "$(printf "ci unit-tests\nrun\t%s\tunit-tests" "$r")" ]'
+
+late() { pr_head "$(co rev-parse HEAD~1)"; }
+taken_out() {
+  rgit -C "$PRW/origin.git" update-ref refs/heads/feat/x "$(co rev-parse HEAD~1)"
+  late
+}
+load new
+commit b.py
+ship
+begin yes
+b=$(head_sha)
+save gate2
+taken_out
+loop next 7
+is "PL67 the gate commit was taken out on GitHub" 0 push
+loop check 7 push
+is "PL67 so its push asks" 3 "ask unknown commits $b"
+loop continue 7 commits "$b"
+loop check 7 push
+is "PL67 after a yes to it" 0 "$send"
+load gate2
+late
+begin yes
+check "PL67 start with a late answer of GitHub keeps its gate commit" 'rec_is ".gate_head == \"$b\" and .head_seen.sha == \"$b\""'
+load tosend
+ship
+loop next 7
+b=$(head_sha)
+save shipped
+taken_out
+loop check 7 push
+is "PL67 a recorded fix was taken out on GitHub" 3 "ask unknown commits $b"
+loop continue 7 commits "$b"
+check "PL67 the yes to the fix is taken at once" '[ "$rc" = 0 ] && rec_is ".commits | map(.kind) == [\"user\"]"'
+loop next 7
+is "PL67 after a yes to the fix" 0 push
+load shipped
+review done "$(finding codex MEDIUM "$B")"
+judge real F2
+fix b.py F2
+rgit -C "$PRW/origin.git" update-ref refs/heads/feat/x "$(co rev-parse HEAD~2)"
+loop check 7 push
+is "PL67 the fetch shows it before the PR does: only the fix that was taken out" 3 "ask unknown commits $b"
+loop continue 7 commits "$b"
+loop next 7
+is "PL67 the PR still shows the old head after the yes" 0 push
+loop check 7 push
+is "PL67 and the yes stands" 0 "$send"
+load shipped
+taken_out
+pr_closed
+loop next 7
+pr_set '.state="OPEN"'
+loop check 7 push
+is "PL67 taken out while the PR was closed" 3 "ask unknown commits $b"
+load shipped
+late
+loop next 7
+check "PL67 GitHub only answers late: the record stays" '[ "$rc" = 0 ] && [ "$one" = "wait checks" ] && rec_is ".head_seen.sha == \"$b\" and (.commits|length) == 1"'
+fresh
+loop next 7
+co reset -q --hard HEAD~1
+green
+loop next 7
+is "PL67 the late answer is HEAD, and the branch on GitHub is newer" 0 'wait checks'
+load safe
+gh_edit ../co/.stratum/advisor/pr/7.json '.head_seen.sha="1111111111111111111111111111111111111111"'
+loop next 7
+is "PL67 the last head is not in this clone" 0 "safe $(head_sha)"
+load shipped
+late
+pr_merged
+rgit -C "$PRW/origin.git" update-ref -d refs/heads/feat/x
+loop next 7
+is "PL67 merged with an older head, and its branch is gone" 4 'end merged'
+
+while IFS='|' read -r what later; do
+  load draft
+  printf '%s\n' "$later" > "$PRW/gh/after-user.json"
+  loop ready 7
+  check "PL68 $what changes before the last look of ready: refused" 'refused && no_ready_call'
+done <<'EOF'
+the head|{"headRefOid":"1111111111111111111111111111111111111111"}
+the base|{"baseRefName":"develop"}
+mergeable|{"mergeable":"CONFLICTING"}
+the state|{"state":"CLOSED"}
+EOF
+
+load tosend
+pr_draft true
+gh_pr 8
+pr_set '.baseRefName="develop"' 8
+pr_automerge 8
+loop check 7 push
+check "PL69 another PR of the branch is ready and has auto-merge" '[ "$rc" = 3 ] && [ "$out" = "$(printf "ask auto-merge\npr\t8")" ]'
+loop check 7 push --auto-merge-ok
+is "PL69 with the user's yes" 0 "$send"
+pr_set '.isCrossRepository=true' 8
+loop check 7 push
+is "PL69 a PR from another repository does not count" 0 "$send"
+
+load MEDIUM
+record "$(with "$(answer F1 real)" '.severity="HIGH"')"
+save raised
+for how in false 'not about' MEDIUM; do
+  drop=$(with "$(answer F1 "$how")" '.why="line 3 is right"')
+  [ "$how" != MEDIUM ] || drop=$(with "$(answer F1 real)" '.severity="MEDIUM"')
+  load raised
+  keep
+  record "$drop"
+  check "PL70 a MEDIUM raised to HIGH, then $how with no confirmed: refused" 'refused && kept'
+  record "$(with "$drop" "$AGREES")"
+  check "PL70 a MEDIUM raised to HIGH, then $how with agrees: taken" '[ "$rc" = 0 ] && rec_is ".findings[0] | .result == \"$how\" or .severity == \"$how\""'
+done
+load HIGH
+record "$(with "$(answer F1 real)" '.severity="CRITICAL"')"
+keep
+record "$(with "$(answer F1 real)" '.severity="HIGH"')"
+check "PL70 a HIGH raised to CRITICAL, then HIGH with no confirmed: refused" 'refused && kept'
 
 calls_in() { jq -e -s "any(.[]; .[:2] == [\"pr\",\"view\"]) and any(.[]; .[:2] == [\"pr\",\"checks\"]) and any(.[]; . == [\"pr\",\"ready\",\"7\"]) and any(.[]; .[:2] == [\"run\",\"list\"]) and any(.[]; .[0] == \"api\")" "$1" > /dev/null; }
 all_gh=$tmp/all-gh.log all_git=$tmp/all-git.log

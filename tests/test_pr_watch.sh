@@ -738,6 +738,7 @@ at "PW17 the id of a dead process ends nothing" 4 4 'end merged'
 for row in fail: 'cancel: cancelled'; do
   load safe
   gh_checks "lint|pass|CI|$R" "unit-tests|${row%%:*}|CI|999"
+  rec_age head_seen 180
   loop next 7
   check "PW18 a check in ${row%%:*} whose run is no run of the head" '[ "$rc" = 0 ] && [ "$out" = "ci unit-tests${row#*:} app" ]'
 done
