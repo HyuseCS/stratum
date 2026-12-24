@@ -289,9 +289,7 @@ def tests_ran(r, pr, head):
     red = [c for c in bad if c["run"] not in runs or c["run"] in ended]
     for i, x in runs.items():
         last = str(max(y["databaseId"] for y in runs.values() if y["workflowDatabaseId"] == x["workflowDatabaseId"]))
-        shown = [c["bucket"] for c in rows if c["run"] == last]
-        hidden = last != i and (last not in ended or shown and "skipping" not in shown)
-        if i in ended and x["conclusion"] not in ("success", "skipped", "neutral") and all(c["run"] != i for c in bad) and not hidden:
+        if last in ended and i in ended and x["conclusion"] not in ("success", "skipped", "neutral") and all(c["run"] != i for c in bad):
             red.append({"name": x["workflowName"], "bucket": "no jobs", "run": i})
     if red:
         return ("ci " + ", ".join(esc(c["name"]) + " cancelled" * (c["bucket"] == "cancel") + " no jobs" * (c["bucket"] == "no jobs")

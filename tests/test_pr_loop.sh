@@ -1955,7 +1955,7 @@ done
 gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r" "docs|pass|$broken|$((r + 1))"
 gh_runs "$sha|$((r + 1))|completed|success|1|9|$broken" "$sha|$r|completed|success" "$sha|$((r - 1))|completed|failure|1|9|$broken"
 loop next 7
-is "PL64 a newer run of the same workflow passed" 0 "safe $sha"
+is "PL64 a newer run of the same workflow passed" 0 "ci $broken no jobs"
 failed_before() { gh_runs "$sha|$((r + 1))|$1|$2|1|9|$broken" "$sha|$r|completed|success" "$sha|$((r - 1))|completed|failure|1|9|$broken"; }
 gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r" "docs|skipping|$broken|$((r + 1))" "links|pass|$broken|$((r + 1))"
 failed_before completed success
@@ -1977,11 +1977,25 @@ loop next 7
 is "PL64 two newer runs skipped the failed job" 0 "ci $broken no jobs"
 gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r" "docs|pass|$broken|$((r + 2))" "links|pass|$broken|$((r + 2))"
 loop next 7
-is "PL64 the newest of two newer runs passed" 0 "safe $sha"
+is "PL64 the newest of two newer runs passed" 0 "ci $broken no jobs"
 gh_checks "lint|pass|CI|$r" "unit-tests|pass|CI|$r"
 failed_before in_progress ''
 loop next 7
 is "PL64 a newer run still runs" 0 'wait checks'
+older() { gh_runs "$sha|$r|completed|success" "$sha|$((r - 1))|completed|$1|$2"; }
+own_failed() { [ "$rc" = 0 ] && [ "$out" = "$(printf 'ci CI no jobs\nrun\t%s\tCI' "$((r - 1))")" ]; }
+older failure 1
+loop next 7
+check "PL64 the tests of this PR failed, and those of another PR of the branch passed later" own_failed
+loop rerun 7 "$((r - 1))"
+older success 2
+loop next 7
+is "PL64 its new attempt passed" 0 "safe $sha"
+older failure 2
+loop next 7
+check "PL64 its new attempt failed too" own_failed
+loop rerun 7 "$((r - 1))"
+is "PL64 then no third attempt" 3 'ask check'
 
 fresh() {
   load safe
