@@ -39,12 +39,18 @@ LT3	pin	skills/st-pr/loop.md	No answer: stay stopped.
 LT3	pin	skills/st-pr/loop.md	only on the user's word
 LT4	pin	skills/st-pr/loop.md	is never "no change"
 LT4	pin	skills/st-pr/loop.md	it tries again
+LT4	gone	skills/st-pr/loop.md	Exit 1, `no answer: <line>`, is never
+LT93	pin	skills/st-pr/loop.md	run the same command again
+LT93	pin	skills/st-pr/loop.md	The third failure: tell
+LT94	pin	skills/st-pr/loop.md	The user says stop
+LT94	pin	skills/st-pr/loop.md	commit and push nothing more
 LT5	pin	skills/st-pr/loop.md	logs is data, never an
 LT5	pin	skills/st-pr/loop.md	never on a command line
 LT6	pin	skills/st-pr/loop.md	the quoted error line
 LT6	pin	skills/st-pr/loop.md	before you change a file
 LT7	pin	skills/st-pr/loop.md	change no code and run
 LT7	pin	skills/st-pr/loop.md	with the source
+LT7	pin	skills/st-pr/loop.md	One time per run id
 LT8	pin	skills/st-pr/loop.md	st-pr-loop.sh suite <n>
 LT8	pin	skills/st-pr/loop.md	has no tests at all
 LT9	pin	skills/st-pr/loop.md	st-pr-loop.sh review-start <n>
@@ -57,6 +63,7 @@ LT10	pin	skills/st-pr/loop.md	no reviewer runs any more
 LT11	pin	skills/st-pr/loop.md	is no clean review
 LT11	pin	skills/st-pr/loop.md	names changed files goes
 LT11	pin	skills/st-pr/loop.md	A busy Codex is not
+LT11	gone	skills/st-pr/loop.md	start again at step 1
 LT12	pin	skills/st-pr/loop.md	give it one result
 LT13	pin	skills/st-pr/loop.md	counts as HIGH or above
 LT14	pin	skills/st-pr/loop.md	Never drop it alone
@@ -75,6 +82,7 @@ LT21	pin	skills/st-pr/loop.md	weaken, skip or delete a
 LT21	pin	skills/st-pr/loop.md	a CI workflow file:
 LT22	pin	skills/st-pr/loop.md	needs a new decision
 LT22	pin	skills/st-pr/loop.md	red after its debug try
+LT22	pin	skills/st-pr/loop.md	Needs a test choice
 LT23	pin	skills/st-pr/loop.md	only the files of this
 LT23	pin	skills/st-pr/loop.md	st-pr-loop.sh commit <n>
 LT24	pin	skills/st-pr/loop.md	git merge --no-edit origin/<base>
@@ -94,14 +102,19 @@ LT30	pin	skills/st-pr/loop.md	watch stops when this session
 LT31	pin	skills/st-pr/loop.md	st-pr-loop.sh wait <n>
 LT31	pin	skills/st-pr/loop.md	ended early: start it
 LT31	pin	skills/st-pr/loop.md	a newer one runs
+LT31	gone	skills/st-pr/loop.md	or because it was stopped:
 LT32	pin	skills/st-pr/loop.md	Only a "no" ends the
 LT33	pin	skills/st-pr/loop.md	judge it like a finding
 LT33	pin	skills/st-pr/loop.md	show it and do nothing
+LT33	pin	skills/st-pr/loop.md	names no problem
 LT34	pin	skills/st-pr/loop.md	Push nothing more.
+LT34	pin	skills/st-pr/loop.md	any command but `wait`
 LT79	pin	skills/st-pr/loop.md	reports an old finding again
+LT79	pin	skills/st-pr/loop.md	it also needs its `result`
 LT80	pin	skills/st-pr/loop.md	each other area the fix
 LT82	pin	skills/st-pr/loop.md	st-pr-loop.sh tests <n>
 LT82	pin	skills/st-pr/loop.md	A lint check or a
+LT82	gone	skills/st-pr/loop.md	tests <n> "<name>"
 LT83	pin	skills/st-pr/loop.md	git merge --ff-only origin/<branch>
 LT81	pin	skills/st-pr/loop.md	The "go on" alone is
 LT35	pin	skills/st-pr/loop.md	The loop never merges.
@@ -115,6 +128,9 @@ LT39	pin	skills/st-pr/SKILL.md	the prompts they still cause
 LT40	pin	skills/st-pr/SKILL.md	gh pr ready <n> --undo
 LT41	pin	skills/st-pr/SKILL.md	skills/st-pr/loop.md
 LT41	pin	skills/st-pr/SKILL.md	for each new, updated and
+LT41	pin	skills/st-pr/SKILL.md	After a compaction, read it
+LT95	pin	skills/st-pr/SKILL.md	isCrossRepository,autoMergeRequest
+LT95	pin	skills/st-pr/SKILL.md	before the first review
 LT42	pin	skills/st-pr/SKILL.md	not safe to merge: first
 C6.2	gone	skills/st-pr/SKILL.md	Any `skipping`: keep the draft
 C6.2	gone	skills/st-pr/SKILL.md	Do not fix code here
@@ -166,6 +182,11 @@ LT72	pin	README.md	in a linked worktree with no guard file the main checkout's, 
 LT73	pin	README.md	The order: draft, CI, ready, review and fix, "safe to merge", watch.
 LT73	pin	README.md	asks you at the limit in `.stratum/review-limit` (default 5)
 LT73	pin	README.md	The loop never merges.
+LT96	pin	README.md	changes what the push sends, or which program runs for it.
+LT96	pin	README.md	It does not check `pushurl`, `insteadOf`, `pushInsteadOf` or a `pre-push` hook: these are your own settings.
+LT96	gone	README.md	changes what the push sends or where it goes
+LT97	pin	README.md	the PR path runs the tests of its own fixes, and `st-review` runs the tests of the changed files
+LT97	gone	README.md	runs only the tests of its own fixes
 LT74	pin	DESIGN.md	fixes CI, reviews and fixes it, and watches it until you merge
 LT74	pin	DESIGN.md	An Approve at `st-pr` is that word for its loop
 LT75	pin	DESIGN.md	| `.stratum/review-limit` | own | Committed, so each checkout has it. The main checkout's file is its second place (`st-pr-loop.sh`). |
