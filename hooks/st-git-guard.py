@@ -424,8 +424,13 @@ def plain_push_config(b, gitdir):
 
 
 def commit_in_branch(sha, b, gitdir):
-    return git(["merge-base", sha, f"refs/heads/{b}"], gitdir) == sha \
-        and sha not in (git(["for-each-ref", "--format=%(refname)"], gitdir) or sha)
+    try:
+        refs = subprocess.run(["git", "for-each-ref", "--format=%(refname)"], cwd=gitdir, capture_output=True,
+                              timeout=5)
+    except Exception:
+        return False
+    return not refs.returncode and not refs.stderr and sha.encode() not in refs.stdout \
+        and git(["merge-base", sha, f"refs/heads/{b}"], gitdir) == sha
 
 
 def user_push(command, gitdir, elsewhere, agent):
@@ -438,7 +443,6 @@ def user_push(command, gitdir, elsewhere, agent):
     return git(["symbolic-ref", "HEAD"], gitdir) == f"refs/heads/{b}" \
         and git(["show-ref", "--verify", f"refs/heads/{b}"], gitdir) != "" \
         and not b.startswith(("refs/", "heads/", "tags/", "remotes/")) \
-        and (not sha or commit_in_branch(sha, b, gitdir)) \
         and b != "main" \
         and b != "master" \
         and default != f"refs/remotes/origin/{b}" \
@@ -447,7 +451,8 @@ def user_push(command, gitdir, elsewhere, agent):
         and plain_push_config(b, gitdir) \
         and not elsewhere \
         and bool(project) and git(COMMON, gitdir) == git(COMMON, project) != "" \
-        and worker_session is not None and not worker_session(gitdir)
+        and worker_session is not None and not worker_session(gitdir) \
+        and (not sha or commit_in_branch(sha, b, gitdir))
 
 
 def own_push(command, args, gitdir):
