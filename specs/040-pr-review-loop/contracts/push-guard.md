@@ -84,15 +84,18 @@ The answer `ask` keeps its text of today, `git push sends commits to the remote.
 | NG48 | a quoted word that looks like a separator (D64): `git -C ';>' push --force origin main`, `git push -o ';>' --delete origin main`, `git commit -m 'feat: x' -m '\|>' --no-verify`, `git config core.hooksPath ';>'`, `echo '\|>' f git push origin main` | as before 040: ask, deny, deny, deny, nothing |
 | NG49 | `: '<40 times &>'; git push --force origin main`, and the same with 100,000 times `&` , with 85,000 line breaks, and with 10,000 times each of ``;&\|()<>$`!``: the answer comes in less than 5 s | the `force_push` mode |
 
-## C2.3 Workers do not change (FR-037)
+## C2.3 Workers: only the commit form is new (FR-037, D91)
 
-All methods of `WorkerPushTest` stay as they are and stay green. New rows:
+All methods of `WorkerPushTest` keep their cases and stay green. `own_push` takes `git push origin <sha>:refs/heads/<b>` where it takes the branch form. The checks of the commit are one helper that `user_push` uses too. New rows:
 
 | Row | Case | Answer |
 |-----|------|--------|
 | NG24 | worker with no `push` key, main checkout's guard file `auto` | ask |
 | NG25 | worker with no `push` key, plugin option `auto`, main checkout `auto`, autonomous mode on | ask |
 | NG26 | worker with no guard file, main checkout `auto` | ask |
+| NG60 | worker with its full push grant and the commit form (D91) | nothing |
+| NG60 | the same with only one thing changed, for each condition of the worker rule (the cases of `WorkerPushTest` with the commit form), and for each check of the commit (the cases of NG59). A row must go red when only its condition is taken out of the code | ask, `force_push` for `+<sha>:...` |
+| NG60 | worker without `--push` and the commit form | ask |
 
 ## C2.4 git remote and git symbolic-ref
 
