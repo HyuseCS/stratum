@@ -12,6 +12,10 @@ jobs:
   test:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [worker, 0, 1, 2]
     steps:
       - uses: actions/checkout@v7
         with:
@@ -24,10 +28,20 @@ jobs:
           python-version: '3.14'
       - run: pip install pyyaml==6.0.4
       - name: Run tests
+        env:
+          PART: ${{ matrix.part }}
+          PARTS: ${{ strategy.job-total }}
         run: |
           shopt -s nullglob
-          failed=()
+          files=()
+          i=0
           for t in tests/*.sh tests/*.py tests/*.mjs; do
+            if [ "$t" = tests/test_st_worker.sh ]; then part=worker; else part=$((i++ % (PARTS - 1))); fi
+            if [ "$part" = "$PART" ]; then files+=("$t"); fi
+          done
+          if [ ${#files[@]} -eq 0 ]; then echo "No test files for part $PART"; exit 1; fi
+          failed=()
+          for t in "${files[@]}"; do
             case $t in *.sh) run=bash ;; *.py) run=python3 ;; *.mjs) run=node ;; esac
             echo "::group::$t"
             $run "$t" </dev/null || failed+=("$t")
@@ -35,12 +49,12 @@ jobs:
           done
           if [ ${#failed[@]} -gt 0 ]; then printf 'FAILED: %s\n' "${failed[@]}"; exit 1; fi
       - name: Validate plugin
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 0 }}
         run: |
           npm install -g @anthropic-ai/claude-code@2.1.332
           claude plugin validate .claude-plugin/plugin.json
       - name: Lint shell
-        if: ${{ !cancelled() }}
+        if: ${{ !cancelled() && matrix.part == 0 }}
         run: |
           pip install shellcheck-py==0.11.0.1
           shellcheck --version
