@@ -2508,6 +2508,8 @@ class UserPushTest(unittest.TestCase):
                     "env > >(cat) -u X git push --force origin main", "nice > >(cat) -n 1 git push --force origin main",
                     "nice -n >`echo f` 1 git push --force origin main", "git -C > (a|b) . push --force origin main",
                     ">$(mktemp) ls; git status", "exec > >(tee log); git status", "{fd}>f git status",
+                    *(f"{glued}`echo f` git push --force origin main"
+                      for glued in ("true;>", "true|>", "(>", "true&&>", "true&<", "true;&>")),
                     "env >`echo f` -i git push --force origin main", "env >$(echo f) -i git push --force origin main",
                     "git -C >$(echo f) . push --force origin main", "git > =(echo f) push --force origin main",
                     "cat <<'EOF'\nit's\nEOF\nls > \"$(git push origin main)\"",
@@ -2524,7 +2526,7 @@ class UserPushTest(unittest.TestCase):
     def test_ng53_the_same_target_behind_the_command_word_asks_nothing(self):
         self.fixture()
         self.check(("git log > $(mktemp)", "git diff >`echo f`", "git log >! f", 'git diff > "$OUT/x"',
-                    "echo git >`echo f`"), self.NOTHING)
+                    "echo git >`echo f`", "true &>`echo f` git push origin main"), self.NOTHING)
 
     def test_ng54_push_ask_runs_at_most_one_more_git(self):
         self.fixture()
@@ -2557,7 +2559,10 @@ class UserPushTest(unittest.TestCase):
     def test_ng56_no_word_of_an_asked_command_gets_lost(self):
         self.fixture()
         for cmd in ("git reset >\r --hard", "git clean <-> -f", "cd <<- . /tmp && git merge x\n.",
-                    "cd 10>f . && git merge x"):
+                    "cd 10>f . && git merge x", "cd . 10>f && git merge x", "cd . >$(mktemp) && git merge x",
+                    "git reset --hard>f", "git clean -f>f",
+                    "true >&2>f;git reset --hard", "git log >&2>f&&git reset --hard",
+                    "git diff >&2>f|&git reset --hard", "git push origin x 2>&1>f;git reset --hard"):
             with self.subTest(cmd=cmd):
                 self.assertEqual(self.run_guard(cmd)[0], "ask")
         self.check(("git remote <<- show set-url origin x\nshow", "git remote -v >\r update"), self.REMOTE_ASK)
@@ -2570,9 +2575,11 @@ class UserPushTest(unittest.TestCase):
                     "for f in a b; do > ${S}/$f; git show HEAD:$f >> ${S}/$f; done", "2>${S}/err git status",
                     "while read f; do echo $f; done < <(git ls-files)", "diff <(git show a:x) <(git show b:x)",
                     "git status>f", "git log -2>f", "git config --get a.b > ${S}/x",
+                    "git config --get a.b >f& ls", "git config --get a.b 2>f| cat", "X=$(git config --get a.b 2>f)",
                     '2>"$(git rev-parse --git-dir)/err" git status', ">|f git status", "&>>f git status",
                     "2>& 1 git status", "2>&- git status", ">a\\ b git status", '>"a\\" b" git status',
-                    "true&&2>f git status", "cd . >$(mktemp) && git merge x"), self.NOTHING)
+                    "true&&2>f git status", "cd . 2>f && git merge x", "{ git status; } >f",
+                    "cat <<'EOF'\nprint(\n{'a':1}\n)\nEOF\ngit status"), self.NOTHING)
 
 
 if __name__ == "__main__":
