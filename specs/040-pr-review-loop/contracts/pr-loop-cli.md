@@ -23,18 +23,19 @@ The first line of the output is the answer. More lines are facts for the session
 | `show [<pr>]` | `reviews<TAB><used> of <limit>`, `ci fixes<TAB><used> of <limit>`, then the record: findings, areas, commits, reviewed, CodeRabbit. No number or no record: `0 of <limit>`. Needs no owner | 002, 033 |
 | `start <pr> --head <sha> --ci yes\|no` | Makes the record or takes it over. `<sha>` is HEAD at the gate. Prints `run <n>` and the two counts. An empty or missing `CLAUDE_CODE_SESSION_ID`, a branch name that starts with `+` or `-`, or a `<sha>` that is no commit here: `refused` | 001, 022, 033 |
 | `next <pr>` | Prints the next step, see below. Changes no count | 004, 006, 021, 022, 024 |
+| `look <pr>` | Prints what `next` would say now, for each session, also one that is not the owner. Row 1 does not count here. It saves nothing. No record: `refused` (D90) | 038 |
 | `wait <pr>` | Repeats `next` until there is something to do, see below | 005, 023, 028, 029, 032 |
 | `record <pr> <json file>` | A list of findings: the judgement of old ones, and new ones of a comment or a check. An entry with no `id` is added, one with an `id` is changed by the rules of the data model. A finding that comes back keeps its `id`, and gets the serial of the newest review (data model). Prints each id, and `area touched: <area>` when the area is in `areas` | 010 to 014, 017, 022, 033 |
-| `commit <pr> <finding id>...` | Records HEAD as a commit of the loop: marks the findings `fixed`, adds their `area` and `fix_areas` (not for the source `check`), works out `light`, and adds 1 to `ci_fixes` when a finding has the source `check` and no other commit with such a finding waits for its push (D71). HEAD is already in `commits` (one commit fixed a second finding too): the finding is added to that entry, and `light` is worked out again. Refused: a finding that is not `real`, a secret, a HEAD that the last finished review has read already, a HEAD that is not newer than the commit on which a named finding was found (D62), and each `commit` while a review runs (D54). On another branch: `ask branch` | 021, 022, 033 (D34) |
-| `commit <pr> merge` | Records HEAD, a merge commit, as a commit of the loop. Refused when it is recorded and pushed already: the merge changed nothing (D76) | 030 |
+| `commit <pr> <sha> <finding id>...` | Records `<sha>`, the commit that the session made, as a commit of the loop. It can have a newer commit on top, which is not the loop's, and `check push` asks about that one (D90). A `<sha>` that is no commit here, or that is not in HEAD: refused. It marks the findings `fixed`, adds their `area` and `fix_areas` (not for the source `check`), works out `light`, and adds 1 to `ci_fixes` when a finding has the source `check` and no other commit with such a finding waits for its push (D71). `<sha>` is already in `commits` (one commit fixed a second finding too): the finding is added to that entry, and `light` is worked out again. Refused: a finding that is not `real`, a secret, a `<sha>` that the last finished review has read already, a `<sha>` that is not newer than the commit on which a named finding was found (D62), and each `commit` while a review runs (D54). On another branch: `ask branch` | 021, 022, 033 (D34) |
+| `commit <pr> <sha> merge` | Records `<sha>`, a merge commit, as a commit of the loop, by the same rule on newer commits (D90). Refused when it is recorded and pushed already: the merge changed nothing (D76) | 030 |
 | `check <pr> work [<file>...]` | Before a fix, a commit or a merge, see below | 018, 033 |
-| `check <pr> push [--auto-merge-ok <n>...]` | Before a push, see below. Prints `push<TAB>git push origin <branch>` | 018, 020, 033 |
+| `check <pr> push [--auto-merge-ok <n>...]` | Before a push, see below. Prints `push<TAB>git push origin <sha>:refs/heads/<branch>`, with the full hash of the commit that it checked, so a commit that is made later does not go out with it (D90) | 018, 020, 033 |
 | `ready <pr> [--auto-merge-ok]` | When `next` is `ready`: runs `gh pr ready <n>` and sets `marked_ready` | 004 |
 | `review-start <pr>` | When `next` is `review ...`: fetches the base, writes the brief (contract C4), sets `review`, adds 1 to `serial`. Prints `kind<TAB>full\|light`, `range<TAB><from>..<head>`, `coderabbit<TAB>run\|no`, `brief<TAB><file>` | 006, 008, 009, 021 |
 | `review-end <pr> done\|failed\|busy <json file> [--coderabbit done]` | Writes the findings and the end of the review in one step, so no answer can come between them. The file is a list in the form of `record`, `[]` for none. Each entry gets the result `open`. A file that is missing or broken, or one entry that is wrong: `refused`, nothing is written, and the review still runs. Then `done`: `reviews` plus 1, `reviewed` set, `failed_reviews` 0. `failed`: no count, `failed_reviews` plus 1. `busy`: only clears `review` | 021, 022, 023 |
 | `rerun <pr> <run id>` | One new run of a failed check: `gh run rerun <run id> --failed`. Keeps the run id with its `attempt` in `reruns`. An id that is no run of the head: `refused`. A second time for the same run on the same commit: `ask check`. The PR is not open any more: the `end ...` of `next`, with its facts (D87). When GitHub refuses the new run: `no answer`, and `reruns` keeps nothing | 005 |
 | `suite <pr> pass\|fail --head <sha>` and `suite <pr> go-on\|none` | Result of the full test suite on the commit `<sha>`. Refused with no `--head`, and when `<sha>` is not HEAD now: `refused: HEAD is <sha>, not <sha>` (D67). `none` is the user's yes to go on in a project with no tests at all (D40): it sets `no_tests` to the commit of the last look of `next`, and `ci` to `no`, so the yes never holds for a commit that is newer than the question (D89). The next commit can bring the first test, so `next` says `suite` there again (D88). Refused when `tests_check` has names. `pass` and `fail` are refused when a tracked file outside `.stratum/` has a change that is not committed: `refused: changed files <files>`. A second run on the same commit replaces the first result. `go-on` is the user's yes and passes nothing alone (D37). After `ask no-checks`, or when `tests_check` is `none`, it sets `ci` to `no`. After `ask skipped` it lets the suite stand in on this commit. `next` asks for no go-on: `refused` | 005, 024 |
-| `tests <pr> "<check name>"...` or `tests <pr> --none` | Names the checks that run the project's tests, or says that none does. A name fits a check with exactly this name, and a matrix check: this name, then ` (`. Refused when a name fits no check of the head. A name clears `no_tests` | 024 |
+| `tests <pr> "<check name>" "<workflow>"...` or `tests <pr> --none` | Names the checks that run the project's tests, each with its workflow as `name tests` printed it (`""` for an app check), or says that none does. The workflow of the session counts, never one that the command looks up (D90). A name with no workflow: the usage line. A name fits a check with exactly this name, and a matrix check: this name, then ` (`. Refused when a pair fits no check of the head. A pair clears `no_tests` | 024 |
 | `comments <pr>` | Prints each comment that is new or edited: `<key><TAB>judge\|show<TAB><login><TAB><path:line or ->`, then the text as one JSON string | 029, 031 |
 | `comments <pr> done` | The comments of the last look are settled. A comment that came after that look stays new | 029 |
 | `continue <pr> reviews\|ci\|area\|failed` and `continue <pr> commits <sha>...` | Only on the user's word. `reviews`, `ci`: that count goes to 0, refused when it is not at the limit. `area`: the findings of the last `ask area` may be fixed. `commits`: the user says yes to the named local commits: their kind is `user` from then on, and an older entry keeps its other fields. Refused when they are not exactly those of the first question of `check push` on commits, with the words `all of them or none` (D70, D80). On another branch: `ask branch`. `failed`: `failed_reviews` goes to 1, so one more failed review asks again. Refused below 2 | 020, 022, 023 |
@@ -44,9 +45,9 @@ The first line of the output is the answer. More lines are facts for the session
 | # | State | Answer | Exit |
 |---|-------|--------|------|
 | 1 | `owner` is another session | `end taken over` | 4 |
-| 2 | PR merged | `end merged`, then each open glaring issue, each commit of the local branch `<branch>` that is not in the merged head (D50), and `remote branch exists` when it does. The merged head is not on this machine: `not compared` with that commit | 4 |
-| 3 | PR closed | `end closed` | 4 |
-| 4 | Finding with `secret` and the result `open` or `real` | `ask secret <ids>` | 3 |
+| 2 | Finding with `secret` and the result `open` or `real` | `ask secret <ids>` | 3 |
+| 3 | PR merged | `end merged`, then each open glaring issue, each commit of the local branch `<branch>` that is not in the merged head (D50), and `remote branch exists` when it does. The merged head is not on this machine: `not compared` with that commit | 4 |
+| 4 | PR closed | `end closed` | 4 |
 | 5 | Checked-out branch is not the PR's branch | `ask branch` | 3 |
 | 6 | `review` is set | `wait review` | 0 |
 | 7 | After a fetch, `origin/<branch>` has a commit that is not in HEAD | `ask remote commits` | 3 |
@@ -67,7 +68,7 @@ The first line of the output is the answer. More lines are facts for the session
 | 22 | A review is due | `review full` or `review light` | 0 |
 | 23 | None of these | `safe <head sha>` | 0 |
 
-Row 4 needs only the record, and it stands before each row that waits, asks for something else or reads the network: a leaked secret is the most urgent (D87).
+Row 2 needs only the record, and it stands before each row that reads GitHub, waits, or ends the loop: a leaked secret stays in the pushed history, also when the PR is merged or closed, or when GitHub gives no answer (D87, D90).
 
 Row 6 stands before each row that can change a file or push, also before row 7 (its yes brings commits in), so no file changes while a reviewer reads.
 
@@ -81,8 +82,8 @@ Rows 7 and 13 look at the branch that `next` just fetched and not at the PR view
 
 | Read | At | Used by |
 |------|----|---------|
-| Nothing | row 1 | the record alone |
-| The PR view | before row 2, one time. It also sets `head_seen`, and `marked_ready` when the PR is not a draft | rows 2 to 23 |
+| Nothing | rows 1 and 2 | the record alone |
+| The PR view | before row 3, one time. It also sets `head_seen`, and `marked_ready` when the PR is not a draft | rows 3 to 23 |
 | The branch, with a fetch | before row 7, one time (D86) | rows 7 to 23 |
 | The workflow runs, the checks, then the PR view again for the "head changed" test | only when row 15 is reached | row 15 |
 | The three comment lists and the login of the session | only when row 17 is reached | row 17 |
@@ -130,7 +131,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 
 `work`: the owner is this session, the checked-out branch is the PR's branch, and no named file has a change that is not committed or is there and ignored by git (D75). Else `end taken over`, `ask branch` or `ask changed files <files>`.
 
-`push`, in this order, each one a stop of its own:
+`push`, in this order, each one a stop of its own. All of them look at one commit, HEAD at the start of the command, and the printed push names it (D90):
 
 1. the owner is this session, else `end taken over`
 2. the PR is open, else the `end ...` of `next`, with the same facts (D87)
@@ -167,7 +168,7 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL15b | After `revoked`, a new `real` HIGH finding for the removal: `fix <id>`, and `commit` closes it. The answer to a `false` secret with `agrees`: no `ask secret` | 017 |
 | PL16 | `next` with a real MEDIUM: `fix`. With `listed`: goes on. `listed` with no `why`: refused | 013 |
 | PL17 | `check work`: other branch, changed file of the fix, changed other file (goes on) | 018 |
-| PL18a, PL18b, PL18c, PL18d, PL18e, PL18f | `check push`: one row for each stop 1 to 6, each with all other conditions true. PL18e also: an unknown commit under a merge of the loop. Both are named, and after `commit <n> merge` only the one under it (D82) | 018, 020, 033 |
+| PL18a, PL18b, PL18c, PL18d, PL18e, PL18f | `check push`: one row for each stop 1 to 6, each with all other conditions true. PL18e also: an unknown commit under a merge of the loop. Both are named, and after `commit <n> <sha> merge` only the one under it (D82) | 018, 020, 033 |
 | PL19 | Two fixes in one round: `next` says `fix` until both are recorded, then `push` one time | 019 |
 | PL20 | After a light commit: `review light` with only the new range. After a mixed commit, a CI fix, a merge, a user's commit: `review full` | 021 |
 | PL21 | The base branch of the PR changes: `review full`. A new commit on the base alone: `safe` stays | 021 |
@@ -243,10 +244,13 @@ One rule: `wait` goes on while the answer of `next` starts with `wait`, or is th
 | PL68 | The head, the base or `mergeable` changes between the check of `ready` and its last look: refused, and no `gh pr ready` ran (D86) | 004 |
 | PL69 | `check push` with a draft PR of the loop and a second open PR of the branch to another base, ready and with auto-merge: `ask auto-merge` with `pr<TAB><number>` of the second one. With `--auto-merge-ok <number>`: `push`. A third PR with auto-merge that came after the question: `ask auto-merge` again. `ready` prints the same line for its own PR. A PR from another repository with the same branch name does not count (D86) | 020 |
 | PL70 | A reported MEDIUM that `record` raised to HIGH: `false`, `not about` and MEDIUM are refused with no `confirmed`, and taken with `agrees: <proof>`. The same for one entry that raises it and drops it at the same time, on an old finding and on a new one (D86) | 011, 012 |
-| PL71 | `tests` names `test` while only workflow A has it. On the next head only workflow B has a check `test`, and it passed: `ask skipped test`, never `safe`. A matrix of workflow A counts as before (D87) | 024 |
-| PL72 | An open secret: `ask secret`, also on another branch, with a newer commit on GitHub, and when `git fetch` fails (D87) | 017 |
+| PL71 | `tests` names `test` with workflow A. Workflow B has a `test` too: only A is saved. The pair `test` and a workflow that has no such check: refused, also when another workflow has one (D90). On the next head only workflow B has a check `test`, and it passed: `ask skipped test`, never `safe`. A matrix of workflow A counts as before (D87) | 024 |
+| PL72 | An open secret: `ask secret`, also on another branch, with a newer commit on GitHub, when `git fetch` fails (D87), when `gh` gives no answer, and when the PR is merged or closed. After `revoked` on the merged PR: `end merged` (D90) | 017 |
 | PL73 | The PR is merged: `check push` and `rerun` say `end merged` with the same facts as `next`, and no run starts. Closed: `end closed`. The PR is closed between the first look and the checks: no `ci` answer (D87) | 005, US4-5 |
 | PL74 | F1 (HIGH) is fixed, and a review or a comment reports it again as MEDIUM or LOW: it stays HIGH. `listed` is refused, `false` with no `confirmed` is refused, `real` gives `ask area F1` for a review. The same report for an F1 that was `false`, `not about` or `listed`: the new word counts, as before (D88) | 009, 012 |
+| PL75 | `look` from another session: the same lines and exit code as `next` of the owner, for `safe`, `comments 1`, `wait checks` and `end merged`. The record keeps its bytes. A PR with another base than the reviewed one: `review full`. No record: refused (D90) | 021, 024, 038 |
+| PL76 | The loop commits fix F, and then another commit Y comes on top: `commit <F> F1` records F with its files, `next` says `push`, and `check push` says `ask unknown commits <Y>`. Y is taken out: F1 stays `fixed`. The same for a merge. A `<sha>` that is not in HEAD, or no commit: refused, the record keeps its bytes (D90) | 020, 021 |
+| PL77 | `check push` prints the full hash of HEAD. A commit that is made before the printed push runs is not on GitHub after it, and the next `check push` asks about it (D90) | 020 |
 | PL62 | Refused, one row each: `suite go-on` when `next` asks for none; `continue failed` below 2; `start --head` with an unknown commit. `continue commits` on another branch: `ask branch` | 020, 023 |
 | PW1 | Checks: pending to pass, to fail, to cancelled. A failed job while its workflow run is not complete: `wait checks` | 005 |
 | PW2 | An app check that passed and no workflow run yet: `wait checks` | 005, 006 |

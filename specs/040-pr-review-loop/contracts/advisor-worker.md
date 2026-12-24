@@ -57,7 +57,7 @@ The file ends with a newline, so `--- brief end ---` of C3 is a line of its own.
 | `wait`, end of the bound, third time the same digest | `stalled`, exit 8 | `working`, exit 3, the stall count goes to 0 |
 | `watch`, third idle look | `stopped`, exit 5 | no event |
 
-**`result`** (D88). The file has `safe at`, and the worker is not held: a line `no live watch` stands after the first line. Without `safe at`: no such line.
+**`result`** (D90). The file names a PR (`/pull/<number>`, the last one counts): the line `now<TAB><answer>` stands after the first line. `<answer>` is the first line of `st-pr-loop.sh look <number>`, run in the worktree of the worker, on its machine. It looks at the base, the head, the checks and the new comments of now. No output of it: `now<TAB>no answer`. A file with no PR: no such line. This replaces `no live watch` of D88.
 
 **`watch --pr`** (D87). `watch` says nothing when the pane of a worker goes away after its `finished`, because the session closes such a pane itself. With `--pr` it says `gone`, exit 5, one time: the worker still had a PR to watch.
 
@@ -85,6 +85,6 @@ The run deadline (`budget`, exit 9), a question, a permission dialog and `finish
 | SH8 | The brief has the two new texts, and the old text of rule 4 is gone | 038, 041 |
 | SH9 | `headless`: the arguments that the fake `claude` got hold `--disallowedTools` and right after it `Bash(git push:*)`. The exact argument list of the test `H1` gets these two too | 037 |
 | SH10 | `watch` after a reported `finished`, then the agent is gone: no event. With `--pr`: `gone`, exit 5, one time (D87) | 038 |
-| SH11 | `result` with `safe at` in the file: with a live marker no extra line, with none or a dead one `no live watch`. A file with no `safe at`: never. Also on a saved machine (D88) | 038 |
+| SH11 | `result` with a PR URL in the file: `now<TAB>safe <sha>`, and `now<TAB>comments 1`, `now<TAB>review full` and `now<TAB>end merged` as the loop says them, `now<TAB>no answer` when `look` prints nothing. A file with no PR URL: no line. The number in the file is only a number: other text in it changes no command. Also on a saved machine (D90) | 021, 024, 038 |
 
 SH6 can be green before the build: it pins that `watch` already does this (KEPT).
