@@ -288,9 +288,8 @@ def tests_ran(r, pr, head):
         if r["no_tests"]:
             return None, [*facts, "no tests in this project"]
         return "suite", []
-    if r["tests_check"] is None:
-        return "name tests", [f"{esc(c['name'])}\t{c['bucket']}\t{esc(c['workflow'])}" for c in rows]
-    return f"ask skipped {names(lost)}".strip(), []
+    answer = "name tests" if r["tests_check"] is None else f"ask skipped {names(lost)}".strip()
+    return answer, [f"{esc(c['name'])}\t{c['bucket']}\t{esc(c['workflow'])}" for c in rows]
 
 
 def step(r):
@@ -449,9 +448,7 @@ def put(r, e, review):
     if closed and result not in ("open", "real") and set(e) - {"id", "result", "text", "why", "confirmed"}:
         refuse(f"{who} is {f['result']}: only text, why and confirmed can change, or a new report with the result open or real")
     if new or review or closed and result in ("open", "real"):
-        source, reported = e.get("source"), e.get("reported")
-        if source == "coderabbit":
-            reported = RABBIT.get(reported, reported)
+        source, reported = e.get("source"), RABBIT.get(e.get("reported"), e.get("reported"))
         if source not in (*REVIEWERS, "comment", "check") or reported not in SEVERITIES:
             refuse(f"{who} needs the source and the reported severity of this report")
         if not new and not closed:
@@ -586,7 +583,7 @@ def review_start(r):
         refuse(f"next is not review, it is: {answer}")
     kind, head, base, last = answer[7:], r["head_seen"]["sha"], r["base"], r["reviewed"]
     fetch(base)
-    merge_base = git("merge-base", ORIGIN + base, head).strip()
+    merge_base = last["merge_base"] if kind == "light" else git("merge-base", ORIGIN + base, head).strip()
     since = last["head"] if kind == "light" else merge_base
     fixed = [f"{f['id']}\t{f['severity']}\t{esc(f['area'])}\t{json.dumps(f['text'])}" for f in r["findings"]
         if f["result"] == "fixed" and f["severity"] in GLARING]
@@ -680,7 +677,7 @@ def go_on(r, what, shas):
         fetch(r["branch"], r["base"])
         unknown = unknown_commits(r)
         if set(shas) != set(unknown):
-            refuse("check push asks about other commits now: run it again")
+            refuse("name the commits of check push, all of them or none")
         for x in unknown:
             r["commits"].append({"sha": x, "kind": "user", "light": False, "findings": []})
     else:

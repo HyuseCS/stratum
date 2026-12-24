@@ -7,7 +7,7 @@ A lane skill sends you here with a list of files. Run these steps yourself: star
    Run `git diff HEAD --check` too. It shows a conflict marker in a listed file: stop and tell the user.
    A file outside the list can already be staged (under "Changes to be committed"). Then end the command of step 2 with ` -- <path> <path>`, the same listed paths: that file stays staged and out of the commit. Never unstage it.
    A merge, a cherry-pick or a rebase is in progress: stop and tell the user. A commit would finish it with everything that is staged.
-   Except the base merge of `<plugin root>/skills/st-pr/loop.md`: the files that git merged and staged by itself belong to it. Stage only the conflict files, and commit with no ` -- ` end. `git log` lists no file for a merge commit, so in step 3 `git status --short` must show nothing of the merge.
+   Except a merge of `<plugin root>/skills/st-pr/loop.md` (the base, or the branch on GitHub): the files that git merged and staged by itself belong to it. Stage only the conflict files, and commit with no ` -- ` end. `git log` lists no file for a merge commit, so in step 3 `git status --short` must show nothing of the merge.
 2. **Commit.** Run one Bash call from the project root, with exact paths and nothing before or after it:
    `git add <path> <path> && git commit -m '<subject>' -m '<body>'`
    The message follows `<plugin root>/agents/st-git.md` step 6. The worker approval accepts only this form, with or without the ` -- <path> <path>` end. Where that approval runs, a staged file outside the worker's `Owns:` list sends the commit to the user.
