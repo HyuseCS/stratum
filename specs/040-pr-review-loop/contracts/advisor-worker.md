@@ -24,7 +24,7 @@ Follow the review rules of the brief: its range, what is about the PR, and its l
 | AB4 | Another brief gives another hash, the same brief the same one, and the same brief with another diff another one | 009 |
 | AB5 | The usage line names `--brief` | 041 |
 | AB6 | `APPROVED` with findings: still `BLOCKED`, and each finding is printed, so the loop can judge it (D88) | 023 |
-| AB7 | No verdict, or one that does not exist, with findings: still `BLOCKED: no verdict`, and each finding is printed (D97) | 023 |
+| AB7 | No verdict, or one that does not exist, with findings: still `BLOCKED: no verdict`, and each finding is printed. A finding that is not in the right form: `BLOCKED: malformed answer` (D97) | 023 |
 
 ## C4 The brief that `review-start` writes
 
