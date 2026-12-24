@@ -1897,14 +1897,34 @@ class UserPushTest(unittest.TestCase):
         if keys is not None:
             self.put(path, keys if isinstance(keys, str) else json.dumps(keys))
 
-    def fixture(self, branch="feat-x", default="main"):
+    def rev(self, name="HEAD", folder=None):
+        return self.git("-C", folder or self.w, "rev-parse", name).decode().strip()
+
+    def commit(self, folder, message):
+        self.git("-C", folder, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty",
+                 "-m", message)
+        return self.rev(folder=folder)
+
+    def forms(self, branch="feat-x", folder=None):
+        return (f"git push origin {branch}", f"git push -u origin {branch}",
+                f"git push origin {self.rev(folder=folder)}:refs/heads/{branch}")
+
+    def fake_git(self, line):
+        folder = os.path.join(os.path.dirname(self.w), "bin")
+        os.makedirs(folder)
+        fake = os.path.join(folder, "git")
+        self.put(fake, f"#!/bin/sh\n{line}\nexec '{shutil.which('git')}' \"$@\"\n")
+        os.chmod(fake, 0o755)
+        return {"PATH": folder + os.pathsep + self.env["PATH"]}
+
+    def fixture(self, branch="feat-x", default="main", object_format="sha1"):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)
         self.m, self.w = os.path.join(tmp.name, "main"), os.path.join(tmp.name, "wt")
         self.env = {k: v for k, v in git_env(tmp.name).items() if k in ("GIT_CONFIG_GLOBAL", "GIT_CONFIG_NOSYSTEM")
                     or not k.startswith(("GIT_", "CLAUDE_", "HERDR_"))}
         self.env["CLAUDE_CODE_SESSION_ID"] = "S1"
-        self.git("init", "-q", "-b", "base", self.m)
+        self.git("init", "-q", "-b", "base", f"--object-format={object_format}", self.m)
         self.git("-C", self.m, "remote", "add", "origin", os.path.join(tmp.name, "no-such-remote.git"))
         self.git("-C", self.m, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "i")
         self.git("-C", self.m, "update-ref", f"refs/remotes/origin/{default}", "HEAD")
@@ -1947,33 +1967,42 @@ class UserPushTest(unittest.TestCase):
     def config_asks(self, key, value):
         self.fixture()
         self.config(self.w, (key, value))
-        self.assertEqual(self.run_guard(self.BASE), self.ASK)
+        self.check(self.forms(), self.ASK)
 
     def test_ng1_own_branch_push_asks_nothing(self):
-        both = (self.BASE, "git push -u origin feat-x")
         self.fixture()
-        self.check(both, self.NOTHING)
+        self.check(self.forms(), self.NOTHING)
         with self.subTest("upstream is the own branch"):
             self.config(self.w, ("branch.feat-x.remote", "origin"), ("branch.feat-x.merge", "refs/heads/feat-x"))
-            self.check(both, self.NOTHING)
+            self.check(self.forms(), self.NOTHING)
         with self.subTest("the branch key is the own branch"):
             self.set_guard(self.w, {**self.AUTO, "branch": "feat-x"})
-            self.check(both, self.NOTHING)
+            self.check(self.forms(), self.NOTHING)
+        with self.subTest("a commit below the newest one"):
+            checked = self.forms()[2]
+            self.commit(self.w, "newer")
+            self.assertNotEqual(self.forms()[2], checked)
+            self.check((checked, *self.forms()), self.NOTHING)
         with self.subTest("origin/HEAD at develop"):
             self.fixture(default="develop")
-            self.check(both, self.NOTHING)
+            self.check(self.forms(), self.NOTHING)
         with self.subTest("main checkout on a feature branch"):
             self.fixture()
             self.git("-C", self.m, "switch", "-q", "-c", "feat-m")
             self.set_guard(self.m, self.AUTO)
-            self.check(("git push origin feat-m", "git push -u origin feat-m"), self.NOTHING, cwd=self.m)
+            self.check(self.forms("feat-m", self.m), self.NOTHING, cwd=self.m)
+        with self.subTest("a hash of 64 digits"):
+            self.fixture(object_format="sha256")
+            self.assertEqual(len(self.rev()), 64)
+            self.check(self.forms(), self.NOTHING)
+            self.check((f"git push origin {self.rev()[:40]}:refs/heads/feat-x",), self.ASK)
 
     def test_ng2_push_is_not_the_whole_command_asks(self):
         self.fixture()
-        self.check((f"git status && {self.BASE}", f"true; {self.BASE}", f"echo hi\n{self.BASE}",
-                    f"{self.BASE} && git status", f"{self.BASE}; true", f"{self.BASE} | cat", f"{self.BASE} &",
-                    f"({self.BASE})", f"{self.BASE} > out.txt", "git -C . push origin feat-x", f"X=1 {self.BASE}"),
-                   self.ASK)
+        for push in self.forms():
+            self.check((f"git status && {push}", f"true; {push}", f"echo hi\n{push}", f"{push} && git status",
+                        f"{push}; true", f"{push} | cat", f"{push} &", f"({push})", f"{push} > out.txt",
+                        push.replace("git push", "git -C . push"), f"X=1 {push}"), self.ASK)
 
     def test_ng3_other_push_form_asks(self):
         self.fixture()
@@ -1986,15 +2015,15 @@ class UserPushTest(unittest.TestCase):
         with self.subTest("another local branch"):
             self.fixture()
             self.git("-C", self.w, "branch", "other")
-            self.check(("git push origin other", "git push -u origin other"), self.ASK)
+            self.check(self.forms("other"), self.ASK)
         with self.subTest("detached HEAD"):
             self.fixture()
             self.git("-C", self.w, "checkout", "-q", "--detach")
-            self.check((self.BASE, "git push origin HEAD"), self.ASK)
+            self.check((*self.forms(), "git push origin HEAD"), self.ASK)
         with self.subTest("HEAD at base with a no-break space at its end"):
             self.fixture()
             self.git("-C", self.w, "switch", "-q", "-c", "base\u00a0")
-            self.check(("git push origin base", "git push -u origin base"), self.ASK)
+            self.check(self.forms("base"), self.ASK)
 
     def test_ng46_branch_that_is_not_there_or_reads_as_a_full_ref_asks(self):
         for name in ("heads/main", "refs/heads/main", "v1"):
@@ -2003,32 +2032,32 @@ class UserPushTest(unittest.TestCase):
                 self.git("-C", self.w, "branch", "main")
                 self.git("-C", self.w, "tag", "v1")
                 self.git("-C", self.w, "switch", "-q", "--orphan", name)
-                self.check((f"git push origin {name}", f"git push -u origin {name}"), self.ASK)
+                self.check(self.forms(name, self.m), self.ASK)
         for name in ("heads/x", "tags/x", "remotes/x", "refs/x"):
             with self.subTest(f"real branch {name}"):
                 self.fixture(branch=name)
-                self.check((f"git push origin {name}", f"git push -u origin {name}"), self.ASK)
+                self.check(self.forms(name), self.ASK)
 
     def test_ng5_main_asks(self):
         self.fixture(branch="main", default="develop")
-        self.check(("git push origin main", "git push -u origin main"), self.ASK)
+        self.check(self.forms("main"), self.ASK)
 
     def test_ng6_master_asks(self):
         self.fixture(branch="master", default="develop")
-        self.check(("git push origin master", "git push -u origin master"), self.ASK)
+        self.check(self.forms("master"), self.ASK)
 
     def test_ng7_branch_of_origin_head_asks(self):
         self.fixture(branch="develop", default="develop")
-        self.check(("git push origin develop", "git push -u origin develop"), self.ASK)
+        self.check(self.forms("develop"), self.ASK)
 
     def test_ng8_no_origin_head_asks(self):
         self.fixture()
         self.git("-C", self.w, "symbolic-ref", "-d", "refs/remotes/origin/HEAD")
-        self.assertEqual(self.run_guard(self.BASE), self.ASK)
+        self.check(self.forms(), self.ASK)
 
     def test_ng9_subagent_push_asks(self):
         self.fixture()
-        self.assertEqual(self.run_guard(self.BASE, agent_id="a1"), self.ASK)
+        self.check(self.forms(), self.ASK, agent_id="a1")
 
     def test_ng10a_remote_origin_push_asks(self):
         self.config_asks("remote.origin.push", "refs/heads/feat-x:refs/heads/main")
@@ -2048,7 +2077,7 @@ class UserPushTest(unittest.TestCase):
             self.fixture()
             with open(os.path.join(self.m, ".git", "config"), "a") as f:
                 f.write("[push]\n\tfollowTags\n")
-            self.assertEqual(self.run_guard(self.BASE), self.ASK)
+            self.check(self.forms(), self.ASK)
 
     def test_ng10f_push_recursesubmodules_asks(self):
         self.config_asks("push.recurseSubmodules", "on-demand")
@@ -2061,35 +2090,36 @@ class UserPushTest(unittest.TestCase):
         for keys in ({"push": "ask"}, {"push": "deny"}, {"push": "AUTO"}, {"push": True}, {}):
             with self.subTest(keys=keys):
                 self.set_guard(self.w, keys)
-                self.assertEqual(self.run_guard(self.BASE), self.ASK)
+                self.check(self.forms(), self.ASK)
         self.set_guard(self.w, None)
         for value in ("AUTO", "deny"):
             with self.subTest(option=value):
-                self.assertEqual(self.run_guard(self.BASE, env={"CLAUDE_PLUGIN_OPTION_PUSH": value}), self.ASK)
+                self.check(self.forms(), self.ASK, env={"CLAUDE_PLUGIN_OPTION_PUSH": value})
 
     def test_ng12_guard_file_of_another_branch_asks(self):
         self.fixture()
         self.set_guard(self.w, {**self.AUTO, "branch": "other"})
-        self.assertEqual(self.run_guard(self.BASE), self.ASK)
+        self.check(self.forms(), self.ASK)
 
     def test_ng13_worker_session_push_asks(self):
         with self.subTest("worker file"):
             self.fixture()
             self.put(os.path.join(self.w, ".stratum", "worker"), "")
-            self.assertEqual(self.run_guard(self.BASE), self.ASK)
+            self.check(self.forms(), self.ASK)
         with self.subTest("approve folder"):
             self.fixture()
             os.makedirs(os.path.join(self.w, ".stratum", "approve"))
-            self.assertEqual(self.run_guard(self.BASE), self.ASK)
+            self.check(self.forms(), self.ASK)
         with self.subTest("worker branch"):
             self.fixture(branch="worker-t1")
-            self.assertEqual(self.run_guard("git push origin worker-t1"), self.ASK)
-        with self.subTest("st-approve.py cannot be loaded"):
-            self.fixture()
-            decision, reason = self.run_guard(self.BASE, guard=self.broken_guard())
-            self.assertEqual(decision, "ask")
-            self.assertTrue(reason.startswith(
-                self.ASK[1] + "\n\nThe git guard could not load hooks/st-approve.py ("), reason)
+            self.check(self.forms("worker-t1"), self.ASK)
+        self.fixture()
+        for push in self.forms():
+            with self.subTest("st-approve.py cannot be loaded", push=push):
+                decision, reason = self.run_guard(push, guard=self.broken_guard())
+                self.assertEqual(decision, "ask")
+                self.assertTrue(reason.startswith(
+                    self.ASK[1] + "\n\nThe git guard could not load hooks/st-approve.py ("), reason)
 
     def test_ng14_no_row_gives_allow(self):
         for label, env in self.auto_places():
@@ -2164,12 +2194,13 @@ class UserPushTest(unittest.TestCase):
             with self.subTest(mode):
                 self.set_guard(self.w, {**self.AUTO, "force_push": mode})
                 self.check(("git push --force origin feat-x", "git push -f origin feat-x",
-                            "git push --force-with-lease origin feat-x", "git push origin +feat-x"), expected)
+                            "git push --force-with-lease origin feat-x", "git push origin +feat-x",
+                            f"git push origin +{self.rev()}:refs/heads/feat-x"), expected)
 
     def test_ng22_remote_delete_is_denied(self):
         self.fixture()
         self.check(("git push --delete origin feat-x", "git push origin :feat-x", "git push --mirror origin",
-                    "git push --prune origin feat-x"),
+                    "git push --prune origin feat-x", "git push origin :refs/heads/feat-x"),
                    ("deny", "Deleting a remote branch is blocked: the user deletes remote branches."))
 
     def test_ng23_push_ask_keeps_today_decision(self):
@@ -2378,7 +2409,7 @@ class UserPushTest(unittest.TestCase):
         self.fixture()
         self.set_guard(self.w, None)
         with self.subTest("control: linked worktree, the project is the main checkout"):
-            self.assertEqual(self.run_guard(self.BASE, env={**self.OPTION, "CLAUDE_PROJECT_DIR": self.m}), self.NOTHING)
+            self.check(self.forms(), self.NOTHING, env={**self.OPTION, "CLAUDE_PROJECT_DIR": self.m})
         clone, made = os.path.join(self.w, "clone"), os.path.join(self.w, "made")
         self.git("clone", "-q", self.m, clone)
         self.git("-C", clone, "switch", "-q", "-c", "feat-x")
@@ -2388,17 +2419,16 @@ class UserPushTest(unittest.TestCase):
         self.git("-C", made, "symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main")
         for label, folder in (("clone", clone), ("git init", made)):
             with self.subTest(f"control: {label} is the project"):
-                self.assertEqual(self.run_guard(self.BASE, cwd=folder, env=self.OPTION), self.NOTHING)
+                self.check(self.forms(folder=folder), self.NOTHING, cwd=folder, env=self.OPTION)
             with self.subTest(f"{label} inside the project"):
-                self.assertEqual(self.run_guard(self.BASE, cwd=folder,
-                                                env={**self.OPTION, "CLAUDE_PROJECT_DIR": self.w}), self.ASK)
+                self.check(self.forms(folder=folder), self.ASK, cwd=folder,
+                           env={**self.OPTION, "CLAUDE_PROJECT_DIR": self.w})
         with self.subTest("the session's folder is in no repo"):
-            self.assertEqual(self.run_guard(self.BASE, cwd=os.path.dirname(self.w), env=self.OPTION), self.ASK)
+            self.check(self.forms(), self.ASK, cwd=os.path.dirname(self.w), env=self.OPTION)
         for label, project in (("not set", None), ("empty", ""), ("not there", os.path.join(self.w, "gone")),
                                ("no repo", os.path.dirname(self.w))):
             with self.subTest(f"CLAUDE_PROJECT_DIR {label}"):
-                self.assertEqual(self.run_guard(self.BASE, env={**self.OPTION, "CLAUDE_PROJECT_DIR": project}),
-                                 self.ASK)
+                self.check(self.forms(), self.ASK, env={**self.OPTION, "CLAUDE_PROJECT_DIR": project})
 
     def test_ng42_redirect_behind_git_keeps_the_answer(self):
         self.fixture()
@@ -2435,10 +2465,13 @@ class UserPushTest(unittest.TestCase):
 
     def test_ng45_quotes_line_break_or_empty_agent_id_asks(self):
         self.fixture()
-        self.check(("git push origin 'feat-x'", 'git push origin "feat-x"', self.BASE + "\n"), self.ASK)
+        for push in self.forms():
+            start, name = push.rsplit(" ", 1)
+            self.check((f"{start} '{name}'", f'{start} "{name}"', push.replace("feat-x", "'feat-x'"), push + "\n"),
+                       self.ASK)
         for agent_id in (None, ""):
             with self.subTest(agent_id=agent_id):
-                self.assertEqual(self.run_guard(self.BASE, agent_id=agent_id), self.ASK)
+                self.check(self.forms(), self.ASK, agent_id=agent_id)
 
     def test_ng47_redirect_between_an_option_and_its_value_keeps_the_answer(self):
         self.fixture()
@@ -2531,16 +2564,13 @@ class UserPushTest(unittest.TestCase):
     def test_ng54_push_ask_runs_at_most_one_more_git(self):
         self.fixture()
         self.set_guard(self.w, {"push": "ask"})
-        folder = os.path.join(os.path.dirname(self.w), "bin")
-        os.makedirs(folder)
-        calls, fake = os.path.join(folder, "calls"), os.path.join(folder, "git")
-        self.put(fake, f"#!/bin/sh\necho x >> '{calls}'\nexec '{shutil.which('git')}' \"$@\"\n")
-        os.chmod(fake, 0o755)
+        calls = os.path.join(os.path.dirname(self.w), "calls")
+        env = self.fake_git(f"echo x >> '{calls}'")
         before_040 = 2
-        for cmd in (self.BASE, "git push -u origin feat-x"):
+        for cmd in self.forms():
             with self.subTest(cmd=cmd):
                 self.put(calls, "")
-                self.assertEqual(self.run_guard(cmd, env={"PATH": folder + os.pathsep + self.env["PATH"]}), self.ASK)
+                self.assertEqual(self.run_guard(cmd, env=env), self.ASK)
                 with open(calls) as f:
                     self.assertIn(len(f.readlines()), range(1, before_040 + 2))
 
@@ -2589,6 +2619,72 @@ class UserPushTest(unittest.TestCase):
             self.assertEqual(expected[0], "ask")
             self.check((cmd,), expected)
         self.check(("git worktree list 2>${LOG:-/dev/null}",), self.NOTHING)
+
+    def test_ng59_other_commit_or_target_asks(self):
+        self.fixture()
+        own, outside = self.commit(self.w, "own"), self.commit(self.m, "outside")
+        self.git("-C", self.w, "branch", "other")
+        self.git("-C", self.w, "-c", "user.name=t", "-c", "user.email=t@t", "tag", "-a", "-m", "t", "v1")
+        self.git("-C", self.w, "update-ref", "refs/heads/abc", "HEAD")
+        push, target = "git push origin", "refs/heads/feat-x"
+        self.check((f"{push} {own}:{target}",), self.NOTHING)
+        self.check([f"{push} {source}:{target}" for source in (
+            own[:7], own[:39], own + "0", own[:-1] + ("0" if own[-1] != "0" else "1"), "0" * 40, "a" * 64, own.upper(),
+            outside, self.rev("v1"), self.rev("HEAD^{tree}"), "HEAD", "feat-x", target, "abc", "v1", "@", f"{own}^0",
+            f"{own}~0", f"^{own}")], self.ASK)
+        self.check([f"{push} {own}{rest}" for rest in (
+            "", ":", ":feat-x", ":refs/heads/other", ":refs/heads/base", ":refs/heads/main", ":refs/tags/feat-x",
+            ":heads/feat-x", ":refs/heads/", f":{target}:x", f":{target}^0", f":{target} other", f":{target} -u",
+            f":{target} --tags", f" {target}")], self.ASK)
+        self.check((f"git push -u origin {own}:{target}", f"git push upstream {own}:{target}",
+                    f"git push https://example.com/x.git {own}:{target}", f"git push --tags origin {own}:{target}"),
+                   self.ASK)
+
+    def test_ng59_text_around_the_commit_form_asks(self):
+        self.fixture()
+        sha, push = self.rev(), self.forms()[2]
+        self.check((f"\n{push}", f"{push}\n", f"{push}\r", f"{push} ", f" {push}", f"{push};", f"{push} # x",
+                    push.replace(" origin ", " origin\n"), push.replace(" origin ", " origin \\\n"),
+                    push.replace(" origin ", " origin\t"), push.replace(" origin ", "  origin "),
+                    push.replace(" origin ", " origin  "), push.replace(" origin ", " origin\u00a0"),
+                    push.replace(sha, f"{sha}\n"), push.replace(sha, f"'{sha}'"), push.replace(sha, f'"{sha}"'),
+                    push.replace(sha, f"{sha[:9]}\\{sha[9:]}"), push.replace(sha, "$SHA"),
+                    push.replace(sha, "$(git rev-parse HEAD)"), push.replace(":refs", "':'refs"),
+                    f"2>/dev/null {push}", f"{push} 2>/dev/null", f"{push}>f"), self.ASK)
+
+    def test_ng59_ref_with_the_hash_as_its_name_asks(self):
+        for ref in ("refs/heads/{}", "refs/tags/{}", "refs/remotes/{}", "refs/remotes/{}/HEAD", "refs/{}"):
+            with self.subTest(ref):
+                self.fixture()
+                sha, push = self.rev(), self.forms()[2]
+                self.commit(self.w, "newer")
+                self.check((push,), self.NOTHING)
+                self.git("-C", self.w, "update-ref", ref.format(sha), "HEAD")
+                self.check((push,), self.ASK)
+        with self.subTest("the checked-out branch has the hash as its name"):
+            self.fixture()
+            sha = self.rev()
+            self.git("-C", self.w, "update-ref", f"refs/heads/{sha}", "HEAD")
+            self.git("-C", self.w, "symbolic-ref", "HEAD", f"refs/heads/{sha}")
+            self.check((f"git push origin {sha}",), self.NOTHING)
+            self.check((f"git push origin {sha}:refs/heads/{sha}", f"git push origin {sha}:refs/heads/feat-x"), self.ASK)
+        with self.subTest("a branch with 40 digits that are no commit"):
+            self.fixture()
+            self.git("-C", self.w, "update-ref", f"refs/heads/{'a' * 40}", "HEAD")
+            self.check((f"git push origin {'a' * 40}:refs/heads/feat-x",), self.ASK)
+        with self.subTest("the refs cannot be read"):
+            self.fixture()
+            env = self.fake_git('[ "$1" != for-each-ref ] || exit 1')
+            self.check((self.BASE,), self.NOTHING, env=env)
+            self.check((self.forms()[2],), self.ASK, env=env)
+
+    def test_ng59_worker_with_its_full_push_grant_asks(self):
+        worker = WorkerPushTest()
+        self.addCleanup(worker.doCleanups)
+        _, w = worker.fixture()
+        sha = worker.git("-C", w, "rev-parse", "HEAD").decode().strip()
+        self.assertEqual(worker.run_guard(worker.BASE, w), self.NOTHING)
+        self.assertEqual(worker.run_guard(f"git push origin {sha}:refs/heads/repo-feat", w), self.ASK)
 
 
 if __name__ == "__main__":
