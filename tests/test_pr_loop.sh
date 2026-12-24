@@ -764,6 +764,15 @@ record "$(again F1 codex HIGH)"
 check "PL22j record, a fixed finding with the old values and no result: refused" 'refused && kept'
 record '{"id":"F1","text":"clearer"}'
 check "PL22j record, only a new text of a fixed finding: taken" '[ "$rc" = 0 ] && rec_is ".findings[0].text == \"clearer\" and .findings[0].result == \"fixed\""'
+record '{"id":"F1","result":"fixed","text":"clear","why":"it was wrong","confirmed":"agrees: a.py:1"}'
+check "PL22j record, text, why and confirmed with the old result: taken" '[ "$rc" = 0 ] && rec_is ".findings[0] | .text == \"clear\" and .why == \"it was wrong\" and .confirmed == \"agrees: a.py:1\" and .result == \"fixed\""'
+keep
+for set in '.secret=true' '.severity="CRITICAL"' ".fix_areas=[\"$B\"]"; do
+  for old in '' ' | .result="fixed"'; do
+    record "$(with '{"id":"F1"}' "$set$old")"
+    check "PL22j record, a fixed finding gets $set$old: refused" 'refused && kept'
+  done
+done
 for how in false 'not about' listed revoked; do
   load start
   review done "$(with "$(finding codex MEDIUM "$A")" ".secret=(\"$how\" == \"revoked\")")"
@@ -772,6 +781,12 @@ for how in false 'not about' listed revoked; do
   record "$(again F1 codex MEDIUM)"
   check "PL22j record, a finding with the result $how, the old values and no result: refused" 'refused && kept && rec_is ".findings[0].result == \"$how\""'
 done
+load start
+review done "$(finding codex LOW "$A")"
+record '{"id":"F1","result":"false","why":"no"}'
+keep
+record '{"id":"F1","secret":true}'
+check "PL22j record, a false finding gets secret: refused" 'refused && kept'
 
 load start
 echo 1 > "$LIMIT"
@@ -1473,6 +1488,33 @@ co merge -q --no-edit origin/main
 keep
 loop commit 7 merge
 check "PL46 commit merge while a review runs: refused" 'refused && kept'
+load safe
+commit a.py
+ship
+loop review-start 7
+record "$(with "$(finding comment MEDIUM "$A")" '.result="real"')"
+begin yes
+keep
+loop commit 7 F1
+check "PL46 commit of that finding after a new start ended the review: refused" 'refused && kept && rec_is ".review == null"'
+load start
+commit a.py
+ship
+ci_state 'lint|pass' 'unit-tests|fail' completed failure
+record "$(with "$(finding check HIGH "$A")" '.result="real"')"
+keep
+loop commit 7 F1
+check "PL46 commit of a check's finding on the red commit: refused" 'refused && kept'
+co reset -q --hard HEAD~1
+loop commit 7 F1
+check "PL46 commit of a check's finding on an older commit: refused" 'refused && kept'
+load start
+loop review-start 7
+commit a.py
+review_end failed "$(finding codex HIGH "$A")"
+judge real F1
+loop commit 7 F1
+check "PL46 a commit made while a failed review ran is newer than its head: taken" '[ "$rc" = 0 ] && rec_is ".findings[0].result == \"fixed\""'
 load read
 keep
 co checkout -q -b feat/y
