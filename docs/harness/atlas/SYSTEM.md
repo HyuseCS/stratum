@@ -6,7 +6,7 @@ _Question status: **8 open · 1 resolved**._
 
 ## One paragraph
 
-Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, the orchestrator commits the exact files of each finished step, and hooks guard git and track the phase. This atlas groups the 108 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.
+Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, the orchestrator commits the exact files of each finished step, and hooks guard git and track the phase. This atlas groups the 109 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.
 
 ## Decisions locked
 
@@ -241,7 +241,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **What it does.** At set points (the plan, a Fast-lane change, a test still red after two tries, the small decisions, the final diff) the work goes out for review. The advisor mode decides who reviews: auto, Codex, both or off.
 
-**How it's built.** `scripts/st-advisor.sh` reads the mode in `.stratum/advisor.json` and the risk level, sends the prompt to Codex headless with `codex exec` read-only, or through `scripts/st-codex-agent.sh` in a herdr Codex tab under the lock, and appends each verdict to `specs/NNN-feature/advisor.md`. `skills/st-advisor` runs the review point on demand and writes the record to `.stratum/advisor/`. `scripts/st-advisor-config.sh` shows or changes the mode, model and effort in `.stratum/advisor.json` for `/st-model advisor`. LikeC4 ids: `scripts.st-advisor-sh`, `scripts.st-advisor-config-sh`, `scripts.st-codex-agent-sh`, `stratum.advisor-json`, `skills.st-advisor`, `stratum.advisor-dir`.
+**How it's built.** `scripts/st-advisor.sh` reads the mode in `.stratum/advisor.json` and the risk level, sends the prompt to Codex headless with `codex exec` read-only, or through `scripts/st-codex-agent.sh` in a herdr Codex tab under the lock, and appends each verdict to `specs/NNN-feature/advisor.md`. `skills/st-advisor` runs the review point on demand, and the `/st-pr` loop runs it with a PR brief for a full review. The record goes to `.stratum/advisor/`. `scripts/st-advisor-config.sh` shows or changes the mode, model and effort in `.stratum/advisor.json` for `/st-model advisor`. LikeC4 ids: `scripts.st-advisor-sh`, `scripts.st-advisor-config-sh`, `scripts.st-codex-agent-sh`, `stratum.advisor-json`, `skills.st-advisor`, `stratum.advisor-dir`.
 
 **Steps in execution.**
 
@@ -289,9 +289,9 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **In one line.** Reads each shell command and asks or denies commits, pushes and destructive git.
 
-**What it does.** Before any shell command runs, the guard looks for git words. Depending on the project setting it asks you, or refuses, so a commit or a push never happens by surprise. One push can pass with no question, only when you ask for it at the worker's start (`--push`): an autonomous worker that sends its own branch to origin, as the whole command, from its own pane.
+**What it does.** Before any shell command runs, the guard looks for git words. Depending on the project setting it asks you, or refuses, so a commit or a push never happens by surprise. Two pushes can pass with no question, each as the whole command. One sends the own branch of an autonomous worker to origin from its own pane, only when you ask for it at the worker's start (`--push`). The other sends the session's own feature branch when you set the push mode to auto.
 
-**How it's built.** `hooks/st-git-guard.py` runs on PreToolUse with matcher Bash and reads the commit mode, destructive git modes and guarded branch from `.stratum/git-guard.json`. LikeC4 ids: `hooks.st-git-guard-py`, `stratum.git-guard-json`.
+**How it's built.** `hooks/st-git-guard.py` runs on PreToolUse with matcher Bash and reads the commit and push mode, destructive git modes and guarded branch from `.stratum/git-guard.json`. LikeC4 ids: `hooks.st-git-guard-py`, `stratum.git-guard-json`.
 
 #### H · Approve, phase and model hooks
 
@@ -330,15 +330,15 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **What it does.** Commits land here. Reviewers and the close agent read its diff and log, and parallel workers each get their own worktree.
 
-**How it's built.** The local git repository. Writers: /st, the phase and lane skills, /st-worker and /st-constitution (commits), the st-git agent (commits on demand), /st-build (merges of worker branches), /st-pr (push of the branch). LikeC4 id: `git`.
+**How it's built.** The local git repository. Writers: /st, the phase and lane skills, /st-worker and /st-constitution (commits), the st-git agent (commits on demand), /st-build (merges of worker branches), /st-pr (push of the branch, fix commits and merges of the base). LikeC4 id: `git`.
 
 #### GH · GitHub PR
 
 **In one line.** Issues and pull requests on GitHub, reached through the gh CLI.
 
-**What it does.** /st-pr opens a draft pull request from the git facts and the spec after one gate, and marks it ready when the checks pass. /st-issues turns the tasks into issues and skips ones that already exist.
+**What it does.** /st-pr opens a draft pull request from the git facts and the spec after one gate. Its loop then fixes CI, marks the pull request ready, reviews and fixes it, and watches it until you merge it. At the review limit it asks you, and it never merges. /st-issues turns the tasks into issues and skips ones that already exist.
 
-**How it's built.** `skills/st-pr` runs `workflows/pr.js` with the body from `templates/pr.md` or the project copy. `skills/st-issues` follows `procedures/issues.md`. LikeC4 ids: `github`, `skills.st-pr`, `skills.st-issues`, `plugin.workflows-pr-js`, `plugin.templates-pr-md`.
+**How it's built.** `skills/st-pr` runs `workflows/pr.js` with the body from `templates/pr.md` or the project copy. Its loop is `skills/st-pr/loop.md`: `scripts/st-pr-loop.sh` reads the pull request with `gh`, says the next step and keeps one record per pull request in `.stratum/advisor/pr/`. The limit is in `.stratum/review-limit`, 5 with no file. `skills/st-issues` follows `procedures/issues.md`. LikeC4 ids: `github`, `skills.st-pr`, `skills.st-issues`, `scripts.st-pr-loop-sh`, `plugin.workflows-pr-js`, `plugin.templates-pr-md`, and the data `stratum.review-limit`, `project.git-st-pr-wait`.
 
 ## Flows (representative packets)
 
@@ -434,7 +434,7 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 
 **Platform gives:** Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.
 
-**We own:** The 45 skills, 16 agents, 19 hook files, 3 statusline files, 17 scripts, 8 procedures and the templates. The lanes, gates and advisor points live in those files.
+**We own:** The 45 skills, 16 agents, 19 hook files, 3 statusline files, 18 scripts, 8 procedures and the templates. The lanes, gates and advisor points live in those files.
 
 ## Planned filesystem
 
@@ -444,7 +444,7 @@ agents/           16 agent files
 hooks/            commands.json, hooks.json and 9 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
-scripts/          17 shell scripts
+scripts/          18 shell scripts
 procedures/       8 step files
 templates/        spec, plan, tasks, constitution, pr, models.json
 docs/harness/     the LikeC4 model and views, and this atlas

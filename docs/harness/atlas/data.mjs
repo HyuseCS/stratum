@@ -4,19 +4,19 @@ export const META = {
   artifactUrl: '',
   sourcePath: 'docs/harness/atlas/data.mjs',
   buildCmd: 't=$(mktemp -d) && cp ~/.claude/skills/system-atlas/assets/build.mjs ~/.claude/skills/system-atlas/assets/template.html docs/harness/atlas/data.mjs "$t" && node "$t/build.mjs" && cp "$t/atlas.html" "$t/SYSTEM.md" docs/harness/atlas/ && rm -rf "$t"',
-  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '108' }, { k: 'Lanes', v: '4' }],
+  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '109' }, { k: 'Lanes', v: '4' }],
   intro: `_**This file is generated from \`docs/harness/atlas/data.mjs\`.** The interactive atlas is built from the same data. The facts come from the LikeC4 model in \`docs/harness/model/\` and \`docs/harness/views/\`._`,
-  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, the orchestrator commits the exact files of each finished step, and hooks guard git and track the phase. This atlas groups the 108 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.`,
+  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, the orchestrator commits the exact files of each finished step, and hooks guard git and track the phase. This atlas groups the 109 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.`,
   costModel: [],
   deepDive: '',
   platformGives: 'Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.',
-  weOwn: 'The 45 skills, 16 agents, 19 hook files, 3 statusline files, 17 scripts, 8 procedures and the templates. The lanes, gates and advisor points live in those files.',
+  weOwn: 'The 45 skills, 16 agents, 19 hook files, 3 statusline files, 18 scripts, 8 procedures and the templates. The lanes, gates and advisor points live in those files.',
   filesystem: `skills/           45 skill folders, one SKILL.md each
 agents/           16 agent files
 hooks/            commands.json, hooks.json and 9 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
-scripts/          17 shell scripts
+scripts/          18 shell scripts
 procedures/       8 step files
 templates/        spec, plan, tasks, constitution, pr, models.json
 docs/harness/     the LikeC4 model and views, and this atlas`,
@@ -143,7 +143,7 @@ export const NODES = [
   { id: 'X', code: 'X', name: 'Advisor script', short: 'ADVISOR POINT', group: 'check', gx: 12, gy: 0, w: 2, d: 2, h: 40, kind: 'box',
     one: 'Runs one advisor point: picks the reviewers, sends the review and records the verdict.',
     what: 'At set points (the plan, a Fast-lane change, a test still red after two tries, the small decisions, the final diff) the work goes out for review. The advisor mode decides who reviews: auto, Codex, both or off.',
-    how: '<code>scripts/st-advisor.sh</code> reads the mode in <code>.stratum/advisor.json</code> and the risk level, sends the prompt to Codex headless with <code>codex exec</code> read-only, or through <code>scripts/st-codex-agent.sh</code> in a herdr Codex tab under the lock, and appends each verdict to <code>specs/NNN-feature/advisor.md</code>. <code>skills/st-advisor</code> runs the review point on demand and writes the record to <code>.stratum/advisor/</code>. <code>scripts/st-advisor-config.sh</code> shows or changes the mode, model and effort in <code>.stratum/advisor.json</code> for <code>/st-model advisor</code>. LikeC4 ids: <code>scripts.st-advisor-sh</code>, <code>scripts.st-advisor-config-sh</code>, <code>scripts.st-codex-agent-sh</code>, <code>stratum.advisor-json</code>, <code>skills.st-advisor</code>, <code>stratum.advisor-dir</code>.',
+    how: '<code>scripts/st-advisor.sh</code> reads the mode in <code>.stratum/advisor.json</code> and the risk level, sends the prompt to Codex headless with <code>codex exec</code> read-only, or through <code>scripts/st-codex-agent.sh</code> in a herdr Codex tab under the lock, and appends each verdict to <code>specs/NNN-feature/advisor.md</code>. <code>skills/st-advisor</code> runs the review point on demand, and the <code>/st-pr</code> loop runs it with a PR brief for a full review. The record goes to <code>.stratum/advisor/</code>. <code>scripts/st-advisor-config.sh</code> shows or changes the mode, model and effort in <code>.stratum/advisor.json</code> for <code>/st-model advisor</code>. LikeC4 ids: <code>scripts.st-advisor-sh</code>, <code>scripts.st-advisor-config-sh</code>, <code>scripts.st-codex-agent-sh</code>, <code>stratum.advisor-json</code>, <code>skills.st-advisor</code>, <code>stratum.advisor-dir</code>.',
     steps: [['Pick', 'Advisors from the mode and the risk level.'], ['Send', 'Review prompt and answer schema to Codex, read-only.'], ['Read', 'Answer JSON: verdict, summary and findings.'], ['Record', 'Point, time, input hash and verdict in advisor.md.']] },
 
   { id: 'K', code: 'K', name: 'Codex', short: 'CODEX', group: 'check', gx: 16, gy: 0, w: 2, d: 2, h: 40, kind: 'box',
@@ -164,8 +164,8 @@ export const NODES = [
 
   { id: 'W', code: 'W', name: 'Git guard', short: 'GIT GUARD', group: 'guard', gx: 8, gy: 16, w: 2, d: 2, h: 44, kind: 'gate',
     one: 'Reads each shell command and asks or denies commits, pushes and destructive git.',
-    what: 'Before any shell command runs, the guard looks for git words. Depending on the project setting it asks you, or refuses, so a commit or a push never happens by surprise. One push can pass with no question, only when you ask for it at the worker\'s start (<code>--push</code>): an autonomous worker that sends its own branch to origin, as the whole command, from its own pane.',
-    how: '<code>hooks/st-git-guard.py</code> runs on PreToolUse with matcher Bash and reads the commit mode, destructive git modes and guarded branch from <code>.stratum/git-guard.json</code>. LikeC4 ids: <code>hooks.st-git-guard-py</code>, <code>stratum.git-guard-json</code>.' },
+    what: 'Before any shell command runs, the guard looks for git words. Depending on the project setting it asks you, or refuses, so a commit or a push never happens by surprise. Two pushes can pass with no question, each as the whole command. One sends the own branch of an autonomous worker to origin from its own pane, only when you ask for it at the worker\'s start (<code>--push</code>). The other sends the session\'s own feature branch when you set the push mode to auto.',
+    how: '<code>hooks/st-git-guard.py</code> runs on PreToolUse with matcher Bash and reads the commit and push mode, destructive git modes and guarded branch from <code>.stratum/git-guard.json</code>. LikeC4 ids: <code>hooks.st-git-guard-py</code>, <code>stratum.git-guard-json</code>.' },
 
   { id: 'H', code: 'H', name: 'Approve, phase and model hooks', short: 'RULE HOOKS', group: 'guard', gx: 12, gy: 16, w: 2, d: 2, h: 44, kind: 'gate',
     one: 'Hooks that track the phase, set each agent\'s model, and answer permissions for workers.',
@@ -195,12 +195,12 @@ export const NODES = [
   { id: 'I', code: 'I', name: 'git repository', short: 'GIT REPO', group: 'ship', gx: 24, gy: 8, w: 2, d: 2, h: 28, kind: 'store',
     one: 'The project\'s branches, worktrees and commits.',
     what: 'Commits land here. Reviewers and the close agent read its diff and log, and parallel workers each get their own worktree.',
-    how: 'The local git repository. Writers: /st, the phase and lane skills, /st-worker and /st-constitution (commits), the st-git agent (commits on demand), /st-build (merges of worker branches), /st-pr (push of the branch). LikeC4 id: <code>git</code>.' },
+    how: 'The local git repository. Writers: /st, the phase and lane skills, /st-worker and /st-constitution (commits), the st-git agent (commits on demand), /st-build (merges of worker branches), /st-pr (push of the branch, fix commits and merges of the base). LikeC4 id: <code>git</code>.' },
 
   { id: 'GH', code: 'GH', name: 'GitHub PR', short: 'GITHUB PR', group: 'ship', gx: 24, gy: 12, w: 2, d: 2, h: 36, kind: 'screen',
     one: 'Issues and pull requests on GitHub, reached through the gh CLI.',
-    what: '/st-pr opens a draft pull request from the git facts and the spec after one gate, and marks it ready when the checks pass. /st-issues turns the tasks into issues and skips ones that already exist.',
-    how: '<code>skills/st-pr</code> runs <code>workflows/pr.js</code> with the body from <code>templates/pr.md</code> or the project copy. <code>skills/st-issues</code> follows <code>procedures/issues.md</code>. LikeC4 ids: <code>github</code>, <code>skills.st-pr</code>, <code>skills.st-issues</code>, <code>plugin.workflows-pr-js</code>, <code>plugin.templates-pr-md</code>.' },
+    what: '/st-pr opens a draft pull request from the git facts and the spec after one gate. Its loop then fixes CI, marks the pull request ready, reviews and fixes it, and watches it until you merge it. At the review limit it asks you, and it never merges. /st-issues turns the tasks into issues and skips ones that already exist.',
+    how: '<code>skills/st-pr</code> runs <code>workflows/pr.js</code> with the body from <code>templates/pr.md</code> or the project copy. Its loop is <code>skills/st-pr/loop.md</code>: <code>scripts/st-pr-loop.sh</code> reads the pull request with <code>gh</code>, says the next step and keeps one record per pull request in <code>.stratum/advisor/pr/</code>. The limit is in <code>.stratum/review-limit</code>, 5 with no file. <code>skills/st-issues</code> follows <code>procedures/issues.md</code>. LikeC4 ids: <code>github</code>, <code>skills.st-pr</code>, <code>skills.st-issues</code>, <code>scripts.st-pr-loop-sh</code>, <code>plugin.workflows-pr-js</code>, <code>plugin.templates-pr-md</code>, and the data <code>stratum.review-limit</code>, <code>project.git-st-pr-wait</code>.' },
 ];
 
 export const FLOWS = [
@@ -298,8 +298,8 @@ export const CH = [
     flow: [['O', 'M', 'session end: /st-handoff', { next: 'run /st-inspect' }], ['E', 'M', 'SessionEnd: facts block', { branch: 'main', commits: 5 }], ['E', 'M', 'SessionStart', { matcher: 'startup' }], ['M', 'E', 'the last handoff and its summary rule', { lines: 40 }], ['E', 'N', 'status line command from settings: session JSON on stdin', { model: 'opus' }], ['N', 'E', 'status line text', { ponytail: 'full' }]] },
   { id: 'ship', title: 'Shipping', reveal: ['Z', 'I', 'GH'],
     lede: `Work leaves the session as commits and a pull request.`,
-    story: `<p>In a lane the orchestrator commits by itself, and only the exact paths of the finished work. The st-git agent commits only when you run /st-git. /st-pr pushes the branch and opens a draft pull request after one gate. <mark>Nothing is pushed until you say so.</mark></p>`,
-    flow: [['P', 'I', 'commit of the task paths and tasks.md', { paths: ['src/settings.tsx', 'tasks.md'], commit: 'feat: dark mode switch' }], ['U', 'Z', 'files to commit on demand', { skill: '/st-git', paths: ['README.md'] }], ['Z', 'I', 'staged paths and commit message', { commit: 'docs: fix a typo' }], ['O', 'GH', 'branch to open a PR for', { skill: '/st-pr' }], ['GH', 'I', 'push of the branch', { branch: '014-dark-mode' }], ['GH', 'U', 'PR URL, draft or ready', { state: 'draft' }]] },
+    story: `<p>In a lane the orchestrator commits by itself, and only the exact paths of the finished work. The st-git agent commits only when you run /st-git. /st-pr pushes the branch and opens a draft pull request after one gate. Its loop then fixes CI, reviews and fixes the pull request, and tells you when it is safe to merge. Your Approve at the gate covers the pushes of the loop. <mark>Nothing is pushed or merged until you say so.</mark></p>`,
+    flow: [['P', 'I', 'commit of the task paths and tasks.md', { paths: ['src/settings.tsx', 'tasks.md'], commit: 'feat: dark mode switch' }], ['U', 'Z', 'files to commit on demand', { skill: '/st-git', paths: ['README.md'] }], ['Z', 'I', 'staged paths and commit message', { commit: 'docs: fix a typo' }], ['O', 'GH', 'branch to open a PR for', { skill: '/st-pr' }], ['GH', 'I', 'push of the branch, then of the fixes', { branch: '014-dark-mode' }], ['GH', 'U', 'PR URL, safe to merge or what is open', { state: 'ready', report: 'safe to merge' }]] },
   { id: 'all', title: 'The whole system', reveal: [],
     lede: `Everything at once, with a flow picker.`,
     story: `<p>Pick a flow at the bottom left: the Full, Fast, Quick or Design lane, or a commit. Hover to read, click to pin, and → goes inside. The <mark>Open questions</mark> tab lists the gaps by ID.</p>`,

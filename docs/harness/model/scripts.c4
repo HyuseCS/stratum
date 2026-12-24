@@ -66,6 +66,12 @@ model {
         path 'scripts/st-lock.sh'
       }
     }
+    st-pr-loop-sh = script 'st-pr-loop.sh' {
+      summary 'Says the next step of a pull request in the /st-pr loop, from GitHub, git and its own record of findings, reviews and commits. It never pushes and never merges.'
+      metadata {
+        path 'scripts/st-pr-loop.sh'
+      }
+    }
     st-shell-writes-sh = script 'st-shell-writes.sh' {
       summary 'Reads the transcript of a lane and prints each Bash command that writes a file with the shell. Exits 1 on a match.'
       metadata {
@@ -158,6 +164,17 @@ model {
 
   scripts.st-lock-sh -[writes]-> project.git-stratum-name-lock 'lock folder with the pid and the start time'
   scripts.st-lock-sh -[reads]-> project.git-stratum-name-lock 'pid of the lock owner'
+
+  scripts.st-pr-loop-sh -[reads]-> stratum.review-limit 'limit of reviews and of CI fixes, from the worktree or the main checkout'
+  scripts.st-pr-loop-sh -[writes]-> stratum.review-limit 'new limit'
+  scripts.st-pr-loop-sh -[reads]-> stratum.advisor-dir 'loop record of the PR in the pr folder'
+  scripts.st-pr-loop-sh -[writes]-> stratum.advisor-dir 'loop record and review brief of the PR in the pr folder'
+  scripts.st-pr-loop-sh -[reads]-> project.git-st-pr-wait 'process id of a newer wait'
+  scripts.st-pr-loop-sh -[writes]-> project.git-st-pr-wait 'process id of this wait, deleted at its end'
+  scripts.st-pr-loop-sh -[reads]-> git 'HEAD, branch, commits and changed files'
+  scripts.st-pr-loop-sh -[reads]-> github 'PR state, checks, workflow runs and comments'
+  scripts.st-pr-loop-sh -[passes]-> github 'ready mark, and one new run of a failed check'
+  scripts.st-pr-loop-sh -[passes]-> skills.st-pr 'next step with its facts, the two counts and the push command'
 
   scripts.st-update-sh -[reads]-> outside.claude-plugins-installed-plugins-json 'Stratum install records'
   scripts.st-update-sh -[reads]-> outside.claude-plugins-known-marketplaces-json 'Stratum marketplace location'
