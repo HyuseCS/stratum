@@ -143,7 +143,7 @@ LT99	pin	skills/st-pr/loop.md	saved file to its end
 LT100	pin	skills/st-pr/loop.md	commits <shas>` with all
 LT100	pin	skills/st-pr/loop.md	only step 4 of Base
 LT100	pin	skills/st-pr/loop.md	HEAD is in the list
-LT100	pin	skills/st-pr/loop.md	a yes puts it back
+LT100	pin	skills/st-pr/loop.md	a yes puts them back
 LT103	pin	skills/st-pr/loop.md	the severity that you find
 LT104	pin	skills/st-pr/loop.md	stops with no conflict
 LT101	pin	skills/st-pr/SKILL.md	note HEAD
