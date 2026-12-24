@@ -757,6 +757,20 @@ for cut in .source .reported; do
   check "PL22j review-end, it comes back with no $cut: refused" 'refused && kept'
   record "$(with "$(again F1 codex HIGH)" "del($cut) | .result=\"real\"")"
   check "PL22j record, it comes back with no $cut: refused" 'refused && kept'
+  record "$(with "$(again F1 codex HIGH)" "del($cut)")"
+  check "PL22j record, a fixed finding with no $cut and no result: refused" 'refused && kept'
+done
+record "$(again F1 codex HIGH)"
+check "PL22j record, a fixed finding with the old values and no result: refused" 'refused && kept'
+record '{"id":"F1","text":"clearer"}'
+check "PL22j record, only a new text of a fixed finding: taken" '[ "$rc" = 0 ] && rec_is ".findings[0].text == \"clearer\" and .findings[0].result == \"fixed\""'
+for how in false 'not about' listed revoked; do
+  load start
+  review done "$(with "$(finding codex MEDIUM "$A")" ".secret=(\"$how\" == \"revoked\")")"
+  record "$(jq -nc --arg r "$how" '{id:"F1",result:$r,why:"no"}')"
+  keep
+  record "$(again F1 codex MEDIUM)"
+  check "PL22j record, a finding with the result $how, the old values and no result: refused" 'refused && kept && rec_is ".findings[0].result == \"$how\""'
 done
 
 load start

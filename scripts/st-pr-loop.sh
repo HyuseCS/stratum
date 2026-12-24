@@ -434,6 +434,8 @@ def put(r, e, review):
         refuse(f"{who}: an area is <file>::<function, section or rule>")
     if e.get("area", f["area"]) != f["area"]:
         refuse(f"{who} keeps its area {esc(f['area'])}: put another one in fix_areas")
+    if closed and "result" not in e and ("source" in e or "reported" in e):
+        refuse(f"{who} is {f['result']}: a new report of it needs a result")
     if new or review or closed and result in ("open", "real"):
         source, reported = e.get("source"), e.get("reported")
         if source == "coderabbit":
