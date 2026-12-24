@@ -222,7 +222,7 @@ def due(r, pr):
     if not last or last["base"] != pr["baseRefName"]:
         return "full"
     fetch(last["base"])
-    if not within(last["merge_base"], ORIGIN + last["base"]):
+    if git("merge-base", ORIGIN + last["base"], head).strip() != last["merge_base"]:
         return "full"
     if last["head"] == head:
         return None
