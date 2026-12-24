@@ -36,6 +36,8 @@ GUARD_READS = {"cat", "head", "tail", "jq", "grep", "wc", "ls", "stat", "diff"}
 GUARD_GIT_OUTPUT = {"diff", "log", "show"}
 GUARD_GIT = {"add", "commit", "status"} | GUARD_GIT_OUTPUT
 EXPANDS = re.compile(r"[${*?\[]")
+SINGLE_QUOTED = re.compile(r"'[^']*'|(\"(?:\\.|[^\"\\])*\"|\\.)", re.S)
+STRATUM_NAME = re.compile(r"\.stratum/(?:\.?/)*([^\s;&|()<>`/]+)")
 G = r"\bgit\b[^;&|\n]*"
 # ponytail: the never list matches text, the orchestrator's approve rule is the main check; move to a full shell parser if a bypass shows up in use
 NEVER = re.compile("|".join([
@@ -146,14 +148,16 @@ def path_forms(cwd, value):
         return (os.path.normpath(joined),)
 
 
-# ponytail: a Bash write is found by the name git-guard.json in its text, the shell tricks of lock 2 get past it, match the globs of the name like grant_glob() if one shows up in use
-def guard_write(data, cwd, plain_git=False):
+# ponytail: a Bash write is found by the text of the command, a name built from braces, variables or escape codes, a script or a symlink that writes the file, a command on the whole folder or tree, and a pattern after a cd or in the folder name ask nothing, only a sandbox closes them, move there if one shows up in use
+def guard_write(data, cwd, normal=False):
     tool = data.get("tool_name")
     ti = data.get("tool_input") or {}
     if tool == "Bash":
         command = str(ti.get("command") or "")
-        text = strip_quotes(command + "\n" + JOIN.sub(r"\1", command))
-        return "git-guard.json" in text.lower() and not guard_read(command, plain_git)
+        text = strip_quotes(command + "\n" + JOIN.sub(r"\1", command)).lower()
+        named = "git-guard.json" in text or normal and any(
+            fnmatch.fnmatchcase("git-guard.json", p.replace("[^", "[!")) for p in STRATUM_NAME.findall(text))
+        return named and not guard_read(command, normal)
     return tool in EDIT_TOOLS and any(p.lower().endswith("/.stratum/git-guard.json")
                                       for key in ("file_path", "notebook_path") if isinstance(ti.get(key), str)
                                       for p in path_forms(cwd, ti[key]))
@@ -277,8 +281,8 @@ def shell_tokens(command, commenters=""):
     return list(lex)
 
 
-def guard_read(command, plain_git=False):
-    if unjudgeable(command):
+def guard_read(command, normal=False):
+    if unjudgeable(command) or normal and re.search(r"\$[{\[]", SINGLE_QUOTED.sub(r"\1", command)):
         return False
     try:
         tokens = shell_tokens(command)
@@ -298,7 +302,7 @@ def guard_read(command, plain_git=False):
             else:
                 start = True
         elif start:
-            form = plain_git and tok == "git" and prev != "/dev/null" and nxt in GUARD_GIT
+            form = normal and tok == "git" and prev != "/dev/null" and nxt in GUARD_GIT
             if not form and tok not in GUARD_READS or form and nxt in GUARD_GIT_OUTPUT and EXPANDS.search(command):
                 return False
             start = False
@@ -653,13 +657,13 @@ def main():
         if event == "PreToolUse":
             if grant_lock(data, cwd):
                 deny(GRANT_REASON)
-            elif worker_session(cwd) and lock2(data, cwd):
+            elif (worker := worker_session(cwd)) and lock2(data, cwd):
                 deny(REASON)
             elif monitor:
                 ok = monitor_ok(data, cwd)
                 if ok is not True:
                     deny(MONITOR_OWNER_REASON if ok == "owner" else MONITOR_REASON)
-            elif guard_write(data, cwd, True):
+            elif not worker and guard_write(data, cwd, True):
                 decide("ask", GUARD_REASON)
         elif event == "PermissionRequest":
             request(data, cwd)
