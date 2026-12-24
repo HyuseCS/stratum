@@ -1044,12 +1044,16 @@ load nochecks
 loop suite 7 go-on
 loop next 7
 is "PL29e then go-on" 0 suite
-commit b.py
-ship
+next_head
 ci_state 'lint|pass' completed success
 settle
 loop next 7
-is "PL29e the next head: no new question" 0 suite
+is "PL29e the next head after go-on: the same question again" 0 'name tests'
+load nochecks
+red
+keep
+loop suite 7 go-on
+check "PL62 suite go-on after tests --none, when next says ci: refused" 'refused && kept'
 
 load safe
 ci_state 'lint|pass' completed success
@@ -1077,11 +1081,21 @@ for kind in content staged mode deleted; do
     check "PL29g suite $how with a changed file ($kind): refused" '[ "$rc" = 2 ] && [ "$one" = "refused: changed files a.py" ] && kept'
   done
 done
+for how in pass fail; do
+  load noci
+  printf 'new\n' > "$PRW/co/new.txt"
+  keep
+  loop suite 7 $how --head "$(head_sha)"
+  check "PL29g suite $how with a new file: refused" '[ "$rc" = 2 ] && [ "$one" = "refused: changed files new.txt" ] && kept'
+done
 load noci
 printf '{"a":1}\n' > "$PRW/co/.stratum/state.json"
-printf 'new\n' > "$PRW/co/new.txt"
+printf 'new\n' > "$PRW/co/.stratum/new.txt"
+mkdir "$PRW/co/.git/info"
+printf '*.log\n' > "$PRW/co/.git/info/exclude"
+printf 'new\n' > "$PRW/co/suite.log"
 loop suite 7 pass --head "$(head_sha)"
-check "PL29g only .stratum/ and an untracked file: taken" '[ "$rc" = 0 ] && rec_is ".suite[\"$(head_sha)\"] == \"pass\""'
+check "PL29g only files in .stratum/ and an ignored file: taken" '[ "$rc" = 0 ] && rec_is ".suite[\"$(head_sha)\"] == \"pass\""'
 
 matrix() {
   load safe

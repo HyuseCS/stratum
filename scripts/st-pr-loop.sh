@@ -293,7 +293,7 @@ def tests_ran(r, pr, head):
             [f"run\t{c['run']}\t{esc(c['name'])}" for c in bad if c["run"] in runs])
     if any(c["bucket"] not in ("pass", "skipping") for c in rows):
         return "wait checks", []
-    if r["ci"] == "yes" and not runs:
+    if r["ci"] == "yes" and not runs and head not in r["suite_ok"]:
         return "wait checks" if age < 1800 else "ask no-checks", []
     skipped = [c["name"] for c in rows if c["bucket"] == "skipping"]
     facts = [f"skipped\t{names(skipped)}"] if skipped else []
@@ -686,7 +686,7 @@ def suite(r, how, sha):
     if how in ("pass", "fail"):
         if len(sha) < 7 or not head.startswith(sha):
             refuse(f"HEAD is {head}, not {esc(sha)}")
-        changed = [x for x in dirty("no") if not x.startswith(".stratum/")]
+        changed = [x for x in dirty("normal") if not x.startswith(".stratum/")]
         if changed:
             refuse(f"changed files {names(changed)}")
         r["suite"][head] = how
@@ -695,13 +695,10 @@ def suite(r, how, sha):
             refuse(f"these checks run the tests: {names(x for x, _ in r['tests_check'])}")
         r["no_tests"], r["ci"] = r["head_seen"]["sha"], "no"
     else:
-        answer = "ask no-checks" if r["tests_check"] == "none" else step(r)[0]
-        if answer == "ask no-checks":
-            r["ci"] = "no"
-        elif answer.startswith("ask skipped"):
-            r["suite_ok"].append(head)
-        else:
+        answer = step(r)[0]
+        if not answer.startswith(("ask no-checks", "ask skipped")):
             refuse(f"next asks for no go-on, it is: {answer}")
+        r["suite_ok"].append(head)
 
 
 def tests(r, wanted):

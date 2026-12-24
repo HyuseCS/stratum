@@ -321,6 +321,21 @@ for row in 'no_checks:no check' 'app_check pass:only an app check'; do
   loop suite 7 go-on
   loop next 7
   is "PW5 ci yes, ${row#*:}, then go-on" 0 suite
+  loop suite 7 pass --head "$(head_sha)"
+  loop next 7
+  is "PW5 ci yes, ${row#*:}, then suite pass" 0 'review full'
+  commit b.py
+  push
+  pr_head "$(head_sha)"
+  settle
+  loop next 7
+  is "PW5 ${row#*:} on the next head, after 2 minutes" 0 'wait checks'
+  rec_age head_seen 1700
+  loop next 7
+  is "PW5 ${row#*:} on the next head, after 30 minutes" 3 'ask no-checks'
+  red
+  loop next 7
+  is "PW5 ${row#*:} on the next head, then its CI fails" 0 'ci unit-tests'
 done
 
 reruns() { [ "$(gh_count run rerun)" = "$1" ]; }
@@ -862,14 +877,14 @@ gh_runs "$SHA|$R|in_progress||2" "$SHA|$((R + 1))|completed|failure|1"
 loop next 7
 is "PW23 the rerun of one of two failed runs still runs" 0 'wait checks'
 
-load start
+load new
 no_checks
-settle
+loop start 7 --head "$SHA" --ci yes
 rec_age head_seen 1900
 loop suite 7 go-on
 green
 loop next 7
-is "PW24 a yes to the suite, then the named check passes" 0 suite
+is "PW24 a yes to the suite, then the test check passes" 0 suite
 
 load start
 gh_checks "docs|fail|Docs|$((R + 1))" "unit-tests|pass|CI|$R"
