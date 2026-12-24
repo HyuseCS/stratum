@@ -2,7 +2,9 @@
 
 **Branch**: `feat/185-st-pr-review-loop` | **Date**: 2026-12-24 | **Spec**: [spec.md](spec.md)
 
-**Input**: `specs/040-pr-review-loop/spec.md`, `decisions.md` (D1 to D40)
+**Input**: `specs/040-pr-review-loop/spec.md`, `decisions.md` (D1 to D40 at Plan; D41 to D85 came after it)
+
+In this file, "today" and each `file:line` mean `main` before this feature.
 
 ## Summary
 
@@ -113,7 +115,7 @@ Known limit of 7: the script compares the area text word for word. The session m
 
 The new text and its pins are in contract C6. This table has the place now and the test that holds the old text.
 
-| File and line now | What is old | Pinned today by | New rows |
+| File and line on main | What is old | Pinned on main by | New rows |
 |-------------------|-------------|-----------------|----------|
 | skills/st-pr/SKILL.md:3 | "ready when CI passes" is the end | none | LT36 |
 | skills/st-pr/SKILL.md:75-82 | the gate names only the body and the warnings | none | LT37 to LT39 |

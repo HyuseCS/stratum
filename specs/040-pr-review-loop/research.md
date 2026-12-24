@@ -1,6 +1,6 @@
 # Research: 040-pr-review-loop
 
-Each item: what was chosen, why, and what was not chosen. "Measured" means a command showed it. "Docs" means the documentation says it and nothing here ran it.
+Each item: what was chosen, why, and what was not chosen. "Measured" means a command showed it. "Docs" means the documentation says it and nothing here ran it. "Today" means `main` before this feature.
 
 ## R1. One script holds the order, one text file holds the judgement
 
@@ -32,7 +32,8 @@ Each item: what was chosen, why, and what was not chosen. "Measured" means a com
 - **The tests ran (D37, D38)**: "all checks pass" is also true when only a lint check or an app check ran. So `next` goes on only when a check that the session named passed on this commit, or the full suite passed here. The session names it when the checks have ended (`name tests`), from the list of the PR, because at the start no name is on GitHub yet.
 - **Name of a matrix check**: GitHub shows `<job> (<values>)` for each part. So a name fits itself and itself plus ` (`. Each check that fits must pass.
 - **A new run of a failed check**: `gh run list --json` has the field `attempt` (read in its help). GitHub can show the old failure for some time after `rerun`, so the run is pending until a newer attempt is complete. The link of `gh pr checks` holds the run id (measured on PR 186). `gh run rerun` needs a complete run, so a failed job counts only when its run is complete.
-- **Not known**: if `gh run rerun --failed` also starts the cancelled jobs again. Live check L3 shows it.
+- **Known from live check L3**: `gh run rerun --failed` also starts a cancelled job again.
+- **A workflow file that GitHub cannot read** (live check L3): it makes a failed run with no job, and `gh pr checks` does not list it. So a failed run of the head commit with no check counts as a failed check (D83).
 
 ## R4. Comments
 
@@ -63,7 +64,7 @@ Each item: what was chosen, why, and what was not chosen. "Measured" means a com
 
 - **Decision**: a second function beside `own_push()` in `hooks/st-git-guard.py`. The loop over the git config in `own_push()` becomes a shared function, with no change for workers. The mode comes from the guard file, else, in a linked worktree with no guard file, from the main checkout's file, else from `CLAUDE_PLUGIN_OPTION_PUSH`.
 - **Why**: the worker rule needs a pane, a URL digest and autonomous mode. A normal session has none of them, so one function with flags would mix two sets of conditions, and L21 shows what a missed condition costs.
-- **Facts**: `judge()` gets no agent id today, so `main()` must pass it. A repo whose `origin/HEAD` is `develop` can still have `main`, so all three names are excluded. A worker's guard file has no `push` key, so a plain "first value found" would give a worker the user's `auto`: the new function ends at once for a worker session. A headless worker runs with `dontAsk`, so the guard never answers `allow`. It also has no worker marker, so its `claude -p` call denies `git push` (contract C5).
+- **Facts**: `judge()` got no agent id, so `main()` passes it now. A repo whose `origin/HEAD` is `develop` can still have `main`, so all three names are excluded. A worker's guard file has no `push` key, so a plain "first value found" would give a worker the user's `auto`: the new function (`user_push()`) gives no free push in a worker session. A headless worker runs with `dontAsk`, so the guard never answers `allow`. It also has no worker marker, so its `claude -p` call denies `git push` (contract C5).
 - **A wrong value**: `mode()` falls through to the plugin option, and `guard_file()` reads a broken file as empty. For `push` both would turn an `ask` into the user's `auto`, so C2.1 has its own order.
 - **Known limit**: an edit of `.git/config` or of a file under `.git/refs`, with the Edit tool or a shell redirect, gets past the rules on `git remote` and `git symbolic-ref`.
 - **Known limit**: a plugin option can also be written in `~/.claude/settings.json`. FR-036 names only guard files, so a write there is not covered.
@@ -71,14 +72,14 @@ Each item: what was chosen, why, and what was not chosen. "Measured" means a com
 ## R9. The question before a write to a guard file
 
 - **Decision**: the match in `lock2()` of `hooks/st-approve.py` for `git-guard.json` becomes a function. A worker session still gets a deny. A normal session gets `ask`.
-- **Plain git forms (D39)**: `git add`, `commit`, `diff`, `log`, `show` and `status` do not write the file, so they ask nothing in a normal session. The function is `guard_read()` with these forms as more first words. With `diff`, `log` or `show`, a `$`, a `{` or a backtick in the command asks, because the shell can build `--output` from them. Measured on a copy of the hook: 11 harmless commands silent, 26 others asked.
+- **Plain git forms (D39)**: `git add`, `commit`, `diff`, `log`, `show` and `status` do not write the file, so they ask nothing in a normal session. The function is `guard_read()` with these forms as more first words. With `diff`, `log` or `show`, a `$`, a `{`, a `*`, a `?`, a `[` or a backtick in the command asks, because the shell can build `--output` from them (D42). D60 adds the rule on brackets for each command that names the file. Measured on a copy of the hook: 11 harmless commands silent, 26 others asked.
 - **Known limit**: it is a text match. A few harmless commands that name the file still ask: `sed -n`, `rg`, `test -f` and `git -C <dir> diff`. And `/stratum:st-init` and `/stratum:st-update` write this file, so the user gets the question there too.
 
 ## R10. Workers
 
 - **Decision**: while `wait` runs it holds its process id in `<git dir of the worktree>/st-pr-wait`. `scripts/st-worker.sh` does not say `stopped` or `stalled` while that process lives. `wait` also runs during a review, so the same file covers a long review.
 - **After the result file**: `st-worker.sh watch` already goes on past a `finished` it has reported, and reports a later dialog as `blocked` (read in the code of `watch`). So the orchestrator runs `watch` for a worker with an open PR. No new option is needed.
-- **Not known**: whether herdr shows `idle` or `working` for a session that waits on a background command. The change is right in both cases. Live check L6a shows which.
+- **Known from live check L6a**: herdr shows a session that waits on a background command as `done`.
 
 ## R11. Which text changes
 
@@ -122,6 +123,7 @@ Each state of the spec, read from row 1 down in contract C1. "Row" is the row th
 | US2-1 the PR broke a check | 15 `ci`, 12 `fix`, 13 `push`, 15 | `record`, `commit` |
 | US2-2 another cause, cancelled | 15 `ci`, `rerun`, 15 `wait checks` until the new attempt ends | second time: `ask check`. A new run by the user on GitHub counts as a newer attempt |
 | US2-2 failed app check | 15 `ci ... app` | a fix, or the user (LT7) |
+| A workflow file that GitHub cannot read (D83) | 15 `ci ... no jobs` | a fix, or the user (LT105) |
 | US2-3 limit of CI fixes | 10 `ask limit ci` | the user, `continue ci` |
 | US2-4 weakens a test | not in `next`: LT21, and the brief of the next review | the user |
 | US2-5 slow, or no run at all | 15: `wait` says `slow checks`, or `ask no-checks` | GitHub, or the user |
@@ -146,7 +148,7 @@ Each state of the spec, read from row 1 down in contract C1. "Row" is the row th
 | Set back to draft by the user | 19 `wait ready`. 14, 15 and 17 still come first | the user |
 | Compaction in a review | 5 `wait review` | LT10: `review-end failed` when no reviewer runs |
 | Compaction between a commit and its record | 12 `fix` again | LT23: only record it |
-| Compaction in a merge | 14 again | LT24: finish the merge |
+| Compaction in a merge | 14 again | LT24: finish the merge when this run started it, else ask the user (D82) |
 | Compaction between judging a comment and `comments done` | 17 again | `record` with the same finding, `comments done` |
 | Branch name used again | another PR number, another record | - |
 | GitHub fails | `no answer`, exit 1 | LT4: the session starts `wait`, which tries again and ends after 30 minutes, and the user is told |

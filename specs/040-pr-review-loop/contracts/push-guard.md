@@ -1,6 +1,6 @@
 # Contract C2: push mode, guard file, git remote
 
-Files: `hooks/st-git-guard.py`, `hooks/st-approve.py`, `.claude-plugin/plugin.json`. Tests: `tests/test_git_guard.py` (new class `UserPushTest`, method names `test_ng<n>_...`), `tests/test_approve_hook.py` (`test_gf<n>_...`).
+Files: `hooks/st-git-guard.py`, `hooks/st-approve.py`, `.claude-plugin/plugin.json`. Tests: `tests/test_git_guard.py` (new class `UserPushTest`, method names `test_ng<n>_...`), `tests/test_approve_hook.py` (`test_gf<n>_...`). "Today" means `main` before this feature.
 
 ## C2.1 The mode
 
@@ -95,10 +95,10 @@ All methods of `WorkerPushTest` stay as they are and stay green. New rows:
 
 ## C2.4 git remote and git symbolic-ref
 
-While the mode of C2.1 is `auto` in a normal session:
+While the mode of C2.1 is `auto` in a normal session (the mode of the folder of the session, of the command or of `CLAUDE_PROJECT_DIR`):
 
-- Each `git remote` form asks but the four read forms: no word, `-v`, `show` and `get-url`. It is the test of today (`args[0] not in ("show", "get-url")`) with one more condition for it, not a list of write forms. A redirect that the guard can read in full is taken out before the test, for a normal session only (D53). Each other one stays in as words, so the command asks when it stands in front of `show` or `get-url`, or behind `-v` or no word (D81). Text: `A git remote change asks while push is auto.`
-- Each `git symbolic-ref` that can write or delete asks: all but a read of exactly one name that fits `HEAD` or `refs/[\w./-]*\w` as a whole, with no delete option (D77). The test of today for the branch of a later command in the same line (`left`) stays for sessions with push `ask` and for workers. Text: `A git symbolic-ref change asks while push is auto.` It could move `origin/HEAD` and so take away the stop of NG7.
+- Each `git remote` form asks but the four read forms: no word, `-v`, `show` and `get-url`. The test reads the first word that is no `-v` or `--verbose`: it must be `show` or `get-url`, or be missing. It is no list of write forms. A redirect that the guard can read in full is taken out before the test. A worker keeps its answer of before by a match on the command text (`REMOTE_CUT`, D53, D82). Each other redirect stays in as words, so the command asks when it stands in front of `show` or `get-url`, or behind `-v` or no word (D81). Text: `A git remote change asks while push is auto.`
+- Each `git symbolic-ref` that can write or delete asks: all but a read of exactly one name that fits `HEAD` or `refs/[\w./-]*\w` as a whole, with no delete option (D77). The test of today for the branch of a later command in the same line (`moves`, which sets `left`) stays, in each session. Text: `A git symbolic-ref change asks while push is auto.` It could move `origin/HEAD` and so take away the stop of NG7.
 
 The conditions and the text for a worker session stay.
 
