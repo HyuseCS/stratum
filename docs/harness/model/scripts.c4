@@ -31,7 +31,7 @@ model {
       }
     }
     st-codex-agent-sh = script 'st-codex-agent.sh' {
-      summary 'Inside herdr, runs Codex as a read-only agent in a Codex tab, sends it the review request and reads the answer JSON back from the tab.'
+      summary 'Inside herdr, runs Codex as a read-only agent in a Codex tab, starts a new chat, sends it the review request and reads the answer JSON from the Codex session log.'
       metadata {
         path 'scripts/st-codex-agent.sh'
       }

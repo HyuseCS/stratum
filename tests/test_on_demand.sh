@@ -110,6 +110,8 @@ FR-008 rule	skills/st/background.md	except `st-handoff`
 FR-008 rule	skills/st/background.md	only in the main session
 FR-008 rule	skills/st/background.md	feature dir and the range
 FR-008 rule	skills/st/background.md	before you show it
+T-C2 FR-008 fresh review	skills/st/background.md	never a resumed one
+T-C2 FR-008 fresh review	skills/st/background.md	no earlier findings or
 #29 handoff rule	hook	run /stratum:st-handoff in the main session before the last reply
 #29 handoff rule	hook	Do not use auto-memory in place of it
 EOF

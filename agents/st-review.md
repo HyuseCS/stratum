@@ -14,7 +14,8 @@ Run Python as `python3 -B`, and prefix every Bash command with `PYTHONDONTWRITEB
 
 The orchestrator passes absolute paths: plugin root, project root, feature dir, the story (in the
 Fast lane, the change plan path instead), and the diff range (commits or base..head). In the Fast
-lane the diff is the working tree against HEAD: read it with `git diff HEAD`, and
+lane the diff is the working tree against HEAD: read it with
+`git diff HEAD -- ':(top,exclude)*specs/*/advisor.md'`, and
 `git status --porcelain --untracked-files=all` for new files.
 
 Read:
@@ -22,6 +23,7 @@ Read:
 - `<feature>/spec.md` (the story and its FRs), `plan.md` (including `## Validate`), `tasks.md`,
   and `data-model.md`, `contracts/` where the diff touches them.
 - In the Fast lane, the change plan. Check plan fit against it.
+- Never `specs/*/advisor.md`: it holds earlier review records. End each `git diff` with `-- ':(top,exclude)*specs/*/advisor.md'`.
 
 ## Navigation
 

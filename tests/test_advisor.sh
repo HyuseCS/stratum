@@ -505,7 +505,8 @@ rrun "$c1"
 git -C "$rv" status --porcelain > "$tmp/st.after"
 check "FR-001 review runs with no feature folder: exit 0, verdict line with the diff hash" '[ ! -d "$rv/specs" ] && [ $rc = 0 ] && [ "$(head -n1 <<<"$out")" = "APPROVED sha256 $rh" ]'
 check "FR-009 review output: record line and headless last line" 'grep -qxF "record: $rb/main.md" <<<"$out" && [ "$(tail -n1 <<<"$out")" = "codex: headless (not in herdr)" ]'
-check "FR-009 review prompt: head is exact, Point line names the base" 'head -n4 "$tmp/prompt" | cmp -s - "$tmp/head.expected" && grep -qxF "Point: review. Do a full review of the changes in git diff $c1..HEAD (run it yourself): bugs, regressions, security and broken rules of the project'"'"'s constitution. Do not build or fix." "$tmp/prompt"'
+rline="Point: review. Do a full review of the changes in git diff $c1..HEAD -- ':(top,exclude)*specs/*/advisor.md' (run it yourself): bugs, regressions, security and broken rules of the project's constitution. Do not build or fix."
+check "FR-009 review prompt: head is exact, Point line names the base" 'head -n4 "$tmp/prompt" | cmp -s - "$tmp/head.expected" && grep -qxF "$rline" "$tmp/prompt"'
 check "FR-005 review timeout argv is 1800" 'lim_ok 1800'
 check "FR-007 review record header" 'rrec "$rb/main.md" | grep -qE "^## review \| [0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}Z \| sha256 $rh \| APPROVED$"'
 check "SC-002 review run changes nothing in git status" '[ -s "$tmp/st.before" ] && cmp -s "$tmp/st.before" "$tmp/st.after"'
@@ -683,6 +684,7 @@ while [ $# -gt 0 ]; do
   shift
 done
 printf '%s' '{"verdict":"APPROVED","summary":"fine","findings":[]}' > "$o"
+echo 'session id: 01a2a8ae-0000-7000-8000-00000000000e' >&2
 case ${FP_CASE:-} in
   commit) git -c user.name=t -c user.email=t@t commit -q -m second;;
   untracked) printf 'new\n' > untracked.txt;;
@@ -692,7 +694,7 @@ exit 0
 FAKE
 chmod +x "$tmp/fpbin/codex"
 fprun() { out=$(cd "$fp" && FP_CASE=$1 PATH="$tmp/fpbin:$PATH" bash "$repo/scripts/st-advisor.sh" change specs/001-demo specs/001-demo/changes/001-x.md); rc=$?; }
-fpblocked() { [ "$rc" = 1 ] && head -n1 <<<"$out" | grep -qF "BLOCKED: files or HEAD changed during the review" && grep -E "^## change \| " "$fp/specs/001-demo/advisor.md" | tail -n1 | grep -q "| BLOCKED$"; }
+fpblocked() { [ "$rc" = 1 ] && head -n1 <<<"$out" | grep -qF "BLOCKED: files or HEAD changed during the review" && grep -E "^## change \| " "$fp/specs/001-demo/advisor.md" | tail -n1 | grep -q "| BLOCKED$" && tail -n1 "$fp/specs/001-demo/advisor.md" | grep -q "^reason: files or HEAD changed during the review"; }
 fprun commit
 check "G-fp1 a commit during the point: BLOCKED files or HEAD changed, record" 'fpblocked'
 fprun untracked
@@ -703,7 +705,48 @@ printf 'x = 4\n' > "$fp/a.py"
 fprun index
 check "G-fp3 an index-only change during the point: BLOCKED files or HEAD changed, record" 'fpblocked'
 fprun none
-check "G-fp4 nothing changes during the point: APPROVED, exit 0" '[ "$rc" = 0 ] && [[ "$(head -n1 <<<"$out")" == "APPROVED sha256 "* ]]'
+check "G-fp4 nothing changes during the point: APPROVED, exit 0, the record ends with the printed id" '[ "$rc" = 0 ] && [[ "$(head -n1 <<<"$out")" == "APPROVED sha256 "* ]] && [ "$(tail -n1 "$fp/specs/001-demo/advisor.md")" = "session: 01a2a8ae-0000-7000-8000-00000000000e" ]'
+
+id1=01a2a8ae-0000-7000-8000-00000000000c
+id2=01a2a8ae-0000-7000-8000-00000000000d
+answer '{"verdict":"APPROVED","summary":"fine","findings":[]}'
+FAKE_ERR=$'OpenAI Codex v0.180.0\n--------\nsandbox: read-only\nsession id: '$id1$'\n--------\nuser\nsession id: '$id2$'\n' run plan specs/001-demo
+check "T-B5 headless, two ids on stderr: the record is header, summary and session: with the first id, the runner line is last" '[ $rc = 0 ] && [ "$(tail -n3 "$recf")" = "$(printf "%s\nsummary: fine\nsession: %s" "$(last_header plan)" $id1)" ] && last_header plan | grep -qE "\| sha256 $(plan_hash) \| APPROVED$" && [ "$(tail -n1 <<<"$out")" = "codex: headless (not in herdr)" ]'
+FAKE_RC=1 FAKE_ERR="session id: $id1" run plan specs/001-demo
+check "T-B5 codex exits 1 after its id: the BLOCKED record ends with the session line too" 'blocked "codex exited 1" && [ "$(tail -n2 "$recf")" = "$(printf "reason: codex exited 1\nsession: %s" $id1)" ]'
+badids() {
+  local ok=1 e
+  for e in "" "${id1}0" "x$id1" "$id1 x" "${id1^^}" "${id1//-/}" "none"$'\n'"session id: $id2"; do
+    FAKE_ERR=${e:+session id: $e} run plan specs/001-demo
+    [ $rc = 0 ] && [ "$(tail -n1 "$recf")" = "summary: fine" ] || { ok=0; echo "  bad case: id '$e' rc=$rc last=$(tail -n1 "$recf")" >&2; }
+  done
+  [ $ok = 1 ]
+}
+check "T-B5 no id, or a first id that is no UUID (7 cases): no session line, only the two runs above have one" 'badids && [ "$(grep -c "^session: " "$recf")" = 2 ]'
+
+ex="$tmp/ex"
+mkdir -p "$ex/specs/001-demo" "$ex/specs/002-b" "$ex/apps/web/specs/003-c" "$ex/src" "$ex/lib" "$ex/.stratum"
+git -C "$ex" init -q -b main
+exfiles="apps/web/specs/003-c/advisor.md lib/b.py specs/001-demo/advisor.md specs/001-demo/plan.md specs/002-b/advisor.md src/a.py"
+printf '# spec\n' > "$ex/specs/001-demo/spec.md"
+printf '{"mode": "auto"}' > "$ex/.stratum/advisor.json"
+for f in $exfiles; do printf 'one\n' > "$ex/$f"; done
+git -C "$ex" add -A
+git -C "$ex" -c user.name=t -c user.email=t@t commit -q -m one
+x1=$(git -C "$ex" rev-parse HEAD)
+for f in $exfiles; do printf 'two\n' > "$ex/$f"; done
+git -C "$ex" -c user.name=t -c user.email=t@t commit -q -am two
+xh=$(git -C "$ex" diff --no-ext-diff --no-color "$x1" HEAD -- | sha256sum | cut -d' ' -f1)
+exshow() { (cd "$ex/$1" && bash -c "$excmd") | sed -n 's/^+++ b\///p' | paste -sd' '; }
+for pt in "diff specs/001-demo" review; do
+  rm -f "$tmp/prompt"
+  out=$(cd "$ex" && bash "$repo/scripts/st-advisor.sh" $pt "$x1"); rc=$?
+  excmd=$(sed -n 's/^Point: .* in \(git diff .*\) (run it yourself): .*/\1/p' "$tmp/prompt")
+  for d in . src; do
+    check "T-B9 the git diff of the ${pt%% *} prompt, run from $d: the changed files of each folder, no specs/*/advisor.md" '[ $rc = 0 ] && [ "$(exshow $d)" = "lib/b.py specs/001-demo/plan.md src/a.py" ]'
+  done
+  check "T-B9 (keep) ${pt%% *}: the input hash is of the whole diff, records included" 'grep -qxF "APPROVED sha256 $xh" <<<"$out"'
+done
 
 check "no repo writes" '[ "$(repo_files)" = "$repo_before" ]'
 exit $fail

@@ -10,6 +10,7 @@ For `st-impeccable` (an audit), `st-review`, `st-ponytail-audit` or `st-ponytail
    and, for `st-impeccable`, the target.
    For `st-review`, pass the feature dir and the range, found as `/stratum:st-review` steps 1 and 2
    say (stop where they stop), and check each finding against the source before you show it.
+   Step 3 of that skill holds too: each review is a new agent, never a resumed one, and its request holds no earlier findings or verdicts.
 3. When its report arrives, run both again: any difference is a finding to check, since the main
    session may also have changed files.
 

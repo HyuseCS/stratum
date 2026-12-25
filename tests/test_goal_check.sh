@@ -900,6 +900,18 @@ chmod +x "$tmp/cx5b/codex"
 rw5 "$tmp/cx5b"
 check "T7 RW5b real st-advisor writes a HIGH REVISE, R fails open-high" rw5bok
 
+new rw5c; printf 'x = 2\n' > "$r/f.py"; cm "$r" two; printf '{"mode": "codex"}\n' > "$r/.stratum/advisor.json"
+mkdir "$tmp/cx5c"
+cat > "$tmp/cx5c/codex" <<'STUB'
+#!/usr/bin/env bash
+while [ $# -gt 0 ]; do [ "$1" = -o ] && o=$2; shift; done
+echo 'session id: 01a2a8ae-0000-7000-8000-00000000000c' >&2
+printf '%s\n' '{"verdict":"REVISE","summary":"s","findings":[{"claim":"c","evidence":"e","location":"f.py:1","severity":"MEDIUM"}]}' > "$o"
+STUB
+chmod +x "$tmp/cx5c/codex"
+rw5 "$tmp/cx5c"
+check "T7 RW5c T-B7 real st-advisor writes a MEDIUM REVISE that ends with the session line, R passes" 'rw5ok && [ "$(tail -n 1 "$r/.stratum/advisor/branch/main.md")" = "session: 01a2a8ae-0000-7000-8000-00000000000c" ]'
+
 new rw6; gc6 "$tmp/nogit" review-goal "$base"
 check "T7 RW6 not in a git checkout" '[ "$rc" = 2 ] && [ "$out" = "refused: not in a git checkout" ]'
 git init -q -b main "$tmp/rw6ub"; gc6 "$tmp/rw6ub" review-goal main

@@ -65,6 +65,30 @@ A8|skills/st-build/SKILL.md|had an `st-review`
 A8|skills/st-build/SKILL.md|no code changed after the
 A5|skills/st-inspect/SKILL.md|at Inspect only by fixes
 A5|skills/st-inspect/SKILL.md|with no approach change,
+T-C1 st-review new agent|skills/st-review/SKILL.md|never a resumed one
+T-C1 st-review no findings|skills/st-review/SKILL.md|no earlier findings or
+T-C1 st-build new agent|skills/st-build/SKILL.md|never a resumed one
+T-C1 st-build no findings|skills/st-build/SKILL.md|no earlier findings or
+T-C1 st-fast new agent|skills/st-fast/SKILL.md|never a resumed one
+T-C1 st-fast no findings|skills/st-fast/SKILL.md|no earlier findings or
+T-C1 st-advisor new agent|skills/st-advisor/SKILL.md|never a resumed one
+T-C1 st-advisor no findings|skills/st-advisor/SKILL.md|no earlier findings or
+T-C1 advisor.md new agent|skills/st-build/advisor.md|never a resumed one
+T-C1 advisor.md no findings|skills/st-build/advisor.md|no earlier findings or
+T-C1 README new agent|README.md|never a resumed one
+T-C1 README no findings|README.md|no earlier findings or
+T-C3 talk exception|skills/st-build/advisor.md|talk round is the one
+T-C3 views input|skills/st-build/advisor.md|with the input of the
+T-C3 new chat|skills/st-build/advisor.md|new Codex chat with /clear
+T-C4 st-review agent never|agents/st-review.md|- Never `specs/*/advisor.md`: it holds
+T-C4 st-review agent each diff|agents/st-review.md|End each `git diff` with
+T-C4 st-review agent diff|agents/st-review.md|HEAD -- ':(top,exclude)*specs/*/advisor.md'
+T-C4 st-fast diff|skills/st-fast/SKILL.md|HEAD -- ':(top,exclude)*specs/*/advisor.md'
+T-C4 st-fast new files|skills/st-fast/SKILL.md|plus new files, but no
+T-C4 advisor.md views diff|skills/st-build/advisor.md|first review with its exclusion
+T-C5 README round inputs|README.md|round also names that point's
+T-C5 README record line|README.md|ends with `session: <id>`
+T-C5 README clear|README.md|Stratum sends `/clear` before each
 TABLE
 
 items A15 skills/st-build/advisor.md 'show the paths. Revert nothing.' <<'ITEMS'
@@ -203,6 +227,7 @@ G2|skills/st-build/advisor.md|consult the advisor if one is set (`/advisor`) on 
 G3|skills/st-build/advisor.md|No background run, no polling.
 G4|skills/st-plan/SKILL.md|in the foreground, with a Bash timeout of 600000 ms
 G5|skills/st-build/advisor.md|st-advisor.sh answer --keys
+T-C6|docs/harness/model/scripts.c4|reads the answer JSON back from the tab
 TABLE
 
 exit $fail
