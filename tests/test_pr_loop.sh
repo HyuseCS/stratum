@@ -274,7 +274,7 @@ h0=$(head_sha) m0=$(co rev-parse main)
 loop review-start 7
 read_brief
 check "PL11 the first brief is the lines of C4 and no more" '[ "$rc" = 0 ] && brief_is "$m0..$h0"'
-check "PL11 the brief is 7-brief.md beside the record" '[ -n "$brief" ] && [ "$(cat "${REC%.json}-brief.md")" = "$brief" ]'
+check "PL11 the brief is 7-brief.md beside the record and ends with a newline" '[ -n "$brief" ] && [ "$(cat "${REC%.json}-brief.md")" = "$brief" ] && [ -z "$(tail -c1 "${REC%.json}-brief.md")" ]'
 review_end done "$(finding codex HIGH "$A")" "$(finding codex MEDIUM "$B")" "$(finding codex MEDIUM "$C")"
 judge real F1 F3
 record "$(with "$(answer F2 listed)" '.why="too small"')"

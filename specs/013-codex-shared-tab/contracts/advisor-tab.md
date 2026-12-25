@@ -38,7 +38,7 @@ Flow:
    - `herdr agent get <tab name>` fails (the user closed the tab or Codex exited): print `BLOCKED: the Codex tab ended during the review`, exit 4.
    - else print `BLOCKED: the Codex tab failed during the review: <first line of the herdr error>`, exit 4.
    The step 3 wait, when it fails, takes the last two rules.
-10. Read the answer between the markers from the Codex session log (`specs/019-autonomous-prompts/contracts/codex-log.md`). It counts only when the first user message of that log is exactly the step 7 prompt: then `codex: session <id>`, last line `codex: tab <tab name>`, exit 0. Else no answer file, `codex: old session`, exit 7. No log record: `codex: no session log`, exit 6.
+10. Read the answer between the markers from the Codex session log (`specs/019-autonomous-prompts/contracts/codex-log.md`). It counts only when the first user message of that log is exactly the step 7 prompt: then `codex: session <id>` (no such line when the log gives no valid id), last line `codex: tab <tab name>`, exit 0. Else no answer file, `codex: old session`, exit 7. No log record: `codex: no session log`, exit 6.
 
 Never: `herdr tab close`, `herdr pane close`, any key sent by the script itself (the `/clear` of step 5 goes through `agent prompt`), a `--timeout` on `agent prompt` or `agent wait`.
 
@@ -52,7 +52,7 @@ Point run inside herdr (`HERDR_ENV=1`, `HERDR_WORKSPACE_ID` set, `herdr` on PATH
 
 - Calls `bash st-lock.sh --name codex-<workspace id> --timeout 50 -- bash st-codex-agent.sh <tab name> <prompt.tab> <answer.json> <state dir> <options>` with no `timeout -k 10 540` around it (D11).
 - Prints each `codex: the Codex tab runs with ` line of the tab output.
-- rc 0: last line `codex: tab <tab name>`. The record ends with `session: <id>` from the `codex: session ` line.
+- rc 0: last line `codex: tab <tab name>`. The record ends with `session: <id>` from the `codex: session ` line, when there is one.
 - rc 7: headless call with a new time budget, last line `codex: headless (Codex tab kept an old chat)`.
 - rc 6: headless call as today, last line `codex: headless (no session log)`.
 - rc 3: headless call as today, last line `codex: headless (Codex tab in use)`.

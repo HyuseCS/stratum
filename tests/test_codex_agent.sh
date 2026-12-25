@@ -435,6 +435,7 @@ opened; screen "$box"$'\e[2m\e[22m'"${ink}please look at this"; go; busy "a draf
 opened; screen "$box"$'\e[2m\e[22;39m'"${ink}please look at this"; go; busy "a draft after a dim code that ESC[22;39m ended"
 opened; screen "$box"$'\e[2m\e[39;22m'"${ink}please look at this"; go; busy "a draft after a dim code that ESC[39;22m ended"
 opened; screen $'\e[0m\e[1m\e[22;39m'"${ink}› $hint"; go; busy "a marker whose bold code ended"
+opened; screen "$box"$'\e[2m\e[4m'"${ink}please look at this"; go; busy "dim text with a style that is no color"
 opened; screen $'\e[0m'"${ink}› "$'\e[0m\e[2m'"${ink}Type a name and press Enter"$'\e[0m'; go; busy "an empty text dialog, the marker is not bold"
 opened; screen "$box$hint" $'\e[0m'"${ink}› "$'\e[0m\e[2m'"${ink}Type a name and press Enter"$'\e[0m'; go; busy "the empty box above an empty text dialog, the marker is not bold"
 opened; screen "  Press $box$hint"; go; busy "a bold › only in the middle of a line"
