@@ -42,7 +42,7 @@ Plan: <plan file>. Also check whether the diff does what this file says. A gap i
 - Fallbacks, last line: `codex: headless (not in herdr)`, `codex: headless (Codex tab in use)`, `codex: headless (Codex tab name <name> in use elsewhere)`, `codex: headless (Codex tab failed)`, `codex: headless (no session log)`, `codex: headless (Codex tab kept an old chat)` (its 1800 s start again).
 - Headless: `timeout -k 10 <1800 - elapsed> codex exec -s read-only --ignore-user-config ...`. The 60 s floor stays.
 - Lock held by another point: `BLOCKED: Codex agent busy with another review` (unchanged).
-- Files or HEAD changed during a tab run: `BLOCKED: Codex changed files during the review: <paths>` (unchanged). A headless run has no change check, the same as the other points.
+- Files or HEAD changed during a tab run: `BLOCKED: Codex changed files during the review: <paths>` (unchanged). A headless run has the same check: `BLOCKED: files or HEAD changed during the review: <paths>`. When git cannot be read: `BLOCKED: cannot read git status`.
 
 ## Output
 

@@ -341,6 +341,8 @@ case "$1 $2" in
   "agent prompt")
     [ "$4" = /clear ] && {
       [[ $m = clear*writes ]] && printf 'new\n' > "$d/proj/new.txt"
+      [[ $m = clear*-nogit ]] && mv "$d/proj/.git" "$d/gitaway"
+      [[ $m = clear*-nohead ]] && mv "$d/proj/.git/HEAD" "$d/gitaway"
       [[ $m = clearworking* ]] && printf working > "$d/hstatus"
       [[ $m = clearfails* ]] && { echo '{"error":{"code":"agent_prompt_failed","message":"clear failed"}}'; exit 1; }
       echo '{"result":{}}'; exit 0; }
@@ -626,6 +628,13 @@ for c in 'clearworking|Codex tab in use' 'clearfails|Codex tab failed'; do
   hrun "${c%%|*}-other"
   check "(M35) open tab, ${c%%|*}, a file changes before the snapshot of the tab script and none after it: codex exec runs, APPROVED, last line says ${c#*|}" '[ $rc = 0 ] && [ -f "$proj/new.txt" ] && [ -f "$tmp/argv" ] && grep -qxF "APPROVED sha256 $h" <<<"$out" && [ "$(tail -n1 <<<"$out")" = "codex: headless (${c#*|})" ] && grep -q "^agent prompt st-codex-demo /clear$" "$tmp/herdr.log" && [ ! -e "$tmp/h.args" ]'
   rm -f "$proj/new.txt"
+  hreset
+done
+for c in 'clearworking-nogit|.git' 'clearfails-nohead|.git/HEAD'; do
+  touch "$tmp/htab"
+  hrun "${c%%|*}"
+  check "(M36) open tab, ${c%%|*}, /clear takes ${c#*|} away: BLOCKED: cannot read git status, exit 1, no APPROVED, no review request" '[ $rc = 1 ] && grep -qxF "BLOCKED: cannot read git status" <<<"$out" && ! grep -q APPROVED <<<"$out" && [ ! -e "$proj/${c#*|}" ] && grep -q "^agent prompt st-codex-demo /clear$" "$tmp/herdr.log" && [ ! -e "$tmp/h.args" ]'
+  mv "$tmp/gitaway" "$proj/${c#*|}"
   hreset
 done
 setmode '{"mode": "codex"}'

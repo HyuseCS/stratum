@@ -98,7 +98,7 @@ diff does not make. Check that the record has a finding about the missing change
 - No commits between the base and HEAD: no review runs, and the output says there is no change.
 - No `main` branch and no base given: the skill stops and asks for the base.
 - The base is not a commit: the skill stops with the usage line.
-- A file changes in the review folder during a review in the Codex tab: the review is BLOCKED, the same as today, and the record says so. A headless review has no change check, the same as the other points. The review is made for finished work, so this is an error case.
+- A file changes in the review folder during a review in the Codex tab: the review is BLOCKED, the same as today, and the record says so. A headless review has the same check. The review is made for finished work, so this is an error case.
 - Codex cannot run in the PR form (mode off, mode not set, Codex not installed): the skill stops before either reviewer starts, with the same line as the script, and CodeRabbit does not run (D19).
 - Uncommitted files in the review folder: they are not part of the review. The skill says that they are not reviewed.
 - Advisor mode is not set: the skill stops and asks the advisor question of `/stratum:st-init`, the same as the lane points.
@@ -117,7 +117,7 @@ diff does not make. Check that the record has a finding about the missing change
 - **FR-003**: The `review` point MUST run Codex in advisor mode `auto`, `codex` or `both`, at any risk level. Mode `off`, mode not set, and Codex not installed MUST give the same lines as the other points.
 - **FR-004**: The `review` point MUST use the Codex tab first. It MUST fall back to a headless run only when the session is not in herdr, the tab is busy, the tab name is in use in another folder, the tab failed before the review started, no session log holds the answer, or the answer came from an old chat. The output MUST say which one ran.
 - **FR-005**: The headless fallback of `review` MUST have a limit of 1800 s. The other points MUST keep their 540 s limit.
-- **FR-006**: In a review that runs in the Codex tab, a change to a file or to HEAD in the review folder during the review MUST make the review BLOCKED, the same as the other points. A headless review has no change check, the same as the other points.
+- **FR-006**: In a review, in the Codex tab or headless, a change to a file or to HEAD in the review folder during the review MUST make the review BLOCKED, the same as the other points.
 - **FR-007**: The `review` point MUST add each result (verdict, summary, findings, or BLOCKED with the reason) to `<main checkout>/.stratum/advisor/branch/<branch>.md`, also from a linked worktree. The branch name MUST come from the full ref minus `refs/heads/`; in it, each `%` MUST become `%25`, then each `/` MUST become `%2F`. On a detached HEAD the file name MUST be the short commit id. Earlier entries MUST stay. A record file from before #137, directly in `.stratum/advisor/`, MUST stay unchanged.
 - **FR-008**: This repo's `.gitignore` MUST ignore `.stratum/advisor/`.
 - **FR-009**: The `review` prompt MUST ask Codex for a full review: bugs, regressions, security and broken rules of the project's constitution. It MUST keep the review-only and secrets rules of the other points.

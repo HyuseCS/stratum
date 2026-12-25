@@ -22,6 +22,7 @@ R4. Headless limit
 R5. FR-006 during a headless run
 - Decision: no new check. The tab run has the before/after snapshot in `st-codex-agent.sh`. The headless run uses the read-only sandbox, the same as the other points.
 - Rationale: FR-006 says "the same as the other points". A user who changes files during a headless run is not caught today either. Stated as a finding in the report.
+- Changed later by 010 change 004: the headless run has the same check.
 
 R6. Base for each form
 - No argument: `git merge-base main HEAD`. No `main` (`git rev-parse --verify -q main` fails): stop and ask for the base.

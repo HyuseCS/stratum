@@ -1,6 +1,6 @@
 # Data model: Shared Codex advisor tab
 
-No database. Three small things live on disk or in herdr.
+No database. Four small things live on disk or in herdr.
 
 ## Advisor tab (herdr agent)
 
@@ -52,7 +52,7 @@ Rules:
 
 ## Review snapshot
 
-Text, built twice per review (before the prompt, after the prompt call returns). Never written to disk.
+Text, built twice per review (before the prompt, after the prompt call returns). The first one is also written to `<answer file>.before`, in the temp folder of `st-advisor.sh`, for the headless call. It is gone when the point ends.
 
 | Line | Value |
 |------|-------|

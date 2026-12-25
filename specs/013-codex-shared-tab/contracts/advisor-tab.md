@@ -50,7 +50,7 @@ Removed: the `codex-home` command and `|codex-home` in the usage line, `dir`, `e
 
 Point run inside herdr (`HERDR_ENV=1`, `HERDR_WORKSPACE_ID` set, `herdr` on PATH):
 
-- The headless call compares with the snapshot that the tab script saved in `<answer file>.before` (section 2, step 4), after the lock and before `/clear`. A file change after it, on any exit of the tab run that goes headless, ends `BLOCKED: files or HEAD changed during the review: <paths>`. A file change before it, such as the record of another point in the same project, does not. No such file: the headless call takes its own snapshot right before it starts.
+- The headless call compares with the snapshot that the tab script saved in `<answer file>.before` (section 2, step 4), after the lock and before `/clear`. A file change after it, on any exit of the tab run that goes headless, ends `BLOCKED: files or HEAD changed during the review: <paths>`. A file change before it, such as the record of another point in the same project, does not. When the saved snapshot exists it always decides, also when git cannot be read any more: `BLOCKED: cannot read git status`. No such file: in a git work tree the headless call takes its own snapshot right before it starts. Outside git there is no check.
 - Calls `bash st-lock.sh --name codex-<workspace id> --timeout 50 -- bash st-codex-agent.sh <tab name> <prompt.tab> <answer.json> <state dir> <options>` with no `timeout -k 10 540` around it (D11).
 - Prints each `codex: the Codex tab runs with ` line of the tab output.
 - rc 0: last line `codex: tab <tab name>`. The record ends with `session: <id>` from the `codex: session ` line, when there is one.
