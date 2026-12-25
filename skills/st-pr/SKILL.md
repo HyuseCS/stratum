@@ -1,6 +1,6 @@
 ---
 name: st-pr
-description: Open a pull request for the current branch. Facts from git and the feature's spec, one gate, then a draft PR that becomes ready when CI passes.
+description: Open a pull request for the current branch. Facts from git and the feature's spec, one gate, then a draft PR that is fixed until CI passes, reviewed and fixed until no glaring issue is left, and watched until you merge it.
 ---
 
 # /stratum:st-pr [base]
@@ -18,7 +18,8 @@ When they differ, stop and tell the user both names and the command that sets th
    which base they meant, offering the closest names from `git branch -r`.
 3. Stop and tell the user when the current branch is the base, or
    `git log origin/<base>..HEAD` is empty.
-4. List the PRs of the branch in two calls, each with `--json number,state,url,baseRefName,headRefOid,headRepositoryOwner,isCrossRepository`.
+   Stop too when the branch name starts with `+` or `-`: git reads it as a forced push or an option.
+4. List the PRs of the branch in two calls, each with `--json number,state,url,baseRefName,headRefOid,headRepositoryOwner,isCrossRepository,autoMergeRequest,isDraft`.
    First `gh pr list --head <branch> --state open` for the open PRs.
    Then `gh pr list --head <branch> --state all --limit 200` for the closed and merged PRs only. It lists the newest first.
    The rules below hold for both lists, and each PR is named one time.
@@ -30,7 +31,8 @@ When they differ, stop and tell the user both names and the command that sets th
    - no open PR, and the newest one is closed: ask the user: reopen it and rewrite its body (keeps review threads) or open a new one;
    - no open PR, and the newest one is merged: when HEAD is its `headRefOid`, stop and tell the user the branch has no commit after the merge; else open a new PR and ask nothing about the merged one.
    No PR counts: open a new PR.
-5. Path. Count commits with `git rev-list --count origin/<base>..HEAD` and files with
+5. Path. First note the output of `git rev-parse HEAD`. It is the HEAD at the gate, because the facts of steps 1 to 4 are about this commit.
+   Count commits with `git rev-list --count origin/<base>..HEAD` and files with
    `git diff --name-only origin/<base>...HEAD | wc -l`. Ultracode is on when the latest system-reminder about Ultracode says so.
    Take the workflow path only when Ultracode is on and the branch has more than 30 commits or more than 40 changed files.
    Else take the current path: steps 2 to 4.
@@ -56,7 +58,7 @@ Derive every fact with a command or a file. Never from memory.
   (FRs), `tasks.md` (ticked tasks) and `quickstart.md` (test steps). An FR counts as delivered
   only when its tasks are ticked and their files are in the diff.
 - Commit subjects that do not describe their diff: note them for the body.
-- Tests: CI is the check. With `CI: yes`, run no tests. With `CI: no`, run the project's full test suite once from the project root, and note each command, its exit code and its pass and fail counts. Write a secret or personal value in a noted command as `<redacted>`. A failed test is a warning at the gate. Step 6 pushes HEAD, not the working folder: with `CI: no`, when `git status --porcelain` is not empty, the warning `tests ran on uncommitted changes` goes to the gate.
+- Tests: CI is the check. With `CI: yes`, run no tests. With `CI: no`, run the project's full test suite once from the project root, note HEAD beside it for the Start part of the loop, and note each command, its exit code and its pass and fail counts. Write a secret or personal value in a noted command as `<redacted>`. A failed test is a warning at the gate. Step 6 pushes HEAD, not the working folder: with `CI: no`, when `git status --porcelain` is not empty, the warning `tests ran on uncommitted changes` goes to the gate.
 
 ## 3. Draft
 
@@ -74,56 +76,45 @@ confirm, or mark it unverified under Notes.
 
 ## 5. Gate
 
+Settle the advisor setting first: run `bash <plugin root>/scripts/st-advisor-config.sh`. `mode not set`: ask the advisor question of `/stratum:st-init` step 11, and write the answer with the same script and `mode <answer>`. `refused`: show the line and stop.
+
 Show: the body in full, the title, the base, what happens to an existing PR, and the warnings
 (flagged subjects, unverified claims).
 When step 1.4 named an open PR of this repository to another base, say in one line that the push also updates that PR.
+An open PR that the push updates is no draft and has an `autoMergeRequest`: say in one line that GitHub can merge it by itself after the push of step 6, before the first review, and name `gh pr merge <n> --disable-auto`.
+Show too:
+- "Approve covers until the loop ends: the reviews by outside services (OpenAI, CodeRabbit), the fix commits, the fix pushes to this branch, the correction of the PR text where a fix made it false, one new run of a failed check, marking the PR ready when CI passes (also a PR that is a draft now), and a merge of its base into this branch when they conflict. The loop never merges the PR."
+- The `reviews` and `ci fixes` lines of `bash <plugin root>/scripts/st-pr-loop.sh show <n>` (a new PR: no `<n>`), for example "3 of 5 reviews used".
+- The commit mode and the push mode as `/stratum:st-status` step 3 reads them, with the prompts they still cause. Read the guard file with the Read tool, not with Bash.
+
 Then ask one question: **Approve**, **Revise**, or
 **Abort**. Revise goes back to the step the objection points to. On no answer, leave the file,
 say where it is, and stop.
 
 ## 6. Create
 
-1. Push: run `git push -u origin <branch>` as a Bash command of its own,
+1. Push: run `git rev-parse HEAD` first. When it is not the HEAD at the gate, push nothing and go back to step 1.5: the user did not see the new commit, and it can change the path and the `CI:` answer.
+   Run the open-PR list of step 1.4 again too. The list, or the state, `isDraft`, `autoMergeRequest` or base of a PR in it, is not what the gate showed: push nothing and go back to step 1.4.
+   Then run `git push origin <HEAD at the gate>:refs/heads/<branch>` as a Bash command of its own,
    with nothing before or after it. Do the fetch and the compare in the next command.
-   Fetch with `git fetch origin <branch>`, then compare with
-   `git rev-parse HEAD origin/<branch>`. If the two hashes differ, stop and report. Never force.
+   Fetch with `git fetch origin <branch>`. Then `git rev-parse origin/<branch>` must print the
+   HEAD at the gate. It is another commit: stop and report. Never force.
+   Then run `git branch --set-upstream-to=origin/<branch> <branch>`, because a push by commit sets no upstream.
 2. Create, by the step 1 answer:
-   - new, also after a merged PR: `gh pr create --draft --base <base> --title "<title>" --body-file <scratchpad>/pr-body.md`
+   - new, also after a merged PR: `gh pr create --draft --head <branch> --base <base> --title "<title>" --body-file <scratchpad>/pr-body.md`
    - update: `gh pr edit <n> --title "<title>" --body-file <scratchpad>/pr-body.md`
-   - reopen: `gh pr reopen <n>`, then the update command.
+   - reopen: `gh pr reopen <n>`, then `gh pr ready <n> --undo`, then the update command.
    - close and new: `gh pr close <n>`, then the new command.
-   Update and reopen keep the PR's current draft state; report the checks without changing it.
-3. Update and reopen: report the checks only. Wait for checks in one background Bash call:
-   With `CI: no`, first look for a check, because GitHub can still report checks from an app. Look up to 7 times, 20 s apart: 6 polls and one last look (about 2 minutes, D2). Exit 0 is a check. A non-zero exit whose whole output is one line that starts `no checks reported on the ` is no check yet. Anything else is a lookup error.
-   ```bash
-   c=none
-   for i in $(seq 7); do
-     [ "$i" = 1 ] || sleep 20
-     out=$(gh pr checks <n> --json name,bucket,link 2>&1); rc=$?
-     [ "$rc" = 0 ] && { c=check; break; }
-     case "$out" in *$'\n'*) c=error; break ;; "no checks reported on the "*) ;; *) c=error; break ;; esac
-   done
-   echo "$c exit $rc"; echo "$out"
-   ```
-   - `check`: stop looking and run the loop below.
-   - No check by then: `none`. New PR only: `gh pr ready <n>`. Then skip the rest of this step.
-   - `error`: keep the draft, report the exit code and the output, and skip the rest of this step.
-   ```bash
-   for i in $(seq 45); do
-     out=$(gh pr checks <n> --json name,bucket,link 2>/dev/null)
-     case "$out" in ''|'[]'|*'"pending"'*) sleep 20 ;; *) break ;; esac
-   done
-   echo "$out"
-   ```
-   Every check `pass`: New PR only: `gh pr ready <n>`. Any `skipping`: keep the draft and say which check was skipped, so the user marks the PR ready. Any `fail`, `cancel` or `pending`, or no checks after the wait: keep the draft. Do not fix code here.
+   An update of a ready PR leaves it ready.
 
-## 7. Report
+## 7. Loop
 
-PR URL, base, draft or ready, each failed check with its link, what the PR includes in two
-lines, and the warnings from the gate.
-End with: Ready for you to test. I merge only on your word.
+Read `<plugin root>/skills/st-pr/loop.md` with the Read tool and follow it, for each new, updated and reopened PR, whatever its size, lane or files. The read fails: stop and tell the user.
+After a compaction, read it again before the next step.
+End each report that says "safe to merge" with: Ready for you to test. I merge only on your word.
 
 ## Always
 
 - Never skip the commit guard. If a push is blocked, tell the user; do not work around it.
-- Never merge the PR. The user tests it first.
+- Never merge the PR. This holds in the loop too: a merge needs the user's word, and the user tests the PR first.
+- The user says to merge: right before the merge, run `bash <plugin root>/scripts/st-pr-loop.sh next <n>`. An answer that starts with `wait`: run it again after 10 seconds, at most 3 times. The user's word is about the commit of your last report before it. `safe <sha>` with this commit: run `gh pr merge <n> --merge --match-head-commit <sha>`. `safe` with another one: name the commits since then, and ask again. Each other answer: the PR is not safe to merge: first show what is open and the head commit (the full `headRefOid` of `gh pr view <n> --json headRefOid`), and ask again. On a second yes, run the same command with the commit that you showed.

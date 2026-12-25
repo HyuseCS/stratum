@@ -121,6 +121,7 @@ model {
   agents.st-build -[passes]-> skills.st-close 'build report for a shortcut fix'
   agents.st-build -[passes]-> skills.st-quick 'brief-mode build report'
   agents.st-build -[passes]-> skills.st 'brief-mode build report'
+  agents.st-build -[passes]-> skills.st-pr 'brief-mode build report'
 
   agents.st-close -[reads]-> project.graphify-out-graph-report-md 'file map'
   agents.st-close -[reads]-> stratum.constitution-md 'project rules'
@@ -214,6 +215,9 @@ model {
   agents.st-review -[passes]-> skills.st-review 'ranked findings'
   agents.st-review -[passes]-> skills.st-build 'ranked findings'
   agents.st-review -[passes]-> skills.st-fast 'ranked findings'
+  agents.st-review -[reads]-> stratum.advisor-dir 'PR brief of the /st-pr loop'
+  agents.st-review -[passes]-> skills.st-advisor 'PR findings when Codex is off or not found'
+  agents.st-review -[passes]-> skills.st-pr 'PR findings of a light review, or the answer of a Reason check'
 
   agents.st-test -[reads]-> project.graphify-out-graph-report-md 'file map'
   agents.st-test -[reads]-> stratum.constitution-md 'project rules'

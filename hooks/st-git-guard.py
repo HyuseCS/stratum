@@ -8,7 +8,6 @@ import shlex
 import subprocess
 import sys
 
-SEPARATORS = {"&&", "||", ";", "|", "&", "\n"}
 GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path",
                        "--config-env"}
 RANK = {None: 0, "ask": 1, "deny": 2}
@@ -49,6 +48,17 @@ ATTRIBUTION = re.compile(r"(?im)^[^\w\n]*(co-authored-by:|generated (with|by) \[
 CO_AUTHOR = re.compile(r"(?i)\s*co-authored-by\s*[:=]")
 NO_AI = "the message has an AI attribution line (Co-Authored-By or Generated with)"
 LOCAL = {"add", "commit", "reset", "checkout", "switch", "restore", "clean", "branch", "tag", "stash", "rm", "mv"}
+PUSH_FORM = re.compile(r"git push (?:(?:-u )?origin |origin ([0-9a-f]+):refs/heads/)(\w[\w./@%+=,-]*)")
+REF_READ = re.compile(r"HEAD|refs/[\w./-]*\w")
+HIDE = {ord(c): 0x86 + i for i, c in enumerate(";&|()<>$`!")}
+SHOW = {v: k for k, v in HIDE.items()}
+GLUED = re.compile(r"(?:&&|[;|()]|&(?![&>]))(?=&?[<>])")
+REDIRECT = re.compile(
+    r"(?<![^ \t;&|()])(?!(?<=&)[<>]|\d\d+[<>]|\d+&>|\{)(?:[0-9](?=[<>])|([^\s;&|()<>]*))"
+    r"(?:[<>]&[ \t]*[0-9-]|(?:&>>?|>>|>\||[<>])[ \t]*"
+    r"((?:\\.|'[^']*'|\"(?:[^\"\\]|\\.)*\"|\$(?=\w)|\$\{\w+\}|[^\s;&|()<>$`!'\"\\])+))(?=[ \t;&|)]|$)")
+UNREAD = re.compile(r"(?![<>]\()&?[<>]")
+REMOTE_CUT = re.compile(r"\sremote(?:\s+(?:-v|--verbose))*\s*\d?&?[<>]")
 SCRATCH_WORD = r"[A-Za-z0-9._/=:@,+%-]+"
 FORM = re.compile(rf"git -C ({SCRATCH_WORD}) ({'|'.join(sorted(LOCAL))})"
                   rf"(?: (?:{SCRATCH_WORD}|'[A-Za-z0-9._/=:@,+% -]+'))*")
@@ -84,7 +94,7 @@ def quote_in_substitution(content):
     return bool(depth or tick)
 
 
-def segments(command):
+def segments(command, keep=False):
     text = command.replace("\n", " ; ")
     if "$'" in command and "\\'" in command:
         raise ValueError("ANSI-C quoting $'...' that shlex cannot read")
@@ -96,17 +106,21 @@ def segments(command):
         if not m or m[4] and (m[4][0] == "#" or "`#" in m[4]):
             raise ValueError("a shell comment or an unreadable word in a multi-line command")
         pos = m.end()
+    text = GLUED.sub(r"\g<0> ", QUOTED.sub(lambda m: m[0].translate(HIDE), text))
+    text = re.sub(r"(?<=\})[ \t]+(?=&?[<>])", "", text)
+    text = REDIRECT.sub(lambda m: m[0] if keep and GIT_WORD.search((m[2] or "").translate(SHOW).translate(UNQUOTE))
+                        else (m[1] or "") + " ", text)
     lex = shlex.shlex(text, posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
     seg = []
     for tok in lex:
-        if tok in SEPARATORS or set(tok) <= set("&|;()"):
+        if tok and set(tok) <= set("&|;()"):
             if seg:
                 yield seg
             seg = []
         else:
-            seg.append(tok)
+            seg.append(tok.translate(SHOW))
     if seg:
         yield seg
 
@@ -143,18 +157,6 @@ def short_has(args, letter):
     return any(a.startswith("-") and not a.startswith("--") and letter in a[1:] for a in args)
 
 
-def unredirect(words):
-    out, it = [], iter(words)
-    for w in it:
-        if set(w) <= set("<>&|") and set(w) & set("<>"):
-            next(it, None)
-            if out and out[-1].isdigit():
-                out.pop()
-        else:
-            out.append(w)
-    return out
-
-
 def abbrev(word, flag):
     name = word.split("=", 1)[0]
     return len(name) >= 3 and flag.startswith(name)
@@ -182,23 +184,14 @@ def opts(args, short="", longs=(), stop=False):
 
 
 def config_writes(args):
-    write_flags = {"--unset", "--unset-all", "--add", "--replace-all", "--rename-section",
-                   "--remove-section", "--edit", "-e"}
-    if any(a in write_flags for a in args):
-        return True
-    pos, skip = [], False
-    for a in args:
-        if skip:
-            skip = False
-        elif a in ("-f", "--file", "--blob", "--type", "--default", "--comment"):
-            skip = True
-        elif not a.startswith("-"):
-            pos.append(a)
-    if pos and pos[0] in ("set", "unset", "rename-section", "remove-section", "edit"):
-        return True
-    if pos and pos[0] in ("get", "list"):
+    if args[:1] in (["get"], ["list"]):
         return False
-    return len(pos) >= 2
+    flags = list(opts(args, "f", ("--file", "--blob", "--type", "--default"), stop=True))
+    rest = args[flags[-1][0] if flags else 0:]
+    return len(rest) > 1 or rest in (["set"], ["unset"], ["rename-section"], ["remove-section"], ["edit"]) or any(
+        not o.startswith("--") and "e" in o or any(abbrev(o, f) for f in (
+            "--unset", "--unset-all", "--add", "--replace-all", "--rename-section", "--remove-section", "--edit"))
+        for _, o, _ in flags)
 
 
 def message_deny(problem):
@@ -246,7 +239,7 @@ def message_problem(args, standard):
 def git(args, cwd):
     try:
         return subprocess.run(["git", *args], cwd=cwd, capture_output=True, text=True,
-                              timeout=5).stdout.strip()
+                              timeout=5).stdout.rstrip("\n")
     except Exception:
         return ""
 
@@ -382,12 +375,35 @@ def destructive(key, reason):
     return m, f"DESTRUCTIVE ({key}: {m}): {reason}"
 
 
-def own_push(args, gitdir):
-    b, pane = GUARD.get("branch"), GUARD.get("pane")
-    project = os.environ.get("CLAUDE_PROJECT_DIR")
-    if GUARD.get("push") != "auto" or not isinstance(b, str) or not b or autonomous_live is None or not project \
-            or not pane or pane != os.environ.get("HERDR_PANE_ID") or args not in (["origin", b], ["-u", "origin", b]):
-        return False
+def push_auto(folder):
+    paths = git(["rev-parse", "--path-format=absolute", "--show-toplevel", "--absolute-git-dir", "--git-common-dir"],
+                folder).split("\n")
+    places = [stratum_dir(folder)]
+    if len(paths) == 3:
+        top, own, common = paths
+        places.append(os.path.join(top, ".stratum"))
+        if own != common:
+            places.append(os.path.join(os.path.dirname(common), ".stratum"))
+    for place in places:
+        path = os.path.join(place, "git-guard.json")
+        try:
+            with open(path) as f:
+                value = json.load(f)
+        except FileNotFoundError:
+            if os.path.islink(path):
+                return False
+            continue
+        except Exception:
+            return False
+        if not isinstance(value, dict):
+            return False
+        if "push" in value:
+            return value["push"] == "auto"
+        break
+    return len(paths) == 3 and os.environ.get("CLAUDE_PLUGIN_OPTION_PUSH") == "auto"
+
+
+def plain_push_config(b, gitdir):
     try:
         conf = subprocess.run(["git", "config", "-z", "--list"], cwd=gitdir, capture_output=True, text=True,
                               timeout=5)
@@ -404,6 +420,50 @@ def own_push(args, gitdir):
                 or key in ("push.recursesubmodules", "submodule.recurse") \
                 and not (eq and value.lower() in off + ("check",)):
             return False
+    return True
+
+
+def commit_in_branch(sha, b, gitdir):
+    try:
+        refs = subprocess.run(["git", "for-each-ref", "--format=%(refname)"], cwd=gitdir, capture_output=True,
+                              timeout=5)
+    except Exception:
+        return False
+    return not refs.returncode and not refs.stderr and sha.encode() not in refs.stdout \
+        and git(["merge-base", sha, f"refs/heads/{b}"], gitdir) == sha
+
+
+def user_push(command, gitdir, elsewhere, agent):
+    form = PUSH_FORM.fullmatch(command)
+    if not form or not push_auto(gitdir):
+        return False
+    sha, b = form.groups()
+    default = git(["symbolic-ref", "refs/remotes/origin/HEAD"], gitdir)
+    project = os.environ.get("CLAUDE_PROJECT_DIR")
+    return git(["symbolic-ref", "HEAD"], gitdir) == f"refs/heads/{b}" \
+        and git(["show-ref", "--verify", f"refs/heads/{b}"], gitdir) != "" \
+        and not b.startswith(("refs/", "heads/", "tags/", "remotes/")) \
+        and b != "main" \
+        and b != "master" \
+        and default != f"refs/remotes/origin/{b}" \
+        and default.startswith("refs/remotes/origin/") \
+        and not agent \
+        and plain_push_config(b, gitdir) \
+        and not elsewhere \
+        and bool(project) and git(COMMON, gitdir) == git(COMMON, project) != "" \
+        and worker_session is not None and not worker_session(gitdir) \
+        and (not sha or commit_in_branch(sha, b, gitdir))
+
+
+def own_push(command, args, gitdir):
+    b, pane, form = GUARD.get("branch"), GUARD.get("pane"), PUSH_FORM.fullmatch(command)
+    project = os.environ.get("CLAUDE_PROJECT_DIR")
+    if GUARD.get("push") != "auto" or not isinstance(b, str) or not b or autonomous_live is None or not project \
+            or not pane or pane != os.environ.get("HERDR_PANE_ID") or args not in (["origin", b], ["-u", "origin", b]) \
+            and not (form and form[2] == b and commit_in_branch(form[1], b, gitdir)):
+        return False
+    if not plain_push_config(b, gitdir):
+        return False
     try:
         url = subprocess.run(["git", "remote", "get-url", "--push", "--all", "origin"], cwd=gitdir,
                              capture_output=True, timeout=5)
@@ -422,7 +482,8 @@ def own_push(args, gitdir):
         and os.path.realpath(stratum_dir(gitdir)) == os.path.join(top, ".stratum") and autonomous_live(top)
 
 
-def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, cwd=None, session=None):
+def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, cwd=None, session=None,
+          command="", agent=True, ref_write=False):
     words = list(opts(args, *VALUES.get(sub, ("", ()))))
     flags = [o for _, o, flag in words if flag]
     if "--no-verify" in args or "core.hookspath" in conf or any(abbrev(o, "--no-verify") for o in flags) \
@@ -458,7 +519,7 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, 
                 or any(abbrev(o, f) for o in flags
                                                for f in ("--force", "--force-with-lease", "--force-if-includes")):
             return destructive("force_push", "force push can overwrite remote history.")
-        if bare and not elsewhere and own_push(args, gitdir):
+        if bare and not elsewhere and own_push(command, args, gitdir) or user_push(command, gitdir, elsewhere, agent):
             return None, ""
         return "ask", "git push sends commits to the remote."
     if sub == "reset" and "--hard" in args:
@@ -475,21 +536,21 @@ def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, 
     if sub == "update-ref" or sub == "branch" and ("--force" in args or any(short_has(args, c) for c in "fMC")) \
             or sub in ("fetch", "pull") and any(":" in a for a in [a for a in args if not a.startswith("-")][1:]):
         return "ask", f"git {sub} moves a local branch without a commit."
-    if sub == "worktree" and args[:1] in (["remove"], ["prune"]):
-        return destructive(f"worktree_{args[0]}", f"git worktree {args[0]} deletes a worktree; it needs the user's OK.")
+    if sub == "worktree" and (op := next((a for a in args if a in ("remove", "prune")), "")):
+        return destructive(f"worktree_{op}", f"git worktree {op} deletes a worktree; it needs the user's OK.")
     if sub in ("merge", "pull", "cherry-pick", "revert", "am") and elsewhere:
         return "ask", f"git {sub} may target another folder or branch."
     if sub == "rebase":
         return "ask", "git rebase rewrites history."
-    project = os.environ.get("CLAUDE_PROJECT_DIR")
-    if sub == "remote" and (GUARD.get("push") == "auto" or bool(project)
-                            and guard_file(os.path.join(project, ".stratum")).get("push") == "auto"
-                            or worker_session is None or worker_session(gitdir)
-                            or bool(cwd) and worker_session(cwd)):
-        while args[:1] in (["-v"], ["--verbose"]):
-            args = args[1:]
-        if args and args[0] not in ("show", "get-url"):
-            return "ask", "A git remote change asks in a worker session."
+    auto = (sub == "remote" or ref_write) and any(
+        push_auto(d) for d in {cwd, gitdir, os.environ.get("CLAUDE_PROJECT_DIR")} if d)
+    if ref_write and auto and worker_session is not None and not worker_session(cwd or gitdir):
+        return "ask", "A git symbolic-ref change asks while push is auto."
+    if sub == "remote":
+        worker = worker_session is None or worker_session(gitdir) or bool(cwd) and worker_session(cwd)
+        first = next((a for a in args if a not in ("-v", "--verbose")), "show")
+        if (auto or worker) and first not in ("show", "get-url") or worker and REMOTE_CUT.search(command):
+            return "ask", f"A git remote change asks {'in a worker session' if worker else 'while push is auto'}."
     if any(c.startswith("alias.") for c in conf):
         return "ask", "git -c alias.* defines a command the guard cannot read."
     return None, ""
@@ -575,10 +636,11 @@ def main():
                 decision = d
 
     here, left, commit = cwd, False, False
+    named = GIT_WORD.search(command.translate(UNQUOTE))
 
     def check(seg, unknown=False, only=False):
         nonlocal here, left, commit
-        i, moved = 0, False
+        i, moved, name = 0, False, ""
         while i < len(seg):
             name = os.path.basename(seg[i])
             if seg[i] in PREFIX or seg[i] in LEAD or "=" in seg[i] and not seg[i].startswith("-"):
@@ -592,16 +654,20 @@ def main():
             else:
                 break
         env = moved or any(w.startswith(("GIT_DIR=", "GIT_WORK_TREE=", "GIT_CONFIG")) for w in seg[:i])
-        seg = seg[i:]
+        front, seg = seg[:i], seg[i:]
+        parsed = seg and parse_git(seg)
+        at = len(seg) - len(parsed[1]) if parsed else len(seg) if name == "git" else 1
+        at += bool(re.fullmatch(r"\d+|\{.+\}", "".join(seg[at - 1:at])))
+        if named and any(map(UNREAD.match, front + seg[:at])):
+            note("ask", "The git guard could not read a git command on this line.")
         if not seg:
             return False
         if seg[0] in ("cd", "pushd"):
-            target = (seg[1:] or [None])[0]
+            target = None if any(map(UNREAD.match, seg)) else (seg[1:] or [None])[0]
             logical, physical = resolve(here, target, os.path.normpath), resolve(here, target)
             left = left or away(logical) or away(physical)
             here = logical if logical and os.path.isdir(logical) else physical
             return False
-        parsed = parse_git(seg)
         if parsed:
             sub, args, cdir, elsewhere, conf = parsed
             commit = commit or sub == "commit"
@@ -609,15 +675,17 @@ def main():
             if shared and sub in ("add", "commit") and not env and not elsewhere and gitdir \
                     and git(COMMON, gitdir) == shared:
                 note("deny", AGENT_DENY)
+            words = list(opts(args, "m"))
+            ops = [a for _, a, flag in words if not flag]
+            delete = any(abbrev(o, "--delete") or not o.startswith("--") and "d" in o for _, o, flag in words if flag)
+            moves = sub == "symbolic-ref" and (len(ops) != 1 or "$" in ops[0] or delete)
+            ref_write = moves or sub == "symbolic-ref" and not REF_READ.fullmatch(ops[0])
             note(*judge(sub, args, gitdir or cwd, unknown or env or elsewhere or left
                         or away(gitdir) or off_branch(gitdir), conf, None if env or elsewhere else gitdir,
                         only and i == 0 and seg[0] == "git" and seg[1:2] == [sub], cwd=cwd,
-                        session=data.get("session_id")))
-            words = list(opts(args, "m"))
-            ops = unredirect([a for _, a, flag in words if not flag])
-            delete = any(abbrev(o, "--delete") or not o.startswith("--") and "d" in o for _, o, flag in words if flag)
-            left = left or sub in ("switch", "checkout") or sub == "symbolic-ref" and (
-                len(ops) != 1 or "$" in ops[0] or delete)
+                        session=data.get("session_id"), command=command, agent="agent_id" in data,
+                        ref_write=ref_write))
+            left = left or sub in ("switch", "checkout") or moves
         return bool(parsed and re.fullmatch(r"[a-z][a-z0-9-]*", parsed[0]))
 
     joined = JOIN.sub(r"\1", command)
@@ -665,7 +733,7 @@ def main():
                 if not GIT_WORD.search(line.translate(UNQUOTE)):
                     continue
                 try:
-                    segs = list(segments(line))
+                    segs = list(segments(line, True))
                 except ValueError:
                     note("ask", "The git guard could not parse the command.")
                     commit = commit or bool(re.search(r"\bcommit\b", line))

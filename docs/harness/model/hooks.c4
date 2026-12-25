@@ -49,13 +49,13 @@ model {
       }
     }
     st-approve-py = hook 'st-approve.py' {
-      summary 'Denies worker access to the approve and autonomous folders. In an autonomous run it writes a request only for the worker test command, an edit or a commit, and allows it on an ok answer.'
+      summary 'Denies worker access to the approve and autonomous folders, and asks before Claude writes a guard file. In an autonomous run it asks the orchestrator for the worker test command, an edit or a commit.'
       metadata {
         path 'hooks/st-approve.py'
       }
     }
     st-git-guard-py = hook 'st-git-guard.py' {
-      summary 'Reads each Bash command for git words and asks or denies commits, pushes and destructive git commands by the git guard modes. It asks no question for the own-branch push of a --push worker.'
+      summary 'Reads each Bash command and asks or denies commits, pushes (mode push: auto or ask) and destructive git by the git guard modes. It asks no question for the own-branch push of a --push worker.'
       metadata {
         path 'hooks/st-git-guard.py'
       }
@@ -196,9 +196,9 @@ model {
   hooks.st-approve-py -[reads]-> stratum.autonomous 'autonomous session id from the main checkout'
   hooks.st-approve-py -[reads]-> stratum.git-guard-json 'guarded branch'
   hooks.st-approve-py -[reads]-> stratum.worker 'worker session marker'
-  hooks.st-approve-py -[passes]-> claude 'deny for locked paths, allow after an ok answer'
+  hooks.st-approve-py -[passes]-> claude 'deny for locked paths, ask for a guard file write, allow after an ok answer'
 
-  hooks.st-git-guard-py -[reads]-> stratum.git-guard-json 'commit mode, destructive git modes and guarded branch'
+  hooks.st-git-guard-py -[reads]-> stratum.git-guard-json 'commit and push mode, destructive git modes and guarded branch'
   hooks.st-git-guard-py -[reads]-> stratum.commit-standard 'exists check for the subject checks'
   hooks.st-git-guard-py -[reads]-> stratum.st-grant-json 'commit grant for a commit in mode ask'
   hooks.st-git-guard-py -[reads]-> stratum.state-json 'feature, phase and lane for the commit grant'

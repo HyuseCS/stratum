@@ -233,7 +233,7 @@ New text (the rest of the line stays):
 3. After line 303 (`out. `st-worker.sh close` deletes the file, ...`), one new line:
 
 ```text
-  `start --autonomous --push` also writes `push: auto`. With no `--push`, a worker's own-branch push asks, but a force push keeps its own `force_push` rule. `--push` without `--autonomous` is refused. Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch, but only while autonomous build mode is on for the orchestrator's session, the branch is the guard file's branch and the checked-out branch, and it is not `main`, `master` or the main checkout's branch. The push must also come from the worker's own pane: `start --autonomous --push` writes its pane id as `pane` in the guard file, and the guard asks when `HERDR_PANE_ID` is not that id. It also saves a digest of the push URLs of `origin` as `url`, and the guard asks when the push would go anywhere else. The push must be the whole command, and every other push asks or is blocked as before. Claude Code's own permission check still judges the push. In a worker session, a `git remote` change asks. `st-worker.sh adopt` writes no push mode, so a push in an adopted session asks. A worker started before `--push` existed keeps its push keys. `st-worker.sh autonomous-off` for its session (with `--roster <file>` for saved machines) stops its no-key push until autonomous build mode is on again for that session, and also stops the mode for the other workers of that session. `close` of that worker ends it.
+  `start --autonomous --push` also writes `push: auto`. With no `--push`, a worker's own-branch push asks, but a force push keeps its own `force_push` rule. `--push` without `--autonomous` is refused. Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch, or for `git push origin <commit>:refs/heads/<branch>` with the full hash of a commit in it, but only while autonomous build mode is on for the orchestrator's session, the branch is the guard file's branch and the checked-out branch, and it is not `main`, `master` or the main checkout's branch. The push must also come from the worker's own pane: `start --autonomous --push` writes its pane id as `pane` in the guard file, and the guard asks when `HERDR_PANE_ID` is not that id. It also saves a digest of the push URLs of `origin` as `url`, and the guard asks when the push would go anywhere else. The push must be the whole command, and every other push asks or is blocked as before. Claude Code's own permission check still judges the push. In a worker session, a `git remote` change asks. `st-worker.sh adopt` writes no push mode, so a push in an adopted session asks. A worker started before `--push` existed keeps its push keys. `st-worker.sh autonomous-off` for its session (with `--roster <file>` for saved machines) stops its no-key push until autonomous build mode is on again for that session, and also stops the mode for the other workers of that session. `close` of that worker ends it.
 ```
 
 4. Line 311, US1 version. Old text in the line, then new text:
@@ -285,7 +285,7 @@ AU13|README.md|The statusline shows `autonomous` while it is on. It covers only 
 PU1|README.md|A push asks, except the own-branch push of a worker started with `--autonomous --push` (see **Worker guard**).
 PU2|README.md|`start --autonomous --push` also writes `push: auto`.
 PU3|README.md|In a worker session, a `git remote` change asks.
-PU4|README.md|Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch
+PU4|README.md|Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch, or for `git push origin <commit>:refs/heads/<branch>` with the full hash of a commit in it
 PU5|README.md|The push must be the whole command, and every other push asks or is blocked as before. Claude Code's own permission check still judges the push.
 PU6|README.md|The push must also come from the worker's own pane: `start --autonomous --push` writes its pane id as `pane` in the guard file, and the guard asks when `HERDR_PANE_ID` is not that id.
 PU7|README.md|It also saves a digest of the push URLs of `origin` as `url`, and the guard asks when the push would go anywhere else.
@@ -380,7 +380,7 @@ Fixture helper, in a new temp folder per call, with an argument for the main bra
 
 `run_guard(command, cwd, env=None, guard=GUARD)` clears every `CLAUDE_PLUGIN_OPTION_*`, `CLAUDE_PROJECT_DIR` and `HERDR_PANE_ID`, sets `CLAUDE_PROJECT_DIR` to the worktree and `HERDR_PANE_ID` to `wA:p1`, then adds `env`. Its decision is compared with `(None, "")` or the `ASK` pair, as the rows below say.
 
-1. Both forms pass: `git push origin repo-feat` and `git push -u origin repo-feat` give `(None, "")`.
+1. Each form passes: `git push origin repo-feat`, `git push -u origin repo-feat` and `git push origin <sha>:refs/heads/repo-feat` (040, D91) give `(None, "")`.
 2. One flip per subTest, each on a new fixture. First the all-hold case gives `(None, "")`, then after the flip the push gives `("ask", "git push sends commits to the remote.")`:
    - the entry `S1` removed (autonomous off);
    - the session file holds `S2`;

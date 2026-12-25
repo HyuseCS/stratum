@@ -93,9 +93,13 @@ The Stratum hook writes `.stratum/st-grant.json` only from words the user typed,
   back any `FAIL`. Then run `bash <plugin root>/scripts/st-shell-writes.sh <the lane's output file>` and read each printed command. A match sends the lane back only when the command writes or changes a file; drop a heredoc that writes no file. A send-back resumes the same agent (SendMessage), so check it again on its new lines only: note `wc -l < <file>` before you send it back, then run the script on `<(tail -n +<that count plus 1> <file>)`. A new Agent call is checked on its whole output file.
   For a task marked `[lock]`, the test command you pass to `st-verify.sh` is the locked command `bash <plugin root>/scripts/st-lock.sh -- bash -c '<test command>'`, and that `st-verify.sh` call is a Bash call with timeout 600000 ms from the first try. A `FAIL test exited 75` whose output holds a `lock: waited ... ran nothing` line is a lock timeout, not a red test, and a lock timeout is not a try: run the same command again, at most 2 more times, and do not send it back. After the third timeout, stop and report the line to the user.
 - On `Needs a test choice: <why>`, ask the user: say why in short words, and offer a named list of tests or the full suite.
-- Push only when the user says "push". An Approve at the `/stratum:st-pr` gate counts as that word.
-- Every merge into main goes through its GitHub PR (`gh pr merge --merge`), never a local merge
-  into main. Never merge a PR before the user says they tested it. A session that works a branch
+- Push only when the user says "push". An Approve at the `/stratum:st-pr` gate counts as that word. It counts for the fix pushes of its loop too, until the loop ends.
+- Every merge into main goes through its GitHub PR, never a local merge into main. It names the
+  commit that the user's word is about: `gh pr merge <n> --merge --match-head-commit <sha>`. The PR
+  has a newer one: ask again.
+  Never merge a PR before the user says they tested it. When the user says to
+  merge a PR that is not safe to merge, first show what is still open and the head commit, and
+  ask again; a second yes is the word to merge. A session that works a branch
   toward main opens the PR itself with `/stratum:st-pr` and stays open until the PR is merged.
 - Make a GitHub issue only when the user asks in their own words. Do not end a reply
   with an offer to file issues for the items in a list. Keep the list in the conversation and
