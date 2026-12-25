@@ -935,7 +935,14 @@ is "PW27 suite fail with no go-on: the check counts" 0 "safe $SHA"
 load agreed
 green
 loop next 7
-is "PW27 go-on with no suite result: the check counts" 0 "safe $SHA"
+is "PW27 go-on with no suite result, then the runs come back green" 0 suite
+loop suite 7 pass --head "$SHA"
+loop next 7
+is "PW27 the runs are back, and the first suite result is a pass" 0 "safe $SHA"
+load goon
+green
+loop next 7
+is "PW27 go-on with no suite result, then the skipped check ran and passed" 0 suite
 load failed
 begin yes
 loop next 7

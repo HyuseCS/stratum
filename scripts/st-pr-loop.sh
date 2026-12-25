@@ -301,7 +301,7 @@ def tests_ran(r, pr, head):
     for name, workflow in named:
         mine = [c for c in fits(name, rows) if c["workflow"] == workflow]
         lost += [c["name"] for c in mine if c["bucket"] != "pass" or c in old] if mine else [name]
-    if r["ci"] == "yes" and named and not lost and not (head in r["suite_ok"] and r["suite"].get(head) == "fail"):
+    if r["ci"] == "yes" and named and not lost and head not in r["suite_ok"]:
         return None, facts
     if age < 120:
         return "wait checks", []
