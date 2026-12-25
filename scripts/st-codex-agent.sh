@@ -98,6 +98,7 @@ else
 fi
 
 before=$(snap) || die "ERROR: cannot read git status in $root"
+printf '%s\n' "$before" > "$af.before" || die "ERROR: cannot write $af.before"
 idle
 # ponytail: a user who types between the input check and the review prompt still mixes into it, the log check then ends it as an old chat; lock the input if herdr adds that
 if [ -n "$tab" ]; then
@@ -150,6 +151,8 @@ for p in glob.glob(os.path.join(glob.escape(root), "**", "rollout-*.jsonl"), rec
                 q = d.get("payload") if isinstance(d, dict) else None
                 if not isinstance(q, dict):
                     continue
+                if first is None and d.get("type") == "event_msg" and q.get("type") in ("task_complete", "turn_aborted"):
+                    first = ""
                 m = q.get("last_agent_message")
                 if d.get("type") == "event_msg" and q.get("type") == "task_complete" and isinstance(m, str):
                     ls = m.split("\n")

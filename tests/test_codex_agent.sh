@@ -460,6 +460,21 @@ opened; touch "$S/glued"; go; old "T-A7 a draft, /clear and the request in one m
 new; touch "$S/tail"; go; old "T-A7 new tab, more text after the request in one message"
 new; touch "$S/pieces"; go; old "T-A7 the request and more text as two text pieces of one UserMessage"
 opened; touch "$S/noitem"; go; old "T-A8 no UserMessage item in the log"
+prior() {
+  opened
+  mine=$(<"$S/rollout.tpl")
+  { user "$tmp/earlier-prompt.txt"; "$@"; usermsg "Read the review request in $pf and follow it. Change no file."; printf '%s\n' "$mine"; } > "$S/rollout.tpl"
+  go
+}
+prior rec "another answer"; old "T-A8b a turn with no UserMessage item ended (task_complete) before this request"
+prior aborted; old "T-A8c a turn with no UserMessage item ended (turn_aborted) before this request"
+for end in 'rec "no answer yet"' aborted; do
+  opened
+  mine=$(<"$S/rollout.tpl")
+  { eval "$end"; printf '%s\n' "$mine"; } > "$S/rollout.tpl"
+  go
+  check "T-A8d a turn ended (${end%% *}) after this request's UserMessage and before the answer: exit 0, this answer and session" '[ $rc -eq 0 ] && grep -qF "\"fine\"" "$af" && outline "codex: session $SID"'
+done
 
 opened; echo 'for d in "$CODEX_HOME/sessions" "$CODEX_HOME/sessions/2026/11/09/x"; do mkdir -p "$d"; sed "s/@T@/01a2a8ae-0000-7000-8000-00000000000f/" "$EARLIER" > "$d/rollout-old.jsonl"; done' > "$S/on_prompt"; go
 check "T-A12 an old log read before this one and one read after it: exit 0, this answer, this session only" '[ $rc -eq 0 ] && grep -qF "\"fine\"" "$af" && [ "$(grep "^codex: session" <<<"$out")" = "codex: session $SID" ]'

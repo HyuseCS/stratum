@@ -27,7 +27,7 @@ Flow:
 1. `herdr agent list`. The tab is the entry with `name` = tab name, `workspace_id` = `$HERDR_WORKSPACE_ID`, `cwd` = `pwd -P`. An entry with the tab name and another `workspace_id` or `cwd` is a clash: print `codex: tab name <tab name> in use elsewhere`, exit 5. No tab is made, started, typed into or closed.
 2. Found: compare the settings record (data-model.md) with `<tab id>` and the options. On a difference print `codex: the Codex tab runs with <old>, advisor.json asks for <new>. Close the tab to apply.` `<old>` and `<new>` are the options joined by single spaces, `Codex defaults` when there are none, and `<old>` is `unknown settings` when there is no record for this tab id. The tab is reused.
 3. Not found: `herdr tab create --workspace <ws> --cwd <root> --label Codex --no-focus`, then `herdr agent start <tab name> --kind codex --pane <pane> --timeout 120000 -- --no-alt-screen [options]`, with today's 10 tries on `agent_pane_busy` (all 10 busy: `ERROR: <first line>`, exit 1). Write the settings record. On `agent_not_ready`: write the marker, then `herdr agent wait <tab name> --until idle --until done` (no `--timeout`), in the background with the 2 s `herdr agent get` check of step 7; a failed wait takes the last two rules of step 9.
-4. Snapshot (data-model.md).
+4. Snapshot (data-model.md). It is also written to `<answer file>.before`, for the headless call of section 3. A failure: `ERROR: cannot write <answer file>.before`, exit 1.
 5. `herdr agent get <tab name>`: `agent_status` `working` or `blocked` prints `codex: tab in use`, exit 3. Nothing is typed. A reused tab has no marker yet.
    Then, only in a tab that was already open: read the input box one time (`herdr agent read <tab name> --source recent-unwrapped --lines 20 --format ansi`). No dim hint text in an empty box (unsent text, a menu, a failed read): `codex: tab in use`, exit 3, nothing typed. Else `herdr agent prompt <tab name> /clear` with no `--wait` (a failure: exit 1, the review text is not sent), then the status read of this step again.
 6. Write the marker `<state dir>/<tab name>.review` (its pid), removed by a trap on exit. Append today's three nonce lines to the prompt file.
@@ -38,7 +38,7 @@ Flow:
    - `herdr agent get <tab name>` fails (the user closed the tab or Codex exited): print `BLOCKED: the Codex tab ended during the review`, exit 4.
    - else print `BLOCKED: the Codex tab failed during the review: <first line of the herdr error>`, exit 4.
    The step 3 wait, when it fails, takes the last two rules.
-10. Read the answer between the markers from the Codex session log (`specs/019-autonomous-prompts/contracts/codex-log.md`). It counts only when the first user message of that log is exactly the step 7 prompt: then `codex: session <id>` (no such line when the log gives no valid id), last line `codex: tab <tab name>`, exit 0. Else no answer file, `codex: old session`, exit 7. No log record: `codex: no session log`, exit 6.
+10. Read the answer between the markers from the Codex session log (`specs/019-autonomous-prompts/contracts/codex-log.md`). It counts only when the first user message of that log is exactly the step 7 prompt and no turn ended before it: then `codex: session <id>` (no such line when the log gives no valid id), last line `codex: tab <tab name>`, exit 0. Else no answer file, `codex: old session`, exit 7. No log record: `codex: no session log`, exit 6.
 
 Never: `herdr tab close`, `herdr pane close`, any key sent by the script itself (the `/clear` of step 5 goes through `agent prompt`), a `--timeout` on `agent prompt` or `agent wait`.
 
@@ -50,6 +50,7 @@ Removed: the `codex-home` command and `|codex-home` in the usage line, `dir`, `e
 
 Point run inside herdr (`HERDR_ENV=1`, `HERDR_WORKSPACE_ID` set, `herdr` on PATH):
 
+- The headless call compares with the snapshot that the tab script saved in `<answer file>.before` (section 2, step 4), after the lock and before `/clear`. A file change after it, on any exit of the tab run that goes headless, ends `BLOCKED: files or HEAD changed during the review: <paths>`. A file change before it, such as the record of another point in the same project, does not. No such file: the headless call takes its own snapshot right before it starts.
 - Calls `bash st-lock.sh --name codex-<workspace id> --timeout 50 -- bash st-codex-agent.sh <tab name> <prompt.tab> <answer.json> <state dir> <options>` with no `timeout -k 10 540` around it (D11).
 - Prints each `codex: the Codex tab runs with ` line of the tab output.
 - rc 0: last line `codex: tab <tab name>`. The record ends with `session: <id>` from the `codex: session ` line, when there is one.
@@ -209,11 +210,10 @@ Printed only by `watch`, and read the same way by `answer`. The last 20 lines of
 | C17 | US3 | prompt argv (guard FR-009, D11) | ends `--wait --until done --until idle`; no `--until blocked`; no `--timeout` |
 | C18 | US3 | prompt fails, `agent get` says `agent_not_found` (guard FR-012) | exit 4, `BLOCKED: the Codex tab ended during the review`; no close; no `ERROR:` line |
 | C19 | US3 | prompt fails with `agent_prompt_stalled`, agent still there | exit 4, `BLOCKED: the Codex tab failed during the review: <first line>`; no close |
-| C19b | US3 | `agent read` fails after the prompt | exit 4, first line `BLOCKED: the Codex tab failed during the review: <herdr error>`; no `ERROR:` line; no answer file |
 | C20 | US3 | `agent_not_ready` at start | `agent wait <tab name> --until idle --until done` with no `--timeout`, before the prompt; prompt runs |
 | C21 | US3 | `agent_not_ready`, wait fails, agent gone | exit 4, `BLOCKED: the Codex tab ended during the review`; no prompt; no close |
 | C22 | US3 | marker | holds a live pid during the prompt; gone after exit; never written in C4; written before `agent wait` in C20 |
-| C23 | US3 | no marker pair in the answer (guard D11) | exit 4, `BLOCKED: no answer between the markers` |
+| C23 | US3 | no marker pair in the answer (019 L4) | exit 6, `codex: no session log` after 15 tries |
 | C24 | US3 | marker after the prompt (guard: removed when step 7 returns) | an open tab: `agent read` runs once, before `/clear`, none after the request |
 | C25 | US3 | prompt never returns, tab gone (guard: the 2 s check of step 7) | exit 4 within 5 s, `BLOCKED: the Codex tab ended during the review`; no answer file; one `agent read` (the input box) |
 | C26 | US3 | `agent wait` never returns, tab gone (guard: the 2 s check of step 3) | exit 4 within 5 s, `BLOCKED: the Codex tab ended during the review`; no prompt |
@@ -237,7 +237,7 @@ Printed only by `watch`, and read the same way by `answer`. The last 20 lines of
 | M24 | US3 | `agent get` names another `workspace_id`, or another `cwd` (guard: waits checks both) | `answer`: `no review waits in the Codex tab`, no send-keys; `watch`: no output |
 | M15 | US3 | the tab ends during the review (guard FR-012, no headless after a started review) | first line `BLOCKED: the Codex tab ended during the review`, then `record:`; BLOCKED record; codex exec not run |
 | M18 | US3 | tab path is not wrapped in `timeout` (guard D11) | the fake `timeout` logs its arguments; no logged call runs `st-lock.sh` or `st-codex-agent.sh` |
-| M19 | US3 | no marker pair in the tab answer (old k6, guard D11) | first line `BLOCKED: no answer between the markers`; codex exec not run |
+| M19 | US3 | no marker pair in the tab answer (old k6) | exit 0; codex exec runs; last line `codex: headless (no session log)`; verdict recorded |
 | M20 | US3 | live prompt screen, filled by T019 | `watch` with the saved real screen prints those lines between `codex tab waits:` and `codex tab waits: end`. Added by T019; not a guard and not counted for SC-005 before then |
 | M16 | US1 | name rule (guard FR-003 name), fake `herdr workspace list` | label `stratum` -> `agent start st-codex-stratum`; `Stratum Main!` -> `st-codex-stratum-main-`; a 40-character label -> `st-codex-` plus its first 23 characters, 32 in all; label `~` with id `wQ9` -> `st-codex-wq9`; no entry for the id -> `st-codex-wq9` |
 | M17 | US1 | the name live in another workspace | codex exec runs; no `tab create`, `agent start` or `agent prompt` in `herdr.log`; last line `codex: headless (Codex tab name st-codex-<label> in use elsewhere)` |

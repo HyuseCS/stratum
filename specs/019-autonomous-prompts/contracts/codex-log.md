@@ -11,7 +11,7 @@ Exit codes:
 | 0 | `codex: tab <name>` | the reader wrote the answer file; `codex: session <id>` comes before it when the log holds a UUID |
 | 1, 3, 4, 5 | as today | as today (tab errors, tab in use, tab ended or failed, files changed, name in use elsewhere) |
 | 6 | `codex: no session log` | no log record holds this review's answer after 15 tries |
-| 7 | `codex: old session` | the answer's log has another first user message, or none |
+| 7 | `codex: old session` | the answer's log has another first user message, or none, or a turn that ended before it |
 | 4 | `BLOCKED: the review was stopped in the Codex tab` | D14: this review's turn ended with `turn_aborted` (Esc in the tab). No headless run. |
 
 Poll: up to 15 tries. After each failed try, `sleep 1`, so 15 failed tries make 15 `sleep 1` calls. Count tries, not seconds (the tests use a no-op `sleep`). `ponytail:` note on the loop: fixed 15 tries; raise it if quickstart L3 measures a longer lag from tab idle to the `task_complete` line.
@@ -24,7 +24,7 @@ Inputs: the log root `${CODEX_HOME:-$HOME/.codex}/sessions`, the prompt file `$p
 2. Each file is opened read-only. Each line is parsed as JSON. A line that is not JSON, or not an object, is skipped (a partial last line, research F37).
 3. A record counts when `type == "event_msg"`, `payload.type == "task_complete"` and `payload.last_agent_message` is a string. Split it on `\n`. `e` = the last line whose text, with trailing spaces and `\r` cut, equals `ST-ADVISOR-END-<nonce>`. `b` = the last line before `e` that equals `ST-ADVISOR-BEGIN-<nonce>` the same way. Both found: the answer is lines `b+1` to `e-1`, joined with `\n`, unchanged.
 4. More than one record found: take the last one read. The nonce is new for each review, so two records can only hold the same answer.
-5. Found: in that file, take the first `event_msg` `item_completed` record with a `UserMessage` item. Its `text` pieces, joined, must be exactly the prompt the script sent: then write the answer to `$af` as UTF-8, exactly, print `codex: session <id>` (the record's `thread_id`, a UUID only) and exit 0. Else write nothing and exit 3: the script prints `codex: old session` and exits 7. Not found: exit 1 (the script tries again).
+5. Found: in that file, take the first `event_msg` `item_completed` record with a `UserMessage` item. It must come before the first ended turn (`task_complete` or `turn_aborted`) of the log, else the log is an old chat (exit 3). Its `text` pieces, joined, must be exactly the prompt the script sent: then write the answer to `$af` as UTF-8, exactly, print `codex: session <id>` (the record's `thread_id`, a UUID only) and exit 0. Else write nothing and exit 3: the script prints `codex: old session` and exits 7. Not found: exit 1 (the script tries again).
 6. D14: a file that has a `response_item` user `message` whose `content[].text` holds `Read the review request in <pf> and follow it.` (a substring match; `<pf>` is unique per review), followed later in the same file by an `event_msg` with `payload.type == "turn_aborted"`, and no answer per step 3 after that message: exit 2. The script then prints `BLOCKED: the review was stopped in the Codex tab` and exits 4 at once (no more tries). `scripts/st-advisor.sh` already turns exit 4 into a BLOCKED record (`:252`), so it does not run headless.
 
 The reader never writes, moves, renames, locks or deletes a file under the log root (CHK013). From the log it prints only the session id.

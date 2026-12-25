@@ -317,6 +317,7 @@ hs=$(cat "$d/hstatus" 2>/dev/null)
 hs=${hs:-idle}
 case "$1 $2" in
   "agent list")
+    [[ $m = clear*-other ]] && printf 'new\n' > "$d/proj/new.txt"
     e=
     [ -e "$d/htab" ] && e="{\"name\":\"st-codex-demo\",\"workspace_id\":\"$HERDR_WORKSPACE_ID\",\"cwd\":\"$(pwd -P)\",\"tab_id\":\"w1:t2\",\"agent_status\":\"$hs\"}"
     [ -e "$d/helsewhere" ] && e="${e:+$e,}{\"name\":\"st-codex-demo\",\"workspace_id\":\"wOther\",\"cwd\":\"$(pwd -P)\",\"tab_id\":\"w9:t1\",\"agent_status\":\"idle\"}"
@@ -338,7 +339,11 @@ case "$1 $2" in
   "tab create") tws=$HERDR_WORKSPACE_ID; [ -e "$d/htabws" ] && tws=wOther; echo "{\"result\":{\"tab\":{\"tab_id\":\"w1:t2\",\"workspace_id\":\"$tws\"},\"root_pane\":{\"pane_id\":\"w1:p2\"}}}" ;;
   "agent start") echo '{"result":{"agent":"codex","name":"st-codex-demo","pane_id":"w1:p2"}}' ;;
   "agent prompt")
-    [ "$4" = /clear ] && { echo '{"result":{}}'; exit 0; }
+    [ "$4" = /clear ] && {
+      [[ $m = clear*writes ]] && printf 'new\n' > "$d/proj/new.txt"
+      [[ $m = clearworking* ]] && printf working > "$d/hstatus"
+      [[ $m = clearfails* ]] && { echo '{"error":{"code":"agent_prompt_failed","message":"clear failed"}}'; exit 1; }
+      echo '{"result":{}}'; exit 0; }
     printf '%s\n' "$@" > "$d/h.args"
     [ "$m" = gone ] && { echo '{"error":{"code":"agent_not_found","message":"agent st-codex-demo not found"}}'; exit 1; }
     [ "$m" = writes ] && printf 'new\n' > "$d/proj/new.txt"
@@ -606,6 +611,23 @@ hreset
 hrun aborted
 check "(M28) Esc in the Codex tab: first line BLOCKED: the review was stopped in the Codex tab, exit 1, codex exec not run" '[ $rc = 1 ] && [ "$(head -n1 <<<"$out")" = "BLOCKED: the review was stopped in the Codex tab" ] && [ ! -e "$tmp/argv" ]'
 hreset
+approve
+for c in 'clearworking|Codex tab in use' 'clearfails|Codex tab failed'; do
+  touch "$tmp/htab"
+  hrun "${c%%|*}-writes"
+  check "(M33) open tab, ${c%%|*}, /clear changes a file: BLOCKED with the file, exit 1, no APPROVED, no review request" '[ $rc = 1 ] && grep -qxF "BLOCKED: files or HEAD changed during the review: new.txt" <<<"$out" && ! grep -q APPROVED <<<"$out" && [ -f "$proj/new.txt" ] && grep -q "^agent prompt st-codex-demo /clear$" "$tmp/herdr.log" && [ ! -e "$tmp/h.args" ]'
+  rm -f "$proj/new.txt"
+  hreset
+  touch "$tmp/htab"
+  hrun "${c%%|*}"
+  check "(M34) open tab, ${c%%|*}, no file change: codex exec runs, APPROVED, last line says ${c#*|}" '[ $rc = 0 ] && [ -f "$tmp/argv" ] && grep -qxF "APPROVED sha256 $h" <<<"$out" && [ "$(tail -n1 <<<"$out")" = "codex: headless (${c#*|})" ] && grep -q "^agent prompt st-codex-demo /clear$" "$tmp/herdr.log" && [ ! -e "$tmp/h.args" ]'
+  hreset
+  touch "$tmp/htab"
+  hrun "${c%%|*}-other"
+  check "(M35) open tab, ${c%%|*}, a file changes before the snapshot of the tab script and none after it: codex exec runs, APPROVED, last line says ${c#*|}" '[ $rc = 0 ] && [ -f "$proj/new.txt" ] && [ -f "$tmp/argv" ] && grep -qxF "APPROVED sha256 $h" <<<"$out" && [ "$(tail -n1 <<<"$out")" = "codex: headless (${c#*|})" ] && grep -q "^agent prompt st-codex-demo /clear$" "$tmp/herdr.log" && [ ! -e "$tmp/h.args" ]'
+  rm -f "$proj/new.txt"
+  hreset
+done
 setmode '{"mode": "codex"}'
 approve
 br=$(git -C "$proj" symbolic-ref HEAD)
