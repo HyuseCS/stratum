@@ -27,6 +27,7 @@ Read:
   and `data-model.md`, `contracts/` where the diff touches them.
 - In the Fast lane, the change plan. Check plan fit against it.
 - Never `specs/*/advisor.md`: it holds earlier review records. End each `git diff` with `-- ':(top,exclude,glob)**/specs/*/advisor.md'`.
+- Never a file in a `.stratum/advisor/` folder: those records hold earlier findings too. Only PR mode reads its brief there.
 
 ## Navigation
 

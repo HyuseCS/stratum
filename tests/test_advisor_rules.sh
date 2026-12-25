@@ -84,9 +84,12 @@ T-C3 new chat|skills/st-build/advisor.md|new Codex chat with /clear
 T-C4 st-review agent never|agents/st-review.md|- Never `specs/*/advisor.md`: it holds
 T-C4 st-review agent each diff|agents/st-review.md|End each `git diff` with
 T-C4 st-review agent diff|agents/st-review.md|HEAD -- ':(top,exclude,glob)**/specs/*/advisor.md'
+T-C4 st-review agent records|agents/st-review.md|Never a file in a
+T-C4 st-review agent brief|agents/st-review.md|Only PR mode reads its
 T-C4 st-fast diff|skills/st-fast/SKILL.md|HEAD -- ':(top,exclude,glob)**/specs/*/advisor.md'
 T-C4 st-fast advisor diff|skills/st-fast/SKILL.md|the diff of step 5
 T-C4 st-fast new files|skills/st-fast/SKILL.md|plus new files, but no
+T-C4 st-fast records|skills/st-fast/SKILL.md|and no file in
 T-C4 advisor.md views diff|skills/st-build/advisor.md|first review with its exclusion
 T-C5 README round inputs|README.md|round also names that point's
 T-C5 README record line|README.md|ends with `session: <id>`

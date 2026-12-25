@@ -24,7 +24,7 @@ to `/stratum:st-full`.
    At the end of the change, send the small-decision list to `/advisor` if one is set. A decision it sends to the user is undone if the user says no.
 5. Start the `stratum:st-review` agent with the change plan path and the change's uncommitted diff,
    since step 6 commits after the review (`git diff HEAD -- ':(top,exclude,glob)**/specs/*/advisor.md'`
-   plus new files, but no `specs/*/advisor.md`).
+   plus new files, but no `specs/*/advisor.md` and no file in `.stratum/advisor/`).
    Each review is a new agent, never a resumed one, and its request holds no earlier findings or verdicts. Check each finding
    against the source (see `/stratum:st`). Send the real, small ones to `stratum:st-build`; big
    ones go to the user.
