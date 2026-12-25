@@ -31,7 +31,7 @@ model {
       }
     }
     st-codex-agent-sh = script 'st-codex-agent.sh' {
-      summary 'Inside herdr, runs Codex as a read-only agent in a Codex tab, sends it the review request and reads the answer JSON back from the tab.'
+      summary 'Inside herdr, runs Codex as a read-only agent in a Codex tab, starts a new chat, sends it the review request and reads the answer JSON from the Codex session log.'
       metadata {
         path 'scripts/st-codex-agent.sh'
       }
@@ -148,7 +148,7 @@ model {
   scripts.st-advisor-sh -[passes]-> skills.st-inspect 'plan approval check, stale or current, and the waive record'
 
   scripts.st-codex-agent-sh -[passes]-> codex 'review request file, answer keys and the nonce markers'
-  codex -[passes]-> scripts.st-codex-agent-sh 'answer JSON between the nonce markers in the Codex tab'
+  codex -[passes]-> scripts.st-codex-agent-sh 'answer JSON between the nonce markers in the Codex session log'
   scripts.st-codex-agent-sh -[passes]-> scripts.st-advisor-sh 'answer JSON in the answer file and the Codex tab line'
   scripts.st-advisor-config-sh -[reads]-> stratum.advisor-json 'mode, model and effort, from the worktree or the main checkout'
   scripts.st-advisor-config-sh -[writes]-> stratum.advisor-json 'mode, model and effort that pass the advisor rules'

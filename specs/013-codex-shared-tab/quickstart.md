@@ -24,7 +24,7 @@ Prerequisites: inside herdr (`HERDR_ENV=1`), `codex` logged in, this repo truste
    Expect: one new tab `Codex` in this workspace. The review runs there. The point's last line is `codex: tab st-codex-<workspace label>`. In the live run the tab was `st-codex-13-codex-shared-tab`.
 2. In the Codex tab, type a request of your own (for example "what does scripts/st-lock.sh do?") and wait for the answer.
    Expect: Codex answers with your normal config. Nothing from Stratum types into the tab.
-3. Run a second point. Expect: the same tab, your conversation still there above the new review, no tab closed.
+3. Run a second point. Expect: the same tab, no tab closed. `/clear` starts a new chat: your conversation leaves the screen and stays in your Codex history.
 4. Start a long turn of your own in the tab, then run a point while it works.
    Expect: nothing typed into the tab. Last line `codex: headless (Codex tab in use)`.
 5. Run a point whose review input asks Codex to run one command that needs the network (for example `git ls-remote origin`). With your normal settings, Codex asks for approval.

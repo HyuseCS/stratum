@@ -220,7 +220,7 @@ model {
       }
     }
     advisor-md = datafile 'specs/NNN-feature/advisor.md' {
-      summary 'One record per advisor run: point, time, input hash, verdict and findings. st-advisor.sh appends it.'
+      summary 'One record per advisor run: point, time, input hash, verdict, findings and reviewer session. st-advisor.sh appends it.'
       metadata {
         data 'specs/NNN-feature/advisor.md'
       }

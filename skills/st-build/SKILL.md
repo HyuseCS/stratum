@@ -57,7 +57,7 @@ Never delete a remote branch: the user does that. If the project is another repo
 
 ## Per story (after its last task)
 
-1. The `stratum:st-review` agent on the story's diff.
+1. The `stratum:st-review` agent on the story's diff. Each review is a new agent, never a resumed one, and its request holds no earlier findings or verdicts.
    Send the story's small-decision list to the advisors: `bash <plugin root>/scripts/st-advisor.sh decisions <feature dir> <list file>`.
 2. For screen work not done by the Design lane, run the `st-impeccable` skill on the changed screens.
 3. Check each finding against the source first (see `/stratum:st`). Send the real, small ones to

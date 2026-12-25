@@ -28,7 +28,7 @@ One block per entry. Header line, then detail lines. Existing headers stay as th
 
 | Entry | Header | Detail lines | Counted as |
 |-------|--------|--------------|-----------|
-| run (existing) | `## <point> \| <ts> \| sha256 <h> \| APPROVED\|REVISE\|BLOCKED` | `summary:`, findings, or `reason:` | Codex run |
+| run (existing) | `## <point> \| <ts> \| sha256 <h> \| APPROVED\|REVISE\|BLOCKED` | `summary:`, findings, or `reason:`, then `session: <id>` when the Codex run gave one | Codex run |
 | round (new) | `## <point> round <n> \| <ts> \| sha256 <h> \| APPROVED\|REVISE\|BLOCKED` | as run | Codex run |
 | continued (existing) | `## <point> \| <ts> \| sha256 <h> \| BLOCKED, user continued` | none | nothing |
 | waive (new) | `## plan \| <ts> \| sha256 <h> \| WAIVED` | `reason: <one line>` | waive line |

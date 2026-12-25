@@ -165,6 +165,7 @@ Appended, never rewritten. Created by the first append.
 summary: <text>                (when Codex answered)
 reason: <reason>               (when the script set BLOCKED)
 - [<severity>] <location>: <claim> Evidence: <evidence>
+session: <uuid>                (last line, when the Codex run gave its session id; not when files or HEAD changed)
 ```
 
 - An empty line goes before a record when the file already has content, never after one, so the

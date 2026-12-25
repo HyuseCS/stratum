@@ -188,7 +188,7 @@ Setup asks for the limit and offers 5. The user can change it later with one com
 - **FR-006**: Each review MUST start only when the PR is ready and each check of its head commit passes. The first review MUST be done by Codex and CodeRabbit through `/stratum:st-advisor`. Later reviews use Codex alone. CodeRabbit gives one finished review per PR number on a machine, never with paid credits. A CodeRabbit run that gave no review is reported, and the next review tries it again (D5, D12, D21).
 - **FR-007**: When Codex is not installed or the advisor mode is `off`, `st-review` MUST take the place of Codex in FR-006, also on a branch with no feature folder (D9).
 - **FR-008**: The review range MUST be the PR's own changes: from the merge base with the newest commit of the base on GitHub to the head commit. The reviewer MUST be told the meaning of "about the PR", to report only such findings, to read the code that uses what the PR changes, and to give each finding a severity (D7, D8).
-- **FR-009**: Each later review MUST also get the list of the glaring issues the loop says it fixed and the last reviewed commit. It MUST report each issue that is still there, and each test or check that the newer commits weaken, skip or delete.
+- **FR-009**: Each review MUST start with an empty context: a new agent or a new Codex chat, never a resumed one. Its request MUST hold no earlier finding or verdict, neither fixed nor dropped ones. The session matches a finding that comes back with the loop record. Each later review MUST also get the last reviewed commit, and it MUST report each test or check that the newer commits weaken, skip or delete (D104).
 
 **Judge**
 

@@ -1,6 +1,6 @@
 # Data model: Shared Codex advisor tab
 
-No database. Three small things live on disk or in herdr.
+No database. Four small things live on disk or in herdr.
 
 ## Advisor tab (herdr agent)
 
@@ -15,15 +15,16 @@ No database. Three small things live on disk or in herdr.
 Rules:
 - At most one per workspace (FR-003). The scripts find it in `herdr agent list` by name, `workspace_id` and `cwd`.
 - The name live with another `workspace_id` or `cwd` is a clash: the point runs headless and says so. The scripts do not touch that agent.
-- In use when `agent_status` is `working` or `blocked` (FR-006).
+- In use when `agent_status` is `working` or `blocked`, or the input box of an open tab holds unsent text or a menu (FR-006).
 - The scripts never close it (FR-004). Only the user does.
 
 States seen by a point:
 
 ```text
 absent  --point-->  started (tab create + agent start)  --> idle --> review turn (working <-> blocked) --> done/idle
-idle/done/unknown --point--> review turn
+idle/done/unknown --point--> /clear (new chat) --> review turn
 working/blocked   --point--> not touched, review runs headless
+review turn --answer from an old chat--> answer dropped, review runs headless
 review turn --tab closed or Codex exits--> point BLOCKED, no headless run (no time limit otherwise)
 ```
 
@@ -51,7 +52,7 @@ Rules:
 
 ## Review snapshot
 
-Text, built twice per review (before the prompt, after the prompt call returns). Never written to disk.
+Text, built twice per review (before the prompt, after the prompt call returns). The first one is also written to `<answer file>.before`, in the temp folder of `st-advisor.sh`, for the headless call. It is gone when the point ends.
 
 | Line | Value |
 |------|-------|

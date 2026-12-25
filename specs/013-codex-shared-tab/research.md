@@ -11,10 +11,10 @@ Checked against herdr 0.9.4 (`herdr agent --help`, `herdr agent get`, `herdr age
 
 ## R2. How the script reads the tab state (FR-006)
 
-- Decision: `herdr agent get <tab name>`, `.result.agent.agent_status`, read once, right after the first snapshot and right before the marker and the prompt (Inspect F9). The 2 s poll that ends a wait (R3) checks only for `agent_not_found`. `answer` and `watch` read the same field.
+- Decision: `herdr agent get <tab name>`, `.result.agent.agent_status`, read once, right after the first snapshot and right before the marker and the prompt (Inspect F9). The 2 s poll that ends a wait (R3) checks only for `agent_not_found`. `answer` and `watch` read the same field. Changed by change 001: in a tab that was already open the status is read two times, with the input box check and /clear in between.
 - Rationale: `agent_status` is `idle`, `working`, `blocked`, `done` or `unknown` (checked live). `working` or `blocked` is in use. `idle`, `done` and `unknown` are free. Reading it last keeps the gap to the prompt as short as it can be: the snapshot hashes files, so it goes first.
 - Alternatives: the status in the `herdr agent list` output of step 1 (older by the time of the snapshot, Inspect F9); `herdr agent wait --until idle` before the prompt (rejected by D3, O6).
-- Limit: herdr cannot see unsent text in the tab, and the user can start a turn in the short gap between the check and the prompt. `herdr agent prompt` returns `agent_blocked` when the tab became blocked in that gap; the script treats that as in use. One `ponytail:` note covers both.
+- Limit: herdr cannot see unsent text in the tab, and the user can start a turn in the short gap between the check and the prompt. `herdr agent prompt` returns `agent_blocked` when the tab became blocked in that gap; the script treats that as in use. One `ponytail:` note covers both. Changed by change 001: the script reads the input box of an open tab one time, and unsent text counts as in use.
 
 ## R3. Waiting on a prompt (FR-009)
 

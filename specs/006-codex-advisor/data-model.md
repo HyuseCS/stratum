@@ -80,8 +80,8 @@ No database. Two files and the answer Codex writes. Exact formats are in
   for `no advisor` lines or bad arguments.
 - Format: an empty line goes before a record when the file already has content, never after one
   (contract section 6).
-- Fields: point, UTC date and time, SHA256 of the input, verdict, then a summary or reason line
-  and one line per finding.
+- Fields: point, UTC date and time, SHA256 of the input, verdict, then a summary or reason line,
+  one line per finding, and `session: <uuid>` when the Codex run gave its session id (not when files or HEAD changed).
 - The header line is the only line that starts with `## `. The latest header line for a point is
   the record that counts (US3 scenario 3).
 - Committed. The lane commits it with its next `st-git` commit (plan.md, Project Structure).

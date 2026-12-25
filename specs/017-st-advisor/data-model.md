@@ -16,6 +16,7 @@ Codex entry (written by `st-advisor.sh review`, same line format as `advisor.md`
 ## review | <UTC time YYYY-MM-DDTHH:MM:SSZ> | sha256 <64 hex of git diff --no-ext-diff --no-color <base> HEAD --, then the plan file when one is given> | APPROVED|REVISE|BLOCKED
 summary: <one line>
 - [CRITICAL|HIGH|MEDIUM|LOW] <location>: <claim> Evidence: <evidence>
+session: <reviewer's Codex session id, only when the run gave one>
 ```
 
 BLOCKED by the script (timeout, malformed answer, files changed, tab ended): `reason: <one line>` in place of the summary and findings.

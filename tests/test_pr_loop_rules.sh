@@ -418,6 +418,17 @@ C6.7	gone	docs/harness/model/skills-tools.c4	eight guard modes
 C6.7	gone	docs/harness/atlas/data.mjs	One push can pass with no question
 C6.7	gone	docs/harness/atlas/SYSTEM.md	One push can pass with no question
 C6.7	gone	docs/harness/atlas/atlas.html	One push can pass with no question
+LT115	pin	skills/st-pr/loop.md	never a resumed one
+LT115	pin	skills/st-pr/loop.md	no earlier findings or
+LT115	pin	skills/st-pr/loop.md	its one finding and your
+LT116	pin	skills/st-pr/loop.md	compare each new finding with
+LT117	pin	agents/st-review.md	Read no other file in
+LT117	gone	agents/st-review.md	the list of fixed issues
+LT117	gone	agents/st-review.md	each fixed issue that is still
+LT117	pin	skills/st-advisor/SKILL.md	start a new one in
+LT118	pin	skills/st-pr/loop.md	whose commit is not in
+LT118	pin	skills/st-pr/loop.md	no reviewer reports it
+LT117	pin	agents/st-review.md	the records there hold earlier
 ROWS
 
 for i in "${!args[@]}"; do

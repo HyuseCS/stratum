@@ -20,6 +20,7 @@ printf '%s\n' "$@" > "$d/argv"
 cat > "$d/prompt"
 o=
 while [ $# -gt 0 ]; do [ "$1" = -o ] && o=$2; shift; done
+[ -e "$d/sid" ] && printf 'session id: %s\n' "$(cat "$d/sid")" >&2
 [ -f "$d/answer" ] && [ -n "$o" ] && cp "$d/answer" "$o"
 [ -e "$d/codexfail" ] && exit 1
 exit 0
@@ -67,10 +68,10 @@ approve() { printf '%s' '{"verdict":"APPROVED","summary":"fine","findings":[]}' 
 adv() { (cd "$proj" && bash "$repo/scripts/st-advisor.sh" "$@"); }
 run() { rm -f "$tmp/argv" "$tmp/prompt"; out=$(adv "$@"); rc=$?; }
 nrec() { cat "$recf" 2>/dev/null | grep -c '^## '; }
-plan_hash() { (cd "$proj/specs/001-demo" && { cat spec.md; awk '/^```/{f=!f} !f&&/^## Validate$/{s=1;next} !f&&/^## /{s=0} !s' plan.md; cat tasks.md; } | sha256sum | cut -d' ' -f1); }
+plan_hash() { (cd "$proj/specs/${1:-001-demo}" && { cat spec.md; awk '/^```/{f=!f} !f&&/^## Validate$/{s=1;next} !f&&/^## /{s=0} !s' plan.md; cat tasks.md; } | sha256sum | cut -d' ' -f1); }
 setmode() { printf '%s' "$1" > "$mf"; }
 setrisk() { printf '{"risk": "%s"}' "$1" > "$proj/.stratum/state.json"; }
-rline() { printf 'Point: plan, round %s of 3 of a talk with another advisor. The views so far are below. For each open point, agree, or keep your view and give the reason.\n' "$1"; }
+rline() { printf 'Point: %s, round %s of 3 of a talk with another advisor. The views so far are below. For each open point, agree, or keep your view and give the reason.\n' "${2:-plan}" "$1"; }
 calls_ok() { if [ "$1" = 1 ]; then [ -f "$tmp/argv" ] && [ "$(nrec)" = $((n0 + 1)) ]; else [ ! -e "$tmp/argv" ] && [ "$(nrec)" = "$n0" ]; fi; }
 
 matrix="plan high both
@@ -153,7 +154,7 @@ check "(e) mode auto2: BLOCKED: bad advisor.json, no Codex, one record" '[ $rc =
 setmode '{"mode": "auto"}'
 setrisk normal
 approve
-dline="Point: diff. Review the changes in git diff $first..HEAD (run it yourself): hidden regressions and broken rules of the project's constitution. Do not build or fix."
+dline="Point: diff. Review the changes in git diff $first..HEAD -- ':(top,exclude,glob)**/specs/*/advisor.md' (run it yourself): hidden regressions and broken rules of the project's constitution. Do not build or fix."
 run diff specs/001-demo "$first"
 check "(f) diff auto normal: Point line names the base, Codex runs, record is ## diff" 'grep -qxF "$dline" "$tmp/prompt" && grep -q "^## diff | " "$recf"'
 realgit=$(command -v git)
@@ -271,23 +272,36 @@ printf '{"tokens":"x"}' > "$tmp/user/auth.json"
 out=$(cd "$proj" && CODEX_HOME="$tmp/user" bash "$repo/scripts/st-advisor.sh" codex-home); rc=$?
 check "(M1) codex-home: usage line without codex-home, exit 2, no Stratum Codex home folder" '[ $rc = 2 ] && [[ "$(head -n1 <<<"$out")" == "usage:"* ]] && [[ "$(head -n1 <<<"$out")" != *codex-home* ]] && [ ! -e "$tmp/state/stratum/codex-home" ]'
 
+export SID=01a2a8ae-0000-7000-8000-000000000001
 cat > "$tmp/logw.py" <<'PY'
 import json, os, re, sys
 d = os.environ["FAKE_DIR"]
+sid = os.environ["SID"]
 mode = sys.argv[1]
-pf = re.search(r"request in (\S+) and follow it", open(os.path.join(d, "h.args")).read()).group(1)
+ask = open(os.path.join(d, "h.args")).read().split("\n")[3]
+pf = re.search(r"request in (\S+) and follow it", ask).group(1)
 nonce = re.findall(r"ST-ADVISOR-BEGIN-([0-9a-f]{12})", open(pf).read())[-1]
-if mode == "aborted":
-    recs = [
-        {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": f"Read the review request in {pf} and follow it. Change no file."}]}},
-        {"type": "event_msg", "payload": {"type": "turn_aborted", "reason": "interrupted"}},
+def sent(text):
+    return [
+        {"type": "response_item", "payload": {"type": "message", "role": "user", "content": [{"type": "input_text", "text": text}]}},
+        {"type": "event_msg", "payload": {"type": "item_completed", "thread_id": sid, "turn_id": "01a2a8ae-0000-7000-8000-000000000002", "item": {"type": "UserMessage", "id": "01a2a8ae-0000-7000-8000-000000000003", "content": [{"type": "text", "text": text, "text_elements": []}]}}},
     ]
+recs = [{"type": "session_meta", "payload": {"session_id": sid, "id": sid, "cli_version": "0.180.0"}}]
+if mode == "oldchat":
+    recs += sent("Read the review request in /old/prompt and follow it. Change no file.")
+recs += sent(ask)
+if mode == "aborted":
+    recs.append({"type": "event_msg", "payload": {"type": "turn_aborted", "reason": "interrupted"}})
 else:
     if mode == "nomarkers":
         msg = "some text without the markers"
     else:
-        msg = f"ST-ADVISOR-BEGIN-{nonce}\n" + open(os.path.join(d, "answer")).read().rstrip("\n") + f"\nST-ADVISOR-END-{nonce}"
-    recs = [{"type": "event_msg", "payload": {"type": "task_complete", "last_agent_message": msg}}]
+        if mode == "oldchat":
+            answer = '{"verdict":"REVISE","summary":"OLDTAB","findings":[{"claim":"c","evidence":"e","location":"l","severity":"LOW"}]}'
+        else:
+            answer = open(os.path.join(d, "answer")).read().rstrip("\n")
+        msg = f"ST-ADVISOR-BEGIN-{nonce}\n{answer}\nST-ADVISOR-END-{nonce}"
+    recs.append({"type": "event_msg", "payload": {"type": "task_complete", "last_agent_message": msg}})
 out = os.path.join(os.environ["CODEX_HOME"], "sessions", "2026", "11", "09")
 os.makedirs(out, exist_ok=True)
 with open(os.path.join(out, f"rollout-{nonce}.jsonl"), "w") as f:
@@ -303,6 +317,7 @@ hs=$(cat "$d/hstatus" 2>/dev/null)
 hs=${hs:-idle}
 case "$1 $2" in
   "agent list")
+    [[ $m = clear*-other ]] && printf 'new\n' > "$d/proj/new.txt"
     e=
     [ -e "$d/htab" ] && e="{\"name\":\"st-codex-demo\",\"workspace_id\":\"$HERDR_WORKSPACE_ID\",\"cwd\":\"$(pwd -P)\",\"tab_id\":\"w1:t2\",\"agent_status\":\"$hs\"}"
     [ -e "$d/helsewhere" ] && e="${e:+$e,}{\"name\":\"st-codex-demo\",\"workspace_id\":\"wOther\",\"cwd\":\"$(pwd -P)\",\"tab_id\":\"w9:t1\",\"agent_status\":\"idle\"}"
@@ -323,11 +338,20 @@ case "$1 $2" in
     [ -e "$d/hnows" ] && echo '{"result":{"workspaces":[]}}' || echo "{\"result\":{\"workspaces\":[{\"workspace_id\":\"$HERDR_WORKSPACE_ID\",\"label\":\"${lab:-demo}\"}]}}" ;;
   "tab create") tws=$HERDR_WORKSPACE_ID; [ -e "$d/htabws" ] && tws=wOther; echo "{\"result\":{\"tab\":{\"tab_id\":\"w1:t2\",\"workspace_id\":\"$tws\"},\"root_pane\":{\"pane_id\":\"w1:p2\"}}}" ;;
   "agent start") echo '{"result":{"agent":"codex","name":"st-codex-demo","pane_id":"w1:p2"}}' ;;
-  "agent prompt") printf '%s\n' "$@" > "$d/h.args"
+  "agent prompt")
+    [ "$4" = /clear ] && {
+      [[ $m = clear*writes ]] && printf 'new\n' > "$d/proj/new.txt"
+      [[ $m = clear*-nogit ]] && mv "$d/proj/.git" "$d/gitaway"
+      [[ $m = clear*-nohead ]] && mv "$d/proj/.git/HEAD" "$d/gitaway"
+      [[ $m = clearworking* ]] && printf working > "$d/hstatus"
+      [[ $m = clearfails* ]] && { echo '{"error":{"code":"agent_prompt_failed","message":"clear failed"}}'; exit 1; }
+      echo '{"result":{}}'; exit 0; }
+    printf '%s\n' "$@" > "$d/h.args"
     [ "$m" = gone ] && { echo '{"error":{"code":"agent_not_found","message":"agent st-codex-demo not found"}}'; exit 1; }
     [ "$m" = writes ] && printf 'new\n' > "$d/proj/new.txt"
     [ -e "$d/nolog" ] || python3 -I "$d/logw.py" "$m"; echo '{"result":{"state":"done"}}' ;;
   "agent read")
+    case "$*" in *" --format ansi") printf '\e[0m\e[1m\e[38;2;230;240;255m\e[48;2;30;30;30m›\e[0m\e[38;2;230;240;255m\e[48;2;30;30;30m \e[0m\e[2m\e[38;2;230;240;255m\e[48;2;30;30;30mAsk Codex to do anything\e[0m\r\n'; exit 0 ;; esac
     r=$(( $(cat "$d/hread.n" 2>/dev/null || echo 0) + 1 )); echo "$r" > "$d/hread.n"
     if [ -e "$d/hfixture" ]; then
       cat "$d/hfixture"
@@ -375,10 +399,10 @@ rm -rf "$tmp/state/stratum/codex-tabs"
 hrun nofolder
 check "(M2) tab path: no --env in herdr calls, record under codex-tabs, last line names the tab" '[ $rc = 0 ] && ! grep -q -- "--env" "$tmp/herdr.log" && [ -f "$tmp/state/stratum/codex-tabs/st-codex-demo" ] && [ "$(tail -n1 <<<"$out")" = "codex: tab st-codex-demo" ]'
 hreset
-rm -f "$tmp/herdr.log"
+rm -f "$tmp/herdr.log" "$tmp/argv"
 printf '%s' nofolder > "$tmp/hmode"
 for fd in 001-demo 002-count; do (cd "$proj" && PATH="$tmp/hbin2:$PATH" HERDR_ENV=1 HERDR_WORKSPACE_ID=$ws bash "$repo/scripts/st-advisor.sh" plan "specs/$fd" >/dev/null); done
-check "(M3) two feature folders: both agent start lines name st-codex-demo" '[ "$(grep -c "^agent start st-codex-demo --kind codex" "$tmp/herdr.log")" = 2 ]'
+check "(M3) two feature folders: both agent start lines name st-codex-demo" '[ "$(grep -c "^agent start st-codex-demo --kind codex" "$tmp/herdr.log")" = 2 ] && [ ! -e "$tmp/argv" ]'
 hreset
 touch "$tmp/htab"
 printf '%s' working > "$tmp/hstatus"
@@ -389,7 +413,7 @@ touch "$tmp/htab"
 mkdir -p "$tmp/state/stratum/codex-tabs"
 printf 'w1:t2\n-m\nold\n' > "$tmp/state/stratum/codex-tabs/st-codex-demo"
 hrun nofolder
-check "(M5) tab idle, record differs: the settings line is in the output" 'grep -qxF "codex: the Codex tab runs with -m old, advisor.json asks for Codex defaults. Close the tab to apply." <<<"$out"'
+check "(M5) tab idle, record differs: the settings line is in the output" 'grep -qxF "codex: the Codex tab runs with -m old, advisor.json asks for Codex defaults. Close the tab to apply." <<<"$out" && [ ! -e "$tmp/argv" ]'
 hreset
 h=$(plan_hash)
 approve
@@ -520,7 +544,7 @@ for pair in 'stratum|st-codex-stratum' 'Stratum Main!|st-codex-stratum-main-' 'a
   printf '%s' "${pair%%|*}" > "$tmp/hlabel"
   hrun nofolder
   got=$(sed -n 's/^agent start \([^ ]*\) .*/\1/p' "$tmp/herdr.log" 2>/dev/null | head -n1)
-  check "(M16) label ${pair%%|*}: agent start ${pair#*|}" '[ "$got" = "${pair#*|}" ]'
+  check "(M16) label ${pair%%|*}: agent start ${pair#*|}" '[ "$got" = "${pair#*|}" ] && [ ! -e "$tmp/argv" ]'
 done
 mbr=$(git -C "$proj" symbolic-ref --short HEAD)
 for c in 'M30a|stratum|worker-f77|st-codex-worker-f77' 'M30b|abcdefghijklmnopqrstuvwxyz0123456789ABCD|worker-f77|st-codex-worker-f77' 'M30c|stratum|worker-Foo|st-codex-stratum' 'M30d|stratum|worker-abcdefghijklmnopqrstuvwxy|st-codex-worker-abcdefghijklmnop'; do
@@ -531,7 +555,7 @@ for c in 'M30a|stratum|worker-f77|st-codex-worker-f77' 'M30b|abcdefghijklmnopqrs
   got=$(sed -n 's/^agent start \([^ ]*\) .*/\1/p' "$tmp/herdr.log" 2>/dev/null | head -n1)
   git -C "$proj" checkout -q "$mbr"
   git -C "$proj" branch -q -D "$cbr"
-  check "($cid) branch $cbr, label $clab: agent start $cexp" '[ "$got" = "$cexp" ]'
+  check "($cid) branch $cbr, label $clab: agent start $cexp" '[ "$got" = "$cexp" ] && [ ! -e "$tmp/argv" ]'
 done
 printf '%s\n' f94 > "$tmp/mtarget"
 for c in 'M31a|stratum-94|file:f94|st-codex-worker-f94' 'M31b|stratum-94|none|st-codex-stratum' 'M31c|stratum-94|link|st-codex-stratum' 'M31d|worker-zzz|file:f77|st-codex-worker-f77'; do
@@ -545,13 +569,13 @@ for c in 'M31a|stratum-94|file:f94|st-codex-worker-f94' 'M31b|stratum-94|none|st
   rm -f "$proj/.stratum/worker"
   git -C "$proj" checkout -q "$mbr"
   git -C "$proj" branch -q -D "$cbr"
-  check "($cid) branch $cbr, marker $cmk: agent start $cexp" '[ "$got" = "$cexp" ]'
+  check "($cid) branch $cbr, marker $cmk: agent start $cexp" '[ "$got" = "$cexp" ] && [ ! -e "$tmp/argv" ]'
 done
 printf '%s' '~' > "$tmp/hlabel"
 touch "$tmp/hnows"
 hrun nofolder
 got=$(sed -n 's/^agent start \([^ ]*\) .*/\1/p' "$tmp/herdr.log" 2>/dev/null | head -n1)
-check "(M16) no workspace entry for the id: agent start st-codex-wq9" '[ "$got" = st-codex-wq9 ]'
+check "(M16) no workspace entry for the id: agent start st-codex-wq9" '[ "$got" = st-codex-wq9 ] && [ ! -e "$tmp/argv" ]'
 hreset
 touch "$tmp/helsewhere"
 hrun nofolder
@@ -589,6 +613,30 @@ hreset
 hrun aborted
 check "(M28) Esc in the Codex tab: first line BLOCKED: the review was stopped in the Codex tab, exit 1, codex exec not run" '[ $rc = 1 ] && [ "$(head -n1 <<<"$out")" = "BLOCKED: the review was stopped in the Codex tab" ] && [ ! -e "$tmp/argv" ]'
 hreset
+approve
+for c in 'clearworking|Codex tab in use' 'clearfails|Codex tab failed'; do
+  touch "$tmp/htab"
+  hrun "${c%%|*}-writes"
+  check "(M33) open tab, ${c%%|*}, /clear changes a file: BLOCKED with the file, exit 1, no APPROVED, no review request" '[ $rc = 1 ] && grep -qxF "BLOCKED: files or HEAD changed during the review: new.txt" <<<"$out" && ! grep -q APPROVED <<<"$out" && [ -f "$proj/new.txt" ] && grep -q "^agent prompt st-codex-demo /clear$" "$tmp/herdr.log" && [ ! -e "$tmp/h.args" ]'
+  rm -f "$proj/new.txt"
+  hreset
+  touch "$tmp/htab"
+  hrun "${c%%|*}"
+  check "(M34) open tab, ${c%%|*}, no file change: codex exec runs, APPROVED, last line says ${c#*|}" '[ $rc = 0 ] && [ -f "$tmp/argv" ] && grep -qxF "APPROVED sha256 $h" <<<"$out" && [ "$(tail -n1 <<<"$out")" = "codex: headless (${c#*|})" ] && grep -q "^agent prompt st-codex-demo /clear$" "$tmp/herdr.log" && [ ! -e "$tmp/h.args" ]'
+  hreset
+  touch "$tmp/htab"
+  hrun "${c%%|*}-other"
+  check "(M35) open tab, ${c%%|*}, a file changes before the snapshot of the tab script and none after it: codex exec runs, APPROVED, last line says ${c#*|}" '[ $rc = 0 ] && [ -f "$proj/new.txt" ] && [ -f "$tmp/argv" ] && grep -qxF "APPROVED sha256 $h" <<<"$out" && [ "$(tail -n1 <<<"$out")" = "codex: headless (${c#*|})" ] && grep -q "^agent prompt st-codex-demo /clear$" "$tmp/herdr.log" && [ ! -e "$tmp/h.args" ]'
+  rm -f "$proj/new.txt"
+  hreset
+done
+for c in 'clearworking-nogit|.git' 'clearfails-nohead|.git/HEAD'; do
+  touch "$tmp/htab"
+  hrun "${c%%|*}"
+  check "(M36) open tab, ${c%%|*}, /clear takes ${c#*|} away: BLOCKED: cannot read git status, exit 1, no APPROVED, no review request" '[ $rc = 1 ] && grep -qxF "BLOCKED: cannot read git status" <<<"$out" && ! grep -q APPROVED <<<"$out" && [ ! -e "$proj/${c#*|}" ] && grep -q "^agent prompt st-codex-demo /clear$" "$tmp/herdr.log" && [ ! -e "$tmp/h.args" ]'
+  mv "$tmp/gitaway" "$proj/${c#*|}"
+  hreset
+done
 setmode '{"mode": "codex"}'
 approve
 br=$(git -C "$proj" symbolic-ref HEAD)
@@ -618,5 +666,61 @@ rrun writes
 check "(R5) review, Codex writes a file in the tab: BLOCKED with the file, exit 1, BLOCKED entry in the branch record" '[ $rc = 1 ] && [ "$(head -n1 <<<"$out")" = "BLOCKED: Codex changed files during the review: new.txt" ] && grep -qE "^## review \| [^|]+ \| sha256 [0-9a-f]{64} \| BLOCKED$" "$rrecf"'
 rm -f "$proj/new.txt"
 hreset
+
+kept="codex: headless (Codex tab kept an old chat)"
+hid=01a2a8ae-0000-7000-8000-00000000000c
+printf '%s' "$hid" > "$tmp/sid"
+lastrec() { tac "$recf" | sed '/^## /q' | tac; }
+reced() { [ "$(lastrec | tail -n +2)" = "$1" ] && lastrec | head -n1 | grep -qE "^## plan \| [^|]+ \| sha256 $h \| $2$"; }
+fast() { PATH="$tmp/nosleep:$PATH" hrun "$1"; }
+mkdir "$tmp/sb"
+cp -r "$root/scripts" "$tmp/sb/scripts"
+sed -i 's/^  rc=0$/  rc=0 SECONDS=600/' "$tmp/sb/scripts/st-advisor.sh"
+check "T-B3 setup: the copied advisor starts the tab run with SECONDS=600" '[ "$(grep -cx "  rc=0 SECONDS=600" "$tmp/sb/scripts/st-advisor.sh")" = 1 ]'
+approve
+touch "$tmp/htab"
+fast oldchat
+check "T-B1 open tab keeps an old chat: codex exec runs, last line says so, the record holds the headless verdict, no OLDTAB" '[ $rc = 0 ] && [ -f "$tmp/argv" ] && [ "$(tail -n1 <<<"$out")" = "$kept" ] && [ "$(lastrec | sed -n 2p)" = "summary: fine" ] && lastrec | head -n1 | grep -qE "\| sha256 $h \| APPROVED$" && ! grep -q OLDTAB "$recf" && ! grep -q OLDTAB <<<"$out"'
+want=$(printf 'summary: fine\nsession: %s' "$hid")
+check "T-B4 after the old chat the record ends with the headless session id, not the tab id" 'reced "$want" APPROVED'
+sr="$tmp/sb" fast oldchat
+check "T-B3 old chat after 600 s: a new time budget, codex exec runs, verdict recorded" '[ $rc = 0 ] && [ -f "$tmp/argv" ] && [ "$(tail -n1 <<<"$out")" = "$kept" ] && grep -qxF "APPROVED sha256 $h" <<<"$out"'
+sr="$tmp/sb" fast nomarkers
+check "T-B3 (keep) no session log after 600 s: no new time budget, BLOCKED: timed out, codex exec not run" '[ $rc = 1 ] && grep -qxF "BLOCKED: timed out" <<<"$out" && [ ! -e "$tmp/argv" ]'
+rm -f "$tmp/answer"
+fast oldchat
+check "T-B2 old chat and codex writes no answer: BLOCKED: empty answer, no OLDTAB in the output or the record" '[ $rc = 1 ] && grep -qxF "BLOCKED: empty answer" <<<"$out" && [ -f "$tmp/argv" ] && [ "$(tail -n1 <<<"$out")" = "$kept" ] && ! grep -q OLDTAB <<<"$out" && ! grep -q OLDTAB "$recf"'
+approve
+want=$(printf 'summary: fine\nsession: %s' "$SID")
+for t in open new; do
+  hreset
+  [ $t = open ] && touch "$tmp/htab"
+  fast folder
+  check "T-B4 review in $t tab: the record ends with session: and the id of the log, the runner line is last" '[ $rc = 0 ] && [ ! -e "$tmp/argv" ] && reced "$want" APPROVED && [ "$(tail -n1 <<<"$out")" = "codex: tab st-codex-demo" ]'
+done
+hreset
+rm -f "$proj/specs/002-count/advisor.md"
+printf '%s' '{"verdict":"REVISE","summary":"s","findings":[{"claim":"c","evidence":"e","location":"l","severity":"MEDIUM"}]}' > "$tmp/answer"
+h=$(plan_hash 002-count)
+run plan specs/002-count
+last=$(tail -n1 "$proj/specs/002-count/advisor.md")
+run check plan specs/002-count; got="$rc $out"
+run count specs/002-count; got+="; $out"
+run waive plan specs/002-count "later"; got+="; $rc $(head -n1 <<<"$out")"
+run count specs/002-count; got+="; $out"
+check "T-B6 a REVISE (MEDIUM) plan record with the session line: check plan, count and waive as before" '[ "$last" = "session: $hid" ] && [ "$got" = "0 REVISE sha256 $h; advisor calls: codex 1, waived 0, /advisor 0; 0 WAIVED sha256 $h; advisor calls: codex 1, waived 1, /advisor 0" ]'
+body() { tail -n +5 "$tmp/prompt"; }
+approve
+run round plan specs/001-demo 3 "$tmp/views.txt"
+want=$(rline 3; printf '%s\n' "This is the last round. For every open point, propose a compromise aimed at the best result, one finding per compromise." "Inputs: specs/001-demo/spec.md, specs/001-demo/plan.md, specs/001-demo/tasks.md" VIEWONE)
+check "T-B8 plan round 3: the two round lines, the Inputs line, then the views" '[ $rc = 0 ] && [ "$(body)" = "$want" ]'
+run round change specs/001-demo 1 "$tmp/views.txt"
+want=$(rline 1 change; printf '%s\n' "Inputs: specs/001-demo/spec.md, the change plan that the views name" VIEWONE)
+check "T-B8 change round 1: the round line, the Inputs line, then the views" '[ $rc = 0 ] && [ "$(body)" = "$want" ]'
+for p in diff test decisions; do
+  run round $p specs/001-demo 1 "$tmp/views.txt"
+  want=$(rline 1 $p; echo VIEWONE)
+  check "T-B8 (keep) $p round 1: the round line, then the views, no Inputs line" '[ $rc = 0 ] && [ "$(body)" = "$want" ]'
+done
 check "no repo writes" '[ "$(repo_files)" = "$repo_before" ]'
 exit $fail

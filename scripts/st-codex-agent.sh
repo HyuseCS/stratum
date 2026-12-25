@@ -23,6 +23,10 @@ for l in sys.stdin:
     break' "$@"
 }
 hd() { out=$(herdr "$@" 2>&1) || die "ERROR: $(head -n1 <<<"$out")"; }
+idle() {
+  hd agent get "$name"
+  case $(jget result agent agent_status <<<"$out") in working|blocked) die "codex: tab in use" 3 ;; esac
+}
 # ponytail: polls agent get every 2 s, so a closed tab is seen up to 2 s late; use a herdr event if herdr adds one
 hw() {
   local f p r
@@ -94,9 +98,18 @@ else
 fi
 
 before=$(snap) || die "ERROR: cannot read git status in $root"
-hd agent get "$name"
-# ponytail: herdr cannot see text typed but not sent in the tab, a point may type after it; check the pane input if herdr exposes it
-case $(jget result agent agent_status <<<"$out") in working|blocked) die "codex: tab in use" 3 ;; esac
+printf '%s\n' "$before" > "$af.before" || die "ERROR: cannot write $af.before"
+idle
+# ponytail: a user who types between the input check and the review prompt still mixes into it, the log check then ends it as an old chat; lock the input if herdr adds that
+if [ -n "$tab" ]; then
+  out=$(herdr agent read "$name" --source recent-unwrapped --lines 20 --format ansi 2>/dev/null) && python3 -I -c '
+import re, sys
+c, on, b = r"\x1b\[[\d;:]*m", r"\x1b\[[34](?:\d|8;5;\d+|8;2(?:;\d+){3})m", r"\s\u2800-\u28ff"
+box = re.findall(rf"(?m)^(?:{c})*[›»].*", sys.stdin.read())
+sys.exit(not box or not re.match(rf"(?:{c})*\x1b\[1m(?:{on})*[›»](?:{c}|[{b}])*\x1b\[2m(?:{on}|[{b}])*[^{b}\x1b]", box[-1]))' <<<"$out" || die "codex: tab in use" 3
+  hd agent prompt "$name" /clear
+  idle
+fi
 mark
 
 nonce=$(od -An -N6 -tx1 /dev/urandom | tr -d ' \n')
@@ -117,7 +130,7 @@ after=$(snap) || die "BLOCKED: cannot read git status in $root" 4
 # ponytail: fixed 15 tries for the log to show the answer, raise it if quickstart L3 measures a longer lag
 for _ in {1..15}; do
   python3 -I -c '
-import glob, json, os, sys
+import glob, json, os, re, sys
 root, pf, n, af = sys.argv[1:]
 t0 = os.stat(pf).st_mtime_ns
 ask = "Read the review request in " + pf + " and follow it."
@@ -125,6 +138,7 @@ best = None
 stop = False
 for p in glob.glob(os.path.join(glob.escape(root), "**", "rollout-*.jsonl"), recursive=True):
     asked = False
+    first = sid = None
     try:
         if os.stat(p).st_mtime_ns < t0:
             continue
@@ -137,6 +151,8 @@ for p in glob.glob(os.path.join(glob.escape(root), "**", "rollout-*.jsonl"), rec
                 q = d.get("payload") if isinstance(d, dict) else None
                 if not isinstance(q, dict):
                     continue
+                if first is None and d.get("type") == "event_msg" and q.get("type") in ("task_complete", "turn_aborted"):
+                    first = ""
                 m = q.get("last_agent_message")
                 if d.get("type") == "event_msg" and q.get("type") == "task_complete" and isinstance(m, str):
                     ls = m.split("\n")
@@ -144,7 +160,11 @@ for p in glob.glob(os.path.join(glob.escape(root), "**", "rollout-*.jsonl"), rec
                     e = max((i for i, x in enumerate(k) if x == "ST-ADVISOR-END-" + n), default=-1)
                     b = max((i for i, x in enumerate(k[:e]) if x == "ST-ADVISOR-BEGIN-" + n), default=-1) if e > 0 else -1
                     if b >= 0:
-                        best = "\n".join(ls[b + 1:e])
+                        best = "\n".join(ls[b + 1:e]), first, sid
+                elif first is None and d.get("type") == "event_msg" and q.get("type") == "item_completed" and isinstance(q.get("item"), dict) and q["item"].get("type") == "UserMessage":
+                    c = q["item"].get("content")
+                    first = "".join(x["text"] for x in (c if isinstance(c, list) else []) if isinstance(x, dict) and isinstance(x.get("text"), str))
+                    sid = q.get("thread_id")
                 elif d.get("type") == "response_item" and q.get("type") == "message" and q.get("role") == "user" and isinstance(q.get("content"), list):
                     asked = asked or any(isinstance(c, dict) and isinstance(c.get("text"), str) and ask in c["text"] for c in q["content"])
                 elif asked and d.get("type") == "event_msg" and q.get("type") == "turn_aborted":
@@ -152,13 +172,19 @@ for p in glob.glob(os.path.join(glob.escape(root), "**", "rollout-*.jsonl"), rec
     except OSError:
         continue
 if best is not None:
+    text, first, sid = best
+    if first != ask + " Change no file.":
+        sys.exit(3)
     with open(af, "w", encoding="utf-8", newline="") as f:
-        f.write(best)
+        f.write(text)
+    if re.fullmatch("[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", str(sid)):
+        print("codex: session " + sid)
     sys.exit(0)
 sys.exit(2 if stop else 1)' "${CODEX_HOME:-$HOME/.codex}/sessions" "$pf" "$nonce" "$af"
   case $? in
     0) echo "codex: tab $name"; exit 0 ;;
     2) die "BLOCKED: the review was stopped in the Codex tab" 4 ;;
+    3) die "codex: old session" 7 ;;
   esac
   sleep 1
 done
