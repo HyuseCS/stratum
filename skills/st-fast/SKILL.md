@@ -19,7 +19,7 @@ to `/stratum:st-full`.
    pass. A test still red after 2 tries goes to a new `stratum:st-build` agent for a debug try, with both failure outputs and the advisor's answer
    first if one is set (`/advisor`): root cause or rabbit hole?
 4. Verify with `bash <plugin root>/scripts/st-verify.sh '<test command>' <files touched>` (see `/stratum:st`). If an
-   advisor is set, consult it on the diff: hidden regressions? Handle its notes like findings.
+   advisor is set, consult it on the diff: hidden regressions? Give it the diff of step 5. Handle its notes like findings.
    Run `st-verify.sh` for a `[lock]` test as a Bash call with timeout 600000 ms from the first try. A `FAIL test exited 75` with a `lock: waited ... ran nothing` line is a lock timeout: run the same command again, at most 2 more times, and do not send it to `stratum:st-build`. A lock timeout is not a try. After the third timeout, stop and report the line.
    At the end of the change, send the small-decision list to `/advisor` if one is set. A decision it sends to the user is undone if the user says no.
 5. Start the `stratum:st-review` agent with the change plan path and the change's uncommitted diff,
