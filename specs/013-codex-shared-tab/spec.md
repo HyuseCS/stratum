@@ -16,7 +16,7 @@ The orchestrator opens one Codex tab in the user's workspace for advisor reviews
 
 **Why this priority**: This is the problem #75 reports. Today the user must open a second Codex tab.
 
-**Independent Test**: In herdr, run an advisor point, then type a request in the tab and get an answer, then run a second point with a changed model, and check the tab and the user's conversation are still there.
+**Independent Test**: In herdr, run an advisor point, then type a request in the tab and get an answer, then run a second point with a changed model, and check the tab is still there and the user's conversation is still in the Codex history.
 
 **Acceptance Scenarios**:
 
@@ -63,7 +63,7 @@ When the tab opens, the orchestrator starts watching it. If Codex stops on a per
 
 ### Edge Cases
 
-- Text the user typed in the tab but did not send cannot be seen by the script. A point may type after it. This limit is marked as a deliberate shortcut.
+- Text the user typed in the tab but did not send: the script reads the input box of an open tab, types nothing and runs the review in the background. A user who types between that check and the review prompt still mixes into it; the log check then drops the answer and runs the review in the background. This limit is marked as a deliberate shortcut.
 - The tab is blocked on a prompt from the user's own turn when a point comes: the point treats the tab as in use and runs the review in the background.
 - The project folder is not trusted in the user's Codex: the trust screen at start is a prompt like any other, so it goes to the user (trusting a folder changes the user's Codex config).
 - Not inside herdr: the review runs in the background as today.
@@ -80,13 +80,13 @@ When the tab opens, the orchestrator starts watching it. If Codex stops on a per
 - **FR-003**: There MUST be at most one advisor tab per herdr workspace, named `st-codex-<workspace label>` and shared by every feature. The label is lowercased, every character outside `a-z0-9_-` becomes `-`, and it is cut so the name has at most 32 characters; a label with no letter or digit uses the lowercased workspace id. When that name is live in another workspace or folder, the point MUST run the review in the background and say so (D10).
 - **FR-004**: The advisor scripts MUST never close the advisor tab.
 - **FR-005**: When the model or effort differs from the values the tab started with, the point MUST keep the tab and print one line telling the user to close the tab to apply the new values.
-- **FR-006**: Before it sends a review prompt, the script MUST check the tab's state; when the tab is working or blocked, it MUST NOT type into it and MUST run the review in the background, reporting `codex: headless (Codex tab in use)`.
+- **FR-006**: Before it sends a review prompt, the script MUST check the tab's state and, in a tab that was already open, its input box; when the tab is working or blocked, or the box holds unsent text or a menu, it MUST NOT type into it and MUST run the review in the background, reporting `codex: headless (Codex tab in use)`. In an open tab it MUST start a new chat with `/clear` first. An answer to a review that was not the first request of its session MUST be dropped and the review run in the background, reporting `codex: headless (Codex tab kept an old chat)`.
 - **FR-007**: Every advisor prompt MUST say that Codex reviews only and changes no file. The advisor section of the st-build skill MUST say the same, and that the user may use the tab for their own work.
 - **FR-008**: Each review in the tab MUST record the project's changed and untracked files, with a hash of each, before and after the turn. Any difference MUST end the point BLOCKED with the changed files listed and nothing reverted.
 - **FR-009**: When Codex stops on a prompt during a review, the script MUST keep waiting for the review's answer instead of failing or falling back to the background.
 - **FR-010**: There MUST be a command the orchestrator uses to send an answer key to the advisor tab.
 - **FR-011**: The st-build skill MUST tell the orchestrator to start watching the advisor tab as soon as it exists, to approve only reads and read-only commands, never a write, delete, git change, install, `.env` or secret, and to bring every other prompt to the user with the exact screen text.
-- **FR-012**: A review in the tab MUST have no time limit. When the tab ends during a review (the user closes it or Codex exits), the point MUST end BLOCKED with that reason. Once a review has started in the tab, the point MUST NOT run it in the background (D11).
+- **FR-012**: A review in the tab MUST have no time limit. When the tab ends during a review (the user closes it or Codex exits), the point MUST end BLOCKED with that reason. Once a review has started in the tab, the point MUST NOT run it in the background (D11), except when its answer came from an old chat (FR-006).
 
 ### Key Entities
 
@@ -97,7 +97,7 @@ When the tab opens, the orchestrator starts watching it. If Codex stops on a per
 
 ### Measurable Outcomes
 
-- **SC-001**: The user can hold a conversation in the advisor tab between two advisor points, and the tab and that conversation are still there after both points.
+- **SC-001**: The user can hold a conversation in the advisor tab between two advisor points, and after both points the tab is still there and that conversation is still in the Codex history; it leaves the screen at the next point.
 - **SC-002**: 100% of reviews that change a file end BLOCKED with the file named; 0 files are reverted by the advisor.
 - **SC-003**: In the live run, one real prompt during a review, made by asking the review for something that needs approval (for example a command that needs the network), reaches the orchestrator through the watch and is handled by the rule: approved when on the allow list, else brought to the user with the exact text. The approve key path is covered by the stub tests (D12).
 - **SC-004**: 0 advisor prompts are typed into the tab while the user's turn is running.
@@ -107,7 +107,7 @@ When the tab opens, the orchestrator starts watching it. If Codex stops on a per
 
 - The user's Codex trusts the projects they use (true today for this repo and v2-veent).
 - With the user's normal settings, Codex reads files without asking, so a prompt during a review asks for more than reading.
-- herdr reports an agent as idle, working or blocked, and cannot report unsent input.
+- herdr reports an agent as idle, working or blocked, and its status does not report unsent input, so the script reads the input box from the screen.
 - The orchestrator can watch the tab with a background monitor while the point runs.
 - The exact Codex prompt text is unknown until the live run; the live run's prompt text is saved into the tests.
 - Advisor mode `codex` at the end-of-Build diff point (handoff Q1) is out of scope.

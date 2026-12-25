@@ -101,7 +101,7 @@ and says so.
 **Acceptance Scenarios**:
 
 1. **Given** a tab review whose answer holds backticks, `"` and `\`, **When** the review ends, **Then** the recorded answer is exactly the text Codex wrote.
-2. **Given** two reviews in the same Codex session, **When** the second ends, **Then** its own answer is read, not the first one.
+2. **Given** a session log with a later request and answer after this review's, **When** the review ends, **Then** its own answer is read, not the later one.
 3. **Given** a tab review whose answer is in no session log, **When** the review ends, **Then** the review runs headless and the line says `codex: headless (no session log)`.
 4. **Given** the headless run also fails, **When** it ends, **Then** the point is BLOCKED and the user decides, as today.
 
@@ -115,7 +115,7 @@ and says so.
 - A heredoc in a quoted string that only looks like a commit (for example in `echo`): it is not a `git commit` and is not denied.
 - The dialog redraws while the orchestrator judges it: if only lines outside the dialog changed, the answer goes through. If the dialog changed, it is refused.
 - Codex writes the session log some time after the tab shows idle: the reader tries 15 times, 1 s apart, before it counts the log as missing.
-- The headless rerun has less than 60 s of the time budget left: it does not start and the point is BLOCKED (`timed out`), as today.
+- The headless rerun has less than 60 s of the time budget left: it does not start and the point is BLOCKED (`timed out`), as today. A rerun after an old chat gets a new time budget.
 - A headless `claude -p` worker: it never commits, so Story 2 does not apply to it.
 
 ## Requirements *(mandatory)*
@@ -133,7 +133,7 @@ and says so.
 - **FR-009**: `st-update` MUST ask the same question once for a project that does not have the setting at any level and has no "not at all" marker. The answer "not at all" MUST leave that marker in the project's `.stratum/` folder. This step MUST carry a `ponytail:` note naming its removal trigger: every Stratum checkout on the PC and the laptop has run the update. Its question has a `skip` answer that writes nothing, so a later run asks again.
 - **FR-010**: The Stratum session text and `agents/st-git.md` MUST tell agents to commit with `-m 'subject' -m 'body'`.
 - **FR-011**: The advisor MUST read the Codex tab's answer from Codex's session log, picked by the review's nonce, and MUST NOT read the answer from the screen.
-- **FR-012**: When no session log holds the answer after 15 tries, 1 s apart, the advisor MUST run the review headless and print `codex: headless (no session log)`.
+- **FR-012**: When no session log holds the answer after 15 tries, 1 s apart, the advisor MUST run the review headless and print `codex: headless (no session log)`. When the log shows that the review was not the first request of its session, the advisor MUST drop the answer, run the review headless with a new time budget and print `codex: headless (Codex tab kept an old chat)`.
 - **FR-013**: When the headless run also fails, the advisor MUST block the point, as today.
 - **FR-014**: Each story MUST have tests for its negative cases: a changed dialog is refused, a persistent option is refused, a heredoc or `$(` commit is denied, a non-commit heredoc is not denied, and a missing log falls back to headless.
 - **FR-015**: `quickstart.md` MUST hold a live check before merge with a real herdr worker and a real Codex tab: a heredoc commit is denied and retried with `-m` and reaches the orchestrator in full; `answer` works on a worker whose screen keeps changing; a Codex answer with backticks and `"` comes back exact.

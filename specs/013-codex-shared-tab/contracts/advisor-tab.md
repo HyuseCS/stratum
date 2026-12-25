@@ -29,6 +29,7 @@ Flow:
 3. Not found: `herdr tab create --workspace <ws> --cwd <root> --label Codex --no-focus`, then `herdr agent start <tab name> --kind codex --pane <pane> --timeout 120000 -- --no-alt-screen [options]`, with today's 10 tries on `agent_pane_busy` (all 10 busy: `ERROR: <first line>`, exit 1). Write the settings record. On `agent_not_ready`: write the marker, then `herdr agent wait <tab name> --until idle --until done` (no `--timeout`), in the background with the 2 s `herdr agent get` check of step 7; a failed wait takes the last two rules of step 9.
 4. Snapshot (data-model.md).
 5. `herdr agent get <tab name>`: `agent_status` `working` or `blocked` prints `codex: tab in use`, exit 3. Nothing is typed. A reused tab has no marker yet.
+   Then, only in a tab that was already open: read the input box one time (`herdr agent read <tab name> --source recent-unwrapped --lines 20 --format ansi`). No dim hint text in an empty box (unsent text, a menu, a failed read): `codex: tab in use`, exit 3, nothing typed. Else `herdr agent prompt <tab name> /clear` with no `--wait` (a failure: exit 1, the review text is not sent), then the status read of this step again.
 6. Write the marker `<state dir>/<tab name>.review` (its pid), removed by a trap on exit. Append today's three nonce lines to the prompt file.
 7. `herdr agent prompt <tab name> "Read the review request in <prompt file> and follow it. Change no file." --wait --until done --until idle`, with no `--timeout` (D11). The call runs in the background. `herdr agent get <tab name>` is checked every 2 s; when it reports `agent_not_found`, the call is stopped and step 9 applies (commit 5c52e8e). Remove the marker as soon as the call returns, whatever it returned. The trap stays for an earlier exit.
 8. Snapshot again, whatever step 7 returned. A difference: print `BLOCKED: Codex changed files during the review: <path>, <path>` (sorted, each once, `HEAD` when HEAD moved), exit 4.
@@ -37,11 +38,11 @@ Flow:
    - `herdr agent get <tab name>` fails (the user closed the tab or Codex exited): print `BLOCKED: the Codex tab ended during the review`, exit 4.
    - else print `BLOCKED: the Codex tab failed during the review: <first line of the herdr error>`, exit 4.
    The step 3 wait, when it fails, takes the last two rules.
-10. Read the answer between the markers as today. No marker pair: `BLOCKED: no answer between the markers`, exit 4 (today `ERROR:` and exit 1; D11 bars the headless run once the review started). Last line `codex: tab <tab name>`, exit 0.
+10. Read the answer between the markers from the Codex session log (`specs/019-autonomous-prompts/contracts/codex-log.md`). It counts only when the first user message of that log is exactly the step 7 prompt: then `codex: session <id>`, last line `codex: tab <tab name>`, exit 0. Else no answer file, `codex: old session`, exit 7. No log record: `codex: no session log`, exit 6.
 
-Never: `herdr tab close`, `herdr pane close`, any key sent by the script itself, a `--timeout` on `agent prompt` or `agent wait`.
+Never: `herdr tab close`, `herdr pane close`, any key sent by the script itself (the `/clear` of step 5 goes through `agent prompt`), a `--timeout` on `agent prompt` or `agent wait`.
 
-Exit codes: 0 answer written; 1 error before the review text was sent, headless fallback; 2 usage; 3 tab in use, headless fallback; 4 BLOCKED, no fallback; 5 name clash, headless fallback.
+Exit codes: 0 answer written; 1 error before the review text was sent, headless fallback; 2 usage; 3 tab in use, headless fallback; 4 BLOCKED, no fallback; 5 name clash, headless fallback; 7 old chat, headless fallback with a new time budget.
 
 ## 3. `scripts/st-advisor.sh`
 
@@ -51,7 +52,8 @@ Point run inside herdr (`HERDR_ENV=1`, `HERDR_WORKSPACE_ID` set, `herdr` on PATH
 
 - Calls `bash st-lock.sh --name codex-<workspace id> --timeout 50 -- bash st-codex-agent.sh <tab name> <prompt.tab> <answer.json> <state dir> <options>` with no `timeout -k 10 540` around it (D11).
 - Prints each `codex: the Codex tab runs with ` line of the tab output.
-- rc 0: last line `codex: tab <tab name>`.
+- rc 0: last line `codex: tab <tab name>`. The record ends with `session: <id>` from the `codex: session ` line.
+- rc 7: headless call with a new time budget, last line `codex: headless (Codex tab kept an old chat)`.
 - rc 3: headless call as today, last line `codex: headless (Codex tab in use)`.
 - rc 5: headless call as today, last line `codex: headless (Codex tab name <tab name> in use elsewhere)`.
 - rc 4: `block "<reason>"` with the reason from the `BLOCKED: ` line of the tab output: prints `BLOCKED: <reason>` and `record: <feature dir>/advisor.md`, appends `## <point> | <ts> | sha256 <hash> | BLOCKED` and `reason: <reason>` to `advisor.md`, exit 1. No headless call.
@@ -158,11 +160,12 @@ K10, line 203 becomes (US1 changes only its second sentence, from "Codex runs in
   The orchestrator starts `scripts/st-advisor.sh watch`, runs `scripts/st-advisor.sh` in the background, and waits for the answer. Codex only reviews: it never builds or fixes.
 ```
 
-K11, lines 214-216 become (line 3 "A review in the tab has no time limit ..." is US3, line 4 "Each review in the tab ..." is US2, the other lines are US1):
+K11, lines 214-216 become (the line "A review in the tab has no time limit ..." is US3, the line "Each review in the tab ..." is US2, the other lines are US1):
 
 ```text
   Inside herdr, Codex runs as the agent `st-codex-<workspace label>` in a `Codex` tab of your workspace, one per workspace, with your own Codex setup: your Codex home, config, login, history, skills, trust and approvals. You can watch each review there and use the tab yourself between points. Review prompts and the files Codex reads land in your own Codex history.
   A point never types into the tab while your own turn runs, and never closes it. When `model` or `effort` in `.stratum/advisor.json` changed, the point prints a line: close the tab to apply the new values.
+  Each review is a new agent, never a resumed one, and its request holds no earlier findings or verdicts. A talk round is the one exception: it carries the views of its own talk. In a tab that is already open, Stratum sends `/clear` before each point and talk round: your own chat leaves the screen and stays in your Codex history. When the input box holds text that you did not send, Stratum types nothing there and the point runs headless. When the session log shows that the review landed in an old chat, Stratum drops that answer and runs the point again headless.
   A review in the tab has no time limit. It ends early only when the tab ends (you close it or Codex exits): the point is then `BLOCKED`, and it does not run the review in the background. Press Esc in the tab to stop a hung review.
   Each review in the tab compares HEAD and the changed and untracked files before and after the turn. Any difference ends the point `BLOCKED` with the files named. Nothing is reverted.
   The last line of each Codex point says where Codex ran: `codex: tab st-codex-<workspace label>` or `codex: headless (<reason>)`. When that name is live in another workspace or folder (two workspaces with the same label, or a worktree in the same workspace), the point runs in the background and says so.
@@ -180,7 +183,7 @@ Printed only by `watch`, and read the same way by `answer`. The last 20 lines of
 | Id | Story | Case | Expect |
 |----|-------|------|--------|
 | C1 | US1 | no tab | `tab create --workspace <ws> --cwd <root> --label Codex --no-focus`; `agent start <tab name> --kind codex --pane <pane> --timeout 120000 -- --no-alt-screen -m m1 -c model_reasoning_effort="high"`; no `-s`, `-a`, `--env`; record = tab id, options; modes 700/600 |
-| C2 | US1 | tab idle, record matches | no create, start or close; one prompt; no settings line |
+| C2 | US1 | tab idle, record matches | no create, start or close; one `/clear`, one review prompt; no settings line |
 | C3 | US1 | record `-m m1`, run `-m m2` (guard FR-004/005) | no close, create or start; prompt sent; exact line `codex: the Codex tab runs with -m m1, advisor.json asks for -m m2. Close the tab to apply.`; exit 0 |
 | C3b | US1 | tab, no record | line with `unknown settings` |
 | C4 | US1 | tab `working` (guard FR-006) | exit 3, `codex: tab in use`, no prompt, no send-keys, no marker |
@@ -210,8 +213,8 @@ Printed only by `watch`, and read the same way by `answer`. The last 20 lines of
 | C21 | US3 | `agent_not_ready`, wait fails, agent gone | exit 4, `BLOCKED: the Codex tab ended during the review`; no prompt; no close |
 | C22 | US3 | marker | holds a live pid during the prompt; gone after exit; never written in C4; written before `agent wait` in C20 |
 | C23 | US3 | no marker pair in the answer (guard D11) | exit 4, `BLOCKED: no answer between the markers` |
-| C24 | US3 | marker after the prompt (guard: removed when step 7 returns) | `agent read` runs once and sees no marker |
-| C25 | US3 | prompt never returns, tab gone (guard: the 2 s check of step 7) | exit 4 within 5 s, `BLOCKED: the Codex tab ended during the review`; no answer file; no `agent read` |
+| C24 | US3 | marker after the prompt (guard: removed when step 7 returns) | an open tab: `agent read` runs once, before `/clear`, none after the request |
+| C25 | US3 | prompt never returns, tab gone (guard: the 2 s check of step 7) | exit 4 within 5 s, `BLOCKED: the Codex tab ended during the review`; no answer file; one `agent read` (the input box) |
 | C26 | US3 | `agent wait` never returns, tab gone (guard: the 2 s check of step 3) | exit 4 within 5 s, `BLOCKED: the Codex tab ended during the review`; no prompt |
 | M1 | US1 | `codex-home` (guard FR-002) | usage line, exit 2, no `codex-home` folder |
 | M2 | US1 | tab path | no `--env CODEX_HOME`; record under `codex-tabs`; last line `codex: tab <tab name>` |

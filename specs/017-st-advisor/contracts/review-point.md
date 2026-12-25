@@ -27,7 +27,7 @@ Mode `auto` at any risk, `codex`, `both`: Codex runs. In `auto`, the first line 
 Lines 1 to 4: the existing head, unchanged. Then:
 
 ```text
-Point: review. Do a full review of the changes in git diff <base>..HEAD (run it yourself): bugs, regressions, security and broken rules of the project's constitution. Do not build or fix.
+Point: review. Do a full review of the changes in git diff <base>..HEAD -- ':(top,exclude)*specs/*/advisor.md' (run it yourself): bugs, regressions, security and broken rules of the project's constitution. Do not build or fix.
 ```
 
 With a plan file, one more line:
@@ -39,7 +39,7 @@ Plan: <plan file>. Also check whether the diff does what this file says. A gap i
 ## Runner
 
 - In herdr (`HERDR_ENV=1`, `HERDR_WORKSPACE_ID` set, `herdr` on PATH): the Codex tab, no time limit. Last line `codex: tab st-codex-<label>`.
-- Fallbacks, last line: `codex: headless (not in herdr)`, `codex: headless (Codex tab in use)`, `codex: headless (Codex tab name <name> in use elsewhere)`, `codex: headless (Codex tab failed)`.
+- Fallbacks, last line: `codex: headless (not in herdr)`, `codex: headless (Codex tab in use)`, `codex: headless (Codex tab name <name> in use elsewhere)`, `codex: headless (Codex tab failed)`, `codex: headless (Codex tab kept an old chat)` (its 1800 s start again).
 - Headless: `timeout -k 10 <1800 - elapsed> codex exec -s read-only --ignore-user-config ...`. The 60 s floor stays.
 - Lock held by another point: `BLOCKED: Codex agent busy with another review` (unchanged).
 - Files or HEAD changed during a tab run: `BLOCKED: Codex changed files during the review: <paths>` (unchanged). A headless run has no change check, the same as the other points.

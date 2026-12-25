@@ -732,7 +732,7 @@ nonce markers`" .-> Codex
   Codex -. "`answer JSON: verdict, summary and 
 findings`" .-> Scripts.St_advisor_sh
   Codex -. "`answer JSON between the nonce markers in 
-the Codex tab`" .-> Scripts.St_codex_agent_sh
+the Codex session log`" .-> Scripts.St_codex_agent_sh
   Hooks.St_git_guard_py -. "`feature, phase and lane for the commit 
 grant`" .-> Stratum.State_json
   Hooks.St_phase_py -. "`[...]`" .-> Stratum.State_json
