@@ -103,10 +103,9 @@ idle
 if [ -n "$tab" ]; then
   out=$(herdr agent read "$name" --source recent-unwrapped --lines 20 --format ansi 2>/dev/null) && python3 -I -c '
 import re, sys
-c, b = r"\x1b\[[\d;:]*m", r"\s\u2800-\u28ff"
-on = rf"(?!\x1b\[(?:0|22)?m){c}"
-box = re.findall(rf"(?m)^(?:{c})*\x1b\[1m(?:{on})*[›»](.*)", sys.stdin.read())
-sys.exit(not box or not re.match(rf"(?:{c}|[{b}])*\x1b\[2m(?:{on}|[{b}])*[^{b}\x1b]", box[-1]))' <<<"$out" || die "codex: tab in use" 3
+c, on, b = r"\x1b\[[\d;:]*m", r"\x1b\[[34](?:\d|8;5;\d+|8;2(?:;\d+){3})?m", r"\s\u2800-\u28ff"
+box = re.findall(rf"(?m)^(?:{c})*[›»].*", sys.stdin.read())
+sys.exit(not box or not re.match(rf"(?:{c})*\x1b\[1m(?:{on})*[›»](?:{c}|[{b}])*\x1b\[2m(?:{on}|[{b}])*[^{b}\x1b]", box[-1]))' <<<"$out" || die "codex: tab in use" 3
   hd agent prompt "$name" /clear
   idle
 fi

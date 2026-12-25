@@ -427,6 +427,7 @@ LT117	gone	agents/st-review.md	the list of fixed issues
 LT117	gone	agents/st-review.md	each fixed issue that is still
 LT117	pin	skills/st-advisor/SKILL.md	start a new one in
 LT118	pin	skills/st-pr/loop.md	whose commit is not in
+LT118	pin	skills/st-pr/loop.md	no reviewer reports it
 LT117	pin	agents/st-review.md	the records there hold earlier
 ROWS
 
