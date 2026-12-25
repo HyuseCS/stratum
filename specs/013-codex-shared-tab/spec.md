@@ -86,7 +86,7 @@ When the tab opens, the orchestrator starts watching it. If Codex stops on a per
 - **FR-009**: When Codex stops on a prompt during a review, the script MUST keep waiting for the review's answer instead of failing or falling back to the background.
 - **FR-010**: There MUST be a command the orchestrator uses to send an answer key to the advisor tab.
 - **FR-011**: The st-build skill MUST tell the orchestrator to start watching the advisor tab as soon as it exists, to approve only reads and read-only commands, never a write, delete, git change, install, `.env` or secret, and to bring every other prompt to the user with the exact screen text.
-- **FR-012**: A review in the tab MUST have no time limit. When the tab ends during a review (the user closes it or Codex exits), the point MUST end BLOCKED with that reason. Once a review has started in the tab, the point MUST NOT run it in the background (D11), except when its answer came from an old chat (FR-006).
+- **FR-012**: A review in the tab MUST have no time limit. When the tab ends during a review (the user closes it or Codex exits), the point MUST end BLOCKED with that reason. Once a review has started in the tab, the point MUST NOT run it in the background (D11), except when its answer came from an old chat (FR-006) or no session log holds its answer (019 FR-012).
 
 ### Key Entities
 

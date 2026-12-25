@@ -79,7 +79,7 @@ CR and LF are replaced: `usage: ...` on stdout, exit 2, nothing recorded, nothin
 |-------|--------------|------------------------------|
 | `plan` | unchanged | unchanged |
 | `test` | unchanged | unchanged |
-| `diff` | `git diff --no-ext-diff --no-color <base> HEAD --` (git exit checked) | `Point: diff. Review the changes in git diff <base>..HEAD -- ':(top,exclude)*specs/*/advisor.md' (run it yourself): hidden regressions and broken rules of the project's constitution. Do not build or fix.` |
+| `diff` | `git diff --no-ext-diff --no-color <base> HEAD --` (git exit checked) | `Point: diff. Review the changes in git diff <base>..HEAD -- ':(top,exclude,glob)**/specs/*/advisor.md' (run it yourself): hidden regressions and broken rules of the project's constitution. Do not build or fix.` |
 | `decisions` | the list file | `Point: decisions. Below is the list of small decisions the orchestrator made. For each one, say whether it is fine. A finding with severity CRITICAL or HIGH means the decision must go to the user.` then the file text |
 | `round` | the views file | `Point: <point>, round <n> of 3 of a talk with another advisor. The views so far are below. For each open point, agree, or keep your view and give the reason.` then the file text |
 

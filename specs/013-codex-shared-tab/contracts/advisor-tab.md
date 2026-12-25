@@ -42,7 +42,7 @@ Flow:
 
 Never: `herdr tab close`, `herdr pane close`, any key sent by the script itself (the `/clear` of step 5 goes through `agent prompt`), a `--timeout` on `agent prompt` or `agent wait`.
 
-Exit codes: 0 answer written; 1 error before the review text was sent, headless fallback; 2 usage; 3 tab in use, headless fallback; 4 BLOCKED, no fallback; 5 name clash, headless fallback; 7 old chat, headless fallback with a new time budget.
+Exit codes: 0 answer written; 1 error before the review text was sent, headless fallback; 2 usage; 3 tab in use, headless fallback; 4 BLOCKED, no fallback; 5 name clash, headless fallback; 6 no session log, headless fallback; 7 old chat, headless fallback with a new time budget.
 
 ## 3. `scripts/st-advisor.sh`
 
@@ -54,6 +54,7 @@ Point run inside herdr (`HERDR_ENV=1`, `HERDR_WORKSPACE_ID` set, `herdr` on PATH
 - Prints each `codex: the Codex tab runs with ` line of the tab output.
 - rc 0: last line `codex: tab <tab name>`. The record ends with `session: <id>` from the `codex: session ` line.
 - rc 7: headless call with a new time budget, last line `codex: headless (Codex tab kept an old chat)`.
+- rc 6: headless call as today, last line `codex: headless (no session log)`.
 - rc 3: headless call as today, last line `codex: headless (Codex tab in use)`.
 - rc 5: headless call as today, last line `codex: headless (Codex tab name <tab name> in use elsewhere)`.
 - rc 4: `block "<reason>"` with the reason from the `BLOCKED: ` line of the tab output: prints `BLOCKED: <reason>` and `record: <feature dir>/advisor.md`, appends `## <point> | <ts> | sha256 <hash> | BLOCKED` and `reason: <reason>` to `advisor.md`, exit 1. No headless call.

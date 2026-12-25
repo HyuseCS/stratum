@@ -23,7 +23,7 @@ to `/stratum:st-full`.
    Run `st-verify.sh` for a `[lock]` test as a Bash call with timeout 600000 ms from the first try. A `FAIL test exited 75` with a `lock: waited ... ran nothing` line is a lock timeout: run the same command again, at most 2 more times, and do not send it to `stratum:st-build`. A lock timeout is not a try. After the third timeout, stop and report the line.
    At the end of the change, send the small-decision list to `/advisor` if one is set. A decision it sends to the user is undone if the user says no.
 5. Start the `stratum:st-review` agent with the change plan path and the change's uncommitted diff,
-   since step 6 commits after the review (`git diff HEAD -- ':(top,exclude)*specs/*/advisor.md'`
+   since step 6 commits after the review (`git diff HEAD -- ':(top,exclude,glob)**/specs/*/advisor.md'`
    plus new files, but no `specs/*/advisor.md`).
    Each review is a new agent, never a resumed one, and its request holds no earlier findings or verdicts. Check each finding
    against the source (see `/stratum:st`). Send the real, small ones to `stratum:st-build`; big

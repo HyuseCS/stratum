@@ -154,7 +154,7 @@ check "(e) mode auto2: BLOCKED: bad advisor.json, no Codex, one record" '[ $rc =
 setmode '{"mode": "auto"}'
 setrisk normal
 approve
-dline="Point: diff. Review the changes in git diff $first..HEAD -- ':(top,exclude)*specs/*/advisor.md' (run it yourself): hidden regressions and broken rules of the project's constitution. Do not build or fix."
+dline="Point: diff. Review the changes in git diff $first..HEAD -- ':(top,exclude,glob)**/specs/*/advisor.md' (run it yourself): hidden regressions and broken rules of the project's constitution. Do not build or fix."
 run diff specs/001-demo "$first"
 check "(f) diff auto normal: Point line names the base, Codex runs, record is ## diff" 'grep -qxF "$dline" "$tmp/prompt" && grep -q "^## diff | " "$recf"'
 realgit=$(command -v git)
