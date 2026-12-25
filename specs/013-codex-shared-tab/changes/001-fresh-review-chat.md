@@ -118,7 +118,7 @@ Fakes: matrix `logw.py` writes `session_meta` and the `UserMessage` item; the fa
 | T-B6 | test_advisor_matrix.sh | after a REVISE (MEDIUM) plan record with the line: `waive`, `check plan` and `count` give today's results | a record form such as `- session:` or `## session` |
 | T-B7 | test_goal_check.sh | rw5 with the real advisor, a fake codex that prints an id and REVISE MEDIUM: record ends with `session:`, `REVIEW PASS` | same |
 | T-B8 | test_advisor_matrix.sh | plan round and change round print their `Inputs:` line; a diff round prints none; round line unchanged | the Inputs lines |
-| T-B9 | test_advisor.sh | a range with a code change and a changed `specs/001-demo/advisor.md`: the `git diff` command taken from the `diff` prompt and from the `review` prompt, run in the test repo, shows the code file and not the record. The same from a subfolder, with a changed file in a sibling folder: it shows that file too. A changed record of a project in a subfolder (`apps/web/specs/003-c/advisor.md`) is not shown. | the exclusion in each command, a `.` pathspec, a pathspec for the top folder only |
+| T-B9 | test_advisor.sh | a range with a code change and a changed `specs/001-demo/advisor.md`: the `git diff` command taken from the `diff` prompt and from the `review` prompt, run in the test repo, shows the code file and not the record. The same from a subfolder, with a changed file in a sibling folder: it shows that file too. A changed record of a project in a subfolder (`apps/web/specs/003-c/advisor.md`) is not shown. A changed contract `specs/001-demo/contracts/advisor.md` is shown. | the exclusion in each command, a `.` pathspec, a pathspec for the top folder only, a pathspec with no `glob` |
 
 Commands: `bash tests/test_advisor.sh`, `bash tests/test_advisor_matrix.sh`, `bash tests/test_goal_check.sh`
 
@@ -163,8 +163,9 @@ FRs: 040 FR-008, FR-009, FR-022, FR-041; 013 FR-006
 
 ### Files of Part B
 - `scripts/st-pr-loop.sh`, `scripts/st-advisor.sh`, `skills/st-pr/loop.md`, `skills/st-advisor/SKILL.md`, `agents/st-review.md`
-- `tests/test_pr_loop.sh`, `tests/test_advisor.sh`, `tests/test_pr_loop_rules.sh`
-- the files of the specs 006, 013, 017 and 040 named in B6
+- `skills/st-fast/SKILL.md`, `skills/st-build/advisor.md`: the `glob` pathspec of B2 and B3
+- `tests/test_pr_loop.sh`, `tests/test_advisor.sh`, `tests/test_advisor_matrix.sh`, `tests/test_advisor_rules.sh`, `tests/test_pr_loop_rules.sh`
+- the files of the specs 006, 013, 017 and 040 named in B6, and `specs/010-workflow-overhaul/contracts/scripts.md`
 
 ### Tests of Part B (written first)
 

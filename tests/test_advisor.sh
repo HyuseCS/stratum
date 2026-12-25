@@ -829,9 +829,9 @@ badids() {
 check "T-B5 no id, or a first id that is no UUID (7 cases): no session line, only the two runs above have one" 'badids && [ "$(grep -c "^session: " "$recf")" = 2 ]'
 
 ex="$tmp/ex"
-mkdir -p "$ex/specs/001-demo" "$ex/specs/002-b" "$ex/apps/web/specs/003-c" "$ex/src" "$ex/lib" "$ex/.stratum"
+mkdir -p "$ex/specs/001-demo/contracts" "$ex/specs/002-b" "$ex/apps/web/specs/003-c" "$ex/src" "$ex/lib" "$ex/.stratum"
 git -C "$ex" init -q -b main
-exfiles="apps/web/specs/003-c/advisor.md lib/b.py specs/001-demo/advisor.md specs/001-demo/plan.md specs/002-b/advisor.md src/a.py"
+exfiles="apps/web/specs/003-c/advisor.md lib/b.py specs/001-demo/advisor.md specs/001-demo/contracts/advisor.md specs/001-demo/plan.md specs/002-b/advisor.md src/a.py"
 printf '# spec\n' > "$ex/specs/001-demo/spec.md"
 printf '{"mode": "auto"}' > "$ex/.stratum/advisor.json"
 for f in $exfiles; do printf 'one\n' > "$ex/$f"; done
@@ -847,7 +847,7 @@ for pt in "diff specs/001-demo" review; do
   out=$(cd "$ex" && bash "$repo/scripts/st-advisor.sh" $pt "$x1"); rc=$?
   excmd=$(sed -n 's/^Point: .* in \(git diff .*\) (run it yourself): .*/\1/p' "$tmp/prompt")
   for d in . src; do
-    check "T-B9 the git diff of the ${pt%% *} prompt, run from $d: the changed files of each folder, no specs/*/advisor.md" '[ $rc = 0 ] && [ "$(exshow $d)" = "lib/b.py specs/001-demo/plan.md src/a.py" ]'
+    check "T-B9 the git diff of the ${pt%% *} prompt, run from $d: the changed files of each folder, a contract advisor.md too, no specs/*/advisor.md" '[ $rc = 0 ] && [ "$(exshow $d)" = "lib/b.py specs/001-demo/contracts/advisor.md specs/001-demo/plan.md src/a.py" ]'
   done
   check "T-B9 (keep) ${pt%% *}: the input hash is of the whole diff, records included" 'grep -qxF "APPROVED sha256 $xh" <<<"$out"'
 done
