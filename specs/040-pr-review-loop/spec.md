@@ -73,7 +73,7 @@ When a check fails, the loop finds the real cause first, fixes it, pushes, and C
 2. **Given** a failed check that the PR does not cause, **When** the loop handles it, **Then** it changes no code, runs the check one more time, and asks the user when it fails again.
 3. **Given** the limit of CI fixes is reached, **When** a check still fails, **Then** the loop stops and tells the user the cause it found and what it tried. The PR keeps its state. Before the limit, a second failure in the same place does not stop the loop.
 4. **Given** a CI fix, **When** it is made, **Then** it does not weaken, skip or delete a test or a check.
-5. **Given** a check that still runs after 30 minutes, or a repo with CI that shows no check after 30 minutes, **When** the loop sees it, **Then** it tells the user.
+5. **Given** a check that still runs after 30 minutes, or a repo with CI that shows no workflow run on the commit after 30 minutes, **When** the loop sees it, **Then** it tells the user.
 
 ---
 
@@ -181,7 +181,7 @@ Setup asks for the limit and offers 5. The user can change it later with one com
 **CI and ready**
 
 - **FR-004**: A PR that is new, reopened or still a draft at the gate MUST be a draft until each check of its head commit passes and there is no conflict with the base. Then the loop marks it ready, one time per run. After that the loop MUST NOT set the PR back to draft (D21).
-- **FR-005**: A failed check MUST be diagnosed first: before the loop changes a file, it names the failing check, the quoted error line, and the `file:line` or the outside event that causes it. The loop judges CI when each workflow run of the commit is complete (D95). A cause in the PR is fixed and pushed, and CI runs again, until all checks pass. Another cause gets one new run of the check, and when it fails again, the user is asked. A failed check of an app, and a failed workflow run of the head commit that has no job, cannot be run again: the cause is fixed when it is in the PR, else the user is asked (D72, D83). When a check still runs after 30 minutes, the loop tells the user and keeps waiting. When a repo with CI shows no check on the head commit after 30 minutes, the loop asks whether to go on with no CI. The yes counts for that commit only (D97). With no CI, a failed run of the project's full test suite counts as a failed check (D22, D24).
+- **FR-005**: A failed check MUST be diagnosed first: before the loop changes a file, it names the failing check, the quoted error line, and the `file:line` or the outside event that causes it. The loop judges CI when each workflow run of the commit is complete (D95). A cause in the PR is fixed and pushed, and CI runs again, until all checks pass. A cause in the title, the text, a label or a commit message of the PR is for the user: the loop changes nothing, says what to change and stops (D88, D96). Another cause gets one new run of the check, and when it fails again, the user is asked. A failed check of an app, and a failed workflow run of the head commit that has no job, cannot be run again: the cause is fixed when it is in the PR, else the user is asked (D72, D83). When a check still runs after 30 minutes, the loop tells the user and keeps waiting. When a repo with CI shows no workflow run on the head commit after 30 minutes, whatever app checks say, the loop asks whether to go on with no CI. The yes counts for that commit only (D97). With no CI, a failed run of the project's full test suite counts as a failed check (D22, D24).
 
 **Review**
 
@@ -208,7 +208,7 @@ Setup asks for the limit and offers 5. The user can change it later with one com
 **Push**
 
 - **FR-019**: The fix commits of one round MUST go out in one push, before the next review (D21).
-- **FR-020**: Before each push the loop MUST confirm that the PR is open, that the branch on GitHub has no commit that is missing here, and that each commit it sends was on the branch at the gate, was made by the loop, or is already on the base. Else it stops and asks. Only the record shows that the loop made a commit, so the loop asks about each commit that is not in it (D93). The push names the commit that was checked, so a commit that is made while the push waits does not go out (D90). A merged or closed PR ends the loop with the report, as US4 says.
+- **FR-020**: Before each push the loop MUST confirm that the PR is open, that the branch on GitHub has no commit that is missing here, and that each commit it sends was on the branch at the gate, was made by the loop, or is already on the base. Else it stops and asks. Only the record shows that the loop made a commit, so the loop asks about each commit that is not in it (D93). It also asks about a commit that someone took out on GitHub before it goes out again (D86). The push names the commit that was checked, so a commit that is made while the push waits does not go out (D90). A merged or closed PR ends the loop with the report, as US4 says.
 
 **Repeat and stop**
 

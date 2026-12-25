@@ -2,7 +2,7 @@
 
 **Branch**: `feat/185-st-pr-review-loop` | **Date**: 2026-12-24 | **Spec**: [spec.md](spec.md)
 
-**Input**: `specs/040-pr-review-loop/spec.md`, `decisions.md` (D1 to D40 at Plan; D41 to D85 came after it)
+**Input**: `specs/040-pr-review-loop/spec.md`, `decisions.md` (D1 to D40 at Plan; D41 to D103 came after it)
 
 In this file, "today" and each `file:line` mean `main` before this feature.
 
@@ -87,13 +87,15 @@ skills/st-worker/SKILL.md, skills/st-init/SKILL.md, skills/st-model/SKILL.md
 skills/st-status/SKILL.md, skills/st/SKILL.md
 agents/st-review.md, agents/st-build.md, agents/st-monitor.md
 specs/022-worker-monitors/contracts/monitor-agent.md   copy of st-monitor.md
+specs/006-codex-advisor/         the answer check (D97, D101)
+specs/032-worker-adopt-push/     the commit form of a --push worker (D91)
 README.md, DESIGN.md, docs/commands.md, docs/workflow-architecture.svg
 docs/harness/                    model, README, atlas
 tests/test_pr_loop.sh, tests/test_pr_watch.sh, tests/pr-loop-fakes.bash   NEW
 tests/test_pr_loop_rules.sh      NEW  text pins
 tests/ (changed) test_git_guard.py, test_approve_hook.py, test_advisor.sh,
   test_st_worker.sh, test_pr_skill.sh, test_pin_unique.sh, test_worker_rules.sh,
-  test_advisor_config.sh, test_upstream_text_yaml.py
+  test_advisor_config.sh, test_upstream_text_yaml.py, test_on_demand.sh
 ```
 
 **Structure Decision**: the work is split by file, not by story, because D20 asks for many agents at the same time and most stories meet in `scripts/st-pr-loop.sh`. Each phase in tasks.md is a wave. Each task keeps the label of the story it serves most.
@@ -103,11 +105,11 @@ tests/ (changed) test_git_guard.py, test_approve_hook.py, test_advisor.sh,
 1. **`next` is the one decision function.** It reads the record, git and GitHub, and prints the first step that fits (contract C1, 23 rows). The session does this step and runs `next` again. So a compacted session needs no memory, and "safe to merge" cannot be said while a row before it fits.
 2. **The record is the only state.** A new run takes it over with its counts. An older loop gets `end taken over` at its next command, and it runs a command before each commit and each push.
 3. **`wait` is `next` in a loop**, in the background. It is the CI wait, the review timer and the watch. One rule: it goes on at `wait ...` and at the `safe <sha>` that was already told, and each other answer ends it.
-4. **The script computes, it does not believe.** It works out which commits are light, which commits it made, whether a check passed on this head, and which count goes up. It refuses to drop a CRITICAL or HIGH with no answer of `st-review`.
+4. **The script computes, it does not believe.** It works out which commits are light, which commits are not in its record, whether a check passed on this head, and which count goes up. It refuses to drop a CRITICAL or HIGH with no answer of `st-review`.
 5. **Codex and CodeRabbit run through `/stratum:st-advisor`** in a new Loop form. The forms of today stay byte for byte.
-6. **The tests must have run (D37, D38, FR-024).** `next` goes on only when the named test check passed on this commit, or the full suite passed here and may stand in. With no CI that is always the suite. With a skipped or missing test check the loop asks, and after "go on" the suite must pass. The answer alone passes nothing. One exception: in a project with no tests at all, the user's yes holds for this run, and the report says it (D40, PL29i). Cases: PL29a to PL29i, PW4a to PW4f.
+6. **The tests must have run (D37, D38, FR-024).** `next` goes on only when the named test check passed on this commit, or the suite decides and passed here. The suite decides with no CI, and on a commit after a "go on". With a skipped or missing test check, or no CI run, the loop asks, and after "go on" only the suite decides on that commit (D103). The answer alone passes nothing. One exception: in a project with no tests at all, the user's yes counts for this run, the script keeps it for one commit, and the report says it (D40, D89, PL29i). Cases: PL29a to PL29i, PW4a to PW4f, PW24, PW27.
 7. **The "same area" stop (D6).** Each review has a number. A finding holds the number of the review that reported it last, and an area holds the number at its first fix. So a finding that comes back is asked about like a new one, whether it has its old id or a new one (PL22a to PL22j).
-8. **A review ends in one step.** `review-end` writes the findings and the end together (PL35a to PL35c), and no file changes while a review runs (`wait review`, PL36, PL41).
+8. **A review ends in one step.** `review-end` writes the findings and the end together (PL35a to PL35c). Only the findings of CodeRabbit are saved earlier, when it ends, with `record --coderabbit done` (D98). No file changes while a review runs (`wait review`, PL36, PL41).
 
 Known limit of 7: the script compares the area text word for word. The session must name the same place in the same way, so `record` prints `area touched`, and LT16 tells it to read the touched areas first.
 

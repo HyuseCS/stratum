@@ -21,7 +21,7 @@ The limit by hand: `bash scripts/st-pr-loop.sh limit` prints 5 and `default` in 
 
 A fake cannot prove these. **Gate**: L1 to L6b pass before the first release (the version bump on main). They do not hold the build. L7, L8a and L8b are reported.
 
-**Where**: `local` needs no GitHub and no `gh`. `GitHub` needs a scratch repo there. The commands `start`, `next`, `wait`, `check push`, `ready`, `review-start`, `rerun` and `comments` call `gh`, so a check that needs one of them is never local.
+**Where**: `local` needs no GitHub and no `gh`. `GitHub` needs a scratch repo there. The commands `start`, `next`, `wait`, `check push`, `ready`, `review-start`, `rerun`, `comments`, `look`, `tests` and `suite go-on` call `gh`, so a check that needs one of them is never local.
 
 **Local setup**, in a new temporary folder: `git init --bare -b main origin.git`, clone it, commit a small project with `.stratum/` and one test, push `main`, `git remote set-head origin main`, then a feature branch with a commit. Start `claude --plugin-dir <this checkout>` in the clone. A push goes only to the folder `origin.git`.
 
