@@ -98,7 +98,7 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 | `st-init` | Set up a project: data files, constitution (grilled), tool check. |
 | `st-update [folder]` | Audit the project's Stratum files in every checkout, then update the install, statusline and harness lines after one OK. |
 | `st-handoff` | Write the session handoff. |
-| `st-pr [base]` | Open a PR: facts from git and the spec, one gate, a draft that becomes ready when CI passes. |
+| `st-pr [base]` | Open a PR: facts from git and the spec, one gate, a draft PR. Then `st-pr` fixes CI, reviews and fixes it, and watches it until you merge. |
 | `st-review`, `st-test` | Run one Build-loop agent on demand, then the check the orchestrator runs after it in a lane. |
 | `st-git [files...]` | Commit on demand through the `st-git` agent, then check the commit's file list. |
 | `st-triage <issue#>...` | Check GitHub issues against the code and git history: verdict, what is built, blocker, next step. Read-only. |
@@ -137,7 +137,7 @@ Agreed with the owner in a grilling session on 2026-10-03. First project: Projec
 | 2 | Plan (`st-plan`) | plan → tasks. Open decisions return to the orchestrator and are grilled one at a time, then `st-plan` resumes. | User answers its open decisions |
 | 3 | Inspect (`st-inspect`) | analyze and validate in one pass. Findings that need a decision go to the user. | User OKs the build |
 | 4 | Build | See the build loop | None unless blocked or a decision falls outside the plan |
-| 5 | Close (`st-close`) | Drift fixes, gap report, lessons, shortcuts, docs graph update | Push only on the user's "push" |
+| 5 | Close (`st-close`) | Drift fixes, gap report, lessons, shortcuts, docs graph update | Push only on the user's "push". An Approve at `st-pr` is that word for its loop |
 
 **Build loop**
 
@@ -210,11 +210,12 @@ dependency.
   | File | Worktree | Why |
   |------|----------|-----|
   | `.stratum/advisor.json` | main | One advisor mode for the project (`st-advisor.sh`). |
-  | `.stratum/advisor` | main | `st-advisor.sh review` writes each branch's review record to the main checkout's folder, also from a worktree. |
+  | `.stratum/advisor` | main | `st-advisor.sh review` writes each branch's review record to the main checkout's folder, also from a worktree. `st-pr-loop.sh` keeps each PR's record in `pr/` there. |
   | `.stratum/autonomous` | main | Only the main checkout holds the mode folder, one entry per session (`st-approve.py`, `st-worker.sh`). |
   | `.stratum/worker-setup.sh` | main | The user's own setup for a new worker worktree. `st-worker.sh start` runs the main checkout's file in the worktree before `claude` starts. Stratum never writes it. |
   | `.stratum/state.json` | own | Each checkout runs its own phase. `st-advisor.sh` reads `risk` from the same checkout's file. |
-  | `.stratum/git-guard.json` | own | `st-worker.sh start` writes each worker's own. |
+  | `.stratum/git-guard.json` | own | `st-worker.sh start` writes each worker's own. The push mode also has the main checkout's file as its second place. |
+  | `.stratum/review-limit` | own | Committed, so each checkout has it. The main checkout's file is its second place (`st-pr-loop.sh`). |
   | `.stratum/st-grant.json` | own | The commit and auto gates grant of this checkout's session. Only `st-phase.py` writes it. |
   | `.stratum/typed` | own | One typed stamp per session, `<session id>.json`, a SHA-256 of the typed prompt. `st-typed.mjs` writes it, `st-phase.py` reads and removes it. |
   | `.stratum/st-gates.json` | own | The user's gate stop settings. Only the user writes it. |
@@ -258,10 +259,17 @@ dependency.
   - One plugin option (`userConfig` in `plugin.json`) per command: `commit`, `worktree_remove`,
     `worktree_prune`, `branch_delete`, `reset_hard`, `clean`, `discard` (`checkout .`,
     `restore .`, `checkout -f`, `switch --discard-changes`), `force_push`. Each is `auto` (allow), `ask`, or `deny`; the default is `ask`.
+    `push` is a ninth option with two values, `auto` and `ask` (the default).
     The user sets them in `/config` or `/plugin config`; those are global to the machine. A
     repo's `.stratum/git-guard.json` (git-ignored, written by `st-init`) overrides them key by
     key. The hook reads the file, then `CLAUDE_PLUGIN_OPTION_<KEY>`. `commit` `ask` and `deny` show a staged-file summary.
-  - Push, `rebase`, and `commit --amend` always ask.
+  - A push asks, except the own-branch push of a session with `push` `auto` or of a `--push` worker. `rebase` and `commit --amend` always ask.
+  - The own-branch push of a session is `git push origin <branch>`, `git push -u origin <branch>` or `git push origin <commit>:refs/heads/<branch>`
+    (the full hash of a commit in that branch) as the whole command, for the checked-out branch, from the session itself and not
+    from a subagent. It is never `main`, `master` or the branch `origin/HEAD` points to.
+    The `push` key comes from the guard file, in a linked worktree with no guard file from the main checkout's, then from the option.
+  - Only the user sets the guard modes: in a normal session `st-approve.py` asks before Claude writes the guard file. While `push` is
+    `auto`, a change with `git remote` or `git symbolic-ref` asks too.
   - Always blocked: `git config`, `git add -A`, `git add .`, `--no-verify` (and `-n` on commit), remote branch delete (and `--mirror`
     or `--prune` on push).
   - Blocked by agent: `git add` and `git commit` from a Stratum agent other than `st-git` (the hook input's `agent_type`;

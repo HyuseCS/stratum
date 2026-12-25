@@ -43,7 +43,7 @@ model {
       }
     }
     st-pr = skill '/st-pr' {
-      summary 'Opens a pull request for the current branch from git facts and the feature spec. One gate, then a draft PR that becomes ready when CI passes.'
+      summary 'Opens a draft pull request for the current branch from git facts and the feature spec, after one gate. Then it fixes CI, reviews and fixes the PR, and watches it until the user merges it.'
       metadata {
         path 'skills/st-pr'
       }
@@ -91,7 +91,7 @@ model {
       }
     }
     st-model = skill '/st-model' {
-      summary 'Sets the model or effort of one Stratum agent for this project in .stratum/models.json, or the advisor mode, model and effort in .stratum/advisor.json.'
+      summary 'Sets the model or effort of one Stratum agent in .stratum/models.json, the advisor mode, model and effort in .stratum/advisor.json, or the review limit of a PR in .stratum/review-limit.'
       metadata {
         path 'skills/st-model'
       }
@@ -120,7 +120,8 @@ model {
   skills.st-review -[starts]-> agents.st-review 'plugin root, project root, feature dir, story and range'
   skills.st-review -[passes]-> user 'real findings and dropped findings with why'
 
-  skills.st-advisor -[runs]-> scripts.st-advisor-sh 'review point, base and optional plan file'
+  skills.st-advisor -[runs]-> scripts.st-advisor-sh 'review point, base and optional plan file or PR brief'
+  skills.st-advisor -[starts]-> agents.st-review 'PR brief when Codex is off or not found'
   skills.st-advisor -[reads]-> github 'PR branch, head and base for the PR form'
   skills.st-advisor -[writes]-> stratum.advisor-dir 'CodeRabbit section in the review record'
   skills.st-advisor -[passes]-> user 'real findings and dropped findings with why'
@@ -161,10 +162,18 @@ model {
   skills.st-pr -[runs]-> plugin.workflows-pr-js 'project root, plugin root, scratchpad, base, branch, feature dir and commits'
   skills.st-pr -[reads]-> stratum.templates 'project PR template'
   skills.st-pr -[reads]-> plugin.templates-pr-md 'plugin PR template'
-  skills.st-pr -[passes]-> user 'PR body, title, base and warnings at the gate'
-  skills.st-pr -[passes]-> git 'push of the branch'
-  skills.st-pr -[passes]-> github 'draft PR with title and body'
-  skills.st-pr -[passes]-> user 'PR URL, draft or ready and failed checks'
+  skills.st-pr -[runs]-> scripts.st-advisor-config-sh 'advisor mode check before the gate'
+  skills.st-pr -[reads]-> stratum.git-guard-json 'commit and push mode for the gate'
+  skills.st-pr -[passes]-> user 'PR body, title, base, warnings and what Approve covers at the gate'
+  skills.st-pr -[passes]-> git 'push of the branch, fix commits and merges of the base'
+  skills.st-pr -[passes]-> github 'draft PR with title and body, and the body corrected after a fix'
+  skills.st-pr -[runs]-> scripts.st-pr-loop-sh 'start, next, wait and the step that next names, with the PR number'
+  skills.st-pr -[reads]-> skills.st-advisor 'Loop form of a review'
+  skills.st-pr -[starts]-> agents.st-review 'PR brief of a light review, or one finding for a Reason check'
+  skills.st-pr -[starts]-> agents.st-build 'brief of one fix and the rule it restores'
+  skills.st-pr -[runs]-> scripts.st-verify-sh 'test of the fix and its files'
+  skills.st-pr -[reads]-> skills.st 'commit.md steps'
+  skills.st-pr -[passes]-> user 'loop report: PR URL and state, reviews, findings, and safe to merge or what is open'
 
   skills.st-issues -[reads]-> stratum.state-json 'feature directory'
   skills.st-issues -[reads]-> procedures.issues-md 'issue steps to follow'
@@ -190,7 +199,7 @@ model {
   skills.st-init -[writes]-> stratum.state-json 'empty feature directory, phase and lane'
   skills.st-init -[writes]-> project.specs 'empty specs folder'
   skills.st-init -[writes]-> project.gitignore 'Stratum ignore lines'
-  skills.st-init -[writes]-> stratum.git-guard-json 'eight guard modes set to ask'
+  skills.st-init -[writes]-> stratum.git-guard-json 'nine guard modes set to ask'
   skills.st-init -[reads]-> plugin.templates-models-json 'preset entries when the user asks for a change'
   skills.st-init -[writes]-> stratum.models-json 'agent model and effort'
   skills.st-init -[reads]-> agents 'default model line of each agent file'
@@ -205,6 +214,7 @@ model {
   skills.st-init -[runs]-> scripts.st-figcraft-sh 'check'
   skills.st-init -[reads]-> skills.st-design 'FigCraft Install and Tools lines of design-tool.md'
   skills.st-init -[writes]-> stratum.advisor-json 'advisor mode'
+  skills.st-init -[runs]-> scripts.st-pr-loop-sh 'limit with the answer of the user'
   skills.st-init -[reads]-> stratum.git-instructions-kept 'exists check'
   skills.st-init -[writes]-> stratum.git-instructions-kept 'empty marker on not at all'
   skills.st-init -[reads]-> stratum.commit-standard 'exists check'
@@ -243,6 +253,7 @@ model {
   skills.st-model -[reads]-> agents 'default model line of the agent file'
   skills.st-model -[passes]-> user 'model and effort line of the agent'
   skills.st-model -[runs]-> scripts.st-advisor-config-sh 'advisor and its key words'
+  skills.st-model -[runs]-> scripts.st-pr-loop-sh 'limit, alone or with the new number'
 
   skills.st-shape -[writes]-> stratum.powerline-json 'shape'
   skills.st-shape -[passes]-> user 'shape line'

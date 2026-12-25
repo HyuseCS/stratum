@@ -39,7 +39,7 @@ W15|README.md|In autonomous build mode a worker's permission prompt goes to the 
 TD2|specs/010-workflow-overhaul/spec.md|small and safe (its test command,
 TD3|specs/010-workflow-overhaul/spec.md|worker's test command word for word (feature 038)
 TD5|skills/st-worker/SKILL.md|kept the command out
-TD7|docs/harness/model/hooks.c4|a request only for the worker test command
+TD7|docs/harness/model/hooks.c4|asks the orchestrator for the worker test command
 TD8|docs/harness/model/data.c4|the session id and the test command
 TD9|docs/harness/model/scripts.c4|owns, session and test files
 TD11|skills/st-worker/SKILL.md|`answer` refuses it and sends
@@ -117,10 +117,10 @@ AU11a|skills/st-worker/SKILL.md|Never run `st-worker.sh autonomous-on` yourself
 AD1|skills/st-worker/SKILL.md|an adopted session still asks
 AD2|skills/st-worker/SKILL.md|round does not work for
 C4A|docs/harness/model/skills-tools.c4|'start, adopt, watch, wait, answer, approve, pass, result, followup, close or headless with worker id'
-PU1|README.md|A push asks, except the own-branch push of a worker started with `--autonomous --push` (see **Worker guard**).
+PU1|README.md|A push asks, except the own-branch push of a worker started with `--autonomous --push` (see **Worker guard**), and the own-branch push of a normal session with the `push` mode `auto`.
 PU2|README.md|`start --autonomous --push` also writes `push: auto`.
 PU3|README.md|In a worker session, a `git remote` change asks.
-PU4|README.md|Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch
+PU4|README.md|Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch, or for `git push origin <commit>:refs/heads/<branch>` with the full hash of a commit in it
 PU5|README.md|The push must be the whole command, and every other push asks or is blocked as before. Claude Code's own permission check still judges the push.
 PU6|README.md|The push must also come from the worker's own pane: `start --autonomous --push` writes its pane id as `pane` in the guard file, and the guard asks when `HERDR_PANE_ID` is not that id.
 PU7|README.md|It also saves a digest of the push URLs of `origin` as `url`, and the guard asks when the push would go anywhere else.

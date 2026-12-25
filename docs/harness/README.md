@@ -498,10 +498,12 @@ graph TB
   SkillsSt_close@{ shape: rectangle, label: "/st-close" }
   SkillsSt_research@{ shape: rectangle, label: "/st-research" }
   SkillsSt_review@{ shape: rectangle, label: "/st-review" }
+  SkillsSt_advisor@{ shape: rectangle, label: "/st-advisor" }
   SkillsSt_test@{ shape: rectangle, label: "/st-test" }
   SkillsSt_git@{ shape: rectangle, label: "/st-git" }
   SkillsSt_triage@{ shape: rectangle, label: "/st-triage" }
   SkillsSt_worker@{ shape: rectangle, label: "/st-worker" }
+  SkillsSt_pr@{ shape: rectangle, label: "/st-pr" }
   AgentsSt_impeccable@{ shape: rectangle, label: "st-impeccable agent" }
   AgentsSt_ponytail_audit@{ shape: rectangle, label: "st-ponytail-audit agent" }
   AgentsSt_ponytail_debt@{ shape: rectangle, label: "st-ponytail-debt agent" }
@@ -509,14 +511,14 @@ graph TB
   AgentsSt_quick@{ shape: rectangle, label: "st-quick agent" }
   AgentsSt_inspect@{ shape: rectangle, label: "st-inspect agent" }
   AgentsSt_plan@{ shape: rectangle, label: "st-plan agent" }
-  AgentsSt_build@{ shape: rectangle, label: "st-build agent" }
   AgentsSt_close@{ shape: rectangle, label: "st-close agent" }
   AgentsSt_research@{ shape: rectangle, label: "st-research agent" }
-  AgentsSt_review@{ shape: rectangle, label: "st-review agent" }
   AgentsSt_test@{ shape: rectangle, label: "st-test agent" }
   AgentsSt_git@{ shape: rectangle, label: "st-git agent" }
   AgentsSt_triage@{ shape: rectangle, label: "st-triage agent" }
   AgentsSt_monitor@{ shape: rectangle, label: "st-monitor agent" }
+  AgentsSt_build@{ shape: rectangle, label: "st-build agent" }
+  AgentsSt_review@{ shape: rectangle, label: "st-review agent" }
   SkillsSt_impeccable@{ shape: rectangle, label: "/st-impeccable" }
   SkillsSt_ponytail_audit@{ shape: rectangle, label: "/st-ponytail-audit" }
   SkillsSt_ponytail_debt@{ shape: rectangle, label: "/st-ponytail-debt" }
@@ -556,6 +558,7 @@ custom step and findings`" .-> AgentsSt_design
   SkillsSt_research -. "`plugin root, project root and the brief`" .-> AgentsSt_research
   SkillsSt_review -. "`plugin root, project root, feature dir, 
 story and range`" .-> AgentsSt_review
+  SkillsSt_advisor -. "`PR brief when Codex is off or not found`" .-> AgentsSt_review
   SkillsSt_test -. "`plugin root, project root, feature dir 
 and task IDs`" .-> AgentsSt_test
   SkillsSt_git -. "`plugin root, project root, change and 
@@ -563,11 +566,16 @@ file list`" .-> AgentsSt_git
   SkillsSt_triage -. "`plugin root, project root and one issue 
 number`" .-> AgentsSt_triage
   SkillsSt_worker -. "`one per pane worker`" .-> AgentsSt_monitor
+  SkillsSt_pr -. "`brief of one fix and the rule it 
+restores`" .-> AgentsSt_build
+  SkillsSt_pr -. "`PR brief of a light review, or one 
+finding for a Reason check`" .-> AgentsSt_review
   AgentsSt_build -. "`brief-mode build report`" .-> SkillsSt
   AgentsSt_build -. "`build report: files, tests, findings`" .-> SkillsSt_fast
   AgentsSt_build -. "`brief-mode build report`" .-> SkillsSt_quick
   AgentsSt_build -. "`[...]`" .-> SkillsSt_build
   AgentsSt_build -. "`build report for a shortcut fix`" .-> SkillsSt_close
+  AgentsSt_build -. "`brief-mode build report`" .-> SkillsSt_pr
   AgentsSt_build -. "`Flutter screen task to build`" .-> SkillsSt_ui_ux
   AgentsSt_build -. "`screen task to build`" .-> SkillsSt_emil_design_eng
   AgentsSt_build -. "`web screen task to build`" .-> SkillsSt_mobile_native
@@ -593,6 +601,10 @@ lane`" .-> SkillsSt_quick
   AgentsSt_review -. "`ranked findings`" .-> SkillsSt_fast
   AgentsSt_review -. "`ranked findings`" .-> SkillsSt_build
   AgentsSt_review -. "`ranked findings`" .-> SkillsSt_review
+  AgentsSt_review -. "`PR findings when Codex is off or not 
+found`" .-> SkillsSt_advisor
+  AgentsSt_review -. "`PR findings of a light review, or the 
+answer of a Reason check`" .-> SkillsSt_pr
   AgentsSt_review -. "`same diff`" .-> SkillsSt_ponytail_review
   AgentsSt_test -. "`test path and failing line`" .-> SkillsSt_fast
   AgentsSt_test -. "`test path and failing line`" .-> SkillsSt_build
@@ -700,8 +712,8 @@ mode`" .-> Hooks.Ponytail_runtime_js
   Hooks.Ponytail_subagent_js -. "`module: read the live mode`" .-> Hooks.Ponytail_runtime_js
   Statusline.St_statusline_sh -. "`default statusline settings`" .-> Statusline.Powerline_json
   Statusline.St_statusline_sh -. "`theme colors`" .-> Statusline.Themes_json
-  Hooks.St_approve_py -. "`deny for locked paths, allow after an ok 
-answer`" .-> Claude
+  Hooks.St_approve_py -. "`deny for locked paths, ask for a guard 
+file write, allow after an ok answer`" .-> Claude
   Hooks.St_git_guard_py -. "`ask or deny decision with the reason`" .-> Claude
   Hooks.St_models_py -. "`model and effort for the Agent call, a 
 deny with the file errors, or a warning 
@@ -803,6 +815,7 @@ graph TB
   ScriptsSt_advisor_sh@{ shape: rectangle, label: "st-advisor.sh" }
   ScriptsSt_advisor_config_sh@{ shape: rectangle, label: "st-advisor-config.sh" }
   ScriptsSt_goal_check_sh@{ shape: rectangle, label: "st-goal-check.sh" }
+  ScriptsSt_pr_loop_sh@{ shape: rectangle, label: "st-pr-loop.sh" }
   ScriptsSt_update_sh@{ shape: rectangle, label: "st-update.sh" }
   ScriptsSt_worker_sh@{ shape: rectangle, label: "st-worker.sh" }
   ScriptsSt_figcraft_sh@{ shape: rectangle, label: "st-figcraft.sh" }
@@ -837,9 +850,10 @@ graph TB
   StratumHandoff_md@{ shape: rectangle, label: ".stratum/handoff.md" }
   StratumLessons_md@{ shape: rectangle, label: ".stratum/lessons.md" }
   StratumTyped@{ shape: rectangle, label: ".stratum/typed" }
-  StratumAdvisor_dir@{ shape: rectangle, label: ".stratum/advisor" }
   FeatureChanges@{ shape: rectangle, label: "specs/NNN-feature/changes" }
   FeatureAdvisor_md@{ shape: rectangle, label: "specs/NNN-feature/advisor.md" }
+  StratumAdvisor_dir@{ shape: rectangle, label: ".stratum/advisor" }
+  StratumReview_limit@{ shape: rectangle, label: ".stratum/review-limit" }
   StratumAdvisor_json@{ shape: rectangle, label: ".stratum/advisor.json" }
   StratumCommit_mode@{ shape: rectangle, label: ".stratum/commit-mode" }
   ProjectAgents_md@{ shape: rectangle, label: "AGENTS.md" }
@@ -851,6 +865,7 @@ graph TB
   StratumModels_json@{ shape: rectangle, label: ".stratum/models.json" }
   StratumWorker@{ shape: rectangle, label: ".stratum/worker" }
   StratumWorker_setup_sh@{ shape: rectangle, label: ".stratum/worker-setup.sh" }
+  ProjectGit_st_pr_wait@{ shape: rectangle, label: ".git/st-pr-wait" }
   ProjectBrief_md@{ shape: rectangle, label: "brief.md" }
   ProjectResult_md@{ shape: rectangle, label: "result.md" }
   ProjectDesign@{ shape: rectangle, label: "design" }
@@ -887,6 +902,7 @@ date, created when missing`" .-> StratumApp_constitution_md
   SkillsSt_review -. "`feature directory`" .-> StratumState_json
   SkillsSt_advisor -. "`CodeRabbit section in the review record`" .-> StratumAdvisor_dir
   SkillsSt_test -. "`feature directory`" .-> StratumState_json
+  SkillsSt_pr -. "`commit and push mode for the gate`" .-> StratumGit_guard_json
   SkillsSt_pr -. "`feature directory`" .-> StratumState_json
   SkillsSt_pr -. "`project PR template`" .-> StratumTemplates
   SkillsSt_issues -. "`feature directory`" .-> StratumState_json
@@ -896,7 +912,7 @@ questions, blockers and next step`" .-> StratumHandoff_md
   SkillsSt_status -. "`model and effort per agent`" .-> StratumModels_json
   SkillsSt_status -. "`feature dir, phase and lane`" .-> StratumState_json
   SkillsSt_init -. "`advisor mode`" .-> StratumAdvisor_json
-  SkillsSt_init -. "`eight guard modes set to ask`" .-> StratumGit_guard_json
+  SkillsSt_init -. "`nine guard modes set to ask`" .-> StratumGit_guard_json
   SkillsSt_init -. "`[...]`" .-> StratumGit_instructions_kept
   SkillsSt_init -. "`[...]`" .-> StratumCommit_standard
   SkillsSt_init -. "`agent model and effort`" .-> StratumModels_json
@@ -964,6 +980,7 @@ questions`" .-> ProjectGraphify_out_graph_report_md
   AgentsSt_plan -. "`project rules`" .-> StratumConstitution_md
   AgentsSt_plan -. "`project template overrides`" .-> StratumTemplates
   AgentsSt_quick -. "`project rules`" .-> StratumConstitution_md
+  AgentsSt_review -. "`PR brief of the /st-pr loop`" .-> StratumAdvisor_dir
   AgentsSt_review -. "`project rules`" .-> StratumConstitution_md
   AgentsSt_test -. "`project rules`" .-> StratumConstitution_md
   AgentsSt_research -. "`rounds of facts with no feature`" .-> StratumResearch
@@ -1024,8 +1041,8 @@ questions`" .-> ProjectGraphify_out_graph_report_md
 checkout`" .-> StratumAutonomous
   HooksSt_approve_py -. "`guarded branch`" .-> StratumGit_guard_json
   HooksSt_approve_py -. "`worker session marker`" .-> StratumWorker
-  HooksSt_git_guard_py -. "`commit mode, destructive git modes and 
-guarded branch`" .-> StratumGit_guard_json
+  HooksSt_git_guard_py -. "`commit and push mode, destructive git 
+modes and guarded branch`" .-> StratumGit_guard_json
   HooksSt_git_guard_py -. "`exists check for the subject checks`" .-> StratumCommit_standard
   HooksSt_git_guard_py -. "`commit grant for a commit in mode ask`" .-> StratumSt_grant_json
   HooksSt_git_guard_py -. "`feature, phase and lane for the commit 
@@ -1057,6 +1074,8 @@ worktree or the main checkout`" .-> StratumAdvisor_json
   ScriptsSt_advisor_sh -. "`worker id for the Codex agent name`" .-> StratumWorker
   ScriptsSt_advisor_config_sh -. "`[...]`" .-> StratumAdvisor_json
   ScriptsSt_goal_check_sh -. "`allowed as the only unstaged change`" .-> StratumState_json
+  ScriptsSt_pr_loop_sh -. "`[...]`" .-> StratumAdvisor_dir
+  ScriptsSt_pr_loop_sh -. "`[...]`" .-> StratumReview_limit
   ScriptsSt_update_sh -. "`exists check`" .-> StratumAdvisor_json
   ScriptsSt_update_sh -. "`old file deleted`" .-> StratumCommit_mode
   ScriptsSt_update_sh -. "`exists check`" .-> StratumConstitution_md
@@ -1085,12 +1104,15 @@ hashed for the plan point`" .-> FeaturePlan_md
   ScriptsSt_advisor_sh -. "`tasks, hashed for the plan point`" .-> FeatureTasks_md
   ScriptsSt_advisor_sh -. "`change plan, hashed for the change point`" .-> FeatureChanges
   ScriptsSt_advisor_sh -. "`[...]`" .-> FeatureAdvisor_md
+  ScriptsSt_pr_loop_sh -. "`[...]`" .-> ProjectGit_st_pr_wait
   ScriptsSt_update_sh -. "`exists check for the AGENTS.md pointer`" .-> ProjectAgents_md
   ScriptsSt_update_sh -. "`[...]`" .-> ProjectClaude_md
   ScriptsSt_update_sh -. "`[...]`" .-> ProjectClaude_settings_json
   ScriptsSt_update_sh -. "`[...]`" .-> ProjectClaude_settings_local_json
   ScriptsSt_update_sh -. "`[...]`" .-> ProjectGitignore
   ScriptsSt_update_sh -. "`constitution pointer`" .-> ProjectClaude_local_md
+  ScriptsSt_worker_sh -. "`process id of a running /st-pr wait in 
+the worker worktree`" .-> ProjectGit_st_pr_wait
   ScriptsSt_worker_sh -. "`task, facts, roster, team rules and 
 later rounds`" .-> ProjectBrief_md
   ScriptsSt_worker_sh -. "`[...]`" .-> ProjectResult_md

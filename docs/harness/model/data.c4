@@ -1,7 +1,7 @@
 model {
   extend stratum {
     advisor-dir = datafile '.stratum/advisor' {
-      summary 'One review record per branch from the review point. st-advisor.sh writes it in the main checkout, git ignores it.'
+      summary 'One review record per branch from st-advisor.sh, and in pr/ the loop record and review brief of each PR from st-pr-loop.sh. It is in the main checkout, and git ignores it.'
       metadata {
         data '.stratum/advisor'
       }
@@ -94,6 +94,12 @@ model {
       summary 'The project statusline theme, shape and colors. st-init, /st-theme and /st-shape write it, st-statusline.sh merges it.'
       metadata {
         data '.stratum/powerline.json'
+      }
+    }
+    review-limit = datafile '.stratum/review-limit' {
+      summary 'How many reviews, and how many CI fixes, one PR may get before the /st-pr loop asks: 5 with no file. st-pr-loop.sh writes it for st-init and /st-model, and reads it.'
+      metadata {
+        data '.stratum/review-limit'
       }
     }
     st-gates-json = datafile '.stratum/st-gates.json' {
@@ -334,6 +340,12 @@ model {
       summary 'The test lock folder with the owner pid and start time. st-lock.sh makes it in the git common dir and removes it.'
       metadata {
         data '.git/stratum-NAME.lock'
+      }
+    }
+    git-st-pr-wait = datafile '.git/st-pr-wait' {
+      summary 'The process id of the newest running wait of st-pr-loop.sh, in the git folder of the worktree. That wait removes it at its end.'
+      metadata {
+        data '.git/st-pr-wait'
       }
     }
     claude-local-md = datafile 'CLAUDE.local.md' {

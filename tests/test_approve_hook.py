@@ -10,6 +10,7 @@ import sys
 import tempfile
 import time
 import unittest
+from unittest import mock
 
 PLUGIN = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HOOK = os.path.join(PLUGIN, "hooks", "st-approve.py")
@@ -18,6 +19,8 @@ ALLOW = '{"hookSpecificOutput":{"hookEventName":"PermissionRequest","decision":{
 DENY_REASON = ".stratum/approve/, .stratum/autonomous, .stratum/worker and .stratum/git-guard.json are written only by the orchestrator."
 GRANT_REASON = (".stratum/st-grant.json, .stratum/st-gates.json and .stratum/typed are written only by "
                 "Stratum hooks and the user.")
+GUARD_ASK = ("This can change the git guard settings (.stratum/git-guard.json). Only you set them: allow it only if "
+             "you asked for this change.")
 COMMIT_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $( or a backslash line break cannot "
                r"be judged by the approve channel. Run it again as git commit -m 'subject' -m 'body': single quotes, "
                r"and no <<, backticks, $( or backslash line breaks anywhere, not even in the message. Write an "
@@ -182,6 +185,140 @@ LOCK2_SILENT = [
     "ls src/*",
     "cat .stratum/state.json && ls src/*",
     "printf $'a\\tb\\n'",
+]
+
+GF2_BASH = [
+    "echo x > .stratum/git-guard.json",
+    "printf x >> .stratum/git-guard.json",
+    "echo x > .stratum/GIT-GUARD.JSON",
+    "echo x > .stratum/git-'guard'.json",
+    "cd .stratum && echo x > git-guard.json",
+    "cp x .stratum/git-guard.json",
+    "mv x .stratum/git-guard.json",
+    "rm .stratum/git-guard.json",
+    "sed -i s/ask/auto/ .stratum/git-guard.json",
+    "echo x | tee .stratum/git-guard.json",
+    "jq '.push = \"auto\"' .stratum/git-guard.json > tmp && mv tmp .stratum/git-guard.json",
+    "python3 -c \"open('.stratum/git-guard.json', 'w')\"",
+    "cat .stratum/git-guard.json;>/dev/null cp x .stratum/git-guard.json",
+    "cat .stratum/git-guard.json&&>/dev/null rm .stratum/git-guard.json",
+    "cat .stratum/git-guard.json|>/dev/null tee .stratum/git-guard.json",
+    "cat x;>.stratum/git-guard.json",
+    "cat x&&>.stratum/git-guard.json",
+    "cat x|>.stratum/git-guard.json",
+    "cat x &>.stratum/git-guard.json",
+    "\x00; echo x > .stratum/git-guard.json",
+    "cat .stratum/git-guard.json\x00; rm .stratum/git-guard.json",
+    "echo x > .stratum/git-guard.json\x00",
+]
+
+GF3_BASH = [
+    "cat .stratum/git-guard.json",
+    "jq . .stratum/git-guard.json",
+    "ls .stratum/git-guard.json",
+    "grep push .stratum/git-guard.json",
+    "grep -- --output .stratum/git-guard.json",
+    'cat "$HOME/.stratum/git-guard.json"',
+    "ls .stratum/git-*",
+]
+
+GF8_BASH = [
+    "git add .stratum/git-guard.json",
+    "git commit -m 'docs: explain git-guard.json'",
+    "git commit -m 'docs: {\"push\": \"auto\"} in git-guard.json saves $1'",
+    "git commit -m 'docs: which [push] values does git-guard.json take? auto, ask, *'",
+    "git commit -m 'feat: push mode' -m 'It is read from .stratum/git-guard.json.'",
+    "git add a.md && git commit -m 'docs: explain git-guard.json'",
+    "git diff .stratum/git-guard.json",
+    "git diff -- .stratum/git-guard.json | head -5",
+    "git log -- .stratum/git-guard.json",
+    "git show HEAD:.stratum/git-guard.json",
+    "git status .stratum/git-guard.json",
+    'git commit -m "docs: git-guard.json saves $1"',
+    "git commit -m 'docs: ${x} in git-guard.json'",
+    'git commit -m "fix(040): a [b] {c} in git-guard.json"',
+    'git commit -m "docs: $1 (a [b] {c}) in git-guard.json"',
+]
+
+GF9_BASH = [
+    "git diff --output=.stratum/git-guard.json",
+    "git diff --outp=.stratum/git-guard.json",
+    "git diff --o'utput'=.stratum/git-guard.json",
+    "git log --output .stratum/git-guard.json",
+    "git show HEAD:x > .stratum/git-guard.json",
+    "git -C . diff .stratum/git-guard.json",
+    "X=1 git diff .stratum/git-guard.json",
+    "./git diff .stratum/git-guard.json",
+    "git checkout -- .stratum/git-guard.json",
+    "git restore .stratum/git-guard.json",
+    "git rm .stratum/git-guard.json",
+    "git add a && echo x > .stratum/git-guard.json",
+    "git diff .stratum/git-guard.json | tee .stratum/git-guard.json",
+    "git diff {--output=.stratum/git-guard.json,HEAD}",
+    "git diff --{output=.stratum/git-guard.json,stat}",
+    "git show ${x:---output=.stratum/git-guard.json}",
+    "git log -1 $EMPTY--output=.stratum/git-guard.json",
+    "git diff --o[u]tput=.stratum/git-guard.json",
+    "git diff --o?tput=.stratum/git-guard.json",
+    "git diff --o*=.stratum/git-guard.json",
+    "git diff `echo --output=.stratum/git-guard.json`",
+    'git commit -m "$(echo x > .stratum/git-guard.json)"',
+    "git diff .stratum/git-guard.json # don't\nrm .stratum/git-guard.json\n# that's it",
+    "git diff .stratum/git-guard.json;>/dev/null cp x .stratum/git-guard.json",
+    "git diff .stratum/git-guard.json&&>/dev/null rm .stratum/git-guard.json",
+    "git diff .stratum/git-guard.json|>/dev/null tee .stratum/git-guard.json",
+    "git show HEAD:x;>.stratum/git-guard.json",
+    "git show HEAD:x&&>.stratum/git-guard.json",
+    "git show HEAD:x|>.stratum/git-guard.json",
+    "git show HEAD:x &>.stratum/git-guard.json",
+    "\x00; git rm .stratum/git-guard.json",
+    "git diff .stratum/git-guard.json\x00; rm .stratum/git-guard.json",
+    "git show HEAD:x > .stratum/git-guard.json\x00",
+    ">/dev/null git diff .stratum/git-guard.json",
+    'git commit -m "${x@P}" .stratum/git-guard.json',
+    'git commit -m "don\'t ${x@P} can\'t" .stratum/git-guard.json',
+    "git commit -m don\\'t ${x@P} -m can\\'t .stratum/git-guard.json",
+    "git commit -m $['${x@P}'] .stratum/git-guard.json",
+    'git add "${x}" .stratum/git-guard.json',
+    'git status "${x}" .stratum/git-guard.json',
+    'cat "${x@P}" .stratum/git-guard.json',
+    "rm .stratum/git-*",
+    "rm .STRATUM/GIT-*",
+    "rm .stratum/.//git-*",
+    "rm .stratum/git-guard.jso[^x]",
+    "cp a.json .stratum/git-guard.jso?",
+    "echo x > .stratum/git-g[u]ard.json",
+    "cat .stratum/git-guard.json $path['${(e):-x}']",
+    'cat "$path[\'${(e):-x}\']" .stratum/git-guard.json',
+    'cat "$path[1]" .stratum/git-guard.json',
+    'cat "$path(1)" .stratum/git-guard.json',
+    'cat "a\nb $path[1]" .stratum/git-guard.json',
+    "(( ls = '${(e):-x}' )); cat .stratum/git-guard.json",
+    '(( ls = "a[x]" )); cat .stratum/git-guard.json',
+    'cat .stratum/git-guard.json {a["b[x]"]}>/dev/null',
+    "git show -S ';' cat --output=.stratum/git-guard.json",
+    "git diff --ou=.stratum/git-guard.json",
+    "git show --o?tput=.stratum/git-guard.json",
+    "cp a.json .stratum/[!A-Z]it-guard.json",
+    "cp a.json .STRATUM/[!A-Z]it-guard.json",
+    'git commit -m "a\\" \' ${x@P} \'" .stratum/git-guard.json',
+]
+
+GF10_SILENT = [
+    'cat "${x@P}" .stratum/git-guard.json',
+    "rm .stratum/git-*",
+    "cp a.json .stratum/git-guard.jso?",
+]
+
+GF11_BASH = [
+    "sed -n 1p .stratum/git-guard.json",
+    "rg push .stratum/git-guard.json",
+    "test -f .stratum/git-guard.json",
+    "cat .stratum/git-guard.json 2>&1",
+    "cd /tmp && cat .stratum/git-guard.json",
+    "git grep -n git-guard.json",
+    "grep -rn git-guard.json . | sort",
+    "git commit -m 'docs: explain git-guard.json' && git push",
 ]
 
 LOCK2_MARKER_BASH = [
@@ -1193,10 +1330,117 @@ class ApproveHookTest(unittest.TestCase):
         req = self.assertSent(self.bash("git add src/a.py && git commit -m 'fix #12'"))
         self.assertEqual(req.get("staged"), ["src/a.py"])
 
-    def test_orchestrator_guard_file_write_is_silent(self):
-        demo = self.make_branch_repo("demo", "010-demo")
-        self.assertSilent(self.pre_bash("echo x > .stratum/git-guard.json", cwd=demo))
-        self.assertSilent(self.pre("Write", {"file_path": ".stratum/git-guard.json", "content": "x"}, demo))
+    def assertAsked(self, run):
+        self.assertEqual((run.rc, run.err, run.reqs, run.leftover), (0, "", {}, []))
+        self.assertTrue(run.out.strip(), "no output")
+        self.assertEqual(json.loads(run.out), {"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "ask",
+            "permissionDecisionReason": GUARD_ASK,
+        }})
+
+    def guard_folder(self, make):
+        env = {k: v for k, v in os.environ.items() if not k.startswith(("GIT_", "CLAUDE_PLUGIN_OPTION_"))}
+        patch = mock.patch.dict(os.environ, {**env, "CLAUDE_CODE_SESSION_ID": "S1"}, clear=True)
+        patch.start()
+        self.addCleanup(patch.stop)
+        return make()
+
+    def guard_rows(self, row, folder, runs, check, *reason, **agent):
+        for tool, ti in runs:
+            with self.subTest(row, tool=tool, tool_input=ti):
+                body = {"hook_event_name": "PreToolUse", "session_id": "S1", "cwd": folder,
+                        "tool_name": tool, "tool_input": ti, **agent}
+                check(self.run_hook(json.dumps(body).encode(), folder, env={"CLAUDE_PROJECT_DIR": folder}), *reason)
+
+    def guard_bash(self, commands):
+        return [("Bash", {"command": command}) for command in commands]
+
+    def test_gf1_edit_tools_on_the_guard_file_ask(self):
+        folder = self.guard_folder(self.main_session)
+        os.symlink(".stratum/git-guard.json", os.path.join(folder, "guard-link"))
+        os.symlink(".stratum", os.path.join(folder, "folder-link"))
+        for path in (".stratum/git-guard.json", os.path.join(folder, ".stratum", "git-guard.json"),
+                     ".stratum/GIT-GUARD.JSON", "guard-link", "folder-link/git-guard.json"):
+            self.guard_rows("GF1", folder, self.edit_inputs(path), self.assertAsked)
+        self.guard_rows("GF1", folder, [("Write", {"file_path": "x\ud800/../.stratum/git-guard.json", "content": "x"})],
+                        self.assertAsked)
+
+    def test_gf2_bash_writes_of_the_guard_file_ask(self):
+        folder = self.guard_folder(self.main_session)
+        self.guard_rows("GF2", folder, self.guard_bash(GF2_BASH), self.assertAsked)
+
+    def test_gf3_reads_of_the_guard_file_are_silent(self):
+        folder = self.guard_folder(self.main_session)
+        runs = self.guard_bash(GF3_BASH) + [
+            ("Read", {"file_path": os.path.join(folder, ".stratum", "git-guard.json")}),
+            ("Grep", {"pattern": "push", "path": ".stratum/git-guard.json"}),
+            ("Glob", {"pattern": ".stratum/git-guard.json"})]
+        self.guard_rows("GF3", folder, runs, self.assertSilent)
+
+    def test_gf4_a_write_to_another_stratum_file_is_silent(self):
+        folder = self.guard_folder(self.main_session)
+        runs = [("Write", {"file_path": path, "content": "x"}) for path in (
+            ".stratum/state.json", ".stratum/git-guard.json.bak", ".stratum/my-git-guard.json")]
+        self.guard_rows("GF4", folder, runs, self.assertSilent)
+
+    def test_gf5_a_worker_session_keeps_its_deny(self):
+        folder = self.guard_folder(self.make_worker)
+        runs = self.edit_inputs(".stratum/git-guard.json") + self.guard_bash(GF2_BASH)
+        self.guard_rows("GF5", folder, runs, self.assertDenied)
+
+    def test_gf6_a_subagent_of_a_normal_session_asks(self):
+        folder = self.guard_folder(self.main_session)
+        runs = self.edit_inputs(".stratum/git-guard.json") + self.guard_bash(["echo x > .stratum/git-guard.json"])
+        self.guard_rows("GF6", folder, runs, self.assertAsked, agent_id=ID_A, agent_type="general-purpose")
+
+    def test_gf7_the_grant_lock_still_wins(self):
+        folder = self.guard_folder(self.main_session)
+        runs = self.edit_inputs(".stratum/st-grant.json") + self.guard_bash([
+            "echo x > .stratum/st-grant.json", "cp .stratum/st-grant.json .stratum/git-guard.json", "rm .stratum/*"])
+        self.guard_rows("GF7", folder, runs, self.assertDenied, GRANT_REASON)
+
+    def test_gf8_plain_git_forms_are_silent(self):
+        folder = self.guard_folder(self.main_session)
+        self.guard_rows("GF8", folder, self.guard_bash(GF8_BASH), self.assertSilent)
+
+    def test_gf9_git_forms_that_can_write_the_guard_file_ask(self):
+        folder = self.guard_folder(self.main_session)
+        self.guard_rows("GF9", folder, self.guard_bash(GF9_BASH), self.assertAsked)
+
+    def test_gf9_a_guard_file_that_links_to_another_name_asks(self):
+        folder = self.guard_folder(self.main_session)
+        write(os.path.join(folder, "settings.json"), "{}")
+        os.symlink("../settings.json", os.path.join(folder, ".stratum", "git-guard.json"))
+        runs = self.edit_inputs(".stratum/git-guard.json") + self.guard_bash(["echo x > .stratum/git-guard.json"])
+        self.guard_rows("GF9", folder, runs, self.assertAsked)
+
+    def test_gf10_a_worker_session_keeps_its_deny_for_plain_git_forms(self):
+        folder = self.guard_folder(self.make_worker)
+        self.guard_rows("GF10", folder, self.guard_bash(GF8_BASH), self.assertDenied)
+
+    def test_gf10_a_worker_session_gets_no_new_answer(self):
+        folder = self.guard_folder(self.make_worker)
+        self.guard_rows("GF10", folder, self.guard_bash(GF10_SILENT), self.assertSilent)
+
+    def test_gf11_other_reads_of_the_guard_file_ask(self):
+        folder = self.guard_folder(self.main_session)
+        self.guard_rows("GF11", folder, self.guard_bash(GF11_BASH), self.assertAsked)
+
+    def test_gf13_a_long_command_gets_its_answer_in_time(self):
+        folder = self.guard_folder(self.main_session)
+        for name, start in (("git forms", "git diff; " * 12000), ("dollars", 'cat "' + "$" * 120000 + '"; ')):
+            with self.subTest("GF13", name=name):
+                began = time.monotonic()
+                self.assertAsked(self.pre_bash(start + "rm .stratum/git-guard.json", folder))
+                self.assertLess(time.monotonic() - began, 5)
+
+    def test_gf12_st_monitor_keeps_its_deny(self):
+        folder = self.guard_folder(self.main_session)
+        runs = [("Write", {"file_path": path, "content": "x"}) for path in (
+            ".stratum/git-guard.json", os.path.join(folder, ".stratum", "git-guard.json"))]
+        runs += self.guard_bash(["echo x > .stratum/git-guard.json"])
+        self.guard_rows("GF12", folder, runs, self.assertDenied, MONITOR_REASON, agent_id=ID_A, agent_type=MONITOR)
 
     def test_worker_allows_work_on_st_worker_files(self):
         wt = self.make_worker()
