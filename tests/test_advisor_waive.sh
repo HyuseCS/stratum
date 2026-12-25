@@ -152,7 +152,7 @@ answer '{"verdict":"APPROVED","summary":"fine","findings":[]}'
 run plan specs/010-hash
 b=$(snap specs/010-hash)
 mkdir -p "$tmp/nosha"
-printf '#!/usr/bin/env bash\nexit 0\n' > "$tmp/nosha/sha256sum"
+printf '#!/usr/bin/env bash\ncat > /dev/null\n' > "$tmp/nosha/sha256sum"
 chmod +x "$tmp/nosha/sha256sum"
 out=$(cd "$proj" && PATH="$tmp/nosha:$PATH" bash "$repo/scripts/st-advisor.sh" waive plan specs/010-hash fix-only 2>&1); rc=$?
 check "(g) sha256sum prints nothing: cannot hash inputs, exit 2, no record" '[ $rc = 2 ] && [ "$out" = "cannot hash inputs" ] && [ "$(snap specs/010-hash)" = "$b" ]'
