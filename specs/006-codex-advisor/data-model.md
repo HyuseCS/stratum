@@ -64,8 +64,9 @@ No database. Two files and the answer Codex writes. Exact formats are in
   3. `-o` file missing or empty (only whitespace): `BLOCKED: empty answer`.
   4. Not JSON, or not an object: `BLOCKED: malformed answer`.
   5. `verdict` missing or not one of the three: `BLOCKED: no verdict`.
-  6. `findings` missing or not a list, or a finding that is not an object with the four string
-     fields: `BLOCKED: malformed answer`.
+  6. `summary` missing or not a string, `findings` missing or not a list, or a finding that is
+     not an object with the four string fields, or whose severity is not `CRITICAL`, `HIGH`,
+     `MEDIUM` or `LOW`: `BLOCKED: malformed answer`.
   7. `REVISE` with an empty list: `BLOCKED: REVISE with no findings`. `APPROVED` with a non-empty
      list: `BLOCKED: APPROVED with findings`.
      In 5 to 7, a line for each finding in the right form follows.
