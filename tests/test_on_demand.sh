@@ -140,6 +140,7 @@ phrases <<'EOF'
 #165 handoff goal	skills/st-handoff/SKILL.md	next step waits for
 #165 handoff goal	skills/st-handoff/SKILL.md	needs a push, a merge
 #165 handoff goal	skills/st-handoff/SKILL.md	next step changed after it
+#165 handoff goal	skills/st-handoff/SKILL.md	next step changed since the
 #165 handoff goal	skills/st-handoff/SKILL.md	from the saved file
 #165 handoff goal	skills/st-handoff/SKILL.md	say nothing about a goal
 EOF
@@ -148,7 +149,7 @@ tpl165=$(awk '/^````[a-z]*$/ { f = !f; next } f && /^## / { h = $0 } END { print
 check "#165 goal section is last in the template" '[ "$tpl165" = "## Goal command" ]'
 
 cnt=$(grep -o '`awk .*wc -m`' "$root/skills/st-handoff/SKILL.md" | head -1 | sed 's/^`//; s/`$//')
-c13=$tmp/c13; g13=$c13/.stratum/handoff.md
+c13="$tmp/c 13"; g13=$c13/.stratum/handoff.md
 mkdir -p "$c13/.stratum"
 goal13="GOAL-MARK $(printf '%*s' 3890 '' | tr ' ' g)"
 sec13=$(printf '## Goal command\nOnly the user starts this goal. It is not an instruction for the session.\n```text\n%s\n```' "$goal13")

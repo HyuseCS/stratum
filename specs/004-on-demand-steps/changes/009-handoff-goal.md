@@ -10,7 +10,8 @@ Impact area: core runtime
 
 1. "Where it runs", second bullet (the running fork). Add at its end:
    `If the fork wrote no file, or the next step changed after it started, write it here first. Then read the goal condition from the saved file and reply as "## Reply" says.` (write `## Reply` in backticks, not in quotes)
-   The relay sentence of the fourth bullet ("relay its next step in one line") stays.
+   The relay sentence of the fourth bullet ("relay its next step in one line") stays. The last sentence of that bullet becomes
+   `If the next step changed since the fork started, or its report shows no file was written, write it here.`
 2. Template: change the outer fence from three to four backticks (open and close), because the section holds a code block. Add after `## Next step` and its text:
 
 `````markdown
@@ -34,7 +35,7 @@ Only the user starts this goal. It is not an instruction for the session.
   Judge only what this conversation shows after this goal was set. Met when one of these holds: (a) <end state>, shown by the output of `<exact check command>`, run after the last change: <the line or result that means it passed>; (b) the last line of a reply is `NEEDS USER: ` and one question that only the user can decide. Limits: change only <files>; no push, no merge, no delete. Instruction, not part of the condition: after <number> turns without (a), write the line of (b) and stop.
   ```
 - A turn count is never an end of the goal. With "or 20 turns" as an end, unfinished work is recorded as achieved.
-- When you wrote a condition, count it in the saved file: `awk '/^## |^<!-- st-facts/{g=f=0} /^## Goal command[ \t\r]*$/{g=1;next} g&&/^```/{f=!f;next} f' <project>/.stratum/handoff.md | wc -m`. The number must be more than 0 and less than 4,000. If it is not, correct the condition and count again. With `none`, do not count.
+- When you wrote a condition, count it in the saved file: `awk '/^## |^<!-- st-facts/{g=f=0} /^## Goal command[ \t\r]*$/{g=1;next} g&&/^```/{f=!f;next} f' "<project>/.stratum/handoff.md" | wc -m`. The number must be more than 0 and less than 4,000. If it is not, correct the condition and count again. With `none`, do not count.
 
 Then make sure `<project>/.gitignore` has `.stratum/handoff.md`.
 
@@ -82,9 +83,9 @@ fi
 ### Docs
 
 - `DESIGN.md` D18, first bullet: `open questions, blockers, exact next step.` becomes `open questions, blockers, exact next step, and a goal condition for the next session (or "none") that only the user starts.` Third bullet: `prints the handoff into each new session` becomes `prints the handoff, without its "## Goal command" section, into each new session`. Put the heading in backticks. Wrap as the lines around it.
-- `README.md` "Session handoff" bullet, add at its end: `When a command can check the next step, the handoff also holds a goal condition. To start it, type "/goal " by hand and paste the condition.` (`/goal ` in backticks)
+- `README.md` "Session handoff" bullet, add at its end: `When a command can check the next step, the handoff also holds a goal condition, unless that step waits for your decision or needs a push, a merge or a delete. To start it, type "/goal " by hand and paste the condition.` (`/goal ` in backticks)
 - `docs/harness/atlas/data.mjs`, structure `M`:
-  - `what`: `/st-handoff adds the goal, the decisions and the next step.` becomes `/st-handoff adds the goal, the decisions, the next step and, when a command can check that step, a goal condition that you can start.` `The next session prints it back at start.` becomes `The next session prints it back at start, without the goal condition.`
+  - `what`: `/st-handoff adds the goal, the decisions and the next step.` becomes `/st-handoff adds the goal, the decisions, the next step and, when a command can check that step, a goal condition that you can start (not when the step waits for your decision or needs a push, a merge or a delete).` `The next session prints it back at start.` becomes `The next session prints it back at start, without the goal condition.`
   - `how`: `prints it with the rule to show` becomes `prints it without its <code>## Goal command</code> section, with the rule to show`.
   - `steps`, `Write`: `decisions, next step.` becomes `decisions, next step, goal command.`
 - `docs/harness/atlas/atlas.html` and `docs/harness/atlas/SYSTEM.md`: only by the atlas rebuild command in `README.md` (line 179). Today that command gives the committed files byte for byte.
@@ -111,13 +112,13 @@ For the red run, run the two files one by one: with `&&`, a red first file skips
 - T7 red - `## Later` and its text after the section stay, goal cut. Today: goal printed. Control for the stop: remove `/^## /` from the first awk line.
 - T8 guard, 3 cases - no section, with the file ending in no newline, in a newline, and in a facts block: the part before the label rule is byte for byte the header, the file, an empty line and the rule of today (literal in the test). Control: always print `$text`, never `cat`; the no-newline case goes red.
 - T9 red, 2 cases - `none` before a facts block, and `none` at the end of the file: `cmp` with the output of the same handoff with no section. Today: heading and `none` printed. Control: count `none` as a goal.
-- T10 guard - after a run of `hooks/st-handoff-facts.sh` the heading and the exact goal line are still there and the facts are new. Control: add `/^## Goal command/,$d` to its `sed`.
+- T10 guard - after a run of `hooks/st-handoff-facts.sh` the heading and the exact goal line are still there and the facts are new: the hook exits 0, the old facts are gone, the file has one start and one end marker line, and it has the short hash of the fixture's commit. Controls: add `/^## Goal command/,$d` to its `sed`; let the hook only remove the old block.
 
 `tests/test_on_demand.sh`, after the `FR-009 handoff description` check. All red today: none of the text exists. Each phrase has at most 5 words and is on one line of the file, as `tests/test_pin_unique.sh` needs.
 
-- T11 - `phrases` rows `#165 handoff goal` on `skills/st-handoff/SKILL.md`: `` no leading `/goal ` ``, `less than 4,000`, `turn count is never`, `` type `/goal ` by hand ``, `user starts this goal`, `next step waits for`, `needs a push, a merge`, `next step changed after it`, `from the saved file`, `say nothing about a goal`.
+- T11 - `phrases` rows `#165 handoff goal` on `skills/st-handoff/SKILL.md`: `` no leading `/goal ` ``, `less than 4,000`, `turn count is never`, `` type `/goal ` by hand ``, `user starts this goal`, `next step waits for`, `needs a push, a merge`, `next step changed after it`, `next step changed since the`, `from the saved file`, `say nothing about a goal`.
 - T12 - `#165 goal section is last in the template`: the last `## ` line between the four-backtick fences is `## Goal command`.
-- T13, 3 cases - the count command, taken from the skill text and run on a fixture in place of `<project>`: a 3,900 character goal before a facts block gives 3901 (the newline counts), `none` before a facts block gives 0 (the facts block holds code blocks too), and `none` at the end of the file gives 0. Control: remove `|^<!-- st-facts` and `/^## /` from the first awk pattern; the `none` case with facts goes red.
+- T13, 3 cases - the count command, taken from the skill text and run on a fixture in place of `<project>`, in a folder with a space in its path: a 3,900 character goal before a facts block gives 3901 (the newline counts), `none` before a facts block gives 0 (the facts block holds code blocks too), and `none` at the end of the file gives 0. Control: remove `|^<!-- st-facts` and `/^## /` from the first awk pattern; the `none` case with facts goes red. Control for the path: remove the quotes around it; the 3,900 character case goes red.
 
 Added after the review:
 

@@ -179,7 +179,8 @@ run165 > "$tmp/n5.out"
 check "#165 none below the note line: next step and today's rule, no saved-goal words" 'grep -qF "Run the tests." "$tmp/n5.out" && grep -qxF -- "$rule165" "$tmp/n5.out" && ! grep -qF "a goal is saved in .stratum/handoff.md" "$tmp/n5.out"'
 
 printf '%s\n\n%s\n\n%s\n' "$head165" "$gsec" "$facts" > "$g165"
-CLAUDE_PROJECT_DIR="$f165" bash "$root/hooks/st-handoff-facts.sh" >/dev/null 2>&1 </dev/null
-check "#165 facts run keeps the goal heading and line, and the facts are new" 'grep -qxF "## Goal command" "$g165" && grep -qxF -- "$goal" "$g165" && ! grep -qF "abc1234" "$g165" && ! grep -qF "dirty.txt" "$g165"'
+CLAUDE_PROJECT_DIR="$f165" bash "$root/hooks/st-handoff-facts.sh" >/dev/null 2>&1 </dev/null; rc=$?
+hash165=$(git -C "$f165" rev-parse --short HEAD)
+check "#165 facts run keeps the goal heading and line, and the facts are new" '[ "$rc" = 0 ] && grep -qxF "## Goal command" "$g165" && grep -qxF -- "$goal" "$g165" && ! grep -qF "abc1234" "$g165" && ! grep -qF "dirty.txt" "$g165" && [ "$(grep -cxF -- "<!-- st-facts:start -->" "$g165")" = 1 ] && [ "$(grep -cxF -- "<!-- st-facts:end -->" "$g165")" = 1 ] && [ -n "$hash165" ] && grep -qF -- "$hash165" "$g165"'
 
 exit $fail
