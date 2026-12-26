@@ -54,6 +54,7 @@ No stored data changes shape. The entities are plugin files, one hook line, and 
 | A `Handoff` fork is already running | no new fork; wait for its report (and before the reply ends, if the user said they are done) | the running fork |
 | Any other time | Agent tool, `subagent_type: "fork"`, description `Handoff`, background | the fork |
 | The fork's report shows no file written | main session | the main session |
+| The next step changed after the fork started (change 009) | main session, after the fork's report | the main session |
 | The fork cannot start | main session | the main session, with one line saying so |
 
 ## Stop rules

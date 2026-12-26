@@ -168,7 +168,7 @@ Insert after the `# /stratum:st-handoff` heading, before "Write `<project>/.stra
 ```markdown
 ## Where it runs
 
-- A `Handoff` fork is already running: do not start another and do not write here. Wait for its report. If the user said they are done, wait for it before the reply ends.
+- A `Handoff` fork is already running: do not start another and do not write here. Wait for its report. If the user said they are done, wait for it before the reply ends. If the fork wrote no file, or the next step changed after it started, write it here first. Then read the goal condition from the saved file and reply as `## Reply` says.
 - The user said they are done or is ending the session: write it here, in the main session, so it finishes before they leave.
 - Else start the Agent tool with `subagent_type: "fork"` and the description `Handoff`. A fork has this whole conversation and runs in the background. Prompt: "You are the fork. Write `.stratum/handoff.md` now as `/stratum:st-handoff` says after its Where it runs section. Do not start another agent." Tell the user in one line that a fork is writing it, and keep answering. When it reports, relay its next step in one line. If its report shows no file was written, write it here.
 - The fork cannot start: write it here and say so in one line.
@@ -177,6 +177,10 @@ Insert after the `# /stratum:st-handoff` heading, before "Write `<project>/.stra
 ```
 
 The rest of the file stays as it is.
+
+Change 009 (`changes/009-handoff-goal.md`) adds two parts to the file. The rules are in the skill, not copied here:
+- `## Goal command`, the last section of the template: `none`, or one goal condition line that only the user starts. Its rules are in the skill's `## Write it` section.
+- `## Reply`, the skill's last section: the next step in one line. One exception: when the user is done or ending the session and the file holds a goal, the reply also shows the condition in a code block and the `/goal ` steps. With `none`, it says nothing about a goal.
 
 Phrases, check `FR-009 handoff`:
 `The user said they are done or is ending the session: write it here, in the main session`;

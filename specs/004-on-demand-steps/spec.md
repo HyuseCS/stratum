@@ -127,6 +127,9 @@ read `.stratum/handoff.md`.
   done or is ending the session, it MUST run in the main session. A second fork MUST NOT start
   while one runs. When a fork writes no file or cannot start, the main session MUST write the
   handoff.
+  Note (change 009): the handoff ends with `## Goal command`, `none` or one goal condition that only
+  the user starts, and the session start hook does not print it. The main session also writes the
+  handoff when the next step changed after the fork started. See `changes/009-handoff-goal.md`.
 
 ### Key Entities
 

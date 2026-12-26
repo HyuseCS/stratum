@@ -15,8 +15,8 @@ The agent files do not change. Three read-only agents, `st-impeccable`, `st-pony
 `audit` only (research R7). A background paragraph in the session-start `Stratum rule` routes "in
 the background" requests and refuses the rest (research R9). `st-handoff` runs as a background fork
 mid-session, and in the main session when the user says they are done or is ending the session. One
-fork runs at a time, and the main session writes the handoff when the fork writes no file or cannot
-start. A new test,
+fork runs at a time, and the main session writes the handoff when the fork writes no file, cannot
+start, or the next step changed after the fork started (change 009). A new test,
 `tests/test_on_demand.sh`, checks each FR by phrase and by file structure, including an
 agent-without-command check that names the agent. Docs and the tests that pin the agent list go
 from 10 to 13 agents. No hook code changes: `hooks/st-models.py` reads `agents/*.md`.
@@ -135,7 +135,7 @@ agents/
 ├── st-impeccable.md      # new (US2)
 ├── st-ponytail-audit.md  # new (US2)
 └── st-ponytail-debt.md   # new (US2)
-hooks/st-session-start.sh # background rule (US2)
+hooks/st-session-start.sh # background rule (US2), handoff goal cut (change 009)
 tests/
 ├── test_on_demand.sh     # new
 ├── test_inspect.sh       # 13 agents, st-init phrase
