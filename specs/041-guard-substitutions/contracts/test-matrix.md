@@ -1,0 +1,356 @@
+# Contract: test matrix (FR-003 to FR-013, FR-017)
+
+Each row is `(id, command, answer)`. The blocks are Python, in the order they must be in `tests/test_git_guard.py`: copy them word for word, above `class GitGuardTest`. `\n` in a command is a line break. An answer is the full pair that `run_guard` returns: the decision and the whole reason text.
+
+`GitGuardTest` runs each row, with its default modes (`ask`), in its own temp repo, unless a section says otherwise. The commands go to the guard as text. No row runs in a shell, except in the generator test ([generator.md](generator.md)).
+
+The answers were made with a throwaway build of this plan, not by thought. A row that gives another answer in Build is a finding: do not change the row, look at the cause first.
+
+## C1. Names of the answers
+
+```python
+ADD_ALL = ("deny", "git add -A / --all / . is blocked: stage exact paths.")
+FORCE = ("ask", "DESTRUCTIVE (force_push: ask): force push can overwrite remote history.")
+PUSH = ("ask", "git push sends commits to the remote.")
+DELETE = ("deny", "Deleting a remote branch is blocked: the user deletes remote branches.")
+RESET = ("ask", "DESTRUCTIVE (reset_hard: ask): git reset --hard discards uncommitted changes.")
+MERGE = ("ask", "git merge may target another folder or branch.")
+NO_PARSE = ("ask", "The git guard could not parse the command.")
+NO_READ = ("ask", "The git guard could not read a git command on this line.")
+FORM = ("deny", COMMIT_DENY)
+NOTHING = (None, "")
+
+
+def both(first, second):
+    return max(first[0], second[0], key=("ask", "deny").index), first[1] + "\n\n" + second[1]
+
+
+ALL_THREE = both(NO_READ, both(FORCE, NO_PARSE))
+```
+
+## C2. What runs is judged (US1, FR-003, FR-004, FR-005)
+
+US1 checks that the decision is the same as in the row and that the reason of the row is one of the reasons (split at the empty line). US2 changes the same tests in place (T007): the answer must be equal to the row. Then the question "could not parse" of today is gone too. No second test runs these rows.
+
+```python
+JUDGED = [
+    ("J1", 'echo "$(git push origin main)"', PUSH),
+    ("J2", 'X="$(git push --force origin main)"', FORCE),
+    ("J3", 'echo "$(git push origin --delete feat-x)"', DELETE),
+    ("J4", 'echo "a $(git reset --hard) b"', RESET),
+    ("J5", 'echo "$(git -C "$x" push --force origin main)"', FORCE),
+    ("J6", 'echo "$(echo "$(git push --force origin main)")"', FORCE),
+    ("J7", 'echo "`git push --force origin main`"', FORCE),
+    ("J8", "echo `git push --force origin main`", FORCE),
+    ("J9", "diff <(git push --force origin main) /dev/null", FORCE),
+    ("J10", "echo a | tee >(git push --force origin main)", FORCE),
+    ("J11", 'echo "${x:-$(git push --force origin main)}"', FORCE),
+    ("J12", 'echo "$(( $(git push --force origin main) + 1 ))"', FORCE),
+    ("J13", "cat <<EOF\n$(git push --force origin main)\nEOF", FORCE),
+    ("J14", 'git log --format="$(git add -A)"', ADD_ALL),
+    ("J15", "echo \"$(git commit -m 'feat: x')\"", FORM),
+    ("J16", 'ls > "$(git push --force origin main)"', FORCE),
+    ("J17", 'echo "$(echo `git add -A`)"', ADD_ALL),
+    ("J18", "echo \"`echo \\\"'\\\" $(git add -A)`\"", ADD_ALL),
+    ("J19", "cat ${x:-<(git push --force origin main)}", FORCE),
+]
+SHELL_TEXT = [
+    ("S1", "bash <<'EOF'\ngit push --force origin main\nEOF", FORCE),
+    ("S2", "sh <<'EOF'\ngit log --format=\"$(git add -A)\"\nEOF", ADD_ALL),
+    ("S3", "cat <<'EOF' | sh\necho \"$(git add -A)\"\nEOF", ADD_ALL),
+    ("S4", "bash <<'EOF'\necho \"$(git commit -m 'feat: x')\"\nEOF", FORM),
+    ("S5", "cat > n.md <<'EOF'\ndon't\nEOF\ngit push --force origin main # don't", FORCE),
+    ("S6", "cat > f.sh <<'EOF'\necho \"$(git add -A)\"\nEOF\n./f.sh", ADD_ALL),
+]
+BEHIND = [
+    ("B1", "$(true) git add -A", ADD_ALL),
+    ("B2", "$(true)git add -A", ADD_ALL),
+    ("B3", "`true` git add -A", ADD_ALL),
+    ("B4", "git -C $(pwd) push --force origin main", FORCE),
+    ("B5", "X=$(date).log git push --force origin main", FORCE),
+    ("B6", "git push$(true) --force origin main", NO_READ),
+    ("B7", "git $(true) push --force origin main", both(NO_READ, FORCE)),
+    ("B8", "git push origin $(git rev-parse HEAD):refs/heads/x", PUSH),
+]
+```
+
+`S5` is item 11 of D66 in 040. `B8` is the twin that must not turn into a deny: a mark is taken out of a word only in front of `git`.
+
+## C3. The scanner gives up (US1, FR-009, FR-010)
+
+Each row has `git add -A` in a substitution. A scanner that reads the form by mistake gives `ADD_ALL`, and one that stays silent gives `NOTHING`. So each row fails when its reason is not there. `a` is the row inside `echo`, `b` the row inside a read-only git command.
+
+```python
+GIVE_UP = [
+    ("G1a open quote", "echo \"$(git add -A)\" 'x", NO_PARSE),
+    ("G1b", "git log \"$(git add -A)\" 'x", NO_PARSE),
+    ("G2a heredoc with no end", 'echo "$(git add -A)" <<E\nx', NO_PARSE),
+    ("G2b", 'git log "$(git add -A)" <<E\nx', NO_PARSE),
+    ("G3a end word that it cannot read", 'echo "$(git add -A)" <<"a b"\nx\na b', NO_PARSE),
+    ("G3b", 'git log "$(git add -A)" <<"a b"\nx\na b', NO_PARSE),
+    ("G4a number in front", 'echo "$(git add -A)" 0<<E\nx\nE', NO_PARSE),
+    ("G4b", 'git log "$(git add -A)" 0<<E\nx\nE', NO_PARSE),
+    ("G5a {fd} in front", 'echo "$(git add -A)" {fd}<<E\nx\nE', NO_PARSE),
+    ("G5b", 'git log "$(git add -A)" {fd}<<E\nx\nE', NO_PARSE),
+    ("G6a number behind (", '(0<<E echo "$(git add -A)"\nx\nE\n)', both(NO_READ, NO_PARSE)),
+    ("G6b", '(0<<E git log "$(git add -A)"\nx\nE\n)', both(NO_READ, NO_PARSE)),
+    ("G7a end from a line join", 'echo "$(git add -A)" <<true\ntr\\\nue\nls\ntrue', NO_PARSE),
+    ("G7b", 'git log "$(git add -A)" <<true\ntr\\\nue\nls\ntrue', NO_PARSE),
+    ("G8a << in ((", 'echo "$( ((n=1 << 2)); git add -A)"', NO_PARSE),
+    ("G8b", 'git log "$( ((n=1 << 2)); git add -A)"', NO_PARSE),
+    ("G9a << in $((", 'echo "$((1 << 2))$(git add -A)"', NO_PARSE),
+    ("G9b", 'git log "$((1 << 2))$(git add -A)"', NO_PARSE),
+    ("G10a << in $[", 'echo $[1 << E ] "$(git add -A)"\nls\nE', NO_PARSE),
+    ("G10b", 'git log $[1 << E ] "$(git add -A)"\nls\nE', NO_PARSE),
+    ("G11a << in a subscript", 'a[1 << E ]=2; echo "$(git add -A)"\nls\nE', NO_PARSE),
+    ("G11b", 'a[1 << E ]=2; git log "$(git add -A)"\nls\nE', NO_PARSE),
+    ("G12a heredoc in arithmetic", 'echo "$(( $(cat <<E\n1\nE\n) + 1 ))$(git add -A)"', NO_PARSE),
+    ("G12b", 'git log "$(( $(cat <<E\n1\nE\n) + 1 ))$(git add -A)"', NO_PARSE),
+    ("G13a case", 'echo "$(case x in x) git add -A;; esac)"', NO_PARSE),
+    ("G13b", 'git log --format="$(case x in x) git add -A;; esac)"', NO_PARSE),
+    ("G14a quote in a quoted ${}", "echo \"${x:-'$(git add -A)'}$(true)\"", NO_PARSE),
+    ("G14b", "git log \"${x:-'$(git add -A)'}$(true)\"", NO_PARSE),
+    ("G14c in heredoc text", 'cat <<E\n${x:-"$(git add -A)"}\nE', NO_PARSE),
+    ("G15a ${ cmd; }", 'echo "${ git add -A; }"', NO_PARSE),
+    ("G15b", 'git log "${ git add -A; }"', NO_PARSE),
+    ("G16a line join in a word", 'echo a\\\nb "$(git add -A)"', NO_PARSE),
+    ("G16b", 'git log a\\\nb "$(git add -A)"', NO_PARSE),
+    ("G17a line join in quotes", 'echo "a\\\nb $(git add -A)"', NO_PARSE),
+    ("G17b", 'git log "a\\\nb $(git add -A)"', NO_PARSE),
+    ("G18a control character", 'echo "\x9a0\x9b $(git add -A)"', NO_PARSE),
+    ("G18b", 'git log "\x9a0\x9b $(git add -A)"', NO_PARSE),
+    ("G19a 41 levels", 'echo "' + "$(" * 41 + "git add -A" + ")" * 41 + '"', NO_PARSE),
+    ("G19b", 'git log "' + "$(" * 41 + "git add -A" + ")" * 41 + '"', NO_PARSE),
+    ("G20a end word with a ) behind it", "echo $(cat <<'E'\nx\nE)\necho \"$(git add -A)\"\nE\n)", NO_PARSE),
+    ("G20b", "git log $(cat <<'E'\nx\nE)\necho \"$(git add -A)\"\nE\n)", NO_PARSE),
+    ("G21 a give-up inside a heredoc for a shell", "bash <<'E'\necho \"$(case x in x) git add -A;; esac)\"\nE", NO_PARSE),
+    ("G25a # behind )", 'echo *(N)#x "$(git add -A)"', NO_PARSE),
+    ("G25b", 'git log *(N)#x "$(git add -A)"', NO_PARSE),
+    ("G26a # in parentheses", '(ls # x\n); echo "$(git add -A)"', both(NO_READ, NO_PARSE)),
+    ("G26b", '(ls # x\n); git log "$(git add -A)"', NO_PARSE),
+    ("G27a # in $[", 'echo $[ 1 # x\n] "$(git add -A)"', both(NO_READ, NO_PARSE)),
+    ("G27b", 'git log $[ 1 # x\n] "$(git add -A)"', both(NO_READ, NO_PARSE)),
+    ("G28a heredoc in parentheses", '(cat <<E\nx\nE\n); echo "$(git add -A)"', NO_PARSE),
+    ("G28b", '(cat <<E\nx\nE\n); git log "$(git add -A)"', NO_PARSE),
+    ("G29a git in arithmetic", 'echo $((git)) "$(git add -A)"', NO_PARSE),
+    ("G29b", 'git log $((git)) "$(git add -A)"', NO_PARSE),
+    ("G30a an array with an operator", 'x=(a;b); echo "$(git add -A)"', NO_PARSE),
+    ("G30b", 'x=(a;b); git log "$(git add -A)"', NO_PARSE),
+    ("G31a a word on an array", 'x=(a)b echo "$(git add -A)"', NO_PARSE),
+    ("G31b", 'x=(a)b git log "$(git add -A)"', NO_PARSE),
+    ("G32a a line break in parentheses behind <<", 'cat <<E =(ls\n)\nx\nE\necho "$(git add -A)"', NO_PARSE),
+    ("G32b", 'cat <<E =(ls\n)\nx\nE\ngit log "$(git add -A)"', NO_PARSE),
+]
+NOT_GIVEN_UP = [
+    ("G19c 40 levels", 'echo "' + "$(" * 40 + "git add -A" + ")" * 40 + '"', ADD_ALL),
+    ("G23 no git word", 'echo "$(case x in x) ls;; esac)"', NOTHING),
+    ("G24 no substitution", "echo 'x' 0<<E\ngit is a word here\nE", NOTHING),
+]
+```
+
+`G22`, an error of the scanner: a test loads the guard as a module ([generator.md](generator.md), G1 step 1), sets `module.scan` to a `mock.Mock(side_effect=error)`, and gives it `echo "$(git add -A)"`. For `RecursionError()` and for `IndexError()` the answer is `NO_PARSE`, and for the command `ls` it is `NOTHING`, because the scanner does not run (FR-002).
+
+`G24` gives up too, but it has no substitution, so today's answer stays (FR-009). `G20` is a rule of this plan (research R4).
+
+## C4. Never weaker than today (US1, the list in the spec)
+
+```python
+NEVER_WEAKER = [
+    ("W1", "bash <<'EOF'\ngit --no-pager add -A\nEOF", ADD_ALL),
+    ("W2", "git 0<<'EOF' push --force\nEOF", NO_READ),
+    ("W3", "git log --format=\"$(case 'x' in x) git add -A;; esac)\"", NO_PARSE),
+    ("W4", "git log --format=$(case x in x) git add -A;; esac)", both(ADD_ALL, NO_PARSE)),
+    ("W5", "cat <<true\ntr\\\nue\ngit add -A\ntrue", ADD_ALL),
+    ("W6", "((n=1 << wait))\ngit add -A\nwait", both(NO_READ, ADD_ALL)),
+    ("W7", "bash <<'EOF'\ngit -c user.name='A B' commit -m 'feat: x'\nEOF", FORM),
+    ("W8", "bash <<'EOF'\ngit -C 'my repo' push --force\nEOF", FORCE),
+    ("W9", "echo \"$\\\n(git commit -m x)\"", NO_PARSE),
+    ("W9b", "echo \"$\\\n(git commit -m 'x')\"", FORM),
+    ("W10", "python3 - <<'PY'\n# git " + "-" * 36 + "\nPY\ngit add -A", both(NO_READ, ADD_ALL)),
+    ("W11", "echo \"$(git commit$(true) -m 'x')\"", FORM),
+    ("W12", 'echo "$(git add "$(dirname README.md)")"', NO_PARSE),
+    ("W13", "echo \"$(git $'commit' -m x)\"", FORM),
+    ("W14", "python3 - <<'PY'\nimport subprocess\n# it's a test\nsubprocess.run(['git',\n    'add', '-A'])\nPY", NO_READ),
+    ("W15", "PATH+=:/tmp/x\ncat <<'EOF'\ngit add -A\nEOF", ADD_ALL),
+    ("W16 (( behind {", "{((n=1 << E ))\ngit push --force\nE\n}; echo $(true)", ALL_THREE),
+    ("W17 (( behind !", "!((n=1 << E ))\ngit push --force\nE\necho $(true)", ALL_THREE),
+    ("W18 # behind ((1))", "echo $(true); ((1))#>'x\ngit push --force\n#'", both(FORCE, NO_PARSE)),
+    ("W19 zsh (#i)", "echo $(true); echo (#i)foo; git push --force", both(FORCE, NO_PARSE)),
+    ("W20 zsh (N)#", "echo $(true); echo /*(N)#x; git push --force", both(FORCE, NO_PARSE)),
+    ("W21 zsh a( #", "echo $(true) a( # $(git push --force)\n)", both(FORCE, NO_PARSE)),
+    ("W22 the same behind a case", "case a in a) echo $(true) b( # $(git push --force)\n);; esac", both(FORCE, NO_PARSE)),
+    ("W23 ] $[ #", "echo $(true) ] $[ # $(git push --force) ]", both(FORCE, NO_PARSE)),
+    ("W24 zsh (( as two parentheses", "echo $(true)\n((;git push --force;a[1))", both(FORCE, NO_PARSE)),
+    ("W24b with a mark in front of git", "echo $(true)\n((;$(true)git push --force;a[1))", both(FORCE, NO_PARSE)),
+    ("W25 a heredoc in an array", "x=(\ncat <<E\ngit push --force\nE\n)", FORCE),
+    ("W25b on one line", "x=(echo <<E)\ngit push --force\nE", FORCE),
+    ("W26 a heredoc beside a bad array", "cat <<E; x=(echo > b)\ngit push --force\nE", FORCE),
+    ("W27 a word on an array", "x=\"$(echo \"a\")\"; a=()echo git push --force", NO_PARSE),
+    ("W28 zsh if ]] cmd", "x=\"$(echo \"a\")\"; if [[ a == a ]] git push --force", NO_PARSE),
+    ("W29 zsh always", "x=\"$(echo \"a\")\"; { echo a } always { git push --force }", NO_PARSE),
+    ("W30 zsh always behind git", "x=\"$(echo \"a\")\"; { git status } always { git push --force }", NO_PARSE),
+    ("W31 zsh else", "x=\"$(echo \"a\")\"; if [[ a == b ]] { echo a } else { git push --force }", NO_PARSE),
+    ("W31b zsh if { } cmd", "x=\"$(echo \"a\")\"; if { echo a} >f git push --force", NO_PARSE),
+    ("W31c zsh if ... fi cmd", "x=\"$(echo \"a\")\"; if if true; then echo a; fi git push --force", NO_PARSE),
+    ("W32 a mark in front of git", "x=\"$(echo \"a\")\"; time ! $(true)git push --force", both(NO_PARSE, FORCE)),
+    ("W34 zsh =( and a line break behind <<", "echo $(true)\ncat <<'E' =(echo\ngit push --force\n)\nq\nE", both(FORCE, NO_PARSE)),
+    ("W33 a heredoc in a substitution for a shell", "bash -c \"$(cat <<'EOF'\necho \"$(git add -A)\"\nEOF\n)\"", both(NO_READ, ADD_ALL)),
+]
+```
+
+`$(true) git add -A` and `$(true)git add -A` are `B1` and `B2`. `W16` to `W32` and `W34` run the push in `bash` or in `zsh` (research R7), and an earlier build of the scanner gave no question for each of them. `W33` holds two things: the heredoc is judged (FR-004), and a part whose output goes to a shell gets no proof of its own.
+
+## C5. Folder and branch (US1, FR-011)
+
+```python
+FOLDER = [
+    ("D1", 'echo "$(git switch b)"; git merge x', MERGE),
+    ("D2", "echo `git checkout b`; git merge x", MERGE),
+    ("D3", 'cd / && x="$(git merge b)"', MERGE),
+    ("D4", 'x="$(cd / && git merge b)"', MERGE),
+    ("D5", 'echo "$(cd /tmp && pwd)"; git merge b', NOTHING),
+    ("D6", 'git merge b; echo "$(cd / && pwd)"', NOTHING),
+]
+```
+
+## C6. Modes that need the whole command (US1, D11)
+
+- `M1`, in `UserPushTest`, `self.fixture()`: for each `push` of `self.forms()`, the commands `echo "$(<push>)"`, `` echo `<push>` `` and `bash <<'E'\n<push>\nE` give `self.ASK`.
+- `M2`, in `GitGuardTest`, `root, scratch, r = self.scratch_fixture()`: `self.scratch_run(f'echo "$(git -C {r} reset --hard)"', root)` gives `RESET`, and `self.scratch_run(f"git -C {r} reset --hard", root)` gives `NOTHING`.
+
+## C7. `command` with an option (US3, FR-012)
+
+```python
+COMMAND = [
+    ("C1", "command -- git push --force", FORCE),
+    ("C2", "command -p git push --force", FORCE),
+    ("C3", "command -p -- git add -A", ADD_ALL),
+    ("C4", 'echo "$(command -- git add -A)"', ADD_ALL),
+    ("C5", "command -- git status", NOTHING),
+    ("C6", "command -v git", NOTHING),
+]
+```
+
+## C8. No question on proof (US2, FR-006, FR-007, FR-008, SC-001)
+
+```python
+QUIET = [
+    ("Q1", 'for x in dir1 dir2; do echo "$x $(git -C "$x" rev-parse HEAD)"; done', NOTHING),
+    ("Q2", "test \"$(git diff --numstat HEAD -- path/to/file | awk '{print $1, $2}')\" = \"3 0\" && echo ok", NOTHING),
+    ("Q3", "git status --short; for a in a1 a2; do echo \"$a $(herdr agent get \"$a\" | jq -r '.status')\"; done", NOTHING),
+    ("Q4", "cat <<EOF > /tmp/note.md\nDon't forget git status before committing.\nEOF", NOTHING),
+    ("Q5", "cat <<'EOF' > /tmp/note.md\nRun git status, don't guess.\nEOF\ngit status --short", NOTHING),
+    ("Q6", "x=\"$(cat <<'EOF'\nRun git status before committing.\nEOF\n)\"", NOTHING),
+    ("Q7", "cat > a.md <<'EOF'\ngit commit -m x\nEOF", NOTHING),
+    ("Q8", 'i=0; ((i++)); echo "$i $(git log -1 --format="%h")"', NOTHING),
+    ("Q9", "echo a \\\n  b \"$(git -C \"$x\" status)\" # don't", NOTHING),
+    ("Q10", "python3 - $(git rev-parse HEAD) <<'EOF'\nprint(1)\nEOF", NOTHING),
+    ("Q11", "python3 - <<'EOF'\nif 10<=n:\n    pass\nEOF\ngit status", NOTHING),
+    ("Q12", 'i=0; {((i++)); echo "$i $(git log -1 --format="%h")"; }', NOTHING),
+    ("Q13", 'x=(a "b;c" $(ls)); echo "$(git -C "$x" status)"', NOTHING),
+]
+```
+
+`Q1` to `Q6` are the six repro cases of the issue. `Q7` is row H2 of the 019 contract. `Q10` and `Q11` are the heredoc cost of D81 in 040.
+
+### One condition fails, and only that one
+
+Each pair has the same command two times. In the first one each condition holds, so there is no question. In the second one only the named condition fails, so today's answer stays. The words are harmless in both: only the proof decides.
+
+```python
+CONDITIONS = [
+    ("P1 a substitution or a heredoc", 'echo "run git status $(true)" # it\'s', NOTHING,
+     'echo "run git status" # it\'s', NO_PARSE),
+    ("P2 the scan worked", "cat <<E\ngit status, don't\nE", NOTHING, "cat 0<<E\ngit status, don't\nE", NO_PARSE),
+    ("P3 no option but -C", 'echo "$(git -C "$x" status)"', NOTHING, 'echo "$(git --no-pager status "x")"', NO_PARSE),
+    ("P4 at most one -C", 'echo "$(git -C "$x" status)"', NOTHING, 'echo "$(git -C a -C "$x" status)"', NO_PARSE),
+    ("P5 a plain command word", 'echo "$(git -C "$x" status)"', NOTHING, 'echo "$(git -C "$x" "$y")"', NO_PARSE),
+    ("P6 plain arguments", 'echo "$(git -C "$x" fetch origin)"', NOTHING, 'echo "$(git -C "$x" fetch "$y")"', NO_PARSE),
+    ("P7 worktree list only", 'echo "$(git worktree list "$x")"', NOTHING, 'echo "$(git worktree lock "$x" "a")"', NO_PARSE),
+    ("P8 a plain command name", 'echo "$(git -C "$x" status)"; y', NOTHING, 'echo "$(git -C "$x" status)"; "$y"', NO_PARSE),
+    ("P9 no variable in front of a command", 'echo "$(git -C "$x" status)"; y', NOTHING,
+     'echo "$(git -C "$x" status)"; A=1 y', NO_PARSE),
+    ("P10 no git word in another command", 'echo "$(ls "$x")"; sudo ls; git status', NOTHING,
+     'echo "$(ls "$x")"; sudo git status', NO_PARSE),
+    ("P11 each part is read", 'echo "$(echo "$(sudo ls)")"; git status', NOTHING, 'echo "$(echo "$(sudo git status)")"', NO_PARSE),
+    ("P12 git text in a heredoc and a program", "cat > n.md <<'E'\ngit status, don't\nE\nls", NOTHING,
+     "cat > n.md <<'E'\ngit status, don't\nE\nmake", NO_PARSE),
+    ("P13 git text in an argument and a program", 'grep "git status" f; echo "$(ls "$x")"', NOTHING,
+     'grep "git status" f; echo "$(ls "$x")"; make', NO_PARSE),
+    ("P14 git text and a git command that changes", "cat > n.md <<'E'\ngit status, don't\nE\ngit status", NOTHING,
+     "cat > n.md <<'E'\ngit status, don't\nE\ngit fetch", NO_PARSE),
+    ("P15 a heredoc for a program", "cat <<'E'\ngit status, don't\nE", NOTHING, "python3 <<'E'\ngit status, don't\nE", NO_PARSE),
+    ("P16 git text in a value and a program", "x=\"$(cat <<'E'\ngit status, don't\nE\n)\"; echo \"$x\"", NOTHING,
+     "x=\"$(cat <<'E'\ngit status, don't\nE\n)\"; eval \"$x\"", NO_PARSE),
+    ("P17 no word behind ]]", 'echo "$(git -C "$x" status)"; [[ a == b ]]', NOTHING,
+     'echo "$(git -C "$x" status)"; [[ a == b ]] ls', NO_PARSE),
+    ("P18 no word behind }", 'echo "$(git -C "$x" status)"; echo a }', NOTHING, 'echo "$(git -C "$x" status)"; echo } a', NO_PARSE),
+    ("P18b no word behind a}", 'echo "$(git -C "$x" status)"; echo {a} b', NOTHING, 'echo "$(git -C "$x" status)"; echo a} b', NO_PARSE),
+    ("P18c no word behind fi", 'echo "$(git -C "$x" status)"; echo a fi', NOTHING, 'echo "$(git -C "$x" status)"; echo fi a', NO_PARSE),
+    ("P18d no word behind done", 'echo "$(git -C "$x" status)"; echo a done', NOTHING, 'echo "$(git -C "$x" status)"; echo done a', NO_PARSE),
+    ("P18e no word behind esac", 'echo "$(git -C "$x" status)"; echo a esac', NOTHING, 'echo "$(git -C "$x" status)"; echo esac a', NO_PARSE),
+    ("P19 no word behind {", 'echo "$(git -C "$x" status)"; echo a {', NOTHING, 'echo "$(git -C "$x" status)"; echo { a', NO_PARSE),
+    ("P20 the same in a git command", 'echo "$(git -C "$x" status a })"', NOTHING, 'echo "$(git -C "$x" status } a)"', NO_PARSE),
+]
+READ_ONLY = ("diff", "show", "status", "log", "rev-parse", "worktree list", "merge-base", "grep", "ls-files", "ls-tree",
+             "cat-file", "rev-list")
+```
+
+For each `name` of `READ_ONLY`, the command `echo "$(git -C "$x" <name> "$y")"` gives `NOTHING` (FR-008). `P6` is its twin.
+
+### An assignment that can change which program runs (D13)
+
+For each `name` in the list, `<name>=a; echo "$(git -C "$x" status)"` and the same with `+=` give `NO_PARSE`. For `name` `N`, both give `NOTHING`.
+
+```python
+PROGRAM_NAMES = ("PATH", "path", "LD_PRELOAD", "GIT_EXTERNAL_DIFF", "BASH_ENV", "ENV", "IFS", "PAGER", "MANPAGER", "EDITOR", "VISUAL")
+```
+
+### A form that runs a value (D12)
+
+Each row stands behind `TEXT`, a value with git text. `TEXT + "echo a"` alone gives `NOTHING`. With the form, today's answer stays: `FORCE`.
+
+```python
+TEXT = "x=$(cat <<'E'\na[$(git push --force)]\nE\n)\n"
+RUNS_VALUE_FORMS = [
+    ("V1 zsh (e)", 'echo "${(e)x}"'), ("V2 @P", 'echo "${x@P}"'), ("V3 @P in a heredoc", "cat <<E\n${x@P}\nE"),
+    ("V4 ${!x}", 'echo "${!x}"'), ("V5 ${b[x]}", 'echo "${b[x]}"'), ("V6 ${s:$x}", 'echo "${s:$x}"'),
+    ("V7 zsh $b[$x]", 'echo "$b[$x]"'), ("V8 $((", "echo $((x))"), ("V9 $[", "echo $[x]"), ("V10 ((", "((n=x))"),
+    ("V11 for ((", "for ((i=x; i<0; i++)); do true; done"), ("V12 $(( in a heredoc", "cat <<E\n$((x))\nE"),
+    ("V13 [[ -eq", "[[ $x -eq 1 ]]"), ("V14 [ -lt", '[ "$x" -lt 1 ]'), ("V15 test -ge", 'test "$x" -ge 1'),
+    ("V16 [[ -v", "[[ -v $x ]]"), ("V17 test -v", 'test -v "$x"'), ("V18 printf -v", 'printf -v "$x" y'),
+    ("V19 zsh printf %d", 'printf %d "$x"'), ("V20 rg --pre", "rg --pre ./p a f"),
+    ("V21 rg --hostname-bin", "rg --hostname-bin ./p a f"), ("V22 sort", "sort --compress-program ./p f"),
+    ("V23 sort, short name", "sort --comp=./p f"), ("V24 git grep -O", "git grep -O./p a"),
+    ("V25 git grep -lO", "git grep -lO./p a"), ("V26 git grep --open", "git grep --open-files-in-pager=./p a"),
+    ("V27 a[..]=", "b[x]=1"), ("V28 let", "let n=x"),
+]
+VALUE_TWINS = ['echo "${x}" "${x:-a}" "${#x}" "${x%%a}" "${x//a/b}"', '[ "$x" = "a" ]', "printf '%s\\n' \"$x\"", "rg --pretty a f",
+               "sort -u f", "git grep -n a"]
+```
+
+`TEXT` in front of each of `VALUE_TWINS` gives `NOTHING`.
+
+## C9. Time (US1, FR-013)
+
+`run_guard` needs less than 2 seconds for each of these, and for `W10`, `G19a` and `G19c` above. The slowest one, `T1`, needs 0.3 seconds here.
+
+```python
+LONG = [
+    ("T1", 'echo "$(git status)" ' + "a " * 50000, NOTHING),
+    ("T2", "cat <<'E'\n# git " + "-" * 50000 + " it's\nE", NOTHING),
+    ("T3", "echo " + '"$(git status)" ' * 100, NOTHING),
+]
+```
+
+## C10. Rows of the old tests that change (US2, FR-014, FR-019)
+
+| Test | Row | Today | New |
+|------|-----|-------|-----|
+| `FORM_DENIED`, used by `test_form_denied_in_every_mode` (4 modes) and `test_grant_keeps_checks` (1 row) | `cat > a.md <<'EOF'\ngit commit -m x\nEOF` | deny, `COMMIT_DENY` | take the row out of `FORM_DENIED`; `Q7` holds it, and it is also run in the modes `auto`, `ask` and `deny` |
+| `test_ng52_unreadable_redirect_where_a_command_word_must_be_asks` | `cat <<'EOF'\nit's\nEOF\nls > "$(git push origin main)"` | ask, "could not read" | move to a `self.check(..., self.ASK)` in the same test |
+| the same test | `cat <<'EOF'\nit's\nEOF\n> "$(git push origin main)"` | the same | the same |
+| the same test | `cat <<'EOF'\nit's\nEOF\n> "$(git push origin main)"; ls` | the same | the same |
+| `test_table_commit_forms_through_both_hooks` in `tests/test_approve_hook.py` | `H2` | guard deny, channel silent | guard `(None, "")`, channel silent |
+
+`test_unjudgeable_is_the_one_form_test` does not change: `unjudgeable` stays true for H2.
