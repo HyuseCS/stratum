@@ -27,6 +27,7 @@ A script that `scan()` cannot read has no part: it raises (FR-010).
 | `reasons` | a list of texts | The same. The output has each text one time. |
 | `here` | a folder, or none for "not known" | A body gets the value of the command around it. The value from before comes back behind the body. |
 | `left` | bit 1: another repo. Bit 2: another branch | Behind a body, bit 1 is as before it, and bit 2 stays. |
+| the second pass | for a script with a loop or a function that has a proof | `answer()` runs one more time. `here`, `left`, `decision` and `reasons` go on from the end of the first one (D19). |
 | `commit` | yes or no | Yes as soon as any part has a `git commit`. Then `unjudgeable(command)` makes the denial (D10). |
 
 ## What goes down from a part to its substitutions

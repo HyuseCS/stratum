@@ -2,7 +2,7 @@
 
 **Branch**: `stratum-187` | **Date**: 2026-12-26 | **Spec**: [spec.md](spec.md)
 
-**Input**: `specs/041-guard-substitutions/spec.md`, `decisions.md` (D1 to D16)
+**Input**: `specs/041-guard-substitutions/spec.md`, `decisions.md` (D1 to D19)
 
 In this file, "today" means `hooks/st-git-guard.py` at commit `df9790c`.
 
@@ -10,7 +10,7 @@ In this file, "today" means `hooks/st-git-guard.py` at commit `df9790c`.
 
 Three plain functions (`scan`, `cut`, `inside`) cut each substitution and each heredoc text out of a command. The whole guard then judges each cut body as a command of its own. One more function, `proven`, says when the exact reading may take the place of today's answer. Today's reader moves into a local function `read()` with no change of behavior.
 
-A throwaway build of this plan is 228 lines longer than today (the test build: 293). It gives each answer of [contracts/test-matrix.md](contracts/test-matrix.md), and of the 252 old tests only the 8 rows of FR-019 change ([research.md](research.md) R1).
+A throwaway build of this plan is 232 lines longer than today (the test build: 293). It gives each answer of [contracts/test-matrix.md](contracts/test-matrix.md), and of the 252 old tests only the 8 rows of FR-019 change ([research.md](research.md) R1).
 
 ## Technical Context
 
@@ -75,7 +75,7 @@ The block of `main()` from `joined = JOIN.sub(...)` to the end of the fallback m
 
 ### 3. How an answer is made
 
-- `attempt(script)`: scan, then `answer()`. On any exception: `read(script)`, and `ask` when the command has a substitution (FR-009). `except Exception` is on purpose: an error of the scanner must never end the hook with no answer (L40). "Has a substitution" is the same pattern as `SUBSTITUTION` in `hooks/st-approve.py`, as a constant of the guard's own, because the guard must also work when that file does not load. It is looked for in the joined command, so that `$`, a line join, `(` counts.
+- `attempt(script)`: scan, then `answer()`. A script with a loop word or a `()` in it (one pattern, `LOOP`) that has a proof gets a second `answer()`. It starts with the folder and the bits of `left` from the end of the first one, so a `git pull` in front of a `cd` in a loop, or in a function that is called behind a `cd`, asks (D19; P24, P25). Without a proof there is no second pass: today's answer stands. The limit: a loop inside a substitution gets no second pass of its own. On any exception: `read(script)`, and `ask` when the command has a substitution (FR-009). `except Exception` is on purpose: an error of the scanner must never end the hook with no answer (L40). "Has a substitution" is the same pattern as `SUBSTITUTION` in `hooks/st-approve.py`, as a constant of the guard's own, because the guard must also work when that file does not load. It is looked for in the joined command, so that `$`, a line join, `(` counts.
 - `answer(part, sure=False, shell=False)`. `shell` says that a command around this part has a shell word:
   1. `sure = sure or not shell and proven(part)`. A part whose output goes to a shell gets no proof of its own. Then `shell` is also true when a word of this part's own commands has `sh`, `bash`, `zsh` or `dash` in it as a word.
   2. Not sure: `read()` the text of the part. When it has no substitution and no heredoc, stop here: today's answer in full (D9). This also keeps the push of a worker as it is, because only `read()` knows `only`.
@@ -183,17 +183,17 @@ Date: 2026-12-27. Verdict: BLOCKED
 | Check | Verdict | Findings |
 |-------|---------|----------|
 | Setup and dependencies | PASS | none |
-| Test coverage per requirement | CONCERN | F5 |
+| Test coverage per requirement | CONCERN | F2, F4, F6 |
 | Breaking changes | PASS | none |
-| Security and privacy | FAIL | F1, F2, F3, F4, F6 |
+| Security and privacy | FAIL | F1, F3, F5 |
 
-"Throwaway build" is the build of research R1. Each form of F2 to F4 and F6 ran a fake `git push --force` in `bash` or `zsh`, today's guard asks, and the throwaway build gives no question.
+"Throwaway build" is the build of research R1. One change clears the FAIL: the rule of F1, or the user's decision to accept that form.
 
-F1. plan.md:81, plan.md:29 (HIGH) Step 4 of `answer()` is quadratic in the throwaway build: it looks for `git` in the list of all words before, for each word. With no proof, `T1` needs 7 seconds, not 0.3, so T002 (no proof yet) cannot make `test_041_answers_in_time` green. `git push --force; echo "$(date)"`, 70,000 words, `; "$y"` needs 13 seconds: today asks in 0.2 seconds, and the hook has 10. -> Say in step 4 that the walk keeps one flag, "git was seen". Add a `LONG` row with no proof (`T1` and `; "$y"` behind it).
-F2. plan.md:53 (HIGH, FR-007, D12) Only a mark comes back from a quoted redirect target. A form that runs a value is lost there, so `proven` does not see it: `TEXT` and then `echo a > "${x@P}"`, `"$((x))"`, `"${b[x]}"`, `"${!x}"`, `"${s:$x}"`, `"${(e)x}"`. -> The last `:` command also gets each `$[`, `${...}` and `$name[` that `segments()` lost.
-F3. data-model.md:56 (HIGH, D12, D13) Names are missing. `functions=(cat 'sh')`, `NULLCMD=sh` and `READNULLCMD=sh` change the program in `zsh`. `OPTIND="$x"`, `RANDOM="$x"`, `SRANDOM="$x"` and `HISTCMD="$x"` run a value in `bash`. A probe of 222 special names of the two shells found only these seven. `for <name> in ...` sets such a name too, and `for` is on the no-run list. -> Add the seven names, and give no proof for a `for` over a name of the list.
-F4. data-model.md:57 (MEDIUM, D12) `[[ a == a && cat -eq 1 ]]` with the git text in a variable named `cat`: the `&&` cuts the test in two, so the pattern for a number test does not see the second half. The same for each variable with a name of the no-run list (`diff`, `date`, `head`). -> A `[[` command that does not end in `]]` is a form that runs a value.
-F5. contracts/test-matrix.md:306, contracts/test-matrix.md:315, contracts/generator.md:36 (MEDIUM, FR-017, FR-018) No row and no word of G4 holds a form of F1 to F4, so neither the tests nor the 600 seconds of T012 can see them. -> Add rows to `RUNS_VALUE_FORMS`, `PROGRAM_NAMES` and `LONG`, and forms to `ODD`.
-F6. research.md:75, spec.md:98 (MEDIUM) Two more forms get a weaker answer than today, and no decision names them. K9 goes against FR-001 and SC-004 and stands only in research.md. `git log -1 --format="git push --force" "$(echo "a")" | sh` is free because FR-006 does not count the arguments of `git` as git text. -> Decision of the user: accept both as known limits (a new D number, and one line in the Assumptions of spec.md), or close them.
+F1. plan.md:89 (HIGH, FR-001) `git pull`, `merge`, `cherry-pick`, `revert` and `am` are judged with the folder and the branch at their place in the text. In a function or a loop they run later, behind a `cd` or a `switch` that stands further on. `up() { git pull; }; cd <other repo> && up && echo "$(basename "$PWD")"` pulls in the other repo: today asks, the throwaway build gives no question. The same for `for i in 1 2; do echo "$(basename "$PWD")"; git pull; cd <other repo>; done`. No row, no word of G4 and no known limit names it, and the generator runs only pushes. Not likely, but an agent can write it by accident. With no quotes in the `$(...)`, today gives no question either. -> No proof when the script has a loop or a `()`, and one of these five commands stands in front of a `cd`, `pushd`, `git switch` or `git checkout`. Add both commands to `NEVER_WEAKER`. Tried in a scratch copy: 6 lines, all answers of the matrix stay, and `git pull && cd sub && echo "$(git log -1 --format="%s")"` stays free. SC-003 was not measured with it. Or the user accepts the form as a known limit.
+F2. plan.md:69, plan.md:113 (MEDIUM, FR-001, FR-011) Two rules have no row that goes red without them. (a) "The reset goes back to the answer from before this `read`": today's line sets it to none, so a move word for word is wrong. Then `git push --force origin main; echo "$(echo "$(ls "a b")" | "$y")"` gets no question, and each row of the matrix stays green. An independent build of the generator saw it with the seeds 41 and 43, not with 42 and 44. (b) A branch change two levels deep: ``echo `echo "$(git switch $b)"`; git merge x``. -> Add (a) to `NEVER_WEAKER` with `both(NO_PARSE, FORCE)`, and (b) to `FOLDER` with `MERGE`.
+F3. decisions.md:24, spec.md:148, research.md:79 (MEDIUM) D17 and the spec say that two forms stay weaker than today. K3 is a third one: a heredoc that writes `git push --force` into `.git/hooks/post-index-change`, then `git status`. Today asks, the throwaway build gives no question. -> Decision of the user at "OK to build?": accept K3 too. Name it in D17 and in the Assumptions of the spec.
+F4. quickstart.md:83, tasks.md:74, spec.md:141 (MEDIUM, SC-003) T012 looks only at the commands that got a stricter answer. Nobody looks at the 460 that got a weaker one, and that is the unsafe direction. -> In T012 the session also looks at each command with a weaker answer that has a guarded git command in its text (`push`, `reset`, `clean`, `add -A`, `merge`, `pull` and the others), and writes the count and "right" or "wrong".
+F5. research.md:81 (LOW, FR-013) K5 speaks of 300 heredocs. With a `$(...)` in each one (`bash <<E`, `$(bash <<F ... F`, `)`, `E`), the time doubles with each level: 9 levels need 5 seconds and 10 need 10.4, and the hook has 10. Then there is no answer, and today asks in 0.01 seconds. Nobody writes this by accident. -> Correct K5, or count the levels over `attempt()` of a heredoc text and give up.
+F6. contracts/test-matrix.md:369, contracts/test-matrix.md:370 (LOW, FR-013) `T5` needs 0.5 to 0.7 seconds here, and the limit is 2. A CI machine that is three times slower fails it. -> Use fewer words in `T4` and `T5`, and see that they still go red with the slow search.
 
-The changes of F1 to F4 together, in a scratch copy of the throwaway build: 2 lines more, all 280 answers of the matrix stay, the generator test passes, and none of the forms of F2 to F4 is silent. SC-003 was not measured with them.
+Checked for this section: 348 answers of the matrix with the proof on, and the rows of US1 with it off (all right); rows M1 and M2 and the agent rule through the real fixtures; 17 old tests that the tasks name; about 21,000 random scripts from pieces that agents write (no push and no `git add -A` ran with a weaker answer); the generator, built again from its contract, on 8 seeds and for 100 seconds (4,313 commands, none weaker). Not checked: SC-003 on the real commands, the full old suite, and the 600 seconds of T012.

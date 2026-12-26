@@ -94,7 +94,7 @@ An agent reads the repo in a loop, compares the output of `git diff` in a `test`
 
 **Take a question away only on proof**
 
-- **FR-006**: The guard MUST give the exact answer in place of today's answer only when the command has a substitution or a heredoc and all of these are true: the scan worked; each command in each part is read exactly (FR-007); and, when a git word stands in a heredoc body or in an argument of a command that is not git, each command of the script is on the no-run list or is a read-only git command. The exact answer is the strictest answer of the commands in all parts.
+- **FR-006**: The guard MUST give the exact answer in place of today's answer only when the command has a substitution or a heredoc and all of these are true: the scan worked; each command in each part is read exactly (FR-007); and, when a git word stands in a heredoc body, in an argument of a command that is not git, or in an argument of a git command behind its command word, each command of the script is on the no-run list or is a read-only git command. The exact answer is the strictest answer of the commands in all parts.
 - **FR-007**: A command is read exactly only when it is one of these:
   - `git`, with at most `-C <dir>` in front of a plain command word, and then a read-only command with any arguments (FR-008), or another command with only plain arguments;
   - a plain assignment that cannot change which program runs (D13);
@@ -145,7 +145,7 @@ An agent reads the repo in a loop, compares the output of `git diff` in a `test`
 
 ## Assumptions
 
-- The guard protects against mistakes, not against a person or an agent that hides a command on purpose. D15 names what it still does not see, and D17 names the two forms that stay weaker than today.
+- The guard protects against mistakes, not against a person or an agent that hides a command on purpose. D15 names what it still does not see, and D17 names the three forms that stay weaker than today.
 - The Bash tool runs the command in the user's shell, `bash` or `zsh`. A form that only one of them reads as a command counts as a command.
 - The hook files that worker 165 owns do not need a change: `skills/st-handoff/`, `hooks/st-session-start.sh` and `docs/harness/`.
 - The version bump comes after the merge, from the orchestrator.

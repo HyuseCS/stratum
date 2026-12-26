@@ -27,7 +27,7 @@ The other sentences of the paragraph stay. Gone: `D13: for every F, H2 and P row
 Use the next free number. It is D105 today.
 
 ```text
-- D105 (issue #187, spec 041): The guard now reads each `$( )`, backtick pair, `<( )` and `>( )`, and each heredoc that goes to a shell, as a command of its own. This closes item (9) of D66 (a git command inside `"$( )"`), item (11) of D66 (two odd apostrophes, the first in the text of a heredoc) and the heredoc cost of D81 (a heredoc behind a `$( )`, and a heredoc text with a line such as `if 10<=n:`). It also closes the `$( )` and backtick forms of item (2) of D66. The other items of D66 stay. In item (11) one case stays: when the scanner gives up and the command has no substitution, today's answer holds.
+- D105 (issue #187, spec 041): The guard now reads each `$( )`, backtick pair, `<( )` and `>( )`, and each heredoc that goes to a shell, as a command of its own. This closes item (9) of D66 (a git command inside `"$( )"`), item (11) of D66 (two odd apostrophes, the first in the text of a heredoc) and the heredoc cost of D81 (a heredoc behind a `$( )`, and a heredoc text with a line such as `if 10<=n:`). A python heredoc that names git itself still asks when today's reader cannot read it. It also closes the `$( )` and backtick forms of item (2) of D66. The other items of D66 stay. In item (11) one case stays: when the scanner gives up and the command has no substitution, today's answer holds.
 ```
 
 ## X4. `README.md`, the **Git guard** item

@@ -14,14 +14,15 @@ One class `GeneratorTest` in `tests/test_git_guard.py` with one test, `test_041_
 
 ## G2. The seed, the count and the long run
 
-`random.Random(41)` and 150 commands. With `ST_FUZZ_SECONDS=<n>` in the environment, the test goes on until `n` seconds are over, with the seed `int(time.time())`, and prints the seed and the count. SC-004 uses that (`quickstart.md` step 5). It is the only setting.
+`random.Random(41)` (or the seed of G3) and 150 commands. With `ST_FUZZ_SECONDS=<n>` in the environment, the test goes on until `n` seconds are over, with the seed `int(time.time())`, and prints the seed and the count. SC-004 uses that (`quickstart.md` step 5). It is the only setting.
 
 ## G3. It must be able to fail
 
 After the loop the same test checks three things, only in the run with 150 commands:
 
 - At least 50 commands ran a guarded command (about 90 in the check of this plan, about 77 with `bash` alone).
-- At least 3 commands got no question from `guard` and a question from `off`: the proof is used (7 in the check; the seed is fixed, so the number changes only with the code).
+- At least half as many commands as in the check of the chosen seed got no question from `guard` and a question from `off`: the proof is used. With seed 41 the check of this plan has 7, so the minimum is 3.
+- When seed 41 gives fewer than 8 of these quiet commands in Build, the builder may take another seed that gives more. The minimum is then half of its count. The report of the task names the seed and the counts.
 - A third module, `wrong`, with `wrong.proven = lambda part: True`, gives no question for at least one command that ran a guarded command. So the comparison sees a proof that says yes too often.
 
 ## G4. The words

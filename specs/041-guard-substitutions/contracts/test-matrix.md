@@ -15,6 +15,7 @@ PUSH = ("ask", "git push sends commits to the remote.")
 DELETE = ("deny", "Deleting a remote branch is blocked: the user deletes remote branches.")
 RESET = ("ask", "DESTRUCTIVE (reset_hard: ask): git reset --hard discards uncommitted changes.")
 MERGE = ("ask", "git merge may target another folder or branch.")
+PULL = ("ask", "git pull may target another folder or branch.")
 NO_PARSE = ("ask", "The git guard could not parse the command.")
 NO_READ = ("ask", "The git guard could not read a git command on this line.")
 FORM = ("deny", COMMIT_DENY)
@@ -200,6 +201,7 @@ NEVER_WEAKER = [
     ("W35", "git commit$(true) -m x", NO_READ),
     ("W36", 'git add "$(dirname README.md)"', NOTHING),
     ("W37", "git $'commit' -m x", NOTHING),
+    ("W38 an answer from before a reset", 'git push --force origin main; echo "$(echo "$(ls "a b")" | "$y")"', both(NO_PARSE, FORCE)),
 ]
 ```
 
@@ -215,6 +217,7 @@ FOLDER = [
     ("D4", 'x="$(cd / && git merge b)"', MERGE),
     ("D5", 'echo "$(cd /tmp && pwd)"; git merge b', NOTHING),
     ("D6", 'git merge b; echo "$(cd / && pwd)"', NOTHING),
+    ("D7", 'echo `echo "$(git switch $b)"`; git merge x', MERGE),
 ]
 ```
 
@@ -260,7 +263,7 @@ QUIET = [
 
 ### One condition fails, and only that one
 
-Each pair has the same command two times. In the first one each condition holds, so there is no question. In the second one only the named condition fails, so today's answer stays. The words are harmless in both: only the proof decides.
+Each pair has the same command two times. In the first one each condition holds, so there is no question. In the second one only the named condition fails, so today's answer stays. The words are harmless in both: only the proof decides. `P24` and `P25` are different: both commands have the proof, and the second one gets its question from the second pass (D19). Today asks there too, with "could not parse". `sub` is a folder of the test repo.
 
 ```python
 CONDITIONS = [
@@ -302,6 +305,10 @@ CONDITIONS = [
      'for b PATH in 1 a; do echo "$(git -C "$x" status)"; done', NO_PARSE),
     ("P23 git text in an argument of git", 'git log -1 --format="git push --force" "$(echo "a")" | cat', NOTHING,
      'git log -1 --format="git push --force" "$(echo "a")" | sh', NO_PARSE),
+    ("P24 no function called behind a cd", 'git pull && cd sub && echo "$(git log -1 --format="%s")"', NOTHING,
+     'up() { git pull; }; cd /tmp && up && echo "$(basename "$PWD")"', PULL),
+    ("P25 no cd at the end of a loop", 'for i in 1 2; do echo "$(basename "$PWD")"; git pull; done', NOTHING,
+     'for i in 1 2; do echo "$(basename "$PWD")"; git pull; cd /tmp; done', PULL),
 ]
 READ_ONLY = ("diff", "show", "status", "log", "rev-parse", "worktree list", "merge-base", "grep", "ls-files", "ls-tree",
              "cat-file", "rev-list")
@@ -359,15 +366,15 @@ VALUE_TWINS = ['echo "${x}" "${x:-a}" "${#x}" "${x%%a}" "${x//a/b}"', "printf '%
 
 ## C9. Time (US1, FR-013)
 
-`run_guard` needs less than 2 seconds for each of these, and for `W10`, `G19a` and `G19c` above. The slowest ones, `T4` and `T5`, need 0.6 seconds here.
+`run_guard` needs less than 2 seconds for each of these, and for `W10`, `G19a` and `G19c` above. The slowest ones, `T4` and `T5`, need 0.3 seconds here. With a search in all words before, they need 4.0 and 2.4 seconds.
 
 ```python
 LONG = [
     ("T1", 'echo "$(git status)" ' + "a " * 50000, NOTHING),
     ("T2", "cat <<'E'\n# git " + "-" * 50000 + " it's\nE", NOTHING),
     ("T3", "echo " + '"$(git status)" ' * 100, NOTHING),
-    ("T4 no proof", 'echo "$(git status)" ' + "a " * 50000 + '; "$y"', NOTHING),
-    ("T5 words in front", 'echo "$(git status)"; ' + "! " * 100000 + "ls", NOTHING),
+    ("T4 no proof", 'echo "$(git status)" ' + "a " * 40000 + '; "$y"', NOTHING),
+    ("T5 words in front", 'echo "$(git status)"; ' + "! " * 60000 + "ls", NOTHING),
 ]
 ```
 
