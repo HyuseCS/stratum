@@ -907,7 +907,8 @@ date, created when missing`" .-> StratumApp_constitution_md
   SkillsSt_pr -. "`project PR template`" .-> StratumTemplates
   SkillsSt_issues -. "`feature directory`" .-> StratumState_json
   SkillsSt_handoff -. "`goal, where we are, decisions, open 
-questions, blockers and next step`" .-> StratumHandoff_md
+questions, blockers, next step and goal 
+command`" .-> StratumHandoff_md
   SkillsSt_status -. "`git guard modes`" .-> StratumGit_guard_json
   SkillsSt_status -. "`model and effort per agent`" .-> StratumModels_json
   SkillsSt_status -. "`feature dir, phase and lane`" .-> StratumState_json

@@ -277,10 +277,12 @@ dependency.
     when the target shares the git common folder of the session's repo. Another repo follows the rules above.
 - **D18. Handoff.**
   - `st-handoff` writes `.stratum/handoff.md`: goal, decisions, lane, phase and task, open
-    questions, blockers, exact next step.
+    questions, blockers, exact next step, and a goal condition for the next session (or "none")
+    that only the user starts.
   - A SessionEnd and PreCompact hook always appends a facts block: branch, last 5 commits, uncommitted files.
-  - The SessionStart hook prints the handoff into each new session and tells the orchestrator to
-    show a summary of at most 3 lines in its first reply. The orchestrator starts from it.
+  - The SessionStart hook prints the handoff, without its `## Goal command` section, into each new
+    session and tells the orchestrator to show a summary of at most 3 lines in its first reply. The
+    orchestrator starts from it.
   - Mid-session st-handoff starts an Agent with subagent_type "fork" (it inherits the
     conversation and runs in the background). When the user says they are done or is ending the
     session, it runs in the main session so it finishes before exit. It starts no second fork

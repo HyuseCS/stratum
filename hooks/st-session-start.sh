@@ -10,12 +10,25 @@ if [ -n "$main" ] && [ "$main" != "$top" ] && [ -d "$main/.stratum" ]; then
   done
 fi
 
-if [ -f "$project/.stratum/handoff.md" ]; then
+handoff=$project/.stratum/handoff.md
+if [ -f "$handoff" ]; then
   echo "# Session handoff"
   echo
-  cat "$project/.stratum/handoff.md"
+  text=$(LC_ALL=C awk '
+    /^## / || /^<!-- st-facts:start -->/ { cut = fence = 0 }
+    /^## Goal command[ \t\r]*$/ { cut = 1; had = 3; next }
+    !cut { print; next }
+    /^[ \t]*```/ { fence = !fence; next }
+    fence && !/^[ \t\r]*(none)?[ \t\r]*$/ { goal = 1 }
+    END { exit had + goal }' "$handoff")
+  found=$?
+  case $found in 3 | 4) printf '%s\n' "$text" ;; *) cat "$handoff" ;; esac
   echo
-  echo "Stratum rule: in the first reply of a new session, right after the reply label, show the user a summary of this handoff in at most 3 lines: what was done, where the work stands, the next step. Do not show it again after a compaction."
+  if [ "$found" = 4 ]; then
+    echo "Stratum rule: in a new session's first reply, after the label, show the user a summary of this handoff in at most 3 lines: work done, state, next step; say a goal is saved in .stratum/handoff.md. Do not repeat it after a compaction."
+  else
+    echo "Stratum rule: in the first reply of a new session, right after the reply label, show the user a summary of this handoff in at most 3 lines: what was done, where the work stands, the next step. Do not show it again after a compaction."
+  fi
 fi
 if [ -d "$project/.stratum" ]; then
   subj=
