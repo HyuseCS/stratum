@@ -35,7 +35,7 @@ Use the next free number. It is D105 today.
 Behind the sentence `A command the guard cannot parse asks.` comes:
 
 ```text
-A command inside `$(...)`, a backtick pair, `<(...)` or `>(...)`, or in a heredoc for a shell, gets the same answer as alone, and a `git commit` there is always blocked. Text that no command runs, such as a note in a `cat` heredoc, does not ask. When the guard cannot read such a command and it names git, it asks.
+A command inside `$(...)`, a backtick pair, `<(...)` or `>(...)`, or in a heredoc for a shell, gets the same answer as alone, and a `git commit` there is always blocked. Text that no command runs, such as a note in a `cat` heredoc, does not ask. When the guard cannot read such a command and it names git, it asks. A command with a heredoc and no substitution is the exception: there the check line by line decides alone, as before.
 ```
 
 ## X5. `DESIGN.md`, D17, behind the item that starts with `Always blocked:`

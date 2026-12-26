@@ -145,7 +145,7 @@ An agent reads the repo in a loop, compares the output of `git diff` in a `test`
 
 ## Assumptions
 
-- The guard protects against mistakes, not against a person or an agent that hides a command on purpose. D15 names what it still does not see.
+- The guard protects against mistakes, not against a person or an agent that hides a command on purpose. D15 names what it still does not see, and D17 names the two forms that stay weaker than today.
 - The Bash tool runs the command in the user's shell, `bash` or `zsh`. A form that only one of them reads as a command counts as a command.
 - The hook files that worker 165 owns do not need a change: `skills/st-handoff/`, `hooks/st-session-start.sh` and `docs/harness/`.
 - The version bump comes after the merge, from the orchestrator.

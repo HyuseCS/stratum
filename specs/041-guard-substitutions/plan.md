@@ -10,7 +10,7 @@ In this file, "today" means `hooks/st-git-guard.py` at commit `df9790c`.
 
 Three plain functions (`scan`, `cut`, `inside`) cut each substitution and each heredoc text out of a command. The whole guard then judges each cut body as a command of its own. One more function, `proven`, says when the exact reading may take the place of today's answer. Today's reader moves into a local function `read()` with no change of behavior.
 
-A throwaway build of this plan is 221 lines longer than today (the test build: 293). It gives each answer of [contracts/test-matrix.md](contracts/test-matrix.md), and of the 252 old tests only the 8 rows of FR-019 change ([research.md](research.md) R1).
+A throwaway build of this plan is 228 lines longer than today (the test build: 293). It gives each answer of [contracts/test-matrix.md](contracts/test-matrix.md), and of the 252 old tests only the 8 rows of FR-019 change ([research.md](research.md) R1).
 
 ## Technical Context
 
@@ -26,7 +26,7 @@ A throwaway build of this plan is 221 lines longer than today (the test build: 2
 
 **Project Type**: Claude Code plugin, a PreToolUse hook.
 
-**Performance Goals**: under 2 seconds for each command of the tests (FR-013). A command of 100,000 characters needs 0.3 seconds.
+**Performance Goals**: under 2 seconds for each command of the tests (FR-013). A command of 100,000 characters needs 0.3 to 0.6 seconds.
 
 **Constraints**: the guard never answers `allow`. Today's answer can get weaker only through `proven`.
 
@@ -50,7 +50,7 @@ The project has no `.stratum/constitution.md` and no `apps/*/ORDINANCE.md`, so n
 - **Substitutions** are tuples of the same shape, one for each number. So a command is a tree, made in one walk, with no shared state and no class.
 - **Heredoc texts** are plain strings. The heredoc itself becomes a space, and the comment and the line join between two words go away. The substitutions of a heredoc with an unquoted end word come behind it as the argument of a `:` command, together with the text, so that `proven` sees a `${x@P}` in it.
 - `$((...))` and each `((...))`, also one with no blank in front, become `$[` + their marks + `]`, and `((...))` gets the word `let` in front, between two blanks. So `proven` sees that a value is worked out there, and `((i++))` in a loop costs no proof.
-- A mark that `segments()` loses together with a redirect target goes into one last `:` command. So no body stays out of the judging.
+- `segments()` drops each redirect target. `scan` puts all of them, whole and in their quotes, into one last `:` command. So no body stays out of the judging, and `proven` sees each value form and each git text in a target. Both find the targets with the same two steps: `hidden(text)`, two lines that move out of `segments()`, and `REDIRECT`.
 
 `cut(s, i, depth, subs, quoted)` reads one `` ` ``, `$(`, `<(`, `>(`, `${`, `$((` or `((`. `inside(s, i, stop, depth, subs, quoted)` reads the text of `"..."`, `${...}`, `$((...))` and of a heredoc up to its end. It cuts `<(` and `>(` too when the text is not quoted. Each form of FR-010 raises `ValueError` in one of the three.
 
@@ -67,7 +67,9 @@ The block of `main()` from `joined = JOIN.sub(...)` to the end of the fallback m
 
 - `command` becomes `script`, and `cwd, False` becomes the folder and the flag that hold when `read` starts;
 - the reset after a `ValueError` goes back to the decision and the reasons from before this `read`, not to none, because an outer command may have some already;
-- `only` also needs `script is command` (D11).
+- `only` also needs `script == command` (D11).
+
+`segments()` itself changes in one place: its two lines that hide quoted text go into `hidden(text)`, word for word.
 
 `check()` changes in three lines: the options of `command` (section 6), a question when the git command word holds a mark, and `left |= 2` for a branch change (section 5).
 
@@ -78,7 +80,7 @@ The block of `main()` from `joined = JOIN.sub(...)` to the end of the fallback m
   1. `sure = sure or not shell and proven(part)`. A part whose output goes to a shell gets no proof of its own. Then `shell` is also true when a word of this part's own commands has `sh`, `bash`, `zsh` or `dash` in it as a word.
   2. Not sure: `read()` the text of the part. When it has no substitution and no heredoc, stop here: today's answer in full (D9). This also keeps the push of a worker as it is, because only `read()` knows `only`.
   3. Walk the commands in order. For each mark, first `answer()` its substitution with `sure` and `shell`, then `check()` the command.
-  4. Not sure: `check()` the command one more time as if each substitution gave nothing (FR-005): a word that is only a mark goes away, and in front of the word `git` a mark also goes out of a word. Behind `git` it does not, else `git push origin $(x):refs/heads/y` reads as a delete.
+  4. Not sure: `check()` the command one more time as if each substitution gave nothing (FR-005): a word that is only a mark goes away, and in front of the word `git` a mark also goes out of a word. Behind `git` it does not, else `git push origin $(x):refs/heads/y` reads as a delete. The walk over the words keeps one flag, "git was seen", by the base name, so `/usr/bin/git` counts (B9). It never looks back at the words before: the cost is linear in the length of the command (T4).
   5. Not sure, and `shell`: `attempt()` each heredoc text (FR-004).
 - `main()` calls `attempt(command)` when the command has a git word, else `read(command)` (FR-002).
 
@@ -92,13 +94,15 @@ A plain function at module level: `True` or `False` for the whole tree. It is `T
 |-----------|----|-------------------------|
 | a substitution or a heredoc is there | FR-006, D9 | P1 |
 | each command is read exactly: git | FR-007, FR-008 | P3 to P7 |
-| each command is read exactly: an assignment | D13 | the `PROGRAM_NAMES` rows |
-| each command is read exactly: a plain name | FR-007 | P8, P9 |
+| each command is read exactly: an assignment, each name of a `for`, and each `<name>=` behind `export`, `declare`, `typeset`, `local`, `readonly` or `env` | D13 | the `PROGRAM_NAMES` and `SETTERS` rows, P21, P22 |
+| each command is read exactly: a plain name (letters, digits, `_`, `.`, `/`, `:`, `-`, and `[` for `[` and `[[`) | FR-007 | P8, P9; P17 for the `[` |
 | each command is read exactly, git too: no word `{`, `]]`, `fi`, `done` or `esac`, and no word with more `}` than `{`, but as its last word. Behind such a word `zsh` can start a new command | FR-007, R7 | P17 to P20 |
 | a git word in a command that is not git, not on the no-run list and not an assignment | FR-007 | P10 |
 | the same in each nested part | FR-006 | P11 |
-| git text in a heredoc or an argument, and a command that is not no-run | FR-006 | P12 to P16 |
-| git text, and a form that runs a value | D12 | V1 to V28 |
+| git text in a heredoc or an argument, also an argument of git, and a command that is not no-run | FR-006 | P12 to P16, P23 |
+| git text, and a form that runs a value | D12 | V1 to V56 |
+
+The value forms are one pattern over the words of a command, with each blank inside a word taken for `_`, so that a word border is a blank and nothing else. Only `printf` and `git grep` have a part of their own in it. `test`, `[`, `[[`, `sort` and `rg` are not on the no-run list (D18), so with git text each of them is a command that can run it, in every form (V13 to V17, V20 to V23, V33 to V37, V45, V46, V48). Without git text they cost nothing: their name is plain. An assignment to a name of three or more capital letters, and a `for` over one, is a value form too: `zsh` works out `SECONDS="$x"` and about 20 other names as a number (V52 to V56).
 
 It keeps two flags for the tree: `text` (git text stands in a heredoc or in an argument) and `runs` (a command can run a text). Both together mean no proof. P10 needs no line of its own: such a command sets both flags. It looks for the git word with each mark taken for a blank, so that `$(true)git` counts (W32).
 
@@ -127,7 +131,7 @@ In `check()`, behind the word `command`, the words `-p` and `--` are skipped. `c
 
 ### 8. Rules that the spec does not name
 
-[research.md](research.md) has the evidence for each: R2 (more forms that run a value), R3 (programs that a no-run command starts), R4 (`E)` ends a heredoc in `bash`), R5 (what stays a known limit), R7 (where the scanner and a shell read a line in two ways).
+[research.md](research.md) has the evidence for each: R2 (more forms that run a value), R3 (programs that a no-run command starts), R4 (`E)` ends a heredoc in `bash`), R5 (what stays a known limit), R7 (where the scanner and a shell read a line in two ways), R8 (each place where a word or a value can get lost on the way to `proven`).
 
 ## Security notes
 
@@ -171,3 +175,25 @@ specs/041-guard-substitutions/
 ## Complexity Tracking
 
 No violation to justify.
+
+## Validate
+
+Date: 2026-12-27. Verdict: BLOCKED
+
+| Check | Verdict | Findings |
+|-------|---------|----------|
+| Setup and dependencies | PASS | none |
+| Test coverage per requirement | CONCERN | F5 |
+| Breaking changes | PASS | none |
+| Security and privacy | FAIL | F1, F2, F3, F4, F6 |
+
+"Throwaway build" is the build of research R1. Each form of F2 to F4 and F6 ran a fake `git push --force` in `bash` or `zsh`, today's guard asks, and the throwaway build gives no question.
+
+F1. plan.md:81, plan.md:29 (HIGH) Step 4 of `answer()` is quadratic in the throwaway build: it looks for `git` in the list of all words before, for each word. With no proof, `T1` needs 7 seconds, not 0.3, so T002 (no proof yet) cannot make `test_041_answers_in_time` green. `git push --force; echo "$(date)"`, 70,000 words, `; "$y"` needs 13 seconds: today asks in 0.2 seconds, and the hook has 10. -> Say in step 4 that the walk keeps one flag, "git was seen". Add a `LONG` row with no proof (`T1` and `; "$y"` behind it).
+F2. plan.md:53 (HIGH, FR-007, D12) Only a mark comes back from a quoted redirect target. A form that runs a value is lost there, so `proven` does not see it: `TEXT` and then `echo a > "${x@P}"`, `"$((x))"`, `"${b[x]}"`, `"${!x}"`, `"${s:$x}"`, `"${(e)x}"`. -> The last `:` command also gets each `$[`, `${...}` and `$name[` that `segments()` lost.
+F3. data-model.md:56 (HIGH, D12, D13) Names are missing. `functions=(cat 'sh')`, `NULLCMD=sh` and `READNULLCMD=sh` change the program in `zsh`. `OPTIND="$x"`, `RANDOM="$x"`, `SRANDOM="$x"` and `HISTCMD="$x"` run a value in `bash`. A probe of 222 special names of the two shells found only these seven. `for <name> in ...` sets such a name too, and `for` is on the no-run list. -> Add the seven names, and give no proof for a `for` over a name of the list.
+F4. data-model.md:57 (MEDIUM, D12) `[[ a == a && cat -eq 1 ]]` with the git text in a variable named `cat`: the `&&` cuts the test in two, so the pattern for a number test does not see the second half. The same for each variable with a name of the no-run list (`diff`, `date`, `head`). -> A `[[` command that does not end in `]]` is a form that runs a value.
+F5. contracts/test-matrix.md:306, contracts/test-matrix.md:315, contracts/generator.md:36 (MEDIUM, FR-017, FR-018) No row and no word of G4 holds a form of F1 to F4, so neither the tests nor the 600 seconds of T012 can see them. -> Add rows to `RUNS_VALUE_FORMS`, `PROGRAM_NAMES` and `LONG`, and forms to `ODD`.
+F6. research.md:75, spec.md:98 (MEDIUM) Two more forms get a weaker answer than today, and no decision names them. K9 goes against FR-001 and SC-004 and stands only in research.md. `git log -1 --format="git push --force" "$(echo "a")" | sh` is free because FR-006 does not count the arguments of `git` as git text. -> Decision of the user: accept both as known limits (a new D number, and one line in the Assumptions of spec.md), or close them.
+
+The changes of F1 to F4 together, in a scratch copy of the throwaway build: 2 lines more, all 280 answers of the matrix stay, the generator test passes, and none of the forms of F2 to F4 is silent. SC-003 was not measured with them.

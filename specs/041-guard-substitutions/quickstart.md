@@ -33,11 +33,11 @@ git diff --numstat df9790c -- hooks/st-git-guard.py
 git diff df9790c -- hooks/st-git-guard.py | grep -E '^\+ *#'
 ```
 
-Expected: added minus removed is under 293 (the throwaway build: 221). The second command prints only `# ponytail:` lines.
+Expected: added minus removed is under 293 (the throwaway build: 228). The second command prints only `# ponytail:` lines.
 
 ## 4. Each condition can fail
 
-For each condition in the table of plan.md section 4, for each reason of FR-010, and for each rule of research R7: copy `hooks/st-git-guard.py` and `hooks/st-approve.py` into a scratch folder, take the condition out of the copy, and run only the test method that holds its row:
+For each condition in the table of plan.md section 4 (also each word of its patterns and name lists), for each reason of FR-010, and for each rule of research R7: copy `hooks/st-git-guard.py` and `hooks/st-approve.py` into a scratch folder, take the condition out of the copy, and run only the test method that holds its row:
 
 ```bash
 ST_GIT_GUARD=<scratch folder>/st-git-guard.py python3 tests/test_git_guard.py GitGuardTest.<method>
@@ -47,11 +47,13 @@ ST_GIT_GUARD=<scratch folder>/st-git-guard.py python3 tests/test_git_guard.py Gi
 |-----|--------|
 | J | `test_041_a_command_in_a_substitution_is_judged` |
 | S | `test_041_a_heredoc_for_a_shell_is_judged` |
-| G, but not G22 | `test_041_give_up_asks` |
+| G, but not G22. One check has no row that goes red: "the heredoc has no end" (G2). Without it the next line raises an error, and that is a give-up too | `test_041_give_up_asks` |
 | W | `test_041_never_weaker_than_today` |
 | Q | `test_041_harmless_commands_ask_nothing` |
-| P1 to P20 | `test_041_each_condition_alone` |
-| `PROGRAM_NAMES` | `test_041_program_names_are_no_proof` |
+| B | `test_041_words_behind_a_substitution_are_judged` |
+| P1 to P23 | `test_041_each_condition_alone` |
+| `PROGRAM_NAMES`, `SETTERS` | `test_041_program_names_are_no_proof` |
+| T | `test_041_answers_in_time` |
 | V | `test_041_forms_that_run_a_value_are_no_proof` |
 
 Expected: the row that the matrix names for the condition fails. The whole `-k test_041` runs one time, on the unchanged guard (step 1). Never edit the file in `hooks/` for this: it is a tracked file.

@@ -9,7 +9,7 @@ A tuple that `scan()` returns for one script.
 | Place | Name | What it is |
 |-------|------|------------|
 | 0 | text | The script as it stands in the command. For a backtick pair: with its backslashes taken away, as the shell does it. |
-| 1 | commands | A list of commands, each a list of words, from `segments()`. A mark stands where a substitution was. |
+| 1 | commands | A list of commands, each a list of words, from `segments()`. A mark stands where a substitution was. The last one is `:` with each redirect target, in its quotes. |
 | 2 | substitutions | A list of parts. Mark number `n` is `substitutions[n]`. Each number is in exactly one command. |
 | 3 | heredoc texts | A list of strings, in order. |
 
@@ -40,7 +40,7 @@ A script that `scan()` cannot read has no part: it raises (FR-010).
 
 | Flag | Yes when |
 |------|----------|
-| `text` | a git word stands in a heredoc text, or in a command that is not git |
+| `text` | a git word stands in a heredoc text, in a command that is not git, or in the words behind `git` and `-C <dir>` |
 | `runs` | a command is a git command that is not read-only, or a command that is not on the no-run list, or has a form that runs a value |
 
 For `text`, each mark in a command counts as a blank.
@@ -52,8 +52,8 @@ Proof needs: each command is read exactly (plan.md section 4), a substitution or
 | Name | Holds |
 |------|-------|
 | read-only git | FR-008, word for word: `diff`, `show`, `status`, `log`, `rev-parse`, `worktree list`, `merge-base`, `grep`, `ls-files`, `ls-tree`, `cat-file`, `rev-list` |
-| no-run | today's `INERT`, and `test`, `[`, `[[`, `done`, `fi`, `esac`, `}`, `for`, `grep`, `rg`, `head`, `tail`, `sort`, `uniq`, `cut`, `tr`, `jq`, `sleep`, `date`, `basename`, `dirname`, `stat`, `diff` |
-| names that are no plain assignment | `PATH`, `path`, `ENV`, `IFS`, `VISUAL`, a name that ends in `PAGER` or `EDITOR`, a name that starts with `LD_`, `GIT_` or `BASH_` |
-| forms that run a value | [research.md](research.md) R2 and R3 |
+| no-run | today's `INERT`, and `done`, `fi`, `esac`, `}`, `for`, `grep`, `head`, `tail`, `uniq`, `cut`, `tr`, `jq`, `sleep`, `date`, `basename`, `dirname`, `stat`, `diff`. Not `test`, `[`, `[[`, `sort` and `rg` (D18) |
+| names that are no plain assignment | `PATH`, `path`, `ENV`, `IFS`, `VISUAL`, a name that ends in `PAGER` or `EDITOR`, a name that starts with `LD_`, `GIT_` or `BASH_`; `functions`, `NULLCMD`, `READNULLCMD`; `OPTIND`, `RANDOM`, `SRANDOM`, `HISTCMD` (a value for these four is worked out as a number). The same list holds for each name of a `for`, and for each `<name>=` behind `export`, `declare`, `typeset`, `local`, `readonly` or `env` |
+| forms that run a value | [research.md](research.md) R2, R3 and R8. Of the commands, only `printf` and `git grep` have a pattern. Each assignment or `for` over a name of three or more capital letters, or over `status`, counts as one |
 
 `INERT` itself does not change: today's reader uses it.

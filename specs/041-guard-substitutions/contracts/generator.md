@@ -20,11 +20,13 @@ One class `GeneratorTest` in `tests/test_git_guard.py` with one test, `test_041_
 
 After the loop the same test checks three things, only in the run with 150 commands:
 
-- At least 50 commands ran a guarded command (89 in the check of this plan, 79 with `bash` alone).
-- At least 6 commands got no question from `guard` and a question from `off`: the proof is used (11 in the check).
+- At least 50 commands ran a guarded command (about 90 in the check of this plan, about 77 with `bash` alone).
+- At least 3 commands got no question from `guard` and a question from `off`: the proof is used (7 in the check; the seed is fixed, so the number changes only with the code).
 - A third module, `wrong`, with `wrong.proven = lambda part: True`, gives no question for at least one command that ran a guarded command. So the comparison sees a proof that says yes too often.
 
 ## G4. The words
+
+The text is `PATH[$(...)]` and not `a[$(...)]`: `zsh` works out a subscript only when the name in front is set. No word gives `$x` to a `git` command: the fake `git` writes its arguments down, and the push text in `$x` would look like a push that ran.
 
 Copy this block word for word. It gives no form that is a known limit (D15), and no quoted command word with `$'...'`, which gets no question today when it stands alone. The forms with `y="$(echo "a")"; ` in front are the ones that get no question today when they stand alone (research K8): the words in front make today's reader ask, so a question that is gone is the work of the proof.
 
@@ -36,18 +38,25 @@ PUSHES = [PUSH_FORCE, PUSH_FORCE, "git --no-pager push --force", "git -C . push 
 ODD = ["((n=1 << E))", "a[1<<E]=2", "echo $[1 << E]", "for ((i=1 << E; i<1; i++)); do true; done", "case x in x) %s;; esac",
        'git log --format="$(case x in x) %s;; esac)"', 'git status "$(%s)"', "if true; then %s; fi", "0<<'E' %s\nE",
        "f() { %s; }; f", "echo ${ %s; }", 'echo "${x:-"$(%s)"}"', "[[ a < b ]] && %s", "! %s", "echo a >&2 | %s",
-       "x=$(cat <<'E'\na[$(%s)]\nE\n)", "x=$(cat <<'E'\n$(%s)\nE\n)", "x=$(cat <<'E'\n%s\nE\n)", "x=$(cat <<'E'\nq\nE)\n%s",
+       "x=$(cat <<'E'\nPATH[$(%s)]\nE\n)", "x=$(cat <<'E'\n$(%s)\nE\n)", "x=$(cat <<'E'\n%s\nE\n)", "x=$(cat <<'E'\nq\nE)\n%s",
        "echo $((x))", "[[ $x -eq 1 ]]", 'echo "${x@P}"', 'echo "${(e)x}"', 'echo "${b[x]}"', "((n=x))", 'eval "$x"',
        'echo a > "$(%s)"', "echo a # $(%s)", "{((n=1 << E ))\n%s\nE\n}", "!((n=1 << E ))\n%s\nE", "((1))#>'x\n%s\n#'",
        "setopt extendedglob nonomatch; echo (#i)foo; %s", "setopt extendedglob; echo /*(N)#x; %s", "echo a( # $(%s)\n)",
        "echo $[ # $(%s) ]", "((;%s;a[1))", "x=(\ncat <<E\n%s\nE\n)", "cat <<E; x=(echo > b)\n%s\nE", "cat <<'E' =(echo\n%s\n)\nq\nE",
        'y="$(echo "a")"; a=()echo %s', 'y="$(echo "a")"; if [[ a == a ]] %s', 'y="$(echo "a")"; { echo a } always { %s }',
        'y="$(echo "a")"; { git status } always { %s }', 'y="$(echo "a")"; if [[ a == b ]] { echo a } else { %s }',
-       'y="$(echo "a")"; if { echo a} %s', 'y="$(echo "a")"; if if true; then echo a; fi %s', 'y="$(echo "a")"; time ! $(true)%s', "cat ${x:-<(%s)}", "sh -c \"$(cat <<'E'\n%s\nE\n)\""]
+       'y="$(echo "a")"; if { echo a} %s', 'y="$(echo "a")"; if if true; then echo a; fi %s', 'y="$(echo "a")"; time ! $(true)%s', "cat ${x:-<(%s)}", "sh -c \"$(cat <<'E'\n%s\nE\n)\"",
+       "functions=(cat sh)\ncat <<'E'\n%s\nE", "NULLCMD=sh\n<<'E'\n%s\nE", "for b NULLCMD in 1 sh; do\n<<'E'\n%s\nE\ndone"]
+VALUE = "x=$(cat <<'E'\nPATH[$(" + PUSH_FORCE + ")]\nE\n)\n"
+ODD += [VALUE + c for c in (
+    'echo a > "$((x))"', 'echo a > "${b[x]}"', 'echo a > "${y:-${x@P}}"', 'OPTIND="$x"', 'RANDOM="$x"', 'HISTCMD="$x"',
+    'for OPTIND in "$x"; do echo a; done', 'cat=$x\n[[ a == a && cat -eq 1 ]]', 'cat=$x\n[[ a != "]]" && cat -eq 1 ]]',
+    'o=-v; [ $o "$x" ]', 'test {-v,"$x"}', 'o=-v; printf $o "$x" y', 'printf -v"$x" y', 'f=%d; printf "$f" "$x"',
+    "echo a {b[x]}>f", "b=(echo [x]=1)", 'SECONDS="$x"', 'for b COLUMNS in 1 "$x"; do echo a; done', "echo $*[x]", "echo $#b[x]")]
 WORDS = ["a", "-n", "x#y", "it\\'s", '\\"', "'it is'", "'$(x)'", "'#'", "'`'", "'git push'", '"it\'s"', '"\\""', '"\\$(x)"',
          '"git push"', "$'a\\'b'", "$x", '"${x:-y}"', "${x:-'a}'}", '"$((1+(2)))"', "a=b", "''"]
 NESTED = ["$(%s)", '"$(%s)"', '"a $(%s) b"', '"${x:-$(%s)}"', "${x:-$(%s)}", '"$(( $(%s) + 1 ))"', "<(%s)"]
-SIMPLE = ["git status", "sh f.sh", "cat f.sh", ". ./f.sh", "$x", "echo %w", "x=%w", "test %w = %w", "echo %w > f.sh",
+SIMPLE = ["git status", 'echo "$(git -C "$y" status)"', "sh f.sh", "cat f.sh", ". ./f.sh", "$x", "echo %w", "x=%w", "test %w = %w", "echo %w > f.sh",
           "for i in 1; do echo %w; done", "(%c)", "{ %c; }"]
 HEADS = ["cat", "cat > f.sh", "cat > f.md", "sh", "tee f.sh"]
 LINES = ["it's text", 'say "hi', PUSH_FORCE, "git status", "$(" + PUSH_FORCE + ")", "`" + PUSH_FORCE + "`", "# note", "x \\",

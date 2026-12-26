@@ -53,6 +53,7 @@ JUDGED = [
     ("J17", 'echo "$(echo `git add -A`)"', ADD_ALL),
     ("J18", "echo \"`echo \\\"'\\\" $(git add -A)`\"", ADD_ALL),
     ("J19", "cat ${x:-<(git push --force origin main)}", FORCE),
+    ("J20", 'echo a&<"$(git push --force origin main)"', FORCE),
 ]
 SHELL_TEXT = [
     ("S1", "bash <<'EOF'\ngit push --force origin main\nEOF", FORCE),
@@ -71,6 +72,7 @@ BEHIND = [
     ("B6", "git push$(true) --force origin main", NO_READ),
     ("B7", "git $(true) push --force origin main", both(NO_READ, FORCE)),
     ("B8", "git push origin $(git rev-parse HEAD):refs/heads/x", PUSH),
+    ("B9", "/usr/bin/git push origin $(x):refs/heads/y", PUSH),
 ]
 ```
 
@@ -195,10 +197,13 @@ NEVER_WEAKER = [
     ("W32 a mark in front of git", "x=\"$(echo \"a\")\"; time ! $(true)git push --force", both(NO_PARSE, FORCE)),
     ("W34 zsh =( and a line break behind <<", "echo $(true)\ncat <<'E' =(echo\ngit push --force\n)\nq\nE", both(FORCE, NO_PARSE)),
     ("W33 a heredoc in a substitution for a shell", "bash -c \"$(cat <<'EOF'\necho \"$(git add -A)\"\nEOF\n)\"", both(NO_READ, ADD_ALL)),
+    ("W35", "git commit$(true) -m x", NO_READ),
+    ("W36", 'git add "$(dirname README.md)"', NOTHING),
+    ("W37", "git $'commit' -m x", NOTHING),
 ]
 ```
 
-`$(true) git add -A` and `$(true)git add -A` are `B1` and `B2`. `W16` to `W32` and `W34` run the push in `bash` or in `zsh` (research R7), and an earlier build of the scanner gave no question for each of them. `W33` holds two things: the heredoc is judged (FR-004), and a part whose output goes to a shell gets no proof of its own.
+`$(true) git add -A` and `$(true)git add -A` are `B1` and `B2`. `W16` to `W32` and `W34` run the push in `bash` or in `zsh` (research R7), and an earlier build of the scanner gave no question for each of them. `W33` holds two things: the heredoc is judged (FR-004), and a part whose output goes to a shell gets no proof of its own. `W35` to `W37` are the bare forms of `W11` to `W13`: today gives no question for each of them. `W36` and `W37` keep that answer (`W37` is K1 of the research).
 
 ## C5. Folder and branch (US1, FR-011)
 
@@ -291,6 +296,12 @@ CONDITIONS = [
     ("P18e no word behind esac", 'echo "$(git -C "$x" status)"; echo a esac', NOTHING, 'echo "$(git -C "$x" status)"; echo esac a', NO_PARSE),
     ("P19 no word behind {", 'echo "$(git -C "$x" status)"; echo a {', NOTHING, 'echo "$(git -C "$x" status)"; echo { a', NO_PARSE),
     ("P20 the same in a git command", 'echo "$(git -C "$x" status a })"', NOTHING, 'echo "$(git -C "$x" status } a)"', NO_PARSE),
+    ("P21 for over a plain name", 'for b in a; do echo "$(git -C "$x" status)"; done', NOTHING,
+     'for PATH in a; do echo "$(git -C "$x" status)"; done', NO_PARSE),
+    ("P22 zsh, the second name of a for", 'for b c in 1 a; do echo "$(git -C "$x" status)"; done', NOTHING,
+     'for b PATH in 1 a; do echo "$(git -C "$x" status)"; done', NO_PARSE),
+    ("P23 git text in an argument of git", 'git log -1 --format="git push --force" "$(echo "a")" | cat', NOTHING,
+     'git log -1 --format="git push --force" "$(echo "a")" | sh', NO_PARSE),
 ]
 READ_ONLY = ("diff", "show", "status", "log", "rev-parse", "worktree list", "merge-base", "grep", "ls-files", "ls-tree",
              "cat-file", "rev-list")
@@ -303,15 +314,19 @@ For each `name` of `READ_ONLY`, the command `echo "$(git -C "$x" <name> "$y")"` 
 For each `name` in the list, `<name>=a; echo "$(git -C "$x" status)"` and the same with `+=` give `NO_PARSE`. For `name` `N`, both give `NOTHING`.
 
 ```python
-PROGRAM_NAMES = ("PATH", "path", "LD_PRELOAD", "GIT_EXTERNAL_DIFF", "BASH_ENV", "ENV", "IFS", "PAGER", "MANPAGER", "EDITOR", "VISUAL")
+PROGRAM_NAMES = ("PATH", "path", "LD_PRELOAD", "GIT_EXTERNAL_DIFF", "BASH_ENV", "ENV", "IFS", "PAGER", "MANPAGER", "EDITOR", "VISUAL",
+                 "functions", "NULLCMD", "READNULLCMD", "OPTIND", "RANDOM", "SRANDOM", "HISTCMD")
+SETTERS = ("export", "declare", "typeset", "local", "readonly", "env")
 ```
+
+For each `word` of `SETTERS`, `<word> a PATH=a; echo "$(git -C "$x" status)"` gives `NO_PARSE`, and the same with `N` in place of `PATH` gives `NOTHING`. The same test runs them.
 
 ### A form that runs a value (D12)
 
 Each row stands behind `TEXT`, a value with git text. `TEXT + "echo a"` alone gives `NOTHING`. With the form, today's answer stays: `FORCE`.
 
 ```python
-TEXT = "x=$(cat <<'E'\na[$(git push --force)]\nE\n)\n"
+TEXT = "x=$(cat <<'E'\nPATH[$(git push --force)]\nE\n)\n"
 RUNS_VALUE_FORMS = [
     ("V1 zsh (e)", 'echo "${(e)x}"'), ("V2 @P", 'echo "${x@P}"'), ("V3 @P in a heredoc", "cat <<E\n${x@P}\nE"),
     ("V4 ${!x}", 'echo "${!x}"'), ("V5 ${b[x]}", 'echo "${b[x]}"'), ("V6 ${s:$x}", 'echo "${s:$x}"'),
@@ -324,22 +339,35 @@ RUNS_VALUE_FORMS = [
     ("V23 sort, short name", "sort --comp=./p f"), ("V24 git grep -O", "git grep -O./p a"),
     ("V25 git grep -lO", "git grep -lO./p a"), ("V26 git grep --open", "git grep --open-files-in-pager=./p a"),
     ("V27 a[..]=", "b[x]=1"), ("V28 let", "let n=x"),
+    ("V29 > ${x@P}", 'echo a > "${x@P}"'), ("V30 > $((", 'echo a > "$((x))"'), ("V31 > ${b[x]}", 'echo a > "${b[x]}"'),
+    ("V32 > one in the other", 'echo a > "${y:-${x@P}}"'), ("V33 [[ && -eq", "[[ a == a && cat -eq 1 ]]"),
+    ("V34 the same with a quoted ]]", '[[ a != "]]" && cat -eq 1 ]]'), ("V35 [ $o", '[ $o "$x" ]'),
+    ("V36 test {..}", 'test {-v,"$x"}'), ("V37 any [", '[ "$x" = "a" ]'), ("V38 printf $f", 'printf "a $f" "$x" y'),
+    ("V39 printf -v glued", 'printf -v"$x" y'), ("V40 printf {..}", "printf {-v,b[x]} y"), ("V41 {b[x]}>", "echo a {b[x]}>f"),
+    ("V42 b=(a [x]=1)", "b=(echo [x]=1)"), ("V43 zsh $~y", "echo $~y"), ("V44 zsh $^~y", "echo $^~y"),
+    ("V45 rg $o", 'rg "$o" a f'), ("V46 sort $o", 'sort "$o" f'), ("V47 git grep $o", 'git grep "$o" a'),
+    ("V48 rg --{..}", "rg --p{re,x}=./p a f"), ("V49 zsh $*[x]", "echo $*[x]"), ("V50 zsh $#b[x]", "echo $#b[x]"),
+    ("V51 zsh $=~b[x]", "echo $=~b[x]"), ("V52 zsh, a name with a number", 'SECONDS="$x"'), ("V53 the same with +=", 'LINENO+="$x"'),
+    ("V54 the same, second", 'y=1 LINES="$x"'), ("V55 the same in a for", 'for b COLUMNS in 1 "$x"; do echo a; done'),
+    ("V56 zsh status", 'status+="$x"'),
 ]
-VALUE_TWINS = ['echo "${x}" "${x:-a}" "${#x}" "${x%%a}" "${x//a/b}"', '[ "$x" = "a" ]', "printf '%s\\n' \"$x\"", "rg --pretty a f",
-               "sort -u f", "git grep -n a"]
+VALUE_TWINS = ['echo "${x}" "${x:-a}" "${#x}" "${x%%a}" "${x//a/b}"', "printf '%s-%b %q%%\\n' \"$x\"", "git grep -n a",
+               'echo a > "$x"', 'out="$x" F="$x"', 'for F in "$x"; do echo a; done']
 ```
 
 `TEXT` in front of each of `VALUE_TWINS` gives `NOTHING`.
 
 ## C9. Time (US1, FR-013)
 
-`run_guard` needs less than 2 seconds for each of these, and for `W10`, `G19a` and `G19c` above. The slowest one, `T1`, needs 0.3 seconds here.
+`run_guard` needs less than 2 seconds for each of these, and for `W10`, `G19a` and `G19c` above. The slowest ones, `T4` and `T5`, need 0.6 seconds here.
 
 ```python
 LONG = [
     ("T1", 'echo "$(git status)" ' + "a " * 50000, NOTHING),
     ("T2", "cat <<'E'\n# git " + "-" * 50000 + " it's\nE", NOTHING),
     ("T3", "echo " + '"$(git status)" ' * 100, NOTHING),
+    ("T4 no proof", 'echo "$(git status)" ' + "a " * 50000 + '; "$y"', NOTHING),
+    ("T5 words in front", 'echo "$(git status)"; ' + "! " * 100000 + "ls", NOTHING),
 ]
 ```
 
