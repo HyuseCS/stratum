@@ -31,7 +31,7 @@ ALL_THREE = both(NO_READ, both(FORCE, NO_PARSE))
 
 ## C2. What runs is judged (US1, FR-003, FR-004, FR-005)
 
-US1 checks that the decision is the same as in the row and that the reason of the row is one of the reasons (split at the empty line). US2 changes the same tests in place (T007): the answer must be equal to the row. Then the question "could not parse" of today is gone too. No second test runs these rows.
+`SHELL_TEXT` and `BEHIND`: the answer is equal to the row, from US1 on. `JUDGED`: US1 checks that the decision is the same as in the row and that the reason of the row is one of the reasons (split at the empty line). US2 changes that test in place (T007): the answer must be equal to the row. Then the question "could not parse" of today is gone too. No second test runs these rows.
 
 ```python
 JUDGED = [

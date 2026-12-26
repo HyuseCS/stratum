@@ -50,7 +50,7 @@ The project has no `.stratum/constitution.md` and no `apps/*/ORDINANCE.md`, so n
 - **Substitutions** are tuples of the same shape, one for each number. So a command is a tree, made in one walk, with no shared state and no class.
 - **Heredoc texts** are plain strings. The heredoc itself becomes a space, and the comment and the line join between two words go away. The substitutions of a heredoc with an unquoted end word come behind it as the argument of a `:` command, together with the text, so that `proven` sees a `${x@P}` in it.
 - `$((...))` and each `((...))`, also one with no blank in front, become `$[` + their marks + `]`, and `((...))` gets the word `let` in front, between two blanks. So `proven` sees that a value is worked out there, and `((i++))` in a loop costs no proof.
-- `segments()` drops each redirect target. `scan` puts all of them, whole and in their quotes, into one last `:` command. So no body stays out of the judging, and `proven` sees each value form and each git text in a target. Both find the targets with the same two steps: `hidden(text)`, two lines that move out of `segments()`, and `REDIRECT`.
+- `segments()` drops each redirect target. `scan` puts all of them, whole and in their quotes, into one last `:` command. So no body stays out of the judging, and `proven` sees each value form and each git text in a target. `segments()` finds them already in its `REDIRECT.sub`: it puts each target it drops into a list that `scan` passes in. The other callers pass none.
 
 `cut(s, i, depth, subs, quoted)` reads one `` ` ``, `$(`, `<(`, `>(`, `${`, `$((` or `((`. `inside(s, i, stop, depth, subs, quoted)` reads the text of `"..."`, `${...}`, `$((...))` and of a heredoc up to its end. It cuts `<(` and `>(` too when the text is not quoted. Each form of FR-010 raises `ValueError` in one of the three.
 
@@ -69,7 +69,7 @@ The block of `main()` from `joined = JOIN.sub(...)` to the end of the fallback m
 - the reset after a `ValueError` goes back to the decision and the reasons from before this `read`, not to none, because an outer command may have some already;
 - `only` also needs `script == command` (D11).
 
-`segments()` itself changes in one place: its two lines that hide quoted text go into `hidden(text)`, word for word.
+`segments()` itself changes in one place: an optional list takes each redirect target that it drops, in its quotes. No answer of it changes.
 
 `check()` changes in three lines: the options of `command` (section 6), a question when the git command word holds a mark, and `left |= 2` for a branch change (section 5).
 
