@@ -781,6 +781,8 @@ def main():
             name = os.path.basename(seg[i])
             if seg[i] in PREFIX or seg[i] in LEAD or "=" in seg[i] and not seg[i].startswith("-"):
                 i += 1
+                while seg[i - 1] in ("command", "-p") and seg[i:i + 1] in (["-p"], ["--"]):
+                    i += 1
             elif name in WRAP:
                 end = 0
                 for end, o, _ in opts(seg[i + 1:], *WRAP[name], stop=True):

@@ -305,6 +305,14 @@ FOLDER = [
     ("D7", 'echo `echo "$(git switch $b)"`; git merge x', MERGE),
     ("D8", 'x="$(git merge b)"; cd /', NOTHING),
 ]
+COMMAND = [
+    ("C1", "command -- git push --force", FORCE),
+    ("C2", "command -p git push --force", FORCE),
+    ("C3", "command -p -- git add -A", ADD_ALL),
+    ("C4", 'echo "$(command -- git add -A)"', ADD_ALL),
+    ("C5", "command -- git status", NOTHING),
+    ("C6", "command -v git", NOTHING),
+]
 LONG = [
     ("T1", 'echo "$(git status)" ' + "a " * 50000, NOTHING),
     ("T2", "cat <<'E'\n# git " + "-" * 50000 + " it's\nE", NOTHING),
@@ -1705,6 +1713,9 @@ class GitGuardTest(unittest.TestCase):
 
     def test_041_folder_comes_back_and_branch_counts(self):
         self.check_rows(FOLDER)
+
+    def test_041_command_with_an_option_hides_nothing(self):
+        self.check_rows(COMMAND)
 
     def test_041_scratch_reset_in_a_substitution_asks(self):
         root, scratch, r = self.scratch_fixture()
