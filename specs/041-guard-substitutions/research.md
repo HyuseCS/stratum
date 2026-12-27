@@ -166,4 +166,20 @@ Each place between the script and `proven` where something is dropped, joined, c
 
 ## Measured in Build
 
-T012 writes the counts here: SC-003 and SC-004.
+2026-12-27, on the guard of commit `cefe660`.
+
+SC-003, 29,136 real commands, against the guard of `df9790c`:
+
+| | Before | After |
+|---|---|---|
+| No question | 26,385 | 26,830 |
+| Question | 2,172 | 1,758 |
+| Denial | 579 | 548 |
+
+- 451 commands lost their question (418) or denial (33). The limit is at least 400.
+- 8 commands got a stricter answer. The limit is at most 15. The session looked at each one. Two are right: a real `git add -A` that had a question is now denied. Six are give-ups: a heredoc text or a `bash -c` text that holds `git` and that the scanner cannot read.
+- 94 of the 451 have a guarded git command in their text. The session looked at each one: all right, 0 wrong. They are reads (`merge-base`, `remote get-url`, `ls-remote`), a `fetch`, notes that name git, and commands that get no question alone.
+- Check by program: the 451 hold 1,167 git commands. Each one alone gets no question from the guard of `df9790c`.
+- No crash. The slowest command needs 0.07 seconds.
+
+SC-004: `ST_FUZZ_SECONDS=600`, seed 1798344004, `bash` and `zsh`: 15,466 commands, 9,261 ran a guarded command, 1,158 were quiet by proof, and none ran with a weaker answer. No process stayed.
