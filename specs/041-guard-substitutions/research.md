@@ -184,7 +184,7 @@ SC-003, 29,136 real commands, against the guard of `df9790c`:
 - Check by program: the 451 hold 1,167 git commands. Each one alone gets no question from the guard of `df9790c`.
 - No crash. The slowest command needs 0.08 seconds.
 
-SC-004: `ST_FUZZ_SECONDS=600`, seed 1798363856, `bash` and `zsh`, with `force_push` on `deny` (D25): 17,864 commands, 10,777 ran a guarded command, 1,267 were quiet by proof, and none ran with a weaker answer. No process stayed. The runs on the guards of `51e0dc2` (seed 1798349957, 15,649 commands) and `76f0aba` (seed 1798358565, 16,458 commands) found none too, but the reviews then found forms that were not in the word lists. So a green run shows only that the forms in its lists are right. The forms of D26 and D27 are in the lists now.
+SC-004: `ST_FUZZ_SECONDS=600`, seed 1798363856, `bash` and `zsh`, with `force_push` on `deny` (D25): 17,864 commands, 10,777 ran a guarded command, 1,267 were quiet by proof, and none ran with a weaker answer. No process stayed. The runs on the guards of `51e0dc2` (seed 1798349957, 15,649 commands) and `76f0aba` (seed 1798358565, 16,458 commands) found none too, but the reviews then found forms that were not in the word lists. So a green run shows only that the forms in its lists are right. The forms of D26 and D27 are in the lists now, but for the branch change, the glob character, the program name in braces and the deep nesting. These have rows in the matrix only.
 
 Three runs on the guard of `cefe660` came before it. There a force push was only a question, so they show that no guarded command ran with no question, and nothing about a denial. The first: seed 1798344004, 15,466 commands, 9,261 ran a guarded command, 1,158 were quiet by proof.
 
