@@ -720,9 +720,10 @@ deny with the file errors, or a warning
 for another agent`" .-> Claude
   Hooks.St_phase_py -. "`reply label and out-of-order phase 
 warning`" .-> Claude
-  Hooks.St_session_start_sh -. "`session handoff, its summary rule, 
-Stratum reply rules and the path of the 
-background-run rule`" .-> Claude
+  Hooks.St_session_start_sh -. "`line on missing git rules, session 
+handoff, its summary rule, Stratum reply 
+rules and the path of the background-run 
+rule`" .-> Claude
   Hooks.Ponytail_activate_js -. "`ponytail rules, codebase map and 
 statusline setup note`" .-> Claude
   Hooks.Ponytail_mode_tracker_js -. "`mode changed or mode off notice`" .-> Claude
@@ -816,6 +817,7 @@ graph TB
   ScriptsSt_advisor_config_sh@{ shape: rectangle, label: "st-advisor-config.sh" }
   ScriptsSt_goal_check_sh@{ shape: rectangle, label: "st-goal-check.sh" }
   ScriptsSt_pr_loop_sh@{ shape: rectangle, label: "st-pr-loop.sh" }
+  ScriptsSt_rules_py@{ shape: rectangle, label: "st-rules.py" }
   ScriptsSt_update_sh@{ shape: rectangle, label: "st-update.sh" }
   ScriptsSt_worker_sh@{ shape: rectangle, label: "st-worker.sh" }
   ScriptsSt_figcraft_sh@{ shape: rectangle, label: "st-figcraft.sh" }
@@ -902,25 +904,26 @@ date, created when missing`" .-> StratumApp_constitution_md
   SkillsSt_review -. "`feature directory`" .-> StratumState_json
   SkillsSt_advisor -. "`CodeRabbit section in the review record`" .-> StratumAdvisor_dir
   SkillsSt_test -. "`feature directory`" .-> StratumState_json
-  SkillsSt_pr -. "`commit and push mode for the gate`" .-> StratumGit_guard_json
+  SkillsSt_pr -. "`commit setting for the gate`" .-> StratumGit_guard_json
   SkillsSt_pr -. "`feature directory`" .-> StratumState_json
   SkillsSt_pr -. "`project PR template`" .-> StratumTemplates
   SkillsSt_issues -. "`feature directory`" .-> StratumState_json
   SkillsSt_handoff -. "`goal, where we are, decisions, open 
 questions, blockers, next step and goal 
 command`" .-> StratumHandoff_md
-  SkillsSt_status -. "`git guard modes`" .-> StratumGit_guard_json
+  SkillsSt_status -. "`commit setting`" .-> StratumGit_guard_json
   SkillsSt_status -. "`model and effort per agent`" .-> StratumModels_json
   SkillsSt_status -. "`feature dir, phase and lane`" .-> StratumState_json
   SkillsSt_init -. "`advisor mode`" .-> StratumAdvisor_json
-  SkillsSt_init -. "`nine guard modes set to ask`" .-> StratumGit_guard_json
+  SkillsSt_init -. "`commit set to ask`" .-> StratumGit_guard_json
   SkillsSt_init -. "`[...]`" .-> StratumGit_instructions_kept
   SkillsSt_init -. "`[...]`" .-> StratumCommit_standard
   SkillsSt_init -. "`agent model and effort`" .-> StratumModels_json
   SkillsSt_init -. "`theme, shape and weather`" .-> StratumPowerline_json
   SkillsSt_init -. "`empty feature directory, phase and lane`" .-> StratumState_json
   SkillsSt_update -. "`advisor mode`" .-> StratumAdvisor_json
-  SkillsSt_update -. "`guard modes`" .-> StratumGit_guard_json
+  SkillsSt_update -. "`commit setting, and the old settings 
+taken out`" .-> StratumGit_guard_json
   SkillsSt_update -. "`[...]`" .-> StratumGit_instructions_kept
   SkillsSt_update -. "`theme, shape and weather`" .-> StratumPowerline_json
   SkillsSt_model -. "`model and effort of the agent`" .-> StratumModels_json
@@ -1042,8 +1045,7 @@ questions`" .-> ProjectGraphify_out_graph_report_md
 checkout`" .-> StratumAutonomous
   HooksSt_approve_py -. "`guarded branch`" .-> StratumGit_guard_json
   HooksSt_approve_py -. "`worker session marker`" .-> StratumWorker
-  HooksSt_git_guard_py -. "`commit and push mode, destructive git 
-modes and guarded branch`" .-> StratumGit_guard_json
+  HooksSt_git_guard_py -. "`commit setting and worker branch`" .-> StratumGit_guard_json
   HooksSt_git_guard_py -. "`exists check for the subject checks`" .-> StratumCommit_standard
   HooksSt_git_guard_py -. "`commit grant for a commit in mode ask`" .-> StratumSt_grant_json
   HooksSt_git_guard_py -. "`feature, phase and lane for the commit 
@@ -1077,6 +1079,8 @@ worktree or the main checkout`" .-> StratumAdvisor_json
   ScriptsSt_goal_check_sh -. "`allowed as the only unstaged change`" .-> StratumState_json
   ScriptsSt_pr_loop_sh -. "`[...]`" .-> StratumAdvisor_dir
   ScriptsSt_pr_loop_sh -. "`[...]`" .-> StratumReview_limit
+  ScriptsSt_rules_py -. "`stricter old settings of the main 
+checkout`" .-> StratumGit_guard_json
   ScriptsSt_update_sh -. "`exists check`" .-> StratumAdvisor_json
   ScriptsSt_update_sh -. "`old file deleted`" .-> StratumCommit_mode
   ScriptsSt_update_sh -. "`exists check`" .-> StratumConstitution_md
@@ -1106,6 +1110,8 @@ hashed for the plan point`" .-> FeaturePlan_md
   ScriptsSt_advisor_sh -. "`change plan, hashed for the change point`" .-> FeatureChanges
   ScriptsSt_advisor_sh -. "`[...]`" .-> FeatureAdvisor_md
   ScriptsSt_pr_loop_sh -. "`[...]`" .-> ProjectGit_st_pr_wait
+  ScriptsSt_rules_py -. "`[...]`" .-> ProjectClaude_settings_json
+  ScriptsSt_rules_py -. "`[...]`" .-> ProjectClaude_settings_local_json
   ScriptsSt_update_sh -. "`exists check for the AGENTS.md pointer`" .-> ProjectAgents_md
   ScriptsSt_update_sh -. "`[...]`" .-> ProjectClaude_md
   ScriptsSt_update_sh -. "`[...]`" .-> ProjectClaude_settings_json

@@ -72,6 +72,12 @@ model {
         path 'scripts/st-pr-loop.sh'
       }
     }
+    st-rules-py = script 'st-rules.py' {
+      summary 'Shows, checks or adds the git rules of the short list: Claude Code permission rules in the project or local settings file. It never writes the user settings file or the guard file.'
+      metadata {
+        path 'scripts/st-rules.py'
+      }
+    }
     st-shell-writes-sh = script 'st-shell-writes.sh' {
       summary 'Reads the transcript of a lane and prints each Bash command that writes a file with the shell. Exits 1 on a match.'
       metadata {
@@ -176,6 +182,16 @@ model {
   scripts.st-pr-loop-sh -[passes]-> github 'ready mark, and one new run of a failed check'
   scripts.st-pr-loop-sh -[passes]-> skills.st-pr 'next step with its facts, the two counts and the push command'
 
+  scripts.st-rules-py -[reads]-> plugin.templates-git-rules-json 'deny and ask patterns, and the patterns of each old setting'
+  scripts.st-rules-py -[reads]-> stratum.git-guard-json 'stricter old settings of the main checkout'
+  scripts.st-rules-py -[reads]-> git 'worktrees, remotes and the default branch of origin'
+  scripts.st-rules-py -[reads]-> outside.claude-settings-json 'git rules that are there'
+  scripts.st-rules-py -[reads]-> project.claude-settings-json 'git rules that are there'
+  scripts.st-rules-py -[writes]-> project.claude-settings-json 'missing git rules, with project'
+  scripts.st-rules-py -[reads]-> project.claude-settings-local-json 'git rules that are there, in the main checkout'
+  scripts.st-rules-py -[writes]-> project.claude-settings-local-json 'missing git rules, with local, in the main checkout'
+
+  scripts.st-update-sh -[runs]-> scripts.st-rules-py 'show for each checkout'
   scripts.st-update-sh -[reads]-> outside.claude-plugins-installed-plugins-json 'Stratum install records'
   scripts.st-update-sh -[reads]-> outside.claude-plugins-known-marketplaces-json 'Stratum marketplace location'
   scripts.st-update-sh -[reads]-> outside.claude-settings-json 'enabledPlugins that are on'
@@ -205,8 +221,8 @@ model {
   scripts.st-worker-sh -[writes]-> stratum.models-json 'copy into the new worker worktree at start'
   scripts.st-worker-sh -[reads]-> stratum.autonomous 'session id of the autonomous run'
   scripts.st-worker-sh -[writes]-> stratum.autonomous 'session id on a saved machine, deleted at autonomous-off'
-  scripts.st-worker-sh -[reads]-> stratum.git-guard-json 'commit modes of the main checkout'
-  scripts.st-worker-sh -[writes]-> stratum.git-guard-json 'worker copy with commit auto and the worker branch, deleted at close'
+  scripts.st-worker-sh -[reads]-> stratum.git-guard-json 'branch of the worker'
+  scripts.st-worker-sh -[writes]-> stratum.git-guard-json 'worker file with commit auto and the worker branch, deleted at close'
   scripts.st-worker-sh -[writes]-> stratum.worker 'worker id, deleted at close'
   scripts.st-worker-sh -[reads]-> stratum.approve 'request files, the session id and the test command'
   scripts.st-worker-sh -[writes]-> stratum.approve 'owns, session and test files, ok and user answer files, deleted at close'

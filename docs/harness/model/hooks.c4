@@ -7,7 +7,7 @@ model {
       summary 'Fires when a tool call needs the user to allow it. It runs st-approve.py so the orchestrator can answer for a worker.'
     }
     session-start = event 'SessionStart' {
-      summary 'Fires on startup, resume, clear and compact. It loads the handoff and the ponytail rules.'
+      summary 'Fires on startup, resume, clear and compact. It loads the handoff and the ponytail rules, and checks the git rules.'
     }
     subagent-start = event 'SubagentStart' {
       summary 'Fires when Claude Code starts a subagent. It gives the ponytail rules to each subagent that the matcher lets through.'
@@ -55,7 +55,7 @@ model {
       }
     }
     st-git-guard-py = hook 'st-git-guard.py' {
-      summary 'Reads each Bash command and asks or denies commits, pushes (mode push: auto or ask) and destructive git by the git guard modes. It asks no question for the own-branch push of a --push worker.'
+      summary 'Looks only at commits: the commit setting, the message, Stratum subagents and the branch of a worker.'
       metadata {
         path 'hooks/st-git-guard.py'
       }
@@ -79,7 +79,7 @@ model {
       }
     }
     st-session-start-sh = hook 'st-session-start.sh' {
-      summary 'Prints the session handoff without its goal command, with a 3-line summary rule, and the Stratum reply rules. In a worktree it links the shared .stratum files from the main checkout.'
+      summary 'Prints a line when git rules are missing, the session handoff without its goal command, and the Stratum reply rules. In a worktree it links the shared .stratum files from the main checkout.'
       metadata {
         path 'hooks/st-session-start.sh'
       }
@@ -198,7 +198,7 @@ model {
   hooks.st-approve-py -[reads]-> stratum.worker 'worker session marker'
   hooks.st-approve-py -[passes]-> claude 'deny for locked paths, ask for a guard file write, allow after an ok answer'
 
-  hooks.st-git-guard-py -[reads]-> stratum.git-guard-json 'commit and push mode, destructive git modes and guarded branch'
+  hooks.st-git-guard-py -[reads]-> stratum.git-guard-json 'commit setting and worker branch'
   hooks.st-git-guard-py -[reads]-> stratum.commit-standard 'exists check for the subject checks'
   hooks.st-git-guard-py -[reads]-> stratum.st-grant-json 'commit grant for a commit in mode ask'
   hooks.st-git-guard-py -[reads]-> stratum.state-json 'feature, phase and lane for the commit grant'
@@ -223,7 +223,8 @@ model {
   hooks.st-session-start-sh -[writes]-> stratum.constitution-md 'worktree link to the main checkout file'
   hooks.st-session-start-sh -[writes]-> stratum.lessons-md 'worktree link to the main checkout file'
   hooks.st-session-start-sh -[writes]-> stratum.templates 'worktree link to the main checkout folder'
-  hooks.st-session-start-sh -[passes]-> claude 'session handoff, its summary rule, Stratum reply rules and the path of the background-run rule'
+  hooks.st-session-start-sh -[runs]-> scripts.st-rules-py 'check with the project folder'
+  hooks.st-session-start-sh -[passes]-> claude 'line on missing git rules, session handoff, its summary rule, Stratum reply rules and the path of the background-run rule'
   claude -[reads]-> skills.st 'background.md rule when the user asks for a background run'
 
   hooks.token-weather-mjs -[writes]-> stratum.weather-json 'compaction threshold and mean token growth'

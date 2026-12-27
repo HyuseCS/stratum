@@ -4,21 +4,21 @@ export const META = {
   artifactUrl: '',
   sourcePath: 'docs/harness/atlas/data.mjs',
   buildCmd: 't=$(mktemp -d) && cp ~/.claude/skills/system-atlas/assets/build.mjs ~/.claude/skills/system-atlas/assets/template.html docs/harness/atlas/data.mjs "$t" && node "$t/build.mjs" && cp "$t/atlas.html" "$t/SYSTEM.md" docs/harness/atlas/ && rm -rf "$t"',
-  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '109' }, { k: 'Lanes', v: '4' }],
+  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '110' }, { k: 'Lanes', v: '4' }],
   intro: `_**This file is generated from \`docs/harness/atlas/data.mjs\`.** The interactive atlas is built from the same data. The facts come from the LikeC4 model in \`docs/harness/model/\` and \`docs/harness/views/\`._`,
-  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, the orchestrator commits the exact files of each finished step, and hooks guard git and track the phase. This atlas groups the 109 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.`,
+  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, the orchestrator commits the exact files of each finished step, and hooks guard git and track the phase. This atlas groups the 110 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.`,
   costModel: [],
   deepDive: '',
   platformGives: 'Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.',
-  weOwn: 'The 45 skills, 16 agents, 19 hook files, 3 statusline files, 18 scripts, 8 procedures and the templates. The lanes, gates and advisor points live in those files.',
+  weOwn: 'The 45 skills, 16 agents, 19 hook files, 3 statusline files, 19 scripts, 8 procedures and the templates. The lanes, gates and advisor points live in those files.',
   filesystem: `skills/           45 skill folders, one SKILL.md each
 agents/           16 agent files
 hooks/            commands.json, hooks.json and 9 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
-scripts/          18 shell scripts
+scripts/          19 scripts
 procedures/       8 step files
-templates/        spec, plan, tasks, constitution, pr, models.json
+templates/        spec, plan, tasks, constitution, pr, models.json, git-rules.json
 docs/harness/     the LikeC4 model and views, and this atlas`,
 };
 
@@ -160,12 +160,12 @@ export const NODES = [
     one: 'The moments Claude Code announces, and the list of which hook runs at each.',
     what: 'Claude Code calls out moments like "a tool is about to run", "a session starts" or "you sent a prompt". Stratum lists which hook file runs at each one. Claude Code also runs the status line command named in its settings, with no hook event.',
     how: '<code>hooks/commands.json</code> binds each event and tool matcher to its hook commands. <code>hooks/hooks.json</code> names the one hook module <code>hooks/modules.mjs</code>, which loads <code>token-weather.mjs</code> and <code>st-typed.mjs</code>. Events: PreToolUse, PermissionRequest, SessionStart, SubagentStart, UserPromptSubmit, SessionEnd, PreCompact. LikeC4 ids: <code>claude</code>, <code>events.pre-tool-use</code>, <code>events.permission-request</code>, <code>events.session-start</code>, <code>events.subagent-start</code>, <code>events.user-prompt-submit</code>, <code>events.session-end</code>, <code>events.pre-compact</code>, <code>hooks.commands-json</code>, <code>hooks.hooks-json</code>, <code>hooks.modules-mjs</code>.',
-    steps: [['SessionStart', 'Handoff and ponytail rules.'], ['UserPromptSubmit', 'Ponytail mode and the reply label for the phase.'], ['PreToolUse', 'Git guard on Bash, model on Agent, phase on Skill, approve lock on file tools.'], ['PermissionRequest', 'The approve hook answers for a worker.'], ['SubagentStart', 'Ponytail rules for most subagents.'], ['SessionEnd and PreCompact', 'Save the handoff facts.']] },
+    steps: [['SessionStart', 'Git rules check, handoff and ponytail rules.'], ['UserPromptSubmit', 'Ponytail mode and the reply label for the phase.'], ['PreToolUse', 'Git guard on Bash, model on Agent, phase on Skill, approve lock on file tools.'], ['PermissionRequest', 'The approve hook answers for a worker.'], ['SubagentStart', 'Ponytail rules for most subagents.'], ['SessionEnd and PreCompact', 'Save the handoff facts.']] },
 
   { id: 'W', code: 'W', name: 'Git guard', short: 'GIT GUARD', group: 'guard', gx: 8, gy: 16, w: 2, d: 2, h: 44, kind: 'gate',
-    one: 'Reads each shell command and asks or denies commits, pushes and destructive git.',
-    what: 'Before any shell command runs, the guard looks for git words. Depending on the project setting it asks you, or refuses, so a commit or a push never happens by surprise. Two pushes can pass with no question, each as the whole command. One sends the own branch of an autonomous worker to origin from its own pane, only when you ask for it at the worker\'s start (<code>--push</code>). The other sends the session\'s own feature branch when you set the push mode to auto.',
-    how: '<code>hooks/st-git-guard.py</code> runs on PreToolUse with matcher Bash and reads the commit and push mode, destructive git modes and guarded branch from <code>.stratum/git-guard.json</code>. LikeC4 ids: <code>hooks.st-git-guard-py</code>, <code>stratum.git-guard-json</code>.' },
+    one: 'Looks only at commits. Claude Code\'s own permission rules stop the other risky git commands.',
+    what: 'Before a commit runs, the guard checks the commit setting of the project, the message, which agent commits, and in a worker the branch. It lets the commit run, asks you, or refuses. For other commands Stratum gives the project a short list of permission rules, after your OK. They refuse git add -A, --no-verify and the delete of a remote branch, and they ask before a force push, a push to main and a push that names no branch. A push that names a feature branch runs. Auto mode judges the rest, and it can miss one.',
+    how: '<code>hooks/st-git-guard.py</code> runs on PreToolUse with matcher Bash and reads the commit setting and the worker branch from <code>.stratum/git-guard.json</code>. <code>scripts/st-rules.py</code> adds the rules of <code>templates/git-rules.json</code> to <code>.claude/settings.json</code> or <code>.claude/settings.local.json</code> for <code>st-init</code> and <code>st-update</code>, and <code>hooks/st-session-start.sh</code> runs its check. LikeC4 ids: <code>hooks.st-git-guard-py</code>, <code>scripts.st-rules-py</code>, <code>plugin.templates-git-rules-json</code>, <code>stratum.git-guard-json</code>.' },
 
   { id: 'H', code: 'H', name: 'Approve, phase and model hooks', short: 'RULE HOOKS', group: 'guard', gx: 12, gy: 16, w: 2, d: 2, h: 44, kind: 'gate',
     one: 'Hooks that track the phase, set each agent\'s model, and answer permissions for workers.',
@@ -290,8 +290,8 @@ export const CH = [
     flow: [['P', 'X', 'test point after 2 red tries', { point: 'test', task: 'T004' }], ['X', 'K', 'review prompt, read-only', { sandbox: 'read-only' }], ['K', 'X', 'verdict and findings', { verdict: 'root cause', findings: 1 }], ['X', 'F', 'test point record', { file: 'advisor.md' }], ['P', 'D', 'same input as Codex', { point: 'test' }], ['P', 'B', 'task, test, failures and advisor answer', { agent: 'st-build', try: 'debug' }]] },
   { id: 'hooks', title: 'Guard rails: hooks', reveal: ['E', 'W', 'H'],
     lede: `Claude Code fires events, and hook files act on them before a tool runs.`,
-    story: `<p>The git guard reads each shell command and asks or denies commits, pushes and destructive git. Other hooks set the phase, set the model of each agent, and answer permission requests for workers. <mark>Hooks hold the rules even when a prompt forgets them.</mark></p>`,
-    flow: [['O', 'E', 'Skill call: /st-plan', { tool: 'Skill' }], ['E', 'H', 'PreToolUse, matcher Skill', { event: 'PreToolUse' }], ['H', 'S', 'phase and lane', { phase: 'plan', lane: 'full' }], ['O', 'E', 'Bash: git push', { tool: 'Bash' }], ['E', 'W', 'PreToolUse, matcher Bash', { event: 'PreToolUse' }], ['W', 'E', 'ask or deny with the reason', { decision: 'ask' }]] },
+    story: `<p>The git guard looks only at commits, and it asks or refuses by the commit setting of the project. Other hooks set the phase, set the model of each agent, and answer permission requests for workers. <mark>Hooks hold the rules even when a prompt forgets them.</mark></p>`,
+    flow: [['O', 'E', 'Skill call: /st-plan', { tool: 'Skill' }], ['E', 'H', 'PreToolUse, matcher Skill', { event: 'PreToolUse' }], ['H', 'S', 'phase and lane', { phase: 'plan', lane: 'full' }], ['O', 'E', 'Bash: git commit', { tool: 'Bash' }], ['E', 'W', 'PreToolUse, matcher Bash', { event: 'PreToolUse' }], ['W', 'E', 'ask or deny with the reason', { decision: 'ask' }]] },
   { id: 'memory', title: 'Memory across sessions', reveal: ['M', 'N'],
     lede: `When a session ends, the next one starts where it stopped.`,
     story: `<p>A hook saves a facts block into .stratum/handoff.md at session end and before compaction, and /st-handoff adds the goal and the next step. At start, a hook prints the handoff back. <mark>The status line shows the state at a glance</mark>, with the ponytail level and the Token Weather line.</p>`,

@@ -6,7 +6,7 @@ _Question status: **8 open · 1 resolved**._
 
 ## One paragraph
 
-Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, the orchestrator commits the exact files of each finished step, and hooks guard git and track the phase. This atlas groups the 109 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.
+Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under `specs/` and `.stratum/`, and asks you at each gate. Codex and /advisor give a second opinion at set points, the orchestrator commits the exact files of each finished step, and hooks guard git and track the phase. This atlas groups the 110 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.
 
 ## Decisions locked
 
@@ -278,7 +278,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **Steps in execution.**
 
-1. **SessionStart** — Handoff and ponytail rules.
+1. **SessionStart** — Git rules check, handoff and ponytail rules.
 2. **UserPromptSubmit** — Ponytail mode and the reply label for the phase.
 3. **PreToolUse** — Git guard on Bash, model on Agent, phase on Skill, approve lock on file tools.
 4. **PermissionRequest** — The approve hook answers for a worker.
@@ -287,11 +287,11 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 #### W · Git guard
 
-**In one line.** Reads each shell command and asks or denies commits, pushes and destructive git.
+**In one line.** Looks only at commits. Claude Code's own permission rules stop the other risky git commands.
 
-**What it does.** Before any shell command runs, the guard looks for git words. Depending on the project setting it asks you, or refuses, so a commit or a push never happens by surprise. Two pushes can pass with no question, each as the whole command. One sends the own branch of an autonomous worker to origin from its own pane, only when you ask for it at the worker's start (`--push`). The other sends the session's own feature branch when you set the push mode to auto.
+**What it does.** Before a commit runs, the guard checks the commit setting of the project, the message, which agent commits, and in a worker the branch. It lets the commit run, asks you, or refuses. For other commands Stratum gives the project a short list of permission rules, after your OK. They refuse git add -A, --no-verify and the delete of a remote branch, and they ask before a force push, a push to main and a push that names no branch. A push that names a feature branch runs. Auto mode judges the rest, and it can miss one.
 
-**How it's built.** `hooks/st-git-guard.py` runs on PreToolUse with matcher Bash and reads the commit and push mode, destructive git modes and guarded branch from `.stratum/git-guard.json`. LikeC4 ids: `hooks.st-git-guard-py`, `stratum.git-guard-json`.
+**How it's built.** `hooks/st-git-guard.py` runs on PreToolUse with matcher Bash and reads the commit setting and the worker branch from `.stratum/git-guard.json`. `scripts/st-rules.py` adds the rules of `templates/git-rules.json` to `.claude/settings.json` or `.claude/settings.local.json` for `st-init` and `st-update`, and `hooks/st-session-start.sh` runs its check. LikeC4 ids: `hooks.st-git-guard-py`, `scripts.st-rules-py`, `plugin.templates-git-rules-json`, `stratum.git-guard-json`.
 
 #### H · Approve, phase and model hooks
 
@@ -434,7 +434,7 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 
 **Platform gives:** Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.
 
-**We own:** The 45 skills, 16 agents, 19 hook files, 3 statusline files, 18 scripts, 8 procedures and the templates. The lanes, gates and advisor points live in those files.
+**We own:** The 45 skills, 16 agents, 19 hook files, 3 statusline files, 19 scripts, 8 procedures and the templates. The lanes, gates and advisor points live in those files.
 
 ## Planned filesystem
 
@@ -444,9 +444,9 @@ agents/           16 agent files
 hooks/            commands.json, hooks.json and 9 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
-scripts/          18 shell scripts
+scripts/          19 scripts
 procedures/       8 step files
-templates/        spec, plan, tasks, constitution, pr, models.json
+templates/        spec, plan, tasks, constitution, pr, models.json, git-rules.json
 docs/harness/     the LikeC4 model and views, and this atlas
 ```
 
