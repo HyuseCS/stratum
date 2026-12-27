@@ -147,7 +147,7 @@ HARNESS = [
     ("agents", lambda p: p.endswith(".md"), False),
     ("hooks", lambda p: not p.endswith(".pyc"), True),
     ("statusline", lambda p: True, True),
-    ("scripts", lambda p: p.endswith(".sh"), False),
+    ("scripts", lambda p: p.endswith((".sh", ".py")), False),
     ("procedures", lambda p: p.endswith(".md"), False),
 ]
 
@@ -574,7 +574,7 @@ def c_atlas():
         (r"(\d+) ponytail hook files", "ponytail", B),
         (r"(\d+) statusline files", "statusline", B),
         (r"statusline files, (\d+) scripts,", "scripts", B),
-        (r"(\d+) shell scripts", "scripts", B),
+        (r"scripts/\s+(\d+) ", "scripts", B),
         (r"scripts, (\d+) procedures and", "procedures", B),
         (r"procedures/\s+(\d+) step files", "procedures", B),
     ]
