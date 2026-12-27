@@ -59,6 +59,17 @@ REDIRECT = re.compile(
     r"((?:\\.|'[^']*'|\"(?:[^\"\\]|\\.)*\"|\$(?=\w)|\$\{\w+\}|[^\s;&|()<>$`!'\"\\])+))(?=[ \t;&|)]|$)")
 UNREAD = re.compile(r"(?![<>]\()&?[<>]")
 REMOTE_CUT = re.compile(r"\sremote(?:\s+(?:-v|--verbose))*\s*\d?&?[<>]")
+OPENERS = ("`", "$(", "${", "<(", ">(")
+SUBSTITUTION = re.compile(r"`|\$\(|\$\{[\s|]|[<>]\(")
+MARK = re.compile("[$]\x9a(\\d+)\x9b")
+HEREDOC_END = "\x9b"
+BACKTICKS = re.compile(r"`((?:[^`\\]|\\.)*)`", re.S)
+ANSI_QUOTED = re.compile(r"\$'(?:[^'\\]|\\.)*'", re.S)
+HEREDOC = re.compile(r"""<<(?P<dash>-?)[ \t]*(?:(?P<quote>['"]?)(?P<word>[\w.+-]+)(?P=quote)"""
+                     r"""|\\(?P<escaped>[\w.+-]+))(?=[\s;&|()<>]|$)""")
+ODD_ARRAY = re.compile(r"=\([^()]*(?:[;&|<>(]|\)[^\s;&|()<>{])")
+SHELL_WORD = re.compile(r"\b(?:ba|z|da)?sh\b")
+OTHER_BRANCH = 2
 SCRATCH_WORD = r"[A-Za-z0-9._/=:@,+%-]+"
 FORM = re.compile(rf"git -C ({SCRATCH_WORD}) ({'|'.join(sorted(LOCAL))})"
                   rf"(?: (?:{SCRATCH_WORD}|'[A-Za-z0-9._/=:@,+% -]+'))*")
@@ -94,7 +105,15 @@ def quote_in_substitution(content):
     return bool(depth or tick)
 
 
-def segments(command, keep=False):
+def segments(command, keep=False, dropped=None):
+    def drop(m):
+        target = (m[2] or "").translate(SHOW)
+        if keep and GIT_WORD.search(target.translate(UNQUOTE)):
+            return m[0]
+        if target and dropped is not None:
+            dropped.append(target)
+        return (m[1] or "") + " "
+
     text = command.replace("\n", " ; ")
     if "$'" in command and "\\'" in command:
         raise ValueError("ANSI-C quoting $'...' that shlex cannot read")
@@ -108,8 +127,7 @@ def segments(command, keep=False):
         pos = m.end()
     text = GLUED.sub(r"\g<0> ", QUOTED.sub(lambda m: m[0].translate(HIDE), text))
     text = re.sub(r"(?<=\})[ \t]+(?=&?[<>])", "", text)
-    text = REDIRECT.sub(lambda m: m[0] if keep and GIT_WORD.search((m[2] or "").translate(SHOW).translate(UNQUOTE))
-                        else (m[1] or "") + " ", text)
+    text = REDIRECT.sub(drop, text)
     lex = shlex.shlex(text, posix=True, punctuation_chars=True)
     lex.whitespace_split = True
     lex.commenters = ""
@@ -607,6 +625,130 @@ def body_end(lines, start, tag, dash, quoted):
     return len(lines)
 
 
+def cut(s, i, depth, subs, quoted=False):
+    if depth >= 40:
+        raise ValueError("more than 40 levels")
+    if s.startswith("${", i):
+        if s.startswith(("${ ", "${\t", "${\n", "${|"), i):
+            raise ValueError("a command in braces")
+        text, end = inside(s, i + 2, "}", depth + 1, subs, quoted)
+        return "${" + text, end
+    if s.startswith(("$((", "(("), i):
+        first = len(subs)
+        text, end = inside(s, s.index("((", i) + 2, "))", depth + 1, subs, quoted)
+        if "<<" in s[i:end] or GIT_WORD.search(MARK.sub(" ", text).translate(UNQUOTE)):
+            raise ValueError("<< or git in arithmetic")
+        return "$[" + "".join(f"$\x9a{n}\x9b" for n in range(first, len(subs))) + "]", end
+    if s[i] == "`":
+        m = BACKTICKS.match(s, i)
+        if not m:
+            raise ValueError("an open backtick")
+        body = re.sub(r'\\([\\$`"])' if quoted else r"\\([\\$`])", r"\1", m[1])
+        part, end = scan(body, 0, depth + 1)[0], m.end()
+    else:
+        part, end = scan(s, i + 2, depth + 1, ")")
+    subs.append(part)
+    return f"$\x9a{len(subs) - 1}\x9b", end
+
+
+def inside(s, i, stop, depth, subs, quoted=True):
+    out, level = [], 0
+    while level or not s.startswith(stop, i):
+        piece, end = s[i:i + 1], i + 1
+        if s.startswith(OPENERS[:3] if quoted else OPENERS, i):
+            piece, end = cut(s, i, depth, subs, quoted)
+        elif piece == "\\":
+            end = i + 2
+            piece = s[i:end]
+        elif piece in ("'", '"') and stop in ("}", "))"):
+            if quoted or stop == "))":
+                raise ValueError("a quote in ${} or arithmetic")
+            if piece == "'":
+                end = s.index("'", end) + 1
+                piece = s[i:end]
+            else:
+                text, end = inside(s, end, '"', depth, subs)
+                piece += text
+        elif piece in ("(", ")") and stop == "))":
+            level += 1 if piece == "(" else -1
+        if piece in ("", "\\\n") or level < 0:
+            raise ValueError("an open quote or substitution, or a line join")
+        out.append(piece)
+        i = end
+    return "".join(out) + stop, i + len(stop)
+
+
+def scan(s, i=0, depth=0, close=""):
+    first, out, subs, docs, waiting = i, [], [], [], []
+    level, square, fresh = 0, 0, True
+    while i < len(s) and (level or s[i] != close):
+        piece, end, word_start, fresh = s[i], i + 1, fresh, False
+        if s.startswith("\\\n", i):
+            if s[i - 1:i].strip():
+                raise ValueError("a line join in a word")
+            piece, end, fresh = "", i + 2, word_start
+        elif piece == "\\":
+            end = i + 2
+            piece = s[i:end]
+        elif piece == "'":
+            end = s.index("'", end) + 1
+            piece = s[i:end]
+        elif piece == '"':
+            text, end = inside(s, end, '"', depth, subs)
+            piece += text
+        elif s.startswith("$'", i):
+            m = ANSI_QUOTED.match(s, i)
+            if not m:
+                raise ValueError("an open quote")
+            piece, end = m[0], m.end()
+        elif s.startswith("((", i):
+            text, end = cut(s, i, depth, subs)
+            piece, fresh = " let " + text, True
+        elif s.startswith(OPENERS, i):
+            piece, end = cut(s, i, depth, subs)
+        elif piece == "#" and word_start:
+            if level or square or s[i - 1:i] == ")":
+                raise ValueError("a # that can be a part of a word")
+            piece, end, fresh = "", re.compile(".*").match(s, i).end(), True
+        elif s.startswith("<<<", i):
+            piece, end = "<<<", i + 3
+        elif s.startswith("<<", i):
+            m = HEREDOC.match(s, i)
+            if not m or level or square or s[i - 1:i].isdigit() or s[i - 1:i] == "}":
+                raise ValueError("a heredoc that the scanner cannot read")
+            waiting.append(m)
+            piece, end, fresh = " ", m.end(), True
+        elif piece == "\n":
+            fresh = True
+            for m in waiting:
+                word = "\t*" * bool(m["dash"]) + re.escape(m["word"] or m["escaped"])
+                last = re.compile(rf"^{word}(.*\).*)?$", re.M).search(s, end)
+                if not last or last[1] or level:
+                    raise ValueError("a heredoc end that the scanner cannot read")
+                docs.append(s[end:last.start()])
+                if not m["quote"] and not m["escaped"]:
+                    text = inside(docs[-1] + HEREDOC_END, 0, HEREDOC_END, depth, subs)[0]
+                    piece += ': "' + text[:-1].replace('"', "") + '"\n'
+                end = min(last.end() + 1, len(s))
+            waiting = []
+        else:
+            if word_start and depth and re.match(r"case\s", s[i:i + 5]):
+                raise ValueError("case in a substitution")
+            level = max(0, level + (piece == "(") - (piece == ")"))
+            square = max(0, square + (piece == "[") - (piece == "]"))
+            fresh = piece in " \t;&|()<>"
+        out.append(piece)
+        i = end
+    if waiting or s[i:i + 1] != close:
+        raise ValueError("an open substitution or heredoc")
+    text = "".join(out)
+    if ODD_ARRAY.search(QUOTED.sub("a", text)):
+        raise ValueError("an array that bash reads in another way")
+    targets = []
+    commands = list(segments(text, dropped=targets))
+    return (s[first:i], commands + [[":", *targets]], subs, docs), i + len(close)
+
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -670,6 +812,8 @@ def main():
             return False
         if parsed:
             sub, args, cdir, elsewhere, conf = parsed
+            if MARK.search(sub):
+                note("ask", "The git guard could not read a git command on this line.")
             commit = commit or sub == "commit"
             gitdir = resolve(here, cdir) if cdir else here
             if shared and sub in ("add", "commit") and not env and not elsewhere and gitdir \
@@ -685,65 +829,120 @@ def main():
                         only and i == 0 and seg[0] == "git" and seg[1:2] == [sub], cwd=cwd,
                         session=data.get("session_id"), command=command, agent="agent_id" in data,
                         ref_write=ref_write))
-            left = left or sub in ("switch", "checkout") or moves
+            if sub in ("switch", "checkout") or moves:
+                left |= OTHER_BRANCH
         return bool(parsed and re.fullmatch(r"[a-z][a-z0-9-]*", parsed[0]))
 
-    joined = JOIN.sub(r"\1", command)
-    parsed = True
-    try:
-        for text in dict.fromkeys((command, joined)):
-            here, left = cwd, False
-            segs = list(segments(text))
-            for seg in segs:
-                check(seg, only=len(segs) == 1 and seg == shlex.split(text))
-    except ValueError:
-        parsed = False
-        decision, reasons, here, left = None, [], cwd, False
-        lines, bodies, clean, runs, quiet = command.split("\n"), [], True, False, set()
-        for n, line in enumerate(lines):
-            if bodies:
-                end, reader, quoted = bodies[0]
-                if reader:
-                    quiet.add(n)
-                elif not quoted and ("$(" in line or "`" in line):
-                    runs = True
-                if n == end:
-                    bodies.pop(0)
-            elif clean:
-                found = heredocs(line)
-                clean = found is not None
-                docs, more = found or ((), False)
-                runs = runs or more
-                start = n + 1
-                for tag, dash, quoted, reader in docs:
-                    end = body_end(lines, start, tag, dash, quoted)
-                    bodies.append((end, reader and end < len(lines), quoted))
-                    start = end + 1
-        if runs or not clean:
-            quiet = set()
-        for join in (False, True):
-            here, left, buf = cwd, False, ""
-            for n, line in enumerate(lines + [""]):
-                if n in quiet:
-                    continue
-                if join and JOIN.search(line + "\n"):
-                    buf += line[:-1]
-                    continue
-                line, buf = buf + line, ""
-                if not GIT_WORD.search(line.translate(UNQUOTE)):
-                    continue
-                try:
-                    segs = list(segments(line, True))
-                except ValueError:
-                    note("ask", "The git guard could not parse the command.")
-                    commit = commit or bool(re.search(r"\bcommit\b", line))
-                    continue
+    def read(script):
+        nonlocal decision, reasons, here, left, commit, parsed
+        before, origin = (decision, reasons[:]), (here, left)
+        joined = JOIN.sub(r"\1", script)
+        try:
+            for text in dict.fromkeys((script, joined)):
+                here, left = origin
+                segs = list(segments(text))
                 for seg in segs:
-                    if not check(seg, True) and GIT_WORD.search(" ".join(seg).translate(UNQUOTE)):
-                        note("ask", "The git guard could not read a git command on this line.")
+                    check(seg, only=script == command and len(segs) == 1 and seg == shlex.split(text))
+        except ValueError:
+            parsed = False
+            (decision, reasons), (here, left) = before, origin
+            lines, bodies, clean, runs, quiet = script.split("\n"), [], True, False, set()
+            for n, line in enumerate(lines):
+                if bodies:
+                    end, reader, quoted = bodies[0]
+                    if reader:
+                        quiet.add(n)
+                    elif not quoted and ("$(" in line or "`" in line):
+                        runs = True
+                    if n == end:
+                        bodies.pop(0)
+                elif clean:
+                    found = heredocs(line)
+                    clean = found is not None
+                    docs, more = found or ((), False)
+                    runs = runs or more
+                    start = n + 1
+                    for tag, dash, quoted, reader in docs:
+                        end = body_end(lines, start, tag, dash, quoted)
+                        bodies.append((end, reader and end < len(lines), quoted))
+                        start = end + 1
+            if runs or not clean:
+                quiet = set()
+            for join in (False, True):
+                (here, left), buf = origin, ""
+                for n, line in enumerate(lines + [""]):
+                    if n in quiet:
+                        continue
+                    if join and JOIN.search(line + "\n"):
+                        buf += line[:-1]
+                        continue
+                    line, buf = buf + line, ""
+                    if not GIT_WORD.search(line.translate(UNQUOTE)):
+                        continue
+                    try:
+                        segs = list(segments(line, True))
+                    except ValueError:
+                        note("ask", "The git guard could not parse the command.")
                         commit = commit or bool(re.search(r"\bcommit\b", line))
+                        continue
+                    for seg in segs:
+                        if not check(seg, True) and GIT_WORD.search(" ".join(seg).translate(UNQUOTE)):
+                            note("ask", "The git guard could not read a git command on this line.")
+                            commit = commit or bool(re.search(r"\bcommit\b", line))
+
+    def aside(run, *args):
+        nonlocal here, left
+        folder, flags = here, left
+        run(*args)
+        here, left = folder, flags | left & OTHER_BRANCH
+
+    def answer(part, shell=False):
+        nonlocal here, left
+        script, segs, subs, docs = part
+        origin = here, left
+        read(script)
+        if not subs and not docs:
+            return
+        folder, flags = here, left
+        here, left = origin
+        shell = shell or any(SHELL_WORD.search(w) for seg in segs for w in seg)
+        for seg in segs:
+            marks = MARK.findall(" ".join(seg))
+            for n in marks:
+                aside(answer, subs[int(n)], shell)
+            check(seg)
+            if marks:
+                bare, git_seen = [], False
+                for w in seg:
+                    rest = MARK.sub("", w)
+                    if rest:
+                        bare.append(w if git_seen else rest)
+                        git_seen = git_seen or os.path.basename(rest) == "git"
+                aside(check, bare)
+        if shell:
+            for doc in docs:
+                aside(attempt, doc)
+        here, left = folder, flags | left
+
+    def attempt(script):
+        nonlocal here, left
+        origin = here, left
+        try:
+            if re.search("[\x80-\x9f]", script):
+                raise ValueError("a control character that the scanner uses")
+            answer(scan(script)[0])
+        except Exception:
+            here, left = origin
+            read(script)
+            # ponytail: two odd quotes with no substitution can hide a git command, ask here too if agents write it
+            if SUBSTITUTION.search(joined):
+                note("ask", "The git guard could not parse the command.")
+
+    joined, parsed = JOIN.sub(r"\1", command), True
+    git_word = any(GIT_WORD.search(t.translate(UNQUOTE)) for t in (command, joined))
+    (attempt if git_word else read)(command)
     if unjudgeable is None:
-        if any(GIT_WORD.search(t.translate(UNQUOTE)) for t in (command, joined)):
+        if git_word:
             note("ask", f"The git guard could not load hooks/st-approve.py ({LOAD_ERROR}). "
                         "Every git command asks until it loads.")
     elif commit and unjudgeable(command):
