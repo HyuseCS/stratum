@@ -119,13 +119,13 @@ One table, `COMMIT_FORMS`, in `tests/test_approve_hook.py`. Each row runs throug
 | P2 | `git commit -m 'subject' -m 'line one\nline two'` (a real newline inside the quotes) | not denied | sent, full command |
 | P3 | `git commit -m 'it'\''s fine'` | not denied | sent |
 | P4 | `git add src/a.py && git commit -m "fix: b"` | not denied | sent |
-| H2 | `cat > a.md <<'EOF'\ngit commit -m x\nEOF` | deny, §3 text. Accepted over-match (research P3): a heredoc body line that reads `git commit` counts as a commit; files are written with Write or Edit. | refused |
+| H2 | `cat > a.md <<'EOF'\ngit commit -m x\nEOF` | no decision (041, D7): only `cat` reads the text, so it is no commit. | refused |
 | N1 | `cat > a.txt <<'EOF'\nhello\nEOF` | no decision | not a commit |
 | N2 | `python3 - <<'PY'\nprint(1)\nPY` | no decision | not a commit |
 | N3 | `echo "git commit -m x <<EOF"` | no decision | not a commit |
 | N4 | `git push` | `ask`, reason `git push sends commits to the remote.` | refused (`NEVER`) (FR-007) |
 
-D13: for every F, H2 and P row the test asserts both ways: the guard denies with the §3 text if and only if the channel sends no request. One more assertion ties the two hooks to one check: `unjudgeable(row)` from the loaded `hooks/st-approve.py` is true exactly for the F and H2 rows. N rows check their own lines only (no commit, or `push`).
+D13: for every F and P row the test asserts both ways: the guard denies with the §3 text if and only if the channel sends no request. H2 is the one row where the two differ: the guard gives no decision, and the channel still sends no request (041, D7). One more assertion ties the two hooks to one check: `unjudgeable(row)` from the loaded `hooks/st-approve.py` is true exactly for the F and H2 rows. N rows check their own lines only (no commit, or `push`).
 
 Existing approve cases that change with D13: `OWN_COMMITS` row `:87` (the `$(cat <<'EOF'` message) moves to `REFUSED_COMMITS`; `test_source_edit_and_unsplittable_commit_are_sent` (`:420-433`), subtest "heredoc with it's and a git commit last", now expects silent. Keep every other assertion.
 

@@ -272,6 +272,9 @@ dependency.
     `auto`, a change with `git remote` or `git symbolic-ref` asks too.
   - Always blocked: `git config`, `git add -A`, `git add .`, `--no-verify` (and `-n` on commit), remote branch delete (and `--mirror`
     or `--prune` on push).
+  - A `$(...)`, a backtick pair, `<(...)`, `>(...)` and a heredoc for a shell are judged as commands of their own. The guard takes a question away
+    only on proof: it read each command exactly, and no command there can run a text that names git. When it cannot read a command with git and a
+    substitution in it, it asks (spec 041).
   - Blocked by agent: `git add` and `git commit` from a Stratum agent other than `st-git` (the hook input's `agent_type`;
     the orchestrator has none, so it commits),
     when the target shares the git common folder of the session's repo. Another repo follows the rules above.
