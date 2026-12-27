@@ -64,7 +64,7 @@ agents/st-ponytail-audit.md|You change no file and never commit.
 agents/st-ponytail-debt.md|Write the ledger to a file
 skills/st-handoff/SKILL.md|You are the fork.
 skills/st-handoff/SKILL.md|A `Handoff` fork is already running: do not start another
-skills/st-handoff/SKILL.md|If its report shows no file was written, write it here.
+skills/st-handoff/SKILL.md|If the next step changed since the fork started, or its report shows no file was written, write it here.
 EOF
 ```
 

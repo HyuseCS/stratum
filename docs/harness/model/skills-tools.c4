@@ -179,9 +179,9 @@ model {
   skills.st-issues -[reads]-> procedures.issues-md 'issue steps to follow'
   skills.st-issues -[passes]-> user 'issues created, duplicates skipped and errors'
 
-  skills.st-handoff -[writes]-> stratum.handoff-md 'goal, where we are, decisions, open questions, blockers and next step'
+  skills.st-handoff -[writes]-> stratum.handoff-md 'goal, where we are, decisions, open questions, blockers, next step and goal command'
   skills.st-handoff -[writes]-> project.gitignore 'handoff.md ignore line'
-  skills.st-handoff -[passes]-> user 'next step'
+  skills.st-handoff -[passes]-> user 'next step, and the goal condition at session end'
 
   skills.st-status -[reads]-> stratum.state-json 'feature dir, phase and lane'
   skills.st-status -[reads]-> feature.tasks-md 'tasks done and total'

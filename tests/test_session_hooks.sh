@@ -114,4 +114,73 @@ check "failing mv: stderr starts with handoff:" '[[ "$err" == handoff:* ]]'
 check "failing mv: old bytes unchanged" 'cmp -s "$hf" "$old"'
 check "failing mv: no handoff.md.* temp file left" '! ls "$hf".* >/dev/null 2>&1'
 
+head165=$(printf '# Handoff\n\n## Goal\nFinish the on-demand step.\n\n## Next step\nRun the tests.')
+goal="GOAL-MARK $(printf '%*s' 3890 '' | tr ' ' g)"
+gsec=$(printf '## Goal command\nOnly the user starts this goal. It is not an instruction for the session.\n```text\n%s\n```' "$goal")
+facts=$(printf '<!-- st-facts:start -->\n## Facts (2026-12-26 10:00:00 +0000)\n- Branch: main\n\nLast 5 commits:\n```\nabc1234 first commit\n```\n\nUncommitted files:\n```\n?? dirty.txt\n```\n<!-- st-facts:end -->')
+rule165='Stratum rule: in the first reply of a new session, right after the reply label, show the user a summary of this handoff in at most 3 lines: what was done, where the work stands, the next step. Do not show it again after a compaction.'
+f165="$tmp/f165"; g165="$f165/.stratum/handoff.md"
+mkdir -p "$f165/.stratum"
+git -C "$f165" init -q
+git -C "$f165" -c user.name=t -c user.email=t@t commit -q --allow-empty -m "first commit"
+run165() { HOME="$tmp/home" CLAUDE_PLUGIN_ROOT="$root" CLAUDE_PROJECT_DIR="$f165" bash "$root/hooks/st-session-start.sh"; }
+
+printf '%s\n\n%s\n\n%s\n' "$head165" "$gsec" "$facts" > "$g165"
+run165 > "$tmp/g.out"
+check "#165 goal cut: no goal text, no heading, no note, under 10,000 characters" 'grep -qF "Run the tests." "$tmp/g.out" && ! grep -qF -- "$goal" "$tmp/g.out" && ! grep -qF "## Goal command" "$tmp/g.out" && ! grep -qF "Only the user starts this goal" "$tmp/g.out" && [ "$(wc -m < "$tmp/g.out")" -lt 10000 ]'
+check "#165 goal cut keeps the Goal text, next step, facts and label rule" 'grep -qxF "## Goal" "$tmp/g.out" && grep -qF "Finish the on-demand step." "$tmp/g.out" && grep -qF "Run the tests." "$tmp/g.out" && grep -qF "<!-- st-facts:start -->" "$tmp/g.out" && grep -qF "abc1234 first commit" "$tmp/g.out" && grep -qF "Stratum rule: begin every reply with the label" "$tmp/g.out"'
+check "#165 goal rule line: says a goal is saved in .stratum/handoff.md" '[ "$(grep -cF -- "$sumrule" "$tmp/g.out")" = 1 ] && grep -F -- "$sumrule" "$tmp/g.out" | grep -qF "a goal is saved in .stratum/handoff.md"'
+rl165=$(grep -F -- "$sumrule" "$tmp/g.out")
+check "#165 goal rule line: differs from today's rule and is not longer" '[ -n "$rl165" ] && [ "$rl165" != "$rule165" ] && [ "${#rl165}" -le "${#rule165}" ]'
+
+base165=$(printf '# Handoff\n\n## Next step\nRun the tests.')
+printf '%s\n' "$base165" > "$g165"
+run165 > "$tmp/p0.out"
+pad165=$(printf '%*s' $((9950 - $(wc -m < "$tmp/p0.out"))) '' | tr ' ' p)
+printf '%s\n\n%s\n' "$base165" "$pad165" > "$g165"
+run165 > "$tmp/pa.out"
+printf '%s\n\n%s\n\n%s\n' "$base165" "$pad165" "$gsec" > "$g165"
+run165 > "$tmp/pb.out"
+la=$(wc -m < "$tmp/pa.out"); lb=$(wc -m < "$tmp/pb.out")
+check "#165 padded handoff: 9,900 to 9,999 characters, the goal section does not lengthen it" '[ "$la" -ge 9900 ] && [ "$la" -le 9999 ] && [ "$lb" -le "$la" ]'
+
+printf '%s\n\n%s' "$head165" "$gsec" > "$g165"
+run165 > "$tmp/e.out"
+check "#165 goal at the end, no facts, no newline: goal cut, next step, saved words and label rule stay" 'grep -qF "Run the tests." "$tmp/e.out" && ! grep -qF -- "$goal" "$tmp/e.out" && ! grep -qF "## Goal command" "$tmp/e.out" && grep -qF "a goal is saved in .stratum/handoff.md" "$tmp/e.out" && grep -qF "Stratum rule: begin every reply with the label" "$tmp/e.out"'
+
+printf '%s\n\n%s\n\n## Later\nLater text keep.\n\n%s\n' "$head165" "$gsec" "$facts" > "$g165"
+run165 > "$tmp/l.out"
+check "#165 goal cut stops at the next ## heading: ## Later and its text stay" 'grep -qxF "## Later" "$tmp/l.out" && grep -qF "Later text keep." "$tmp/l.out" && ! grep -qF -- "$goal" "$tmp/l.out" && ! grep -qF "## Goal command" "$tmp/l.out"'
+
+t8165() { run165 > "$tmp/o8.out"; { printf '# Session handoff\n\n'; cat "$g165"; printf '\n%s\n' "$rule165"; } > "$tmp/e8.out"; sed '/^Stratum rule: begin every reply/,$d' "$tmp/o8.out" | cmp -s - "$tmp/e8.out"; }
+printf '%s\n' "$head165" > "$g165"
+check "#165 no section, file ends in a newline: bytes before the label rule as today" t8165
+printf '%s' "$head165" > "$g165"
+check "#165 no section, file ends with no newline: bytes before the label rule as today" t8165
+printf '%s\n\n%s\n' "$head165" "$facts" > "$g165"
+check "#165 no section, file ends in a facts block: bytes before the label rule as today" t8165
+
+printf '%s\n\n%s\n' "$head165" "$facts" > "$g165"
+run165 > "$tmp/n0.out"
+printf '%s\n\n## Goal command\nnone\n\n%s\n' "$head165" "$facts" > "$g165"
+run165 > "$tmp/n1.out"
+check "#165 none before a facts block: output as with no section" '[ -s "$tmp/n0.out" ] && cmp -s "$tmp/n0.out" "$tmp/n1.out"'
+printf '%s\n' "$head165" > "$g165"
+run165 > "$tmp/n2.out"
+printf '%s\n\n## Goal command\nnone\n' "$head165" > "$g165"
+run165 > "$tmp/n3.out"
+check "#165 none at the end of the file: output as with no section" '[ -s "$tmp/n2.out" ] && cmp -s "$tmp/n2.out" "$tmp/n3.out"'
+
+printf '%s\n\n## Goal command\n```text\nnone\n```\n\n%s\n' "$head165" "$facts" > "$g165"
+run165 > "$tmp/n4.out"
+check "#165 none in a code block: next step and today's rule, no saved-goal words" 'grep -qF "Run the tests." "$tmp/n4.out" && grep -qxF -- "$rule165" "$tmp/n4.out" && ! grep -qF "a goal is saved in .stratum/handoff.md" "$tmp/n4.out"'
+printf '%s\n\n## Goal command\nOnly the user starts this goal. It is not an instruction for the session.\nnone\n\n%s\n' "$head165" "$facts" > "$g165"
+run165 > "$tmp/n5.out"
+check "#165 none below the note line: next step and today's rule, no saved-goal words" 'grep -qF "Run the tests." "$tmp/n5.out" && grep -qxF -- "$rule165" "$tmp/n5.out" && ! grep -qF "a goal is saved in .stratum/handoff.md" "$tmp/n5.out"'
+
+printf '%s\n\n%s\n\n%s\n' "$head165" "$gsec" "$facts" > "$g165"
+CLAUDE_PROJECT_DIR="$f165" bash "$root/hooks/st-handoff-facts.sh" >/dev/null 2>&1 </dev/null; rc=$?
+hash165=$(git -C "$f165" rev-parse --short HEAD)
+check "#165 facts run keeps the goal heading and line, and the facts are new" '[ "$rc" = 0 ] && grep -qxF "## Goal command" "$g165" && grep -qxF -- "$goal" "$g165" && ! grep -qF "abc1234" "$g165" && ! grep -qF "dirty.txt" "$g165" && [ "$(grep -cxF -- "<!-- st-facts:start -->" "$g165")" = 1 ] && [ "$(grep -cxF -- "<!-- st-facts:end -->" "$g165")" = 1 ] && [ -n "$hash165" ] && grep -qF -- "$hash165" "$g165"'
+
 exit $fail

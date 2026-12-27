@@ -319,6 +319,9 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   When you say you are done, it runs in the main session. A hook adds a facts block (branch,
   last commits, uncommitted files) at session end and before compaction. The
   next session starts by reading it and shows you a summary of at most 3 lines.
+  When a command can check the next step, the handoff also holds a goal condition, unless that step
+  waits for your decision or needs a push, a merge or a delete. To start it, type `/goal ` by hand
+  and paste the condition.
 - **Background audits.** Say "run st-ponytail-audit in the background" (or st-ponytail-debt, an
   st-impeccable audit, or st-review). The agent of the same name runs it read-only while you keep talking,
   and its report comes back. Any other skill runs only in the main session.

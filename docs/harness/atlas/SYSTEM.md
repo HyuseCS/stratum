@@ -174,14 +174,14 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 **In one line.** The note that lets the next session start where this one stopped.
 
-**What it does.** At the end of a session, and before Claude Code shrinks its memory, a hook saves the facts: branch, recent commits and uncommitted files. /st-handoff adds the goal, the decisions and the next step. The next session prints it back at start.
+**What it does.** At the end of a session, and before Claude Code shrinks its memory, a hook saves the facts: branch, recent commits and uncommitted files. /st-handoff adds the goal, the decisions, the next step and, when a command can check that step, a goal condition that you can start (not when the step waits for your decision or needs a push, a merge or a delete). The next session prints it back at start, without the goal condition.
 
-**How it's built.** `skills/st-handoff` and `hooks/st-handoff-facts.sh` (SessionEnd, PreCompact) write `.stratum/handoff.md`. `hooks/st-session-start.sh` prints it with the rule to show a summary of at most 3 lines, and in a worktree links the shared .stratum files. Close lessons wait in `.stratum/lessons.md`. LikeC4 ids: `skills.st-handoff`, `hooks.st-handoff-facts-sh`, `hooks.st-session-start-sh`, `stratum.handoff-md`, `stratum.lessons-md`.
+**How it's built.** `skills/st-handoff` and `hooks/st-handoff-facts.sh` (SessionEnd, PreCompact) write `.stratum/handoff.md`. `hooks/st-session-start.sh` prints it without its `## Goal command` section, with the rule to show a summary of at most 3 lines, and in a worktree links the shared .stratum files. Close lessons wait in `.stratum/lessons.md`. LikeC4 ids: `skills.st-handoff`, `hooks.st-handoff-facts-sh`, `hooks.st-session-start-sh`, `stratum.handoff-md`, `stratum.lessons-md`.
 
 **Steps in execution.**
 
 1. **Save facts** — SessionEnd or PreCompact: branch, commits, uncommitted files.
-2. **Write** — /st-handoff: goal, where we are, decisions, next step.
+2. **Write** — /st-handoff: goal, where we are, decisions, next step, goal command.
 3. **Print back** — SessionStart: the last handoff and its summary rule.
 
 ### Agents

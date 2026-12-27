@@ -79,7 +79,7 @@ model {
       }
     }
     st-session-start-sh = hook 'st-session-start.sh' {
-      summary 'Prints the session handoff with a 3-line summary rule, and the Stratum reply rules. In a worktree it links the shared .stratum files from the main checkout.'
+      summary 'Prints the session handoff without its goal command, with a 3-line summary rule, and the Stratum reply rules. In a worktree it links the shared .stratum files from the main checkout.'
       metadata {
         path 'hooks/st-session-start.sh'
       }

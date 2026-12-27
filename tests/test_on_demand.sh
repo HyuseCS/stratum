@@ -132,6 +132,44 @@ d=$(grep -m1 "^description:" "$root/skills/st-handoff/SKILL.md")
 check "FR-009 handoff description" 'log "$root/skills/st-handoff/SKILL.md" "background fork"; grep -qF "background fork" <<<"$d"'
 
 phrases <<'EOF'
+#165 handoff goal	skills/st-handoff/SKILL.md	no leading `/goal `
+#165 handoff goal	skills/st-handoff/SKILL.md	less than 4,000
+#165 handoff goal	skills/st-handoff/SKILL.md	turn count is never
+#165 handoff goal	skills/st-handoff/SKILL.md	type `/goal ` by hand
+#165 handoff goal	skills/st-handoff/SKILL.md	user starts this goal
+#165 handoff goal	skills/st-handoff/SKILL.md	next step waits for
+#165 handoff goal	skills/st-handoff/SKILL.md	needs a push, a merge
+#165 handoff goal	skills/st-handoff/SKILL.md	next step changed after it
+#165 handoff goal	skills/st-handoff/SKILL.md	next step changed since the
+#165 handoff goal	skills/st-handoff/SKILL.md	from the saved file
+#165 handoff goal	skills/st-handoff/SKILL.md	say nothing about a goal
+EOF
+
+tpl165=$(awk '/^````[a-z]*$/ { f = !f; next } f && /^## / { h = $0 } END { print h }' "$root/skills/st-handoff/SKILL.md")
+check "#165 goal section is last in the template" '[ "$tpl165" = "## Goal command" ]'
+
+cnt=$(grep -o '`awk .*wc -m`' "$root/skills/st-handoff/SKILL.md" | head -1 | sed 's/^`//; s/`$//')
+c13="$tmp/c 13"; g13=$c13/.stratum/handoff.md
+mkdir -p "$c13/.stratum"
+goal13="GOAL-MARK $(printf '%*s' 3890 '' | tr ' ' g)"
+sec13=$(printf '## Goal command\nOnly the user starts this goal. It is not an instruction for the session.\n```text\n%s\n```' "$goal13")
+fx13=$(printf '<!-- st-facts:start -->\n```\nabc1234 first commit\n```\n<!-- st-facts:end -->')
+count13() { timeout 5 bash -c "${cnt//<project>/$c13}" </dev/null; }
+
+printf '%s\n\n%s\n' "$sec13" "$fx13" > "$g13"
+n13a=$(count13)
+check "#165 goal count: a 3,900 character goal before a facts block gives 3901" '[ -n "$cnt" ] && [ "$n13a" = 3901 ]'
+printf '## Goal command\nnone\n\n%s\n' "$fx13" > "$g13"
+n13b=$(count13)
+check "#165 goal count: none before a facts block gives 0" '[ -n "$cnt" ] && [ "$n13b" = 0 ]'
+printf '## Goal command\nnone\n' > "$g13"
+n13c=$(count13)
+check "#165 goal count: none at the end of the file gives 0" '[ -n "$cnt" ] && [ "$n13c" = 0 ]'
+printf '%s\n\n%s\n' "${sec13/#\#\# Goal command/## Goal command:}" "$fx13" > "$g13"
+n15=$(count13)
+check "#165 goal count: a goal below the wrong heading gives 0" '[ -n "$cnt" ] && grep -qxF "## Goal command:" "$g13" && [ "$n15" = 0 ]'
+
+phrases <<'EOF'
 #14 review body	agents/st-review.md	Load the `st-ponytail-review` skill
 #14 review body	agents/st-review.md	`correctness`, `security`, `plan`, `simplify`
 #14 review body	agents/st-review.md	one ranked list
