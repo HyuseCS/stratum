@@ -7,7 +7,8 @@
 | Test | Cases | As expected |
 |---|---|---|
 | First short list, each form of FR-001 and FR-002, and harmless commands | 94 | 94 |
-| Final short list (S15, S18), the same and 40 more | 134 | 134 |
+| List with S15 and S18, the same and 40 more | 134 | 134 |
+| Final list, with the three tag patterns of S24 (0 hits in the saved commands) | 14, and 14 with no rules | 14, and 14 ran |
 | Control: 45 of the same commands with no rules | 45 | 45 ran |
 | Rules for the old settings, and for a default branch `develop` | 42 | 42 |
 | Which settings file reaches which session | 7 | see F5 |
@@ -34,6 +35,7 @@ git push                   git push -q              git push* origin  git push* 
 git push*--all*            git push*--tags*         git push* @       git push*$*
 git push*--follow-tags*    git push* origin -*      git push* HEAD -*
 git push -u                git push -v              git push --quiet
+git push* v*.*             git push* tag *          git push*/tags/*
 ```
 
 Rules for the old settings (ask or deny, as the guard file says):
@@ -53,7 +55,7 @@ force_push       the four force patterns above, as deny
 
 - F1. `:*` at the end of a pattern is another way to write ` *`, so `git push* :*` does not work as text. `git push* :**` does: it refused `origin :feature` and let `HEAD:refs/heads/feature` run.
 - F2. Claude Code takes the quotes and the redirects off before it compares: `git push origin "main"` and `git push 2>&1` asked.
-- F3. A rule also matched after `ls &&`, in `"$(...)"`, in a `for` loop, in `( )`, on line 3, after `FOO=1` and after `timeout 20`. Text in a heredoc and in `echo '...'` did not match. Text in the message of a plain `git commit` did not match either, except for the patterns that start with `git*` or end in ` -n` (research.md R2). With `git -C` or `git -c` in front, the twins do match it: `git -C . commit -m 'docs: a push to main asks'` asks, and one that names `git add -A` is refused.
+- F3. A rule also matched after `ls &&`, in `"$(...)"`, in a `for` loop, in `( )`, on line 3, after `FOO=1` and after `timeout 20`. Text in a heredoc and in `echo '...'` did not match. Text in the message of a plain `git commit` did not match either, except for the patterns for ` --no-verify`, ` -n -`, or ` -n` at the end (research.md R2). With `git -C` or `git -c` in front, the twins do match it: `git -C . commit -m 'docs: a push to main asks'` asks, and one that names `git add -A` is refused.
 - F4. `git push origin $(...)` with no quotes asked: Claude Code cannot check it. With quotes, or through a variable that `$(...)` fills, it ran. The pattern `git push*$*` stops both (S18).
 - F5. Which file reaches a session:
 

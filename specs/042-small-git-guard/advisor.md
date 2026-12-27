@@ -10,3 +10,6 @@ summary: Keep the proposed architecture. Simplify the task sequence by removing 
 - [LOW] specs/042-small-git-guard/tasks.md:77-78: Combine T012 and T013 into one documentation task with a final shared test run. Evidence: The tasks are already sequential because the full text checks read both sets of documentation. Combining them removes a handoff and repeated runs of the worker and inspect tests while preserving the generated-file steps.
 - [LOW] specs/042-small-git-guard/tasks.md:57,79,105: Run the local replay as soon as T006 and T009 finish, leaving the paid live sessions as a separate release check. Evidence: The replay loads the hook directly and needs only the saved commands. T014 currently places it behind a live run costing about 25 Sonnet sessions. Separating the runs gives earlier feedback and allows either check to be repeated independently.
 session: 01a2b889-86ff-7731-8e5f-fb714d2f087c
+
+## plan | 2026-12-27T17:48:25Z | sha256 2476138c7fe66d90d1f8613a0cd168f9a4a983f28386b0362ce34284eba76b2e | WAIVED
+reason: Inspect changed the plan only by fixes of its findings F1 to F15, with no approach change

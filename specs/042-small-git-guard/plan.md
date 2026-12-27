@@ -19,7 +19,7 @@ The project has no constitution and no app ordinance. The limits come from D29 t
 
 ## Parts
 
-1. **The list**, `templates/git-rules.json`: 38 patterns, all tested live (`research/rule-patterns.md`).
+1. **The list**, `templates/git-rules.json`: 41 patterns, all tested live (`research/rule-patterns.md`).
 2. **The script**, `scripts/st-rules.py`: `show`, `check`, `add`. Contract: `contracts/rules-script.md`.
 3. **The hook**, `hooks/st-git-guard.py`, written new: finds commits, checks form, message, agent, worker branch and commit setting. Contract: `contracts/guard-hook.md`.
 4. **Setup and update**: two audit rows, two questions, all before anything is written.
@@ -65,8 +65,8 @@ This feature changes what stops an agent. "Judge" is the auto mode classifier: i
 | Action | Today | After |
 |---|---|---|
 | `git add -A`, `git add .`, `--no-verify`, `commit -n`, `-c core.hooksPath`, delete of a remote branch | hook refuses | rule refuses |
-| Force push, push to `main`, `master` or the default branch, push with no branch or with the name in a variable | hook asks | rule asks, also in auto mode |
-| Push that names a feature branch or a tag (S24) | hook asks | nothing asks. Instructions hold the three cases of D33 |
+| Force push, push to `main`, `master` or the default branch, push with no branch, with the name in a variable or of a version tag (S24) | hook asks | rule asks, also in auto mode |
+| Push that names a feature branch | hook asks | nothing asks. Instructions hold the three cases of D33 |
 | Commit setting, message, commit by a Stratum subagent, worker on another branch | hook | hook |
 | `reset --hard`, `checkout -- .`, `clean -f`, `worktree remove --force` | hook, by setting | judge, which names them. Rules in a project that keeps its old values |
 | `branch -D`, `worktree prune` | hook, by setting | judge, but its rules do not name them. Rules in a project that keeps its old values |
@@ -78,16 +78,18 @@ This feature changes what stops an agent. "Judge" is the auto mode classifier: i
 
 **Known gaps**, in README in the same groups:
 
-- **Other spellings (S23)**: a rule compares text. A path to git, `bash -c`, a script file, shortened or grouped short options (`--no-verif`, `-qnm`), rare push options alone, `git add ./` and `git am -n` get past it.
-- **Where a push goes**: a tag name looks like a branch name. A git config that maps a branch to `main`, and a default branch with another name while `origin/HEAD` is not set, are not seen.
-- **Stopped by mistake**: a branch whose name ends in `main` or `master`, such as `add-domain`, asks (S9). A message with ` --no-verify`, or with ` -n` at its end, is refused (S14). With `git -C` or `git -c` in front, words such as "push to main" in a commit or stash message can trigger a rule: run git from the folder.
-- **Commits that the hook misses**: in `bash -c`, in a script, after `sudo` or `xargs`, a `git switch` in the same call, and an AI line that `git -c trailer.*` adds. No `python3`, a crash or a timeout (10 seconds) of the hook: the commit runs with no check.
+- **Other spellings (S23)**: a rule compares text. A path to git, `bash -c`, a script file, shortened or grouped short options (`--no-verif`, `-qnm`), rare push options alone, a push to a URL with no branch, `git add ./` and `git am -n` get past it.
+- **Where a push goes**: only a tag such as `v1.0.0` asks (it starts with `v` and has a dot). `1.0.0`, `v2` and `release-5` look like a branch and run. A git config that maps a branch to `main`, and a default branch with another name while `origin/HEAD` is not set, are not seen.
+- **Stopped by mistake**: a branch whose name ends in `main` or `master`, such as `add-domain`, or starts with `v` and has a dot, such as `v2.1-fix`, asks (S9, S24). A message with ` --no-verify`, ` -n -`, or ` -n` at the end is refused (S14). A text in `"$(...)"` with `git commit` at the start of a line or right after a `)` counts as a commit. With `git -C` or `git -c` in front, words such as "push to main" in a commit or stash message can trigger a rule: run git from the folder.
+- **Commits that the hook misses**: in `bash -c`, in a script, after `sudo`, `xargs`, a redirect or an option of `env`, `nice` or `time`, as `git "commit"`, with `--namespace x`, and after a heredoc with the tag `<<\EOF`. Not seen either: a `git switch` in the same call, and an AI line in a `-F <file>` message or from `git -c trailer.*`. No `python3`, a crash or a timeout (10 seconds) of the hook: the commit runs with no check.
 - **Whose setting counts**: the folder where the session starts, also for a commit in another project or in the main checkout of a worker, and after `/cd`.
 - **Rules that do not load or do not stay**: an agent can edit the settings file that holds them (auto mode judges that, bypass mode allows it). The local file reaches no worktree when the repo is the home folder, when another user owns it, or on Windows. Managed settings can turn project rules off, and cloud sessions with several repos do not read them.
 
 **The update is the weakest moment** (US4). Until the user's yes in `/stratum:st-update`, only the judge and the session start line are there, and a session that already runs does not even show the line.
 
-**The text of the PR must say**: run `/stratum:st-update` in each project. Close or restart each running session, because it loses the old guard and shows no line. The plugin options other than `commit` have no effect now (S26): reset, clean, discard, branch delete and worktree delete ask no more, also with a value in `/plugin config` or in the guard file of a linked worktree.
+**The text of the PR must say**: update the plugin, restart each running session, then run `/stratum:st-update` in each project, a second time if the first run did the update: the old version of it does not know the git rules. A running session loses the old guard and shows no line. A worker session that commits in another worktree or in the main checkout gets no question (S20). Rare spellings such as `git push -qf` and `git add -vA` get past the rules (S23). The plugin options other than `commit` have no effect now (S26): reset, clean, discard, branch delete and worktree delete ask no more, also with a value in `/plugin config` or in the guard file of a linked worktree.
+
+**Rollback**: with the old plugin back, a setting that was taken out of the guard file means the plugin option, else `ask`. The rules stay until someone takes them out of `permissions`.
 
 **Settings writes**: the script writes only in the project or its main checkout, never the user settings file, and never a file that it cannot read as JSON. It writes a temp file and renames it. It does not write the guard file: `/stratum:st-update` edits that, behind the ask of `hooks/st-approve.py` (S19). No secret, sign-in, personal data or outside service is touched.
 
@@ -96,3 +98,20 @@ This feature changes what stops an agent. "Judge" is the auto mode classifier: i
 1. **Live run** (SC-001, SC-002, US5): `live.py`, gate for the first release (the merge of the PR). It needs a Claude login and costs about 25 short Sonnet sessions. CI does not run it.
 2. **Replay** (SC-003): the finder of the built hook over the saved commands, same gate. The saved commands are private and stay outside the repo.
 3. **The user's click pass** of `quickstart.md`, same gate.
+
+## Validate
+
+Date: 2026-12-28. Verdict: CONDITIONAL
+
+| Check | Verdict | Findings |
+|-------|---------|----------|
+| 1. Setup and dependencies | PASS | none |
+| 2. Test coverage per requirement | CONCERN | F13 |
+| 3. Breaking changes | PASS | none |
+| 4. Security and privacy | CONCERN | F13, F14, F15 |
+
+Closed on 2026-12-28, checked again with the code block of contracts/guard-hook.md: F1 to F12. F13 to F15 below were fixed after this verdict by the session: 36 of 36 cases, and the same 2,337 commits in the saved commands.
+
+F13. contracts/guard-hook.md:23 and :39 The opening line of a heredoc ends at a backslash line break, but the shell joins the next line to it. So `cat > m <<'EOF' && \` with `git commit -F m` on the next line runs with no question and no check. The old hook refuses it, and no GH case or known gap names it. -> Fix: in `MASK`, `[^\n]*\n` behind the tag becomes `(?:\\\n|[^\n])*\n`, and `head` is `re.match(r"(?:\\\n|[^\n])*", t)[0]`. Add the command to GH20. Tested: both forms are refused, and 170 other rows do not change.
+F14. spec.md:19, spec.md:137, plan.md:82 and decisions.md:46 say "version tag" and "start like a version", but `git push* v*.*` means: starts with `v` and has a dot. The tags `1.0.0` and `v2` run, and the branches `vendor.update` and `validate-x/a.b` ask. -> Fix: use these exact words, and add `1.0.0` and `v2` to the gap.
+F15. plan.md:83 The new `)` in `COMMIT` also counts `echo "$(date) git commit done"` as a commit. The gap names only a line that starts with `git commit`. -> Fix: add "or has it right after a `)`".

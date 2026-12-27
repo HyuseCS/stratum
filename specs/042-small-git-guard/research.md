@@ -11,14 +11,14 @@ This file holds only what the plan added.
 
 ## R1. The commit finder
 
-- **Decision**: the finder of `rule-patterns.md` with five changes. It hides heredocs with an unquoted tag too, unless their text runs something. A heredoc tag can have a dash or a dot: without that, 96 KB of text took 19 seconds, more than the 10 seconds that a hook has. An escaped `\$(` or backtick does not count as a substitution. It knows `--git-dir <x>` and `--work-tree <x>`. A backslash line break counts as space.
+- **Decision**: the finder of `rule-patterns.md` with these changes. The line that opens a heredoc stays visible, so `cat > m <<'EOF' && git commit -F m` is found. A run of blank lines costs no time (60,000 lines: 0.01 seconds). It finds a commit in `case`. It hides heredocs with an unquoted tag too, unless their text runs something. A heredoc tag can have a dash or a dot: without that, 96 KB of text took 19 seconds, more than the 10 seconds that a hook has. An escaped `\$(` or backtick does not count as a substitution. It knows `--git-dir <x>` and `--work-tree <x>`. A backslash line break counts as space.
 - **Facts**: replayed on the 29,136 saved commands, of which 4,281 have the word commit. Both versions find 2,337 commits. The changed one drops 2, both Python text in `python3 -c "..."` with no commit in it. No command that the old parser can read has a commit for the new finder and none for the old one. No command took longer than 0.01 seconds.
 - **Not covered**: 261 saved commands that the old parser cannot read have no judge, so SC-003 was read by hand only for the differences.
 - **Rejected**: `shlex` with punctuation characters to find the end of the commit. It reads a quoted `;` in a message as the end, so an AI line behind it would pass. The end is searched in the hidden text instead.
 
 ## R2. Messages that name `--no-verify`
 
-- **Fact, live**: `git commit -m "docs: explain --no-verify here"`, `git commit -m 'use sort -n'` and `git log --grep=' --no-verify'` are refused. F3 of `rule-patterns.md` ("text in a commit message did not match") does not hold for patterns that start with `git*` or end in ` -n`.
+- **Fact, live**: `git commit -m "docs: explain --no-verify here"`, `git commit -m 'use sort -n'` and `git log --grep=' --no-verify'` are refused. So is each message with ` --no-verify`, ` -n -`, or ` -n` at the end.
 - **Fact**: 0 of the 29,136 saved commands have such a message.
 - **Decision**: accepted, and README says so (S14).
 
@@ -33,9 +33,9 @@ This file holds only what the plan added.
 | `git push origin "$(git branch --show-current)"`, and a variable that such a call fills | ran, and pushed `main` | one more pattern, `git push*$*` (S18). Only an unquoted `$(...)` and `B=main; git push origin "$B"` asked before |
 | `git push --follow-tags`, `--quiet`, `-v`, `-u`, and an option behind `origin` or `HEAD` | ran | six more patterns (S18). Other options alone stay a gap (S23) |
 | `git commit -m 'x' -n --quiet` | ran | `git commit* -n -m*` becomes `git commit* -n -*` (S18) |
-| `git push origin v1.0.0` | ran | known gap: no rule can tell a tag from a branch (S24) |
+| `git push origin v1.0.0` | ran | three more patterns for version tags (S24). Another tag name, such as `release-5`, stays a gap |
 
-The list with S18 was run live again: 134 commands, all as expected. These run with no question, as wanted: `git config user.nickname x`, `git push -u origin feature:feature -o ci.skip`, `git push origin feature && echo to main`, `git push origin feature@1`, and `git commit` with no `-C` or `-c` whose message names `git push origin main`.
+The list was run live again: 134 commands with S18, then 14 for S24, all as expected. These run with no question, as wanted: `git config user.nickname x`, `git push -u origin feature:feature -o ci.skip`, `git push origin feature && echo to main`, `git push origin feature@1`, and `git commit` with no `-C` or `-c` whose message names `git push origin main`.
 
 ## R4. Where the rules are read and written
 
