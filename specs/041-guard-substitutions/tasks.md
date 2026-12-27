@@ -49,7 +49,7 @@ None. US1 builds the scanner, and the two other stories use it.
 
 - [X] T004 [US3] In `tests/test_git_guard.py`, add the rows of matrix C7 and `GitGuardTest.test_041_command_with_an_option_hides_nothing` (`COMMAND`, FR-012). Test (red, exit 1): `python3 tests/test_git_guard.py GitGuardTest.test_041_command_with_an_option_hides_nothing`.
 - [X] T005 [US3] In `hooks/st-git-guard.py`, in the loop of `check()` over the words in front, skip the words `-p` and `--` behind `command` (plan.md section 6). `PREFIX` does not change: `heredocs()` reads it too. Test: `python3 tests/test_git_guard.py GitGuardTest.test_041_command_with_an_option_hides_nothing GitGuardTest.test_prefix_words_before_cd_and_git GitGuardTest.test_wrapper_negative_controls_no_decision GitGuardTest.test_wrappers_hide_push_delete_deny`.
-- [ ] T006 [lock] [US3] Run both guard test files at the end of the story. Test: `bash /home/hyuse/Desktop/stratum/scripts/st-lock.sh -- bash -c 'python3 tests/test_git_guard.py && python3 tests/test_approve_hook.py'`.
+- [X] T006 [lock] [US3] Run both guard test files at the end of the story. Test: `bash /home/hyuse/Desktop/stratum/scripts/st-lock.sh -- bash -c 'python3 tests/test_git_guard.py && python3 tests/test_approve_hook.py'`.
 
 ---
 

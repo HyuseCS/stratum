@@ -83,7 +83,7 @@ An agent reads the repo in a loop, compares the output of `git diff` in a `test`
 
 **Today's answer**
 
-- **FR-001**: The answer of today's reader MUST stand for each command, unless FR-006 takes a question away, or FR-012 makes a line readable that got "could not read a git command". The other parts of this change can only make an answer stricter.
+- **FR-001**: The answer of today's reader MUST stand for each command, unless FR-006 takes a question away, or FR-012 makes the guard read `command --` and `command -p` as the text without them. The other parts of this change can only make an answer stricter.
 - **FR-002**: The scanner MUST run only when the command has a git word. A command with no git word gets no question.
 
 **Judge what runs**
