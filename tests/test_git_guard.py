@@ -202,7 +202,7 @@ class GitGuardTest(unittest.TestCase):
                         "-c", "commit.gpgsign=false", "-c", "tag.gpgsign=false", *args],
                        check=True, capture_output=True)
 
-    def run_guard(self, command, cwd=None, env=None, agent=None, session=None):
+    def run_guard(self, command, cwd=None, env=None, agent=None, session=None, timeout=None):
         environ = {k: v for k, v in git_env(self.home.name).items() if not k.startswith("CLAUDE_PLUGIN_OPTION_")}
         environ.update(HOME=self.home.name, CLAUDE_CONFIG_DIR=self.home.name, CLAUDE_PROJECT_DIR=self.repo,
                        **self.options)
@@ -217,7 +217,7 @@ class GitGuardTest(unittest.TestCase):
         if session is not None:
             payload["session_id"] = session
         r = subprocess.run([sys.executable, GUARD], input=json.dumps(payload), env=environ,
-                           capture_output=True, text=True)
+                           capture_output=True, text=True, timeout=timeout)
         self.assertEqual(r.returncode, 0, r.stderr)
         if not r.stdout.strip():
             return None, ""
@@ -556,6 +556,8 @@ class GitGuardTest(unittest.TestCase):
         for label, command, expected in CONTROL_FORMS:
             with self.subTest(label, command=command):
                 self.assertEqual(self.run_guard(command), expected)
+        with self.subTest("GH20 --git-dir 40 times"):
+            self.run_guard("git " + "--git-dir " * 40 + "x log && git commit -m 'fix: x'", timeout=5)
 
     def test_gh21_message_text_is_not_a_command(self):
         self.configure(commit="auto")

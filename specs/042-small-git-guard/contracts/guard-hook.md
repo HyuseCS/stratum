@@ -25,7 +25,7 @@ MASK = re.compile(r"""<<-?[ \t]*(['"]?)([\w.-]+)\1(?:\\\n|[^\n])*\n(?:.*?\n)??[ 
 SHELL = re.compile(r"(?:^|[\s/;&|])(?:ba|z|da)?sh\b[^\n;&|]*$")
 COMMIT = re.compile(r"(?:^|[;&|(){\n]|(?<![\w-])(?:then|do|else|elif|if|while|until|!)\s)[ \t]*"
                     r"(?:(?:env|command|builtin|exec|time|nohup|nice|timeout\s+\S+|\w+=\S*)[ \t]+)*"
-                    r"(?:[\w./~-]*/)?git(?:\s+(?:(?:-[Cc]|--git-dir|--work-tree)\s+\S+|-(?![Cc]\s)\S+))*"
+                    r"(?:[\w./~-]*/)?git(?:\s+(?:(?:-[Cc]|--git-dir|--work-tree)\s+\S+|-(?!(?:[Cc]|-git-dir|-work-tree)\s)\S+))*"
                     r"\s+commit(?![\w-])")
 END = re.compile(r"[;|()\n]|(?<![<>])&(?!>)")
 UNCHECKED = re.compile(r"\\\n|<<|`|\$\(|\$\{[\s|]|[<>]\(")
