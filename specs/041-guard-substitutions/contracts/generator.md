@@ -7,22 +7,22 @@ One class `GeneratorTest` in `tests/test_git_guard.py` with one test, `test_041_
 1. It loads the file `GUARD` as a module two times: `guard` as it is, and `off`, where `off.proven = lambda part: False`. That is the guard with the proof switched off (D14). `load_guard()` at module level of the test file does the load with `importlib.util.spec_from_file_location`. Row G22 of the matrix (T001) uses it too.
 2. It makes a temp folder with `bin/` (a fake `git`, and links to `cat`, `tee` and `sh`) and a git repo as the `cwd` of the guard. The fake `git` is `#!<path of bash>`, then `printf '%s\n' "$*" >> "$FLOG"`. It writes its arguments down and does nothing else.
 3. For each command of the generator it asks both guards in the test process with `ask_module(module, command, cwd)`, also at module level: `mock.patch("sys.stdin", io.StringIO(payload))`, `contextlib.redirect_stdout`, `module.GUARD.clear()`, then `module.main()`. It returns the pair that `run_guard` returns. `os.environ` has no name that starts with `CLAUDE_`, `GIT_` or `HERDR_` (`mock.patch.dict`).
-4. It runs the command with `bash --norc --noprofile -c`, and with `zsh -f -c` when `shutil.which("zsh")` finds it. Each run has a new empty folder, `env={"PATH": <bin>, "HOME": <folder>, "FLOG": <log>}` and nothing else, `stdin=DEVNULL`, a limit of 20 seconds, and its own process group (`start_new_session=True`), which is killed after the log is read and also on a timeout: so no child stays. Each command has a log file of its own: a `>(...)` of the command before can still write after its shell ended. The shell is started with its full path, because `PATH` has no shell but `sh`.
-5. The command ran a guarded command when a log has `push --force` in it. Then the decision of `guard` must not be `None`, and it must not be weaker than the decision of `off` (`None` < `ask` < `deny`). The failure text holds the command.
+4. It runs the command with `bash --norc --noprofile -c`, and with `zsh -f -c` when `shutil.which("zsh")` finds it. Each run has a new empty folder, `env={"PATH": <bin>, "HOME": <folder>, "FLOG": <log>}` and nothing else, `stdin=DEVNULL`, a limit of 5 seconds, and its own process group (`start_new_session=True`), which is killed at the end of the run and on a timeout: so no child stays. A timeout is no failure: a random script can call itself without end. Each command has a log file of its own: a `>(...)` of the command before can still write after its shell ended. The shell is started with its full path, because `PATH` has no shell but `sh`.
+5. The log is read after the process group is killed, also after a timeout. A slow machine then only loses evidence, and the minimum of 50 in G3 sees that. The command ran a guarded command when a log has `push --force` in it. Then the decision of `guard` must not be `None`, and it must not be weaker than the decision of `off` (`None` < `ask` < `deny`). The failure text holds the command.
 
 `PATH` holds no real `git` and no tool that deletes a file. The command text never goes to a real `git`.
 
 ## G2. The seed, the count and the long run
 
-`random.Random(41)` (or the seed of G3) and 150 commands. With `ST_FUZZ_SECONDS=<n>` in the environment, the test goes on until `n` seconds are over, with the seed `int(time.time())`, and prints the seed and the count. SC-004 uses that (`quickstart.md` step 5). It is the only setting.
+`random.Random(41)` (or the seed of G3) and 150 commands. With `ST_FUZZ_SECONDS=<n>` in the environment, the test goes on until `n` seconds are over, with the seed `int(time.time())`. It prints the seed at the start, so that a failure can be repeated, and the seed and the count at the end. SC-004 uses that (`quickstart.md` step 5). It is the only setting.
 
 ## G3. It must be able to fail
 
 After the loop the same test checks three things, only in the run with 150 commands:
 
 - At least 50 commands ran a guarded command (about 90 in the check of this plan, about 77 with `bash` alone).
-- At least half as many commands as in the check of the chosen seed got no question from `guard` and a question from `off`: the proof is used. With seed 41 the check of this plan has 7, so the minimum is 3. Measured in Build with the words of G4, seed 41, `bash` and `zsh`: 79 ran a guarded command, 15 were quiet by proof, 25 were quiet with a wrong proof. So the minimum is 7.
-- When seed 41 gives fewer than 8 of these quiet commands in Build, the builder may take another seed that gives more. The minimum is then half of its count. The report of the task names the seed and the counts.
+- At least 7 commands got no question from `guard` and a question from `off`: the proof is used (`MIN_QUIET`). The plan counted 7 with seed 41 and set half of that, 3, as the minimum. Measured in Build with the words of G4, seed 41, `bash` and `zsh`: 79 ran a guarded command, 15 were quiet by proof, 25 were quiet with a wrong proof. The test uses 7.
+- The seed is fixed at 41 (`SEED`), and no other seed is tried. The test has no fallback seed: a count below 7 fails, and the minimum is not lowered.
 - A third module, `wrong`, with `wrong.proven = lambda part: True`, gives no question for at least one command that ran a guarded command. So the comparison sees a proof that says yes too often.
 
 ## G4. The words
