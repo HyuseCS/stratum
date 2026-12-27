@@ -9,9 +9,10 @@ fail=0
 check() { local n=$1; shift; if "$@"; then echo "ok   $n"; else echo "FAIL $n"; fail=1; fi; }
 exits() { [ "$rc" = "$1" ] && "${@:2}"; }
 
-export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1
+unset "${!GIT_@}" "${!CLAUDE_PLUGIN_OPTION_@}"
+export HOME="$tmp/home" XDG_CONFIG_HOME="$tmp/home/.config" GIT_CONFIG_GLOBAL="$tmp/gitconfig" GIT_CONFIG_SYSTEM="$tmp/gitsystem"
 export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
-export CLAUDE_CONFIG_DIR="$tmp/cfg" PATH="$tmp/bin:$PATH"
+export CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$tmp/proj" PATH="$tmp/bin:$PATH"
 
 mkdir -p "$tmp/home" "$tmp/bin" "$tmp/cfg/plugins" "$tmp/mkt/.claude-plugin" "$tmp/mkt/agents" "$tmp/mkt/skills/st-init" "$tmp/mkt/skills/st-design" "$tmp/proj/.stratum" "$tmp/proj/.claude" "$tmp/proj/apps/a" "$tmp/user-home" "$tmp/plain"
 for v in 0.1.22 0.7.0; do
@@ -92,6 +93,7 @@ folderrows() { awk -F'\t' -v f="$1" '$1 == f' <<<"$rows"; }
 kindrows() { awk -F'\t' -v f="$1" -v k="$2" '$1 == f && $2 == k' <<<"$rows"; }
 listedcount() { awk -F'\t' '$2 == "install" && $4 == "listed" { n++ } END { print n + 0 }' <<<"$rows"; }
 contains() { case "$1" in *"$2"*) return 0 ;; esac; return 1; }
+srules() { python3 -I "$root/scripts/st-rules.py" "$@"; }
 snap() {
   find "$tmp" -path '*/.git' -prune -o -type f -exec sha256sum {} + | sort
   for d in "$tmp/proj" "$tmp/proj-wt" "$tmp/proj-norec"; do git -C "$d" status --porcelain; done
@@ -316,6 +318,7 @@ git -C "$tmp/proj" commit -qam "fixture: settings"
 printf '{}\n' > "$tmp/proj/.stratum/git-guard.json"
 printf '{}\n' > "$tmp/proj/.stratum/powerline.json"
 printf '{}\n' > "$tmp/proj/.stratum/advisor.json"
+srules add "$tmp/proj" local >/dev/null
 fullrun
 check "U17 audit exits 0" [ "$rc" = 0 ]
 check "U17 main install is current" [ "$(state "$tmp/proj" install stratum@stratum)" = current ]
@@ -799,5 +802,82 @@ printf '%s\n' 'Design file: 2 pages' 'page 16 "Lnk / onlylink": 0 nodes' 'page 1
 mvrun
 check "MV-q a file only in a linked app's target is not seen: no app" mvro exits 0 mvline "stay${tab}no app${tab}16${tab}Lnk / onlylink"
 check "MV-r design/.read/migrate that is a link stays" mvro exits 0 mvline "stay${tab}folder is a link${tab}17${tab}Mg / migpage"
+
+ugrepo() {
+  git init -q -b main "$1"
+  mkdir -p "$1/.stratum" "$1/.claude"
+  printf '# Constitution\n' > "$1/.stratum/constitution.md"
+  printf '{}\n' > "$1/.claude/settings.json"
+  git -C "$1" add -A
+  git -C "$1" commit -qm init
+}
+onlylocal() {
+  local d
+  d=$(rowsof "$1" git-rules permissions | cut -f5)
+  [ "$(state "$1" git-rules permissions)" = new ] && contains "$d" "only local: " && contains "$d" "$2"
+}
+
+ugrepo "$tmp/ug1"
+git -C "$tmp/ug1" worktree add -q -b ug1-wt "$tmp/ug1-wt"
+audit "$tmp/ug1"
+check "UG1 no rules: main git-rules row is new" [ "$(state "$tmp/ug1" git-rules permissions)" = new ]
+check "UG1 no rules: main says 79 rules missing" [ "$(rowsof "$tmp/ug1" git-rules permissions | cut -f5)" = "79 rules missing" ]
+check "UG1 no rules: linked worktree git-rules row is new" [ "$(state "$tmp/ug1-wt" git-rules permissions)" = new ]
+check "UG1 no rules: linked worktree says 79 rules missing" [ "$(rowsof "$tmp/ug1-wt" git-rules permissions | cut -f5)" = "79 rules missing" ]
+srules add "$tmp/ug1" local >/dev/null
+audit "$tmp/ug1"
+check "UG1 all rules: main git-rules row is current" [ "$(state "$tmp/ug1" git-rules permissions)" = current ]
+check "UG1 all rules: linked worktree git-rules row is current" [ "$(state "$tmp/ug1-wt" git-rules permissions)" = current ]
+
+ugrepo "$tmp/ug2"
+git -C "$tmp/ug2" worktree add -q -b ug2-wt "$tmp/ug2-wt"
+printf '{"reset_hard": "ask"}\n' > "$tmp/ug2/.stratum/git-guard.json"
+audit "$tmp/ug2"
+check "UG2 reset_hard ask: one git-old row" [ "$(kindrows "$tmp/ug2" git-old | wc -l)" = 1 ]
+check "UG2 reset_hard ask: main row is outdated with the pair" [ "$(rowsof "$tmp/ug2" git-old .stratum/git-guard.json | cut -f4,5)" = "$(printf 'outdated\treset_hard=ask')" ]
+check "UG2 reset_hard ask: linked worktree has no git-old row" [ -z "$(kindrows "$tmp/ug2-wt" git-old)" ]
+printf '{"push": "auto"}\n' > "$tmp/ug2/.stratum/git-guard.json"
+audit "$tmp/ug2"
+check "UG2 push auto: no git-old row" [ -z "$(kindrows "$tmp/ug2" git-old)" ]
+
+ugrepo "$tmp/ug3d"
+git -C "$tmp/ug3d" checkout -q --detach
+audit "$tmp/ug3d"
+check "UG3 detached HEAD: git-rules row stays new, with only local and the reason" onlylocal "$tmp/ug3d" "detached HEAD"
+ugrepo "$tmp/ug3u"
+printf '{"env": {}}\n' > "$tmp/ug3u/.claude/settings.json"
+audit "$tmp/ug3u"
+check "UG3 uncommitted project settings: git-rules row stays new, with only local and the reason" onlylocal "$tmp/ug3u" "uncommitted"
+ugrepo "$tmp/ug3j"
+printf '{bad\n' > "$tmp/ug3j/.claude/settings.json"
+git -C "$tmp/ug3j" commit -qam "fixture: project settings that is not JSON"
+audit "$tmp/ug3j"
+check "UG3 project settings not JSON: git-rules row stays new, with only local and the reason" onlylocal "$tmp/ug3j" "not a JSON object"
+
+check "UG4 items lists the git-rules kind" [ -n "$(bash "$script" items | awk -F'\t' '$1 == "git-rules"')" ]
+check "UG4 items lists the git-old kind" [ -n "$(bash "$script" items | awk -F'\t' '$1 == "git-old"')" ]
+
+ugrepo "$tmp/ug5"
+printf '{"reset_hard": "ask"}\n' > "$tmp/ug5/.stratum/git-guard.json"
+before=$(snap)
+audit "$tmp/ug5"
+after=$(snap)
+check "UG5 audit exits 0" [ "$rc" = 0 ]
+check "UG5 audit changes no file" [ "$before" = "$after" ]
+
+ugrepo "$tmp/ug6"
+git -C "$tmp/ug6" worktree add -q -b ug6-wt "$tmp/ug6-wt"
+printf '{"reset_hard": "ask", "clean": "deny", "force_push": "deny"}\n' > "$tmp/ug6/.stratum/git-guard.json"
+srules add "$tmp/ug6" project keep >/dev/null
+srules add "$tmp/ug6-wt" project keep >/dev/null
+git -C "$tmp/ug6" commit -qam "fixture: rules in the project file"
+git -C "$tmp/ug6-wt" commit -qam "fixture: rules in the project file"
+printf '{"commit": "auto"}\n' > "$tmp/ug6/.stratum/git-guard.json"
+audit "$tmp/ug6"
+check "UG6 after keep: main git-rules row is current" [ "$(state "$tmp/ug6" git-rules permissions)" = current ]
+check "UG6 after keep: linked worktree git-rules row is current" [ "$(state "$tmp/ug6-wt" git-rules permissions)" = current ]
+check "UG6 after keep: no git-rules or git-old row is not current" [ -z "$(awk -F'\t' '($2 == "git-rules" || $2 == "git-old") && $4 != "current"' <<<"$rows")" ]
+check "UG6 second keep: main prints same" [ "$(srules add "$tmp/ug6" project keep)" = "same .claude/settings.json" ]
+check "UG6 second keep: linked worktree prints same" [ "$(srules add "$tmp/ug6-wt" project keep)" = "same .claude/settings.json" ]
 
 exit "$fail"

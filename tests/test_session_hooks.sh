@@ -6,6 +6,13 @@ trap 'rm -rf "$tmp"' EXIT
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
+unset "${!GIT_@}" "${!CLAUDE_PLUGIN_OPTION_@}"
+mkdir -p "$tmp/home" "$tmp/cfg" "$tmp/empty-cfg"
+export HOME="$tmp/home" CLAUDE_CONFIG_DIR="$tmp/cfg" GIT_CONFIG_GLOBAL="$tmp/gitconfig" GIT_CONFIG_SYSTEM="$tmp/gitsystem"
+git init -q -b main "$tmp/scratch"
+python3 -I "$root/scripts/st-rules.py" add "$tmp/scratch" project >/dev/null
+cp "$tmp/scratch/.claude/settings.json" "$tmp/cfg/settings.json"
+
 proj="$tmp/proj"
 mkdir -p "$proj/.stratum"
 git -C "$proj" init -q
@@ -182,5 +189,39 @@ printf '%s\n\n%s\n\n%s\n' "$head165" "$gsec" "$facts" > "$g165"
 CLAUDE_PROJECT_DIR="$f165" bash "$root/hooks/st-handoff-facts.sh" >/dev/null 2>&1 </dev/null; rc=$?
 hash165=$(git -C "$f165" rev-parse --short HEAD)
 check "#165 facts run keeps the goal heading and line, and the facts are new" '[ "$rc" = 0 ] && grep -qxF "## Goal command" "$g165" && grep -qxF -- "$goal" "$g165" && ! grep -qF "abc1234" "$g165" && ! grep -qF "dirty.txt" "$g165" && [ "$(grep -cxF -- "<!-- st-facts:start -->" "$g165")" = 1 ] && [ "$(grep -cxF -- "<!-- st-facts:end -->" "$g165")" = 1 ] && [ -n "$hash165" ] && grep -qF -- "$hash165" "$g165"'
+
+nost="$tmp/nost"
+git init -q -b main "$nost"
+sg1=$(CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$proj" bash "$root/hooks/st-session-start.sh")
+sg1n=$(CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$nost" bash "$root/hooks/st-session-start.sh")
+check "SG1 with .stratum: the first line is the check line" '[[ "$(head -n1 <<<"$sg1")" == "Stratum git rules: 79 rules"* ]]'
+check "SG1 with .stratum: the line names st-update" '[[ "$(head -n1 <<<"$sg1")" == *"/stratum:st-update solves it." ]]'
+check "SG1 without .stratum: the first line is the check line" '[[ "$(head -n1 <<<"$sg1n")" == "Stratum git rules: 79 rules"* ]]'
+check "SG1 without .stratum: the line names st-init" '[[ "$(head -n1 <<<"$sg1n")" == *"/stratum:st-init solves it." ]]'
+
+pc="$tmp/pcopy"
+mkdir -p "$pc"
+cp -R "$root/hooks" "$root/scripts" "$pc/"
+rm "$pc/scripts/st-rules.py"
+sg2=$(CLAUDE_PLUGIN_ROOT="$pc" CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$proj" bash "$pc/hooks/st-session-start.sh" 2>/dev/null); sg2rc=$?
+check "SG2 without st-rules.py: the line the check failed" 'grep -qF "Stratum git rules: the check failed. Tell the user this in your next reply." <<<"$sg2"'
+check "SG2 without st-rules.py: the hook exits 0" '[ "$sg2rc" = 0 ]'
+
+sg3=$(CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$proj" bash "$root/hooks/st-session-start.sh")
+sg3n=$(CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$noproj" bash "$root/hooks/st-session-start.sh")
+check "SG3 complete rules: no git rules line" '! grep -qF "Stratum git rules" <<<"$sg3"'
+check "SG3 no git repo: no git rules line" '! grep -qF "Stratum git rules" <<<"$sg3n"'
+
+sg4=$(CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$proj" bash "$root/hooks/st-session-start.sh")
+check "SG4 session text has the push rule" 'grep -qF "Push only in three cases" <<<"$sg4" && grep -qF "fixes of that open PR" <<<"$sg4"'
+check "SG4 session text has no cannot parse" '! grep -qF "cannot parse" <<<"$sg4"'
+
+big="$tmp/big"
+git init -q -b main "$big"
+mkdir -p "$big/.stratum"
+printf '# Handoff\n\n%s\n' "$(printf '%*s' 11000 '' | tr ' ' h)" > "$big/.stratum/handoff.md"
+sg5=$(CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$big" bash "$root/hooks/st-session-start.sh")
+check "SG5 the output is over 10,000 characters" '[ "${#sg5}" -gt 10000 ]'
+check "SG5 the check line is in the first 2,000 characters" '[[ "${sg5:0:2000}" == *"Stratum git rules: "* ]]'
 
 exit $fail
