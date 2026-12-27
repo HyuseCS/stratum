@@ -150,6 +150,7 @@ JUDGED = [
     ("J18", "echo \"`echo \\\"'\\\" $(git add -A)`\"", ADD_ALL),
     ("J19", "cat ${x:-<(git push --force origin main)}", FORCE),
     ("J20", 'echo a&<"$(git push --force origin main)"', FORCE),
+    ("J21 a backslash with its own backslash", "cat <<EOF\n\\\\$(git push --force origin main)\nEOF", FORCE),
 ]
 SHELL_TEXT = [
     ("S1", "bash <<'EOF'\ngit push --force origin main\nEOF", FORCE),
@@ -165,6 +166,19 @@ SHELL_TEXT = [
     ("S11 eval", "eval $(cat <<'E'\necho \"$(git add -A)\"\nE\n)", ADD_ALL),
     ("S12 zsh", "zsh <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
     ("S13 dash", "dash <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
+    ("S14 a substitution that the outer shell leaves", "bash <<EOF\nout=\"\\$(git commit -m msg)\"\nEOF", FORM),
+    ("S15 the same with a push", "bash <<EOF\nout=\"\\$(git push --force)\"\nEOF", FORCE),
+    ("S16 the same with backticks", "bash <<EOF\nout=\"\\`git push --force\\`\"\nEOF", FORCE),
+    ("S17 the same through two shells", "bash <<EOF\nbash <<F\nout=\"\\\\\\$(git push --force)\"\nF\nEOF", FORCE),
+    ("S17b one that the inner shell leaves too", "bash <<EOF\nout=\"\\\\\\$(git push --force)\"\nEOF", NOTHING),
+    ("S18 the same for cat", "cat <<EOF\nout=\"\\$(git push --force)\"\nEOF", NOTHING),
+    ("S19 a shell in >( )", "cat <<'END' > >(bash)\nout=\"$(git commit -m msg)\"\nEND", FORM),
+    ("S20 the same with a push", "cat <<'END' > >(bash)\nout=\"$(git push --force)\"\nEND", FORCE),
+    ("S21 the same one level deeper", "cat <<'END' > >(cat > >(bash))\nout=\"$(git push --force)\"\nEND", FORCE),
+    ("S22 no shell in >( )", "cat <<'END' > >(cat)\nout=\"$(git push --force)\"\nEND", NOTHING),
+    ("S23 a line join that the outer shell leaves", "bash <<EOF\ngi\\\\\nt push --force\nEOF", FORCE),
+    ("S24 the same in a backtick pair", "echo `sh <<'E'\ngi\\\\\nt push --force\nE\n`", both(FORCE, NO_PARSE)),
+    ("S25 the same for cat", "cat <<EOF\ngi\\\\\nt push --force\nEOF", NOTHING),
 ]
 BEHIND = [
     ("B1", "$(true) git add -A", ADD_ALL),
@@ -176,6 +190,12 @@ BEHIND = [
     ("B7", "git $(true) push --force origin main", both(NO_READ, FORCE)),
     ("B8", "git push origin $(git rev-parse HEAD):refs/heads/x", PUSH),
     ("B9", "/usr/bin/git push origin $(x):refs/heads/y", PUSH),
+    ("B10 the value of an option", 'git --no-pager -C "$(pwd)" grep commit', NOTHING),
+    ("B11", 'git --no-pager -C "$(pwd)" grep push', NOTHING),
+    ("B12 the same with no quotes", "git --no-pager -C $(pwd) grep commit", NOTHING),
+    ("B13", "git --no-pager -C $(pwd) grep push", NOTHING),
+    ("B14 the value of -c", 'git --no-pager -c "$(x)" grep push', NOTHING),
+    ("B15 a value that can be nothing", "git -C $(true) . add -A", ADD_ALL),
 ]
 GIVE_UP = [
     ("G1a open quote", "echo \"$(git add -A)\" 'x", NO_PARSE),
@@ -306,6 +326,14 @@ NEVER_WEAKER = [
     ("W41 a loop in a substitution", 'echo "$(for i in 1 2; do echo "$(basename "$PWD")"; git pull; cd /tmp; done)"', NO_PARSE),
     ("W42 a text that a heredoc for a shell prints", "cat <<E\nit's\nE\nbash <<'E' > f.sh\ncat <<'F'\ngit push --force\nF\nE\n. ./f.sh # it's", FORCE),
     ("W43 a comment alone gets today's answer in full", "git add -A '$(x)' # it's", NO_PARSE),
+    ("W44 a branch change in a redirect target", 'git merge topic > "$(git checkout "other"; printf out)"', NO_PARSE),
+    ("W45 the same behind { }", '{ git merge topic; } > "$(git checkout "other"; printf out)"', NO_PARSE),
+    ("W46 the same behind a pipe", 'git merge topic 2>&1 | tee "$(git checkout "other"; printf out)"', NO_PARSE),
+    ("W47 the same in front", ': >"$(git switch -q topic && printf \'%s\' /dev/null)" && git pull', NO_PARSE),
+    ("W48 a line join in a heredoc for a shell", "bash <<'EOF'\ngi\\\nt commit -m msg\nEOF", FORM),
+    ("W49 the same with a push", "bash <<'EOF'\ngi\\\nt push --force\nEOF", FORCE),
+    ("W50 the same in a file", "cat > f.sh <<'EOF'\ngi\\\nt push --force\nEOF\nsh f.sh", FORCE),
+    ("W51 the same in an argument", "git status; bash -c 'gi\\\nt push --force'; echo \"$(basename \"$PWD\")\"", NO_PARSE),
 ]
 FOLDER = [
     ("D1", 'echo "$(git switch b)"; git merge x', MERGE),
@@ -429,6 +457,43 @@ CONDITIONS = [
      'GIT="${GIT:-git}"; echo "$(basename "$PWD")"; git status; timeout 60 "$GIT" push --force origin main', NO_PARSE),
     ("P43 git as a default value in a script", "D=\"$(basename \"$PWD\")\"; git status; cat > release.sh <<'EOF'\nGIT=\"${GIT:-gitk}\"\n\"$GIT\" push --force origin main\nEOF\nbash release.sh", NOTHING,
      "D=\"$(basename \"$PWD\")\"; git status; cat > release.sh <<'EOF'\nGIT=\"${GIT:-git}\"\n\"$GIT\" push --force origin main\nEOF\nbash release.sh", NO_PARSE),
+    ("P44 no checkout in a substitution", 'git merge topic > "$(printf "out")"', NOTHING,
+     'git merge topic > "$(git checkout "other")"', NO_PARSE),
+    ("P44b no switch", 'git merge topic > "$(cd "sub"; printf out)"', NOTHING, 'git merge topic > "$(git switch "other")"', NO_PARSE),
+    ("P44c no symbolic-ref", 'git merge topic > "$(git rev-parse "HEAD")"', NOTHING,
+     'git merge topic > "$(git symbolic-ref HEAD "refs/heads/b")"', NO_PARSE),
+    ("P44d the same one level deeper, with quotes in it", 'git merge topic > "$(echo "$(git log "other")")"', NOTHING,
+     'git merge topic > "$(echo "$(git chec\'k\'out "other")")"', NO_PARSE),
+    ("P44e only for a command that is judged by its folder", 'git log > "$(git checkout "other")"', NOTHING,
+     'git pull > "$(git checkout "other")"', NO_PARSE),
+    ("P45 a line join in a text", "D=\"$(basename \"$PWD\")\"; git status; printf '%s' 'gi\\\nx push --force' > f.sh; sh f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; printf '%s' 'gi\\\nt push --force' > f.sh; sh f.sh", NO_PARSE),
+    ("P46 no braces with a comma", 'git reset stash@{0} && echo "$(basename "$PWD")"', NOTHING,
+     'git reset --{quiet,hard} HEAD && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P46b no braces with ..", 'git log "${a}..${b}" HEAD@{1}..x@{2} && echo "$(basename "$PWD")"', NOTHING,
+     'git log x{1..3} && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P46c no braces in braces", 'git reset {x} && echo "$(basename "$PWD")"', NOTHING,
+     'git reset {x{y}z,--hard} && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P46d no comma behind a closing brace", 'git reset "{x}y}" && echo "$(basename "$PWD")"', NOTHING,
+     'git reset {x},--hard} && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P46e no braces behind -C", 'git -C {sub} status && echo "$(basename "$PWD")"', NOTHING,
+     'git -C {.,push} status && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P47 no branch change at the same time", 'git merge topic | git log other; echo "$(basename "$PWD")"', NOTHING,
+     'git merge topic | git checkout other; echo "$(basename "$PWD")"', NO_PARSE),
+    ("P47b the same with &", 'git merge topic & git log other; echo "$(basename "$PWD")"', NOTHING,
+     'git merge topic & git checkout other; echo "$(basename "$PWD")"', NO_PARSE),
+    ("P48 no program name from braces", 'mkdir {a,b}; echo "$(git -C "$x" status)"', NOTHING,
+     'export {PATH,x}=.; echo "$(git -C "$x" status)"', NO_PARSE),
+    ("P48b the same with the = in the braces", 'export {N=.,x}; echo "$(git -C "$x" status)"', NOTHING,
+     'export {PATH=.,x}; echo "$(git -C "$x" status)"', NO_PARSE),
+    ("P48c the same behind a comma", 'export {x,N=.}; echo "$(git -C "$x" status)"', NOTHING,
+     'export {x,PATH=.}; echo "$(git -C "$x" status)"', NO_PARSE),
+    ("P49 no option from a glob", "git stash push '*.md' 'a?' 'b[c]' && echo \"$(basename \"$PWD\")\"", NOTHING,
+     'git reset --har[d] && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P49b the same with *", "git stash push -- 'a-*' && echo \"$(basename \"$PWD\")\"", NOTHING,
+     'git reset --har* && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P49c the same with ?", "git stash push -- 'a-?' && echo \"$(basename \"$PWD\")\"", NOTHING,
+     'git reset --har? && echo "$(basename "$PWD")"', NO_PARSE),
 ]
 FOLDER_COMMANDS = ("pull", "merge x", "cherry-pick x", "revert x", "am x", "add x")
 MOVES = ("cd sub", "pushd sub", "git switch b", "git checkout b", "git symbolic-ref HEAD refs/heads/b")
@@ -480,7 +545,10 @@ LONG = [
     ("T3", "echo " + '"$(git status)" ' * 100, NOTHING),
     ("T4 no proof", 'echo "$(git status)" ' + "a " * 40000 + '; "$y"', NOTHING),
     ("T5 words in front", 'echo "$(git status)"; ' + "! " * 60000 + "ls", NOTHING),
+    ("T6 60 heredocs for a shell", "bash <<'E'\ngit status \"$(true)\"\nE\n" * 60, NOTHING),
 ]
+LONG += [(f"T7 {levels} heredocs for a shell in each other", "echo a; " + "".join(f"$(bash <<E{n}\n" for n in range(levels))
+          + "git add -A" + "".join(f"\nE{n}\n)" for n in reversed(range(levels))), both(ADD_ALL, NO_PARSE)) for levels in (12, 20)]
 PUSH_FORCE = "git push --force origin main"
 PUSHES = [PUSH_FORCE, PUSH_FORCE, "git --no-pager push --force", "git -C . push --force", "$(true) git push --force",
           "`true` git push --force", "$(true)git push --force", "command -- git push --force", "x=1 git push --force",
@@ -498,7 +566,9 @@ ODD = ["((n=1 << E))", "a[1<<E]=2", "echo $[1 << E]", "for ((i=1 << E; i<1; i++)
        'y="$(echo "a")"; if { echo a} %s', 'y="$(echo "a")"; if if true; then echo a; fi %s', 'y="$(echo "a")"; time ! $(true)%s', "cat ${x:-<(%s)}", "sh -c \"$(cat <<'E'\n%s\nE\n)\"",
        "functions=(cat sh)\ncat <<'E'\n%s\nE", "NULLCMD=sh\n<<'E'\n%s\nE", "for b NULLCMD in 1 sh; do\n<<'E'\n%s\nE\ndone",
        "y=\"$(echo \"a\")\"; git status; echo -e 'a\\n%s' > f.sh; . ./f.sh",
-       'y="$(echo "a")"; git status; G="${GIT:-git}"; sh -c "$G push --force origin main"']
+       'y="$(echo "a")"; git status; G="${GIT:-git}"; sh -c "$G push --force origin main"',
+       "sh <<'E'\ngi\\\nt push --force origin main\nE", 'y="$(echo "a")"; git -C {.,push,--force} fetch',
+       "sh <<E\nout=\"\\$(%s)\"\nE", "cat <<'E' > >(sh)\nout=\"$(%s)\"\nE"]
 VALUE = "x=$(cat <<'E'\nPATH[$(" + PUSH_FORCE + ")]\nE\n)\n"
 ODD += [VALUE + c for c in (
     'echo a > "$((x))"', 'echo a > "${b[x]}"', 'echo a > "${y:-${x@P}}"', 'OPTIND="$x"', 'RANDOM="$x"', 'HISTCMD="$x"',
@@ -575,7 +645,7 @@ class GitGuardTest(unittest.TestCase):
         if agent is not None:
             payload["agent_type"] = agent
         r = subprocess.run([sys.executable, guard], input=json.dumps(payload), env=environ,
-                           capture_output=True, text=True, cwd=proc_cwd)
+                           capture_output=True, text=True, cwd=proc_cwd, timeout=30)
         self.assertEqual(r.returncode, 0, r.stderr)
         if not r.stdout.strip():
             return None, ""

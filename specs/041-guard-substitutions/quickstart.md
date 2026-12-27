@@ -13,7 +13,7 @@ Expected: `OK`. The rows and their answers are in [contracts/test-matrix.md](con
 ## 2. The old rows
 
 ```bash
-bash /home/hyuse/Desktop/stratum/scripts/st-lock.sh -- bash -c 'python3 tests/test_git_guard.py && python3 tests/test_approve_hook.py'
+bash scripts/st-lock.sh -- bash -c 'python3 tests/test_git_guard.py && python3 tests/test_approve_hook.py'
 ```
 
 Expected: `OK` two times. It needs about 5 minutes: use a timeout of 600000 ms. On exit 75 ("ran nothing"), run it again.
@@ -33,7 +33,7 @@ git diff --numstat df9790c -- hooks/st-git-guard.py
 git diff df9790c -- hooks/st-git-guard.py | grep -E '^\+ *#'
 ```
 
-Expected: added minus removed is under 293 (the build of this plan: 275, that is 332 added and 57 removed). The second command prints only `# ponytail:` lines.
+Expected: added minus removed is under 293 (the build of this plan: 284, that is 342 added and 58 removed). The second command prints only `# ponytail:` lines.
 
 ## 4. Each condition can fail
 
@@ -51,7 +51,7 @@ ST_GIT_GUARD=<scratch folder>/st-git-guard.py python3 tests/test_git_guard.py Gi
 | W | `test_041_never_weaker_than_today` |
 | Q | `test_041_harmless_commands_ask_nothing` |
 | B | `test_041_words_behind_a_substitution_are_judged` |
-| P1 to P43 | `test_041_each_condition_alone` |
+| P1 to P49 | `test_041_each_condition_alone` |
 | P24 to P27 (a move behind a loop or a function, D22) | `test_041_a_move_in_a_loop_is_no_proof` |
 | `SHORT_MOVES`, `LASTING_MOVES` | `test_041_a_move_that_does_not_last_is_no_proof` |
 | M4 (`add` of a Stratum agent) | `test_041_agent_add_in_an_unread_folder_asks` |

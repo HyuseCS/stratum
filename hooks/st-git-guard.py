@@ -72,8 +72,9 @@ SHELL_WORD = re.compile(r"\b(?:(?:ba|z|da|k|s|fi)?sh|eval|source)\b")
 OTHER_BRANCH = 2
 RUNS_LATER = re.compile(r"\(\s*\)|\b(?:for|foreach|select|while|until|repeat|function|trap|eval|alias)\b")
 JUDGED_BY_FOLDER = re.compile(r"\b(?:pull|merge|cherry-pick|revert|am|add)\b")
-MOVE = re.compile(r"\b(?:cd|pushd|switch|checkout|symbolic-ref)\b")
 FOLDER_MOVE = re.compile(r"\b(?:cd|pushd)\b")
+BRANCH_MOVE = re.compile(r"\b(?:switch|checkout|symbolic-ref)\b")
+BRACES = re.compile(r"(?<!\$)\{[^{}]*(?:,|\.\.|\{|\},).*\}")
 PARENT = re.compile(r"(?<![\w.])\.\.(?![\w.])")
 READ_ONLY_GIT = {"diff", "show", "status", "log", "rev-parse", "merge-base", "grep", "ls-files", "ls-tree", "cat-file",
                  "rev-list"}
@@ -86,7 +87,8 @@ PROGRAM_NAMES = (r"(?:PATH|path|ENV|IFS|VISUAL|\w*PAGER|\w*EDITOR|(?:LD|GIT|BASH
                  r"|OPTIND|HISTCMD|S?RANDOM)")
 PLAIN_ASSIGNMENT = re.compile(r"\w+\+?=")
 SETS_PROGRAM_NAME = re.compile(rf"^for (?:\w+ )*?{PROGRAM_NAMES}(?: |$)"
-                               rf"|(?:^| ){PROGRAM_NAMES}\+?=")
+                               rf"|(?:^|[ {{,]){PROGRAM_NAMES}\+?="
+                               r"|(?:^| )(?=[\w{,.]*\})[\w{},.]*\+?=")
 RUNS_VALUE = re.compile(r"\$[^\s\w${(]*~"
                         r"|\$[^\s\w${(]*\w*\["
                         r"|\$\{(?!#?\w+(?:\}|:?[-=+?]|[#%/^,]))"
@@ -750,6 +752,7 @@ def scan(s, i=0, depth=0, close=""):
                 docs.append(s[end:last.start()])
                 if not m["quote"] and not m["escaped"]:
                     text = inside(docs[-1] + HEREDOC_END, 0, HEREDOC_END, depth, subs)[0]
+                    docs[-1] = re.sub(r"\\([\\$`])", r"\1", docs[-1])
                     piece += ': "' + text[:-1].replace('"', "") + '"\n'
                 end = min(last.end() + 1, len(s))
             waiting = []
@@ -772,6 +775,7 @@ def scan(s, i=0, depth=0, close=""):
 
 
 def names_git(text):
+    text += " " + JOIN.sub(r"\1", text.replace(" ; ", "\n"))
     return re.search(r"(?:(?<![.-])|\$\{[^{}]*-)git(?![\w.:/-])", text + " " + text.translate(UNQUOTE))
 
 
@@ -794,12 +798,12 @@ def proven(part):
             args = words
             if words[:1] == ["git"]:
                 args = words[3:] if words[1:2] == ["-C"] else words[1:]
-                if not args:
+                if not args or any(map(BRACES.search, words)):
                     return False
                 if args[0] not in READ_ONLY_GIT and args[:2] != ["worktree", "list"]:
                     if not PLAIN_GIT_NAME.fullmatch(args[0]):
                         return False
-                    if any("$" in w or "`" in w for w in args):
+                    if any(re.search(r"[$`]|^-.*[*?[]", w) for w in args):
                         return False
                     can_run = True
             elif not all(PLAIN_ASSIGNMENT.match(w) for w in words) and words[0] not in NO_RUN:
@@ -814,7 +818,8 @@ def proven(part):
         return False
     script = part[0].translate(UNQUOTE)
     later, moved = RUNS_LATER.search(script), FOLDER_MOVE.search(script)
-    if JUDGED_BY_FOLDER.search(script) and (later and MOVE.search(script, later.end())
+    if JUDGED_BY_FOLDER.search(script) and (BRANCH_MOVE.search(script)
+                                            or later and FOLDER_MOVE.search(script, later.end())
                                             or moved and PARENT.search(script, moved.end())):
         return False
     return len(parts) > 1 or bool(part[3])
@@ -848,7 +853,7 @@ def main():
             if RANK[d] > RANK[decision]:
                 decision = d
 
-    here, left, commit = cwd, False, False
+    here, left, commit, tries = cwd, False, False, 0
     named = GIT_WORD.search(command.translate(UNQUOTE))
 
     def check(seg, unknown=False, only=False):
@@ -979,17 +984,20 @@ def main():
                 return
             folder, flags = here, left
             here, left = origin
-        shell = shell or any(SHELL_WORD.search(w) for seg in segs for w in seg)
+        parts = [part]
+        for p in parts:
+            parts += p[2]
+        shell = shell or any(SHELL_WORD.search(w) for p in parts for seg in p[1] for w in seg)
         for seg in segs:
             marks = MARK.findall(" ".join(seg))
             for n in marks:
                 aside(answer, subs[int(n)], sure, shell)
-            check(seg)
+            plain = check(seg)
             if marks and not sure:
                 bare, git_seen = [], False
                 for w in seg:
                     rest = MARK.sub("", w)
-                    if rest:
+                    if rest or plain and git_seen and bare[-1] in GIT_OPTS_WITH_VALUE:
                         bare.append(w if git_seen else rest)
                         git_seen = git_seen or os.path.basename(rest) == "git"
                 aside(check, bare)
@@ -999,11 +1007,12 @@ def main():
             here, left = folder, flags | left
 
     def attempt(script):
-        nonlocal here, left
-        origin = here, left
+        nonlocal here, left, tries
+        origin, tries = (here, left), tries + 1
         try:
-            if re.search("[\x80-\x9f]", script):
-                raise ValueError("a control character that the scanner uses")
+            # ponytail: a command with more than 64 heredocs for a shell asks, count levels if agents write one
+            if tries > 64 or re.search("[\x80-\x9f]", script):
+                raise ValueError("too many heredocs, or a control character that the scanner uses")
             part = scan(script)[0]
             agent_add = shared and re.search(r"\badd\b", script.translate(UNQUOTE))
             answer(part, script == command and not agent_add and proven(part))
@@ -1015,7 +1024,7 @@ def main():
                 note("ask", "The git guard could not parse the command.")
 
     joined, parsed = JOIN.sub(r"\1", command), True
-    git_word = any(GIT_WORD.search(t.translate(UNQUOTE)) for t in (command, joined))
+    git_word = any(GIT_WORD.search(t.translate(UNQUOTE)) for t in (command, joined, re.sub(r"\\+\n", "", command)))
     (attempt if git_word and ("<<" in joined or SUBSTITUTION.search(joined)) else read)(command)
     if unjudgeable is None:
         if git_word:

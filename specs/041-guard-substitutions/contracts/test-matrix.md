@@ -55,6 +55,7 @@ JUDGED = [
     ("J18", "echo \"`echo \\\"'\\\" $(git add -A)`\"", ADD_ALL),
     ("J19", "cat ${x:-<(git push --force origin main)}", FORCE),
     ("J20", 'echo a&<"$(git push --force origin main)"', FORCE),
+    ("J21 a backslash with its own backslash", "cat <<EOF\n\\\\$(git push --force origin main)\nEOF", FORCE),
 ]
 SHELL_TEXT = [
     ("S1", "bash <<'EOF'\ngit push --force origin main\nEOF", FORCE),
@@ -70,6 +71,19 @@ SHELL_TEXT = [
     ("S11 eval", "eval $(cat <<'E'\necho \"$(git add -A)\"\nE\n)", ADD_ALL),
     ("S12 zsh", "zsh <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
     ("S13 dash", "dash <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
+    ("S14 a substitution that the outer shell leaves", "bash <<EOF\nout=\"\\$(git commit -m msg)\"\nEOF", FORM),
+    ("S15 the same with a push", "bash <<EOF\nout=\"\\$(git push --force)\"\nEOF", FORCE),
+    ("S16 the same with backticks", "bash <<EOF\nout=\"\\`git push --force\\`\"\nEOF", FORCE),
+    ("S17 the same through two shells", "bash <<EOF\nbash <<F\nout=\"\\\\\\$(git push --force)\"\nF\nEOF", FORCE),
+    ("S17b one that the inner shell leaves too", "bash <<EOF\nout=\"\\\\\\$(git push --force)\"\nEOF", NOTHING),
+    ("S18 the same for cat", "cat <<EOF\nout=\"\\$(git push --force)\"\nEOF", NOTHING),
+    ("S19 a shell in >( )", "cat <<'END' > >(bash)\nout=\"$(git commit -m msg)\"\nEND", FORM),
+    ("S20 the same with a push", "cat <<'END' > >(bash)\nout=\"$(git push --force)\"\nEND", FORCE),
+    ("S21 the same one level deeper", "cat <<'END' > >(cat > >(bash))\nout=\"$(git push --force)\"\nEND", FORCE),
+    ("S22 no shell in >( )", "cat <<'END' > >(cat)\nout=\"$(git push --force)\"\nEND", NOTHING),
+    ("S23 a line join that the outer shell leaves", "bash <<EOF\ngi\\\\\nt push --force\nEOF", FORCE),
+    ("S24 the same in a backtick pair", "echo `sh <<'E'\ngi\\\\\nt push --force\nE\n`", both(FORCE, NO_PARSE)),
+    ("S25 the same for cat", "cat <<EOF\ngi\\\\\nt push --force\nEOF", NOTHING),
 ]
 BEHIND = [
     ("B1", "$(true) git add -A", ADD_ALL),
@@ -81,10 +95,16 @@ BEHIND = [
     ("B7", "git $(true) push --force origin main", both(NO_READ, FORCE)),
     ("B8", "git push origin $(git rev-parse HEAD):refs/heads/x", PUSH),
     ("B9", "/usr/bin/git push origin $(x):refs/heads/y", PUSH),
+    ("B10 the value of an option", 'git --no-pager -C "$(pwd)" grep commit', NOTHING),
+    ("B11", 'git --no-pager -C "$(pwd)" grep push', NOTHING),
+    ("B12 the same with no quotes", "git --no-pager -C $(pwd) grep commit", NOTHING),
+    ("B13", "git --no-pager -C $(pwd) grep push", NOTHING),
+    ("B14 the value of -c", 'git --no-pager -c "$(x)" grep push', NOTHING),
+    ("B15 a value that can be nothing", "git -C $(true) . add -A", ADD_ALL),
 ]
 ```
 
-`S5` is item 11 of D66 in 040. `B8` is the twin that must not turn into a deny: a mark is taken out of a word only in front of `git`.
+`J21`: the substitution runs, because the first backslash takes the second one. So the scanner must read the text of the heredoc as it is written. `S5` is item 11 of D66 in 040. `S14` to `S17`: in a heredoc with an unquoted end word the outer shell takes the backslash away, and the inner shell runs the substitution. `S23`, `S24`: the same with a line join. The generator found it with the seed 1798357528. `B8` is the twin that must not turn into a deny: a mark is taken out of a word only in front of `git`. `B10` to `B14`: a mark that is the value of an option stays, else `grep` becomes the value and `commit` the command. `B15`: it goes away when no plain command word stands behind the value.
 
 ## C3. The scanner gives up (US1, FR-009, FR-010)
 
@@ -229,10 +249,18 @@ NEVER_WEAKER = [
     ("W41 a loop in a substitution", 'echo "$(for i in 1 2; do echo "$(basename "$PWD")"; git pull; cd /tmp; done)"', NO_PARSE),
     ("W42 a text that a heredoc for a shell prints", "cat <<E\nit's\nE\nbash <<'E' > f.sh\ncat <<'F'\ngit push --force\nF\nE\n. ./f.sh # it's", FORCE),
     ("W43 a comment alone gets today's answer in full", "git add -A '$(x)' # it's", NO_PARSE),
+    ("W44 a branch change in a redirect target", 'git merge topic > "$(git checkout "other"; printf out)"', NO_PARSE),
+    ("W45 the same behind { }", '{ git merge topic; } > "$(git checkout "other"; printf out)"', NO_PARSE),
+    ("W46 the same behind a pipe", 'git merge topic 2>&1 | tee "$(git checkout "other"; printf out)"', NO_PARSE),
+    ("W47 the same in front", ': >"$(git switch -q topic && printf \'%s\' /dev/null)" && git pull', NO_PARSE),
+    ("W48 a line join in a heredoc for a shell", "bash <<'EOF'\ngi\\\nt commit -m msg\nEOF", FORM),
+    ("W49 the same with a push", "bash <<'EOF'\ngi\\\nt push --force\nEOF", FORCE),
+    ("W50 the same in a file", "cat > f.sh <<'EOF'\ngi\\\nt push --force\nEOF\nsh f.sh", FORCE),
+    ("W51 the same in an argument", "git status; bash -c 'gi\\\nt push --force'; echo \"$(basename \"$PWD\")\"", NO_PARSE),
 ]
 ```
 
-`$(true) git add -A` and `$(true)git add -A` are `B1` and `B2`. `W16` to `W32` and `W34` run the push in `bash` or in `zsh` (research R7), and an earlier build of the scanner gave no question for each of them. `W33` holds two things: the heredoc is judged (FR-004), and a part whose output goes to a shell gets no proof of its own. `W35` to `W37` are the bare forms of `W11` to `W13`: today gives no question for each of them. `W36` and `W37` keep that answer (`W37` is K1 of the research). `W43` has a `$(` only in single quotes, so it is no substitution and today's answer stays in full (D9).
+`$(true) git add -A` and `$(true)git add -A` are `B1` and `B2`. `W16` to `W32` and `W34` run the push in `bash` or in `zsh` (research R7), and an earlier build of the scanner gave no question for each of them. `W33` holds two things: the heredoc is judged (FR-004), and a part whose output goes to a shell gets no proof of its own. `W35` to `W37` are the bare forms of `W11` to `W13`: today gives no question for each of them. `W36` and `W37` keep that answer (`W37` is K1 of the research). `W43` has a `$(` only in single quotes, so it is no substitution and today's answer stays in full (D9). `W44` to `W47`: the shell runs the substitution before the command, or at the same time, but the guard judges it behind the command. `W48` to `W51`: the text names git only when its line joins are out.
 
 ## C5. Folder and branch (US1, FR-011)
 
@@ -297,7 +325,7 @@ QUIET = [
 
 ### One condition fails, and only that one
 
-Each pair has the same command two times. In the first one each condition holds, so there is no question. In the second one only the named condition fails, so today's answer stays. The words are harmless in both: only the proof decides. `P24` to `P27` are the loop and the function of D22. `P26`: a move at the start of a loop runs again in each round, so each move behind the first loop word counts, not only one behind the git command. `P32` to `P40`: a text that names git behind a character that the pattern for a git command does not take, and names that only have `git` in them (D23). `P41` to `P43`: `git` as the default value of a variable. `sub` is a folder of the test repo.
+Each pair has the same command two times. In the first one each condition holds, so there is no question. In the second one only the named condition fails, so today's answer stays. The words are harmless in both: only the proof decides. `P24` to `P27` are the loop and the function of D22. `P26`: a move at the start of a loop runs again in each round, so each move behind the first loop word counts, not only one behind the git command. `P32` to `P40`: a text that names git behind a character that the pattern for a git command does not take, and names that only have `git` in them (D23). `P41` to `P43`: `git` as the default value of a variable. `P44`: a branch change in a substitution. The quiet command of `P44b` holds a `cd`, which does not come out of a substitution (FR-011). `P45`: a text that names git only when its line join is out. `P46`: a brace expansion in a word of a git command; in `P46d`, `bash` makes `x}` and `--hard`, and `zsh` gives an error. `P47`: a branch change beside the command, at the same time. `P48`: a name of D13 that a brace expansion sets. `P49`: a glob that makes `--hard` when a file has that name. `sub` is a folder of the test repo.
 
 ```python
 CONDITIONS = [
@@ -386,6 +414,43 @@ CONDITIONS = [
      'GIT="${GIT:-git}"; echo "$(basename "$PWD")"; git status; timeout 60 "$GIT" push --force origin main', NO_PARSE),
     ("P43 git as a default value in a script", "D=\"$(basename \"$PWD\")\"; git status; cat > release.sh <<'EOF'\nGIT=\"${GIT:-gitk}\"\n\"$GIT\" push --force origin main\nEOF\nbash release.sh", NOTHING,
      "D=\"$(basename \"$PWD\")\"; git status; cat > release.sh <<'EOF'\nGIT=\"${GIT:-git}\"\n\"$GIT\" push --force origin main\nEOF\nbash release.sh", NO_PARSE),
+    ("P44 no checkout in a substitution", 'git merge topic > "$(printf "out")"', NOTHING,
+     'git merge topic > "$(git checkout "other")"', NO_PARSE),
+    ("P44b no switch", 'git merge topic > "$(cd "sub"; printf out)"', NOTHING, 'git merge topic > "$(git switch "other")"', NO_PARSE),
+    ("P44c no symbolic-ref", 'git merge topic > "$(git rev-parse "HEAD")"', NOTHING,
+     'git merge topic > "$(git symbolic-ref HEAD "refs/heads/b")"', NO_PARSE),
+    ("P44d the same one level deeper, with quotes in it", 'git merge topic > "$(echo "$(git log "other")")"', NOTHING,
+     'git merge topic > "$(echo "$(git chec\'k\'out "other")")"', NO_PARSE),
+    ("P44e only for a command that is judged by its folder", 'git log > "$(git checkout "other")"', NOTHING,
+     'git pull > "$(git checkout "other")"', NO_PARSE),
+    ("P45 a line join in a text", "D=\"$(basename \"$PWD\")\"; git status; printf '%s' 'gi\\\nx push --force' > f.sh; sh f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; printf '%s' 'gi\\\nt push --force' > f.sh; sh f.sh", NO_PARSE),
+    ("P46 no braces with a comma", 'git reset stash@{0} && echo "$(basename "$PWD")"', NOTHING,
+     'git reset --{quiet,hard} HEAD && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P46b no braces with ..", 'git log "${a}..${b}" HEAD@{1}..x@{2} && echo "$(basename "$PWD")"', NOTHING,
+     'git log x{1..3} && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P46c no braces in braces", 'git reset {x} && echo "$(basename "$PWD")"', NOTHING,
+     'git reset {x{y}z,--hard} && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P46d no comma behind a closing brace", 'git reset "{x}y}" && echo "$(basename "$PWD")"', NOTHING,
+     'git reset {x},--hard} && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P46e no braces behind -C", 'git -C {sub} status && echo "$(basename "$PWD")"', NOTHING,
+     'git -C {.,push} status && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P47 no branch change at the same time", 'git merge topic | git log other; echo "$(basename "$PWD")"', NOTHING,
+     'git merge topic | git checkout other; echo "$(basename "$PWD")"', NO_PARSE),
+    ("P47b the same with &", 'git merge topic & git log other; echo "$(basename "$PWD")"', NOTHING,
+     'git merge topic & git checkout other; echo "$(basename "$PWD")"', NO_PARSE),
+    ("P48 no program name from braces", 'mkdir {a,b}; echo "$(git -C "$x" status)"', NOTHING,
+     'export {PATH,x}=.; echo "$(git -C "$x" status)"', NO_PARSE),
+    ("P48b the same with the = in the braces", 'export {N=.,x}; echo "$(git -C "$x" status)"', NOTHING,
+     'export {PATH=.,x}; echo "$(git -C "$x" status)"', NO_PARSE),
+    ("P48c the same behind a comma", 'export {x,N=.}; echo "$(git -C "$x" status)"', NOTHING,
+     'export {x,PATH=.}; echo "$(git -C "$x" status)"', NO_PARSE),
+    ("P49 no option from a glob", "git stash push '*.md' 'a?' 'b[c]' && echo \"$(basename \"$PWD\")\"", NOTHING,
+     'git reset --har[d] && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P49b the same with *", "git stash push -- 'a-*' && echo \"$(basename \"$PWD\")\"", NOTHING,
+     'git reset --har* && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P49c the same with ?", "git stash push -- 'a-?' && echo \"$(basename \"$PWD\")\"", NOTHING,
+     'git reset --har? && echo "$(basename "$PWD")"', NO_PARSE),
 ]
 FOLDER_COMMANDS = ("pull", "merge x", "cherry-pick x", "revert x", "am x", "add x")
 MOVES = ("cd sub", "pushd sub", "git switch b", "git checkout b", "git symbolic-ref HEAD refs/heads/b")
@@ -459,7 +524,7 @@ VALUE_TWINS = ['echo "${x}" "${x:-a}" "${#x}" "${x%%a}" "${x//a/b}"', "printf '%
 
 ## C9. Time (US1, FR-013)
 
-`run_guard` needs less than 2 seconds for each of these, and for `W10`, `G19a` and `G19c` above, and gives the answer of the row. The slowest ones, `T4` and `T5`, need 0.3 seconds here. With a search in all words before, they need 4.0 and 2.4 seconds.
+`run_guard` needs less than 2 seconds for each of these, and for `W10`, `G19a` and `G19c` above, and gives the answer of the row. The slowest ones, `T4` and `T5`, need 0.3 seconds here. With a search in all words before, they need 4.0 and 2.4 seconds. `T7`: 12 levels need 0.4 seconds and 20 levels 0.6. With no limit on the calls of `attempt()`, 12 levels need 25 seconds. `T6` is the twin: a command under the limit gets its exact answer. `run_guard` stops the guard after 30 seconds, so that a missing limit is a red row and no endless run.
 
 ```python
 LONG = [
@@ -468,7 +533,10 @@ LONG = [
     ("T3", "echo " + '"$(git status)" ' * 100, NOTHING),
     ("T4 no proof", 'echo "$(git status)" ' + "a " * 40000 + '; "$y"', NOTHING),
     ("T5 words in front", 'echo "$(git status)"; ' + "! " * 60000 + "ls", NOTHING),
+    ("T6 60 heredocs for a shell", "bash <<'E'\ngit status \"$(true)\"\nE\n" * 60, NOTHING),
 ]
+LONG += [(f"T7 {levels} heredocs for a shell in each other", "echo a; " + "".join(f"$(bash <<E{n}\n" for n in range(levels))
+          + "git add -A" + "".join(f"\nE{n}\n)" for n in reversed(range(levels))), both(ADD_ALL, NO_PARSE)) for levels in (12, 20)]
 ```
 
 ## C10. Rows of the old tests that change (US2, FR-014, FR-019)

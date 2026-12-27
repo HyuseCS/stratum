@@ -11,7 +11,7 @@ A tuple that `scan()` returns for one script.
 | 0 | text | The script as it stands in the command. For a backtick pair: with its backslashes taken away, as the shell does it. |
 | 1 | commands | A list of commands, each a list of words, from `segments()`. A mark stands where a substitution was. The last one is `:` with each redirect target, in its quotes. |
 | 2 | substitutions | A list of parts. Mark number `n` is `substitutions[n]`. Each number is in exactly one command. |
-| 3 | heredoc texts | A list of strings, in order. |
+| 3 | heredoc texts | A list of strings, in order. With an unquoted end word: with the backslash in front of `$`, a backtick and a backslash taken away, as the outer shell does it. The substitutions are read from the text as it is written. |
 
 A script that `scan()` cannot read has no part: it raises (FR-010).
 
@@ -28,13 +28,14 @@ A script that `scan()` cannot read has no part: it raises (FR-010).
 | `here` | a folder, or none for "not known" | A body gets the value of the command around it. The value from before comes back behind the body. |
 | `left` | bit 1: another repo. Bit 2: another branch | Behind a body, bit 1 is as before it, and bit 2 stays. |
 | `commit` | yes or no | Yes as soon as any part has a `git commit`. Then `unjudgeable(command)` makes the denial (D10). |
+| `tries` | a number | How often `attempt()` ran for this command. Behind 64 it raises, and that is a give-up. |
 
 ## What goes down from a part to its substitutions
 
 | Name | Rule |
 |------|------|
 | `sure` | The proof of the whole command (`proven()`, D22) is given to each part in it. No part gets a proof of its own. |
-| `shell` | Yes when this part, or a part around it, has a command or a word with a shell word (`SHELL_WORD`, plan.md section 3). Then the heredoc texts of the part are judged, when there is no proof (FR-004). `shell` does not change a proof. |
+| `shell` | Yes when this part, a part around it, or a substitution in it at any depth, such as `>(bash)`, has a command or a word with a shell word (`SHELL_WORD`, plan.md section 3). Then the heredoc texts of the part are judged, when there is no proof (FR-004). `shell` does not change a proof. |
 
 ## The two flags of `proven()`
 
@@ -45,7 +46,7 @@ A script that `scan()` cannot read has no part: it raises (FR-010).
 
 For `text`, each mark in a command counts as a blank.
 
-Proof needs: each command is read exactly (plan.md section 4), a substitution or a heredoc is there, not both flags, and, with a git command that is judged by its folder, no move behind a loop word or a function (D22) and no `..` behind a `cd` or `pushd` (plan.md section 4). A command of a Stratum agent with the word `add` gets no proof at all: `attempt()` looks at that.
+Proof needs: each command is read exactly (plan.md section 4), a substitution or a heredoc is there, not both flags, and, with a git command that is judged by its folder, no `cd` or `pushd` behind a loop word or a function (D22), no `..` behind a `cd` or `pushd`, and no `switch`, `checkout` or `symbolic-ref` anywhere in the text (plan.md section 4). A git command with a brace expansion in one of its words (`BRACES`) is not read exactly, and neither is one that is not read-only and has a glob in a word that starts with `-`. A command of a Stratum agent with the word `add` gets no proof at all: `attempt()` looks at that.
 
 ## The lists
 
@@ -53,7 +54,7 @@ Proof needs: each command is read exactly (plan.md section 4), a substitution or
 |------|-------|
 | read-only git | FR-008, word for word: `diff`, `show`, `status`, `log`, `rev-parse`, `worktree list`, `merge-base`, `grep`, `ls-files`, `ls-tree`, `cat-file`, `rev-list` |
 | no-run | today's `INERT`, and `done`, `fi`, `}`, `for`, `grep`, `head`, `tail`, `uniq`, `cut`, `tr`, `jq`, `sleep`, `date`, `basename`, `dirname`, `stat`, `diff`. Not `test`, `[`, `[[`, `sort` and `rg` (D18). `esac` is not on it: it ends a command (`ZSH_COMMAND_ENDS`, plan.md section 4) |
-| names that are no plain assignment | `PATH`, `path`, `ENV`, `IFS`, `VISUAL`, a name that ends in `PAGER` or `EDITOR`, a name that starts with `LD_`, `GIT_` or `BASH_`; `functions`, `NULLCMD`, `READNULLCMD`; `OPTIND`, `RANDOM`, `SRANDOM`, `HISTCMD` (a value for these four is worked out as a number). The same list holds for each name of a `for`, and for each word of a command that is `<name>=` (D22) |
+| names that are no plain assignment | `PATH`, `path`, `ENV`, `IFS`, `VISUAL`, a name that ends in `PAGER` or `EDITOR`, a name that starts with `LD_`, `GIT_` or `BASH_`; `functions`, `NULLCMD`, `READNULLCMD`; `OPTIND`, `RANDOM`, `SRANDOM`, `HISTCMD` (a value for these four is worked out as a number). The same list holds for each name of a `for`, for each word of a command that is `<name>=` (D22), and for a name behind a `{` or a `,` in a word. A name with braces in front of a `=` counts too, whatever it holds |
 | forms that run a value | [research.md](research.md) R2, R3 and R8. Of the commands, only `printf` and `git grep` have a pattern. Each assignment or `for` over a name of three or more capital letters or `_`, or over `status`, counts as one |
 
 `INERT` itself does not change: today's reader uses it.
