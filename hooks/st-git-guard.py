@@ -69,6 +69,30 @@ HEREDOC = re.compile(r"""<<(?P<dash>-?)[ \t]*(?:(?P<quote>['"]?)(?P<word>[\w.+-]
 ODD_ARRAY = re.compile(r"=\([^()]*(?:[;&|<>(]|\)[^\s;&|()<>{])")
 SHELL_WORD = re.compile(r"\b(?:(?:ba|z|da|k|s|fi)?sh|eval|source)\b")
 OTHER_BRANCH = 2
+RUNS_LATER = re.compile(r"\(\s*\)|\b(?:for|foreach|select|while|until|repeat|function|trap|eval|alias)\b")
+JUDGED_BY_FOLDER = re.compile(r"\b(?:pull|merge|cherry-pick|revert|am|add)\b")
+MOVE = re.compile(r"\b(?:cd|pushd|switch|checkout|symbolic-ref)\b")
+READ_ONLY_GIT = {"diff", "show", "status", "log", "rev-parse", "merge-base", "grep", "ls-files", "ls-tree", "cat-file",
+                 "rev-list"}
+NO_RUN = INERT | {"done", "fi", "}", "for", "grep", "head", "tail", "uniq", "cut", "tr", "jq", "sleep", "date",
+                  "basename", "dirname", "stat", "diff"}
+ZSH_COMMAND_ENDS = {"{", "]]", "fi", "done", "esac"}
+PLAIN_NAME = re.compile(r"[\w./:[-]+")
+PLAIN_GIT_NAME = re.compile(r"[a-z][a-z-]*")
+PROGRAM_NAMES = (r"(?:PATH|path|ENV|IFS|VISUAL|\w*PAGER|\w*EDITOR|(?:LD|GIT|BASH)_\w*|functions|(?:READ)?NULLCMD"
+                 r"|OPTIND|HISTCMD|S?RANDOM)")
+PLAIN_ASSIGNMENT = re.compile(r"\w+\+?=")
+SETS_PROGRAM_NAME = re.compile(rf"^for (?:\w+ )*?{PROGRAM_NAMES}(?: |$)"
+                               rf"|(?:^| ){PROGRAM_NAMES}\+?=")
+RUNS_VALUE = re.compile(r"\$[^\s\w${(]*~"
+                        r"|\$[^\s\w${(]*\w*\["
+                        r"|\$\{(?!#?\w+(?:\}|:?[-=+?]|[#%/^,]))"
+                        r"|\{\w+\["
+                        r"|\]\+?="
+                        r"|^for (?:\w+ )*?(?:[A-Z_]{3,}|status)(?:\W|$)"
+                        r"|^(?:\w+\+?=\S* )*(?:[A-Z_]{3,}|status)\+?="
+                        r"|^printf (?!(?![-{])(?:[^$% ]|%[sbq%])*(?: |$))"
+                        r"|^(?=git .*grep ).*(?:--op|-\w*O|[${])")
 SCRATCH_WORD = r"[A-Za-z0-9._/=:@,+%-]+"
 FORM = re.compile(rf"git -C ({SCRATCH_WORD}) ({'|'.join(sorted(LOCAL))})"
                   rf"(?: (?:{SCRATCH_WORD}|'[A-Za-z0-9._/=:@,+% -]+'))*")
@@ -743,6 +767,50 @@ def scan(s, i=0, depth=0, close=""):
     return (s[first:i], commands + [[":", *targets]], subs, docs), i + len(close)
 
 
+def proven(part):
+    git_text = can_run = False
+    parts = [part]
+    for _, commands, subs, docs in parts:
+        parts += subs
+        # ponytail: a heredoc that writes a git hook or git config is only text here, refuse the proof if agents write one
+        git_text = git_text or any(GIT_WORD.search(doc.translate(UNQUOTE)) for doc in docs)
+        for seg in commands:
+            words = seg[next((n for n, w in enumerate(seg) if w not in LEAD), len(seg)):]
+            line = " ".join(re.sub(r"\s", "_", w) for w in words)
+            if any(w in ZSH_COMMAND_ENDS for w in words[:-1]):
+                return False
+            if any(w.count("}") > w.count("{") for w in words[:-1]):
+                return False
+            if SETS_PROGRAM_NAME.search(line):
+                return False
+            args = words
+            if words[:1] == ["git"]:
+                args = words[3:] if words[1:2] == ["-C"] else words[1:]
+                if not args:
+                    return False
+                if args[0] not in READ_ONLY_GIT and args[:2] != ["worktree", "list"]:
+                    if not PLAIN_GIT_NAME.fullmatch(args[0]):
+                        return False
+                    if any("$" in w or "`" in w for w in args):
+                        return False
+                    can_run = True
+            elif not all(PLAIN_ASSIGNMENT.match(w) for w in words) and words[0] not in NO_RUN:
+                if not PLAIN_NAME.fullmatch(words[0]):
+                    return False
+                can_run = True
+            if RUNS_VALUE.search(line):
+                can_run = True
+            if GIT_WORD.search(MARK.sub(" ", " ".join(args)).translate(UNQUOTE)):
+                git_text = True
+    if git_text and can_run:
+        return False
+    script = part[0].translate(UNQUOTE)
+    later = RUNS_LATER.search(script)
+    if later and JUDGED_BY_FOLDER.search(script) and MOVE.search(script, later.end()):
+        return False
+    return len(parts) > 1 or bool(part[3])
+
+
 def main():
     try:
         data = json.load(sys.stdin)
@@ -892,22 +960,23 @@ def main():
         run(*args)
         here, left = folder, flags | left & OTHER_BRANCH
 
-    def answer(part, shell=False):
+    def answer(part, sure, shell=False):
         nonlocal here, left
         script, segs, subs, docs = part
-        origin = here, left
-        read(script)
-        if not subs and not docs:
-            return
-        folder, flags = here, left
-        here, left = origin
+        if not sure:
+            origin = here, left
+            read(script)
+            if not subs and not docs:
+                return
+            folder, flags = here, left
+            here, left = origin
         shell = shell or any(SHELL_WORD.search(w) for seg in segs for w in seg)
         for seg in segs:
             marks = MARK.findall(" ".join(seg))
             for n in marks:
-                aside(answer, subs[int(n)], shell)
+                aside(answer, subs[int(n)], sure, shell)
             check(seg)
-            if marks:
+            if marks and not sure:
                 bare, git_seen = [], False
                 for w in seg:
                     rest = MARK.sub("", w)
@@ -915,10 +984,10 @@ def main():
                         bare.append(w if git_seen else rest)
                         git_seen = git_seen or os.path.basename(rest) == "git"
                 aside(check, bare)
-        if shell:
-            for doc in docs:
+        if not sure:
+            for doc in docs if shell else ():
                 aside(attempt, doc)
-        here, left = folder, flags | left
+            here, left = folder, flags | left
 
     def attempt(script):
         nonlocal here, left
@@ -926,7 +995,8 @@ def main():
         try:
             if re.search("[\x80-\x9f]", script):
                 raise ValueError("a control character that the scanner uses")
-            answer(scan(script)[0])
+            part = scan(script)[0]
+            answer(part, script == command and proven(part))
         except Exception:
             here, left = origin
             read(script)

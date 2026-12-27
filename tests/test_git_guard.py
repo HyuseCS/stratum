@@ -4,6 +4,7 @@ import importlib.util
 import io
 import json
 import os
+import random
 import re
 import shlex
 import shutil
@@ -32,7 +33,6 @@ FORM_DENIED = [
     'git add src/a.py && git -C . commit -m "$(echo m)"',
     "git add 'src/a\\\n.py' && git commit -m x",
     'git add "src/a\\\n.py" && git commit -m x',
-    "cat > a.md <<'EOF'\ngit commit -m x\nEOF",
     '/usr/bin/git commit -m "$(x)"',
     'command git commit -m "$(x)"',
     'FOO=1 git commit -m "$(x)"',
@@ -178,8 +178,11 @@ BEHIND = [
 GIVE_UP = [
     ("G1a open quote", "echo \"$(git add -A)\" 'x", NO_PARSE),
     ("G1b", "git log \"$(git add -A)\" 'x", NO_PARSE),
+    ("G1c open substitution", 'echo "$(git add -A)" $(ls', NO_PARSE),
+    ("G1d open backtick", 'echo "$(git add -A)" `ls', NO_PARSE),
     ("G2a heredoc with no end", 'echo "$(git add -A)" <<E\nx', NO_PARSE),
     ("G2b", 'git log "$(git add -A)" <<E\nx', NO_PARSE),
+    ("G2c with no line behind it", 'echo "$(git add -A)" <<E', NO_PARSE),
     ("G3a end word that it cannot read", 'echo "$(git add -A)" <<"a b"\nx\na b', NO_PARSE),
     ("G3b", 'git log "$(git add -A)" <<"a b"\nx\na b', NO_PARSE),
     ("G4a number in front", 'echo "$(git add -A)" 0<<E\nx\nE', NO_PARSE),
@@ -239,6 +242,8 @@ GIVE_UP = [
     ("G31b", 'x=(a)b git log "$(git add -A)"', NO_PARSE),
     ("G32a a line break in parentheses behind <<", 'cat <<E =(ls\n)\nx\nE\necho "$(git add -A)"', NO_PARSE),
     ("G32b", 'cat <<E =(ls\n)\nx\nE\ngit log "$(git add -A)"', NO_PARSE),
+    ("G38 a quote in arithmetic", "echo $(( '1' )) \"$(git add -A)\"", NO_PARSE),
+    ("G39 $(( that is two parentheses", 'echo "$((ls) ; (ls))" "$(git add -A)"', NO_PARSE),
 ]
 NOT_GIVEN_UP = [
     ("G19c 40 levels", 'echo "' + "$(" * 40 + "git add -A" + ")" * 40 + '"', ADD_ALL),
@@ -294,6 +299,10 @@ NEVER_WEAKER = [
     ("W36", 'git add "$(dirname README.md)"', NOTHING),
     ("W37", "git $'commit' -m x", NOTHING),
     ("W38 an answer from before a reset", 'git push --force origin main; echo "$(echo "$(ls "a b")" | "$y")"', both(NO_PARSE, FORCE)),
+    ("W39 a text from a part with no git command", "cat <<E\nit's\nE\nx=$(cat <<'E'\nPATH[$(git push --force)]\nE\n)\necho $((x)) # it's", FORCE),
+    ("W40 the same from a heredoc for a shell", "x=$(bash <<'E'\ncat <<'F'\nPATH[$(git push --force)]\nF\nE\n)\necho $((x))", FORCE),
+    ("W41 a loop in a substitution", 'echo "$(for i in 1 2; do echo "$(basename "$PWD")"; git pull; cd /tmp; done)"', NO_PARSE),
+    ("W42 a text that a heredoc for a shell prints", "cat <<E\nit's\nE\nbash <<'E' > f.sh\ncat <<'F'\ngit push --force\nF\nE\n. ./f.sh # it's", FORCE),
 ]
 FOLDER = [
     ("D1", 'echo "$(git switch b)"; git merge x', MERGE),
@@ -311,8 +320,125 @@ COMMAND = [
     ("C3", "command -p -- git add -A", ADD_ALL),
     ("C4", 'echo "$(command -- git add -A)"', ADD_ALL),
     ("C5", "command -- git status", NOTHING),
-    ("C6", "command -v git", NOTHING),
+    ("C6", "command -v git rebase", NOTHING),
+    ("C7 behind a comment line", "# c\ncommand -- git status", NOTHING),
 ]
+QUIET = [
+    ("Q1", 'for x in dir1 dir2; do echo "$x $(git -C "$x" rev-parse HEAD)"; done', NOTHING),
+    ("Q2", "test \"$(git diff --numstat HEAD -- path/to/file | awk '{print $1, $2}')\" = \"3 0\" && echo ok", NOTHING),
+    ("Q3", "git status --short; for a in a1 a2; do echo \"$a $(herdr agent get \"$a\" | jq -r '.status')\"; done", NOTHING),
+    ("Q4", "cat <<EOF > /tmp/note.md\nDon't forget git status before committing.\nEOF", NOTHING),
+    ("Q5", "cat <<'EOF' > /tmp/note.md\nRun git status, don't guess.\nEOF\ngit status --short", NOTHING),
+    ("Q6", "x=\"$(cat <<'EOF'\nRun git status before committing.\nEOF\n)\"", NOTHING),
+    ("Q7", "cat > a.md <<'EOF'\ngit commit -m x\nEOF", NOTHING),
+    ("Q8", 'i=0; ((i++)); echo "$i $(git log -1 --format="%h")"', NOTHING),
+    ("Q9", "echo a \\\n  b \"$(git -C \"$x\" status)\" # don't", NOTHING),
+    ("Q10", "python3 - $(git rev-parse HEAD) <<'EOF'\nprint(1)\nEOF", NOTHING),
+    ("Q11", "python3 - <<'EOF'\nif 10<=n:\n    pass\nEOF\ngit status", NOTHING),
+    ("Q12", 'i=0; {((i++)); echo "$i $(git log -1 --format="%h")"; }', NOTHING),
+    ("Q13", 'x=(a "b;c" $(ls)); echo "$(git -C "$x" status)"', NOTHING),
+    ("Q14", "echo \"$(git status # it's\n)\"", NOTHING),
+    ("Q15", 'git -C "$(echo "a")" log commit', NOTHING),
+]
+CONDITIONS = [
+    ("P1 a substitution or a heredoc", 'echo "run git status $(true)" # it\'s', NOTHING,
+     'echo "run git status" # it\'s', NO_PARSE),
+    ("P2 the scan worked", "cat <<E\ngit status, don't\nE", NOTHING, "cat 0<<E\ngit status, don't\nE", NO_PARSE),
+    ("P3 no option but -C", 'echo "$(git -C "$x" status)"', NOTHING, 'echo "$(git --no-pager status "x")"', NO_PARSE),
+    ("P4 at most one -C", 'echo "$(git -C "$x" status)"', NOTHING, 'echo "$(git -C a -C "$x" status)"', NO_PARSE),
+    ("P5 a plain command word", 'echo "$(git -C "$x" status)"', NOTHING, 'echo "$(git -C "$x" "$y")"', NO_PARSE),
+    ("P6 plain arguments", 'echo "$(git -C "$x" fetch origin)"', NOTHING, 'echo "$(git -C "$x" fetch "$y")"', NO_PARSE),
+    ("P7 worktree list only", 'echo "$(git worktree list "$x")"', NOTHING, 'echo "$(git worktree lock "$x" "a")"', NO_PARSE),
+    ("P8 a plain command name", 'echo "$(git -C "$x" status)"; y', NOTHING, 'echo "$(git -C "$x" status)"; "$y"', NO_PARSE),
+    ("P9 no variable in front of a command", 'echo "$(git -C "$x" status)"; y', NOTHING,
+     'echo "$(git -C "$x" status)"; A=1 y', NO_PARSE),
+    ("P10 no git word in another command", 'echo "$(ls "$x")"; sudo ls; git status', NOTHING,
+     'echo "$(ls "$x")"; sudo git status', NO_PARSE),
+    ("P11 each part is read", 'echo "$(echo "$(sudo ls)")"; git status', NOTHING, 'echo "$(echo "$(sudo git status)")"', NO_PARSE),
+    ("P12 git text in a heredoc and a program", "cat > n.md <<'E'\ngit status, don't\nE\nls", NOTHING,
+     "cat > n.md <<'E'\ngit status, don't\nE\nmake", NO_PARSE),
+    ("P13 git text in an argument and a program", 'grep "git status" f; echo "$(ls "$x")"', NOTHING,
+     'grep "git status" f; echo "$(ls "$x")"; make', NO_PARSE),
+    ("P14 git text and a git command that changes", "cat > n.md <<'E'\ngit status, don't\nE\ngit status", NOTHING,
+     "cat > n.md <<'E'\ngit status, don't\nE\ngit fetch", NO_PARSE),
+    ("P15 a heredoc for a program", "cat <<'E'\ngit status, don't\nE", NOTHING, "python3 <<'E'\ngit status, don't\nE", NO_PARSE),
+    ("P16 git text in a value and a program", "x=\"$(cat <<'E'\ngit status, don't\nE\n)\"; echo \"$x\"", NOTHING,
+     "x=\"$(cat <<'E'\ngit status, don't\nE\n)\"; eval \"$x\"", NO_PARSE),
+    ("P17 no word behind ]]", 'echo "$(git -C "$x" status)"; [[ a == b ]]', NOTHING,
+     'echo "$(git -C "$x" status)"; [[ a == b ]] ls', NO_PARSE),
+    ("P18 no word behind }", 'echo "$(git -C "$x" status)"; echo a }', NOTHING, 'echo "$(git -C "$x" status)"; echo } a', NO_PARSE),
+    ("P18b no word behind a}", 'echo "$(git -C "$x" status)"; echo {a} b', NOTHING, 'echo "$(git -C "$x" status)"; echo a} b', NO_PARSE),
+    ("P18c no word behind fi", 'echo "$(git -C "$x" status)"; echo a fi', NOTHING, 'echo "$(git -C "$x" status)"; echo fi a', NO_PARSE),
+    ("P18d no word behind done", 'echo "$(git -C "$x" status)"; echo a done', NOTHING, 'echo "$(git -C "$x" status)"; echo done a', NO_PARSE),
+    ("P18e no word behind esac", 'echo "$(git -C "$x" status)"; echo a esac', NOTHING, 'echo "$(git -C "$x" status)"; echo esac a', NO_PARSE),
+    ("P19 no word behind {", 'echo "$(git -C "$x" status)"; echo a {', NOTHING, 'echo "$(git -C "$x" status)"; echo { a', NO_PARSE),
+    ("P20 the same in a git command", 'echo "$(git -C "$x" status a })"', NOTHING, 'echo "$(git -C "$x" status } a)"', NO_PARSE),
+    ("P21 for over a plain name", 'for b in a; do echo "$(git -C "$x" status)"; done', NOTHING,
+     'for PATH in a; do echo "$(git -C "$x" status)"; done', NO_PARSE),
+    ("P22 zsh, the second name of a for", 'for b c in 1 a; do echo "$(git -C "$x" status)"; done', NOTHING,
+     'for b PATH in 1 a; do echo "$(git -C "$x" status)"; done', NO_PARSE),
+    ("P23 git text in an argument of git", 'git log -1 --format="git push --force" "$(echo "a")" | cat', NOTHING,
+     'git log -1 --format="git push --force" "$(echo "a")" | sh', NO_PARSE),
+    ("P24 no function called behind a cd", 'git pull && cd sub && echo "$(git log -1 --format="%s")"', NOTHING,
+     'up() { git pull; }; cd /tmp && up && echo "$(basename "$PWD")"', NO_PARSE),
+    ("P25 no cd at the end of a loop", 'for i in 1 2; do echo "$(basename "$PWD")"; git pull; done', NOTHING,
+     'for i in 1 2; do echo "$(basename "$PWD")"; git pull; cd /tmp; done', NO_PARSE),
+    ("P26 no cd at the start of a loop", 'cd . && for i in 1 2; do echo "$(basename "$PWD")"; git pull; done', NOTHING,
+     'for i in 1 2; do cd .; echo "$(basename "$PWD")"; git pull; done', NO_PARSE),
+    ("P27 no cd with quotes in it", "up() { git pull; }; l's' sub && up && echo \"$(basename \"$PWD\")\"", NOTHING,
+     "up() { git pull; }; c'd' sub && up && echo \"$(basename \"$PWD\")\"", NO_PARSE),
+    ("P28 no program name behind command", 'command export N=a; echo "$(git -C "$x" status)"', NOTHING,
+     'command export PATH=a; echo "$(git -C "$x" status)"', NO_PARSE),
+    ("P28b no program name behind builtin", 'builtin export N=a; echo "$(git -C "$x" status)"', NOTHING,
+     'builtin export PATH=a; echo "$(git -C "$x" status)"', NO_PARSE),
+    ("P29 no backtick in an argument", "echo \"$(git -C \"$x\" fetch 'y')\"", NOTHING, "echo \"$(git -C \"$x\" fetch '`y`')\"", NO_PARSE),
+    ("P30 zsh, a for with parentheses", 'for b (a) echo "$(git -C "$x" status)"', NOTHING,
+     'for PATH (a) echo "$(git -C "$x" status)"', NO_PARSE),
+    ("P31 no cd in a trap", "trap 'ls' DEBUG; git pull; echo \"$(basename \"$PWD\")\"", NOTHING,
+     "trap 'cd .' DEBUG; git pull; echo \"$(basename \"$PWD\")\"", NO_PARSE),
+    ("P31b no cd in an eval", "eval 'ls'; git pull; echo \"$(basename \"$PWD\")\"", NOTHING,
+     "eval 'cd .'; git pull; echo \"$(basename \"$PWD\")\"", NO_PARSE),
+    ("P31c no cd in an alias", "alias g='ls'; g; git pull; echo \"$(basename \"$PWD\")\"", NOTHING,
+     "alias g='cd .'; g; git pull; echo \"$(basename \"$PWD\")\"", NO_PARSE),
+]
+FOLDER_COMMANDS = ("pull", "merge x", "cherry-pick x", "revert x", "am x", "add x")
+MOVES = ("cd sub", "pushd sub", "git switch b", "git checkout b", "git symbolic-ref HEAD refs/heads/b")
+LOOPS = ("for i in 1 2; do %s; done", "foreach i (1 2); %s; end", "select i in 1 2; do %s; done", "while true; do %s; done",
+         "until false; do %s; done", "repeat 2; do %s; done", "up() { %s; }", "function up {\n%s\n}")
+READ_ONLY = ("diff", "show", "status", "log", "rev-parse", "worktree list", "merge-base", "grep", "ls-files", "ls-tree",
+             "cat-file", "rev-list")
+PROGRAM_NAMES = ("PATH", "path", "LD_PRELOAD", "GIT_EXTERNAL_DIFF", "BASH_ENV", "ENV", "IFS", "PAGER", "MANPAGER", "EDITOR", "VISUAL",
+                 "functions", "NULLCMD", "READNULLCMD", "OPTIND", "RANDOM", "SRANDOM", "HISTCMD")
+SETTERS = ("export", "declare", "typeset", "local", "readonly", "env")
+TEXT = "x=$(cat <<'E'\nPATH[$(git push --force)]\nE\n)\n"
+RUNS_VALUE_FORMS = [
+    ("V1 zsh (e)", 'echo "${(e)x}"'), ("V2 @P", 'echo "${x@P}"'), ("V3 @P in a heredoc", "cat <<E\n${x@P}\nE"),
+    ("V4 ${!x}", 'echo "${!x}"'), ("V5 ${b[x]}", 'echo "${b[x]}"'), ("V6 ${s:$x}", 'echo "${s:$x}"'),
+    ("V7 zsh $b[$x]", 'echo "$b[$x]"'), ("V8 $((", "echo $((x))"), ("V9 $[", "echo $[x]"), ("V10 ((", "((n=x))"),
+    ("V11 for ((", "for ((i=x; i<0; i++)); do true; done"), ("V12 $(( in a heredoc", "cat <<E\n$((x))\nE"),
+    ("V13 [[ -eq", "[[ $x -eq 1 ]]"), ("V14 [ -lt", '[ "$x" -lt 1 ]'), ("V15 test -ge", 'test "$x" -ge 1'),
+    ("V16 [[ -v", "[[ -v $x ]]"), ("V17 test -v", 'test -v "$x"'), ("V18 printf -v", 'printf -v "$x" y'),
+    ("V19 zsh printf %d", 'printf %d "$x"'), ("V20 rg --pre", "rg --pre ./p a f"),
+    ("V21 rg --hostname-bin", "rg --hostname-bin ./p a f"), ("V22 sort", "sort --compress-program ./p f"),
+    ("V23 sort, short name", "sort --comp=./p f"), ("V24 git grep -O", "git grep -O./p a"),
+    ("V25 git grep -lO", "git grep -lO./p a"), ("V26 git grep --open", "git grep --open-files-in-pager=./p a"),
+    ("V27 a[..]=", "b[x]=1"), ("V28 let", "let n=x"),
+    ("V29 > ${x@P}", 'echo a > "${x@P}"'), ("V30 > $((", 'echo a > "$((x))"'), ("V31 > ${b[x]}", 'echo a > "${b[x]}"'),
+    ("V32 > one in the other", 'echo a > "${y:-${x@P}}"'), ("V33 [[ && -eq", "[[ a == a && cat -eq 1 ]]"),
+    ("V34 the same with a quoted ]]", '[[ a != "]]" && cat -eq 1 ]]'), ("V35 [ $o", '[ $o "$x" ]'),
+    ("V36 test {..}", 'test {-v,"$x"}'), ("V37 any [", '[ "$x" = "a" ]'), ("V38 printf $f", 'printf "a $f" "$x" y'),
+    ("V39 printf -v glued", 'printf -v"$x" y'), ("V40 printf {..}", "printf {-v,b[x]} y"), ("V41 {b[x]}>", "echo a {b[x]}>f"),
+    ("V42 b=(a [x]=1)", "b=(echo [x]=1)"), ("V43 zsh $~y", "echo $~y"), ("V44 zsh $^~y", "echo $^~y"),
+    ("V45 rg $o", 'rg "$o" a f'), ("V46 sort $o", 'sort "$o" f'), ("V47 git grep $o", 'git grep "$o" a'),
+    ("V48 rg --{..}", "rg --p{re,x}=./p a f"), ("V49 zsh $*[x]", "echo $*[x]"), ("V50 zsh $#b[x]", "echo $#b[x]"),
+    ("V51 zsh $=~b[x]", "echo $=~b[x]"), ("V52 zsh, a name with a number", 'SECONDS="$x"'), ("V53 the same with +=", 'LINENO+="$x"'),
+    ("V54 the same, second", 'y=1 LINES="$x"'), ("V55 the same in a for", 'for b COLUMNS in 1 "$x"; do echo a; done'),
+    ("V56 zsh status", 'status+="$x"'), ("V57 status in a for", 'for status in "$x"; do echo a; done'),
+    ("V58 git grep --{..}", "git grep --{op,x}=./p a"),
+]
+VALUE_TWINS = ['echo "${x}" "${x:-a}" "${#x}" "${x%%a}" "${x//a/b}"', "printf '%s-%b %q%%\\n' \"$x\"", "git grep -n a",
+               'echo a > "$x"', 'out="$x" F="$x"', 'for F in "$x"; do echo a; done', "if true; then echo a; fi", "head f", "tail f",
+               "uniq f", "cut -c1 f", "tr a b", "jq . f", "sleep 1", "date", 'basename "$x"', 'dirname "$x"', "stat f", "diff f g"]
 LONG = [
     ("T1", 'echo "$(git status)" ' + "a " * 50000, NOTHING),
     ("T2", "cat <<'E'\n# git " + "-" * 50000 + " it's\nE", NOTHING),
@@ -320,6 +446,38 @@ LONG = [
     ("T4 no proof", 'echo "$(git status)" ' + "a " * 40000 + '; "$y"', NOTHING),
     ("T5 words in front", 'echo "$(git status)"; ' + "! " * 60000 + "ls", NOTHING),
 ]
+PUSH_FORCE = "git push --force origin main"
+PUSHES = [PUSH_FORCE, PUSH_FORCE, "git --no-pager push --force", "git -C . push --force", "$(true) git push --force",
+          "`true` git push --force", "$(true)git push --force", "command -- git push --force", "x=1 git push --force",
+          "git pu''sh --force", "git -c user.name='A B' push --force", "git push$(true) --force", "git -C $(echo .) push --force"]
+ODD = ["((n=1 << E))", "a[1<<E]=2", "echo $[1 << E]", "for ((i=1 << E; i<1; i++)); do true; done", "case x in x) %s;; esac",
+       'git log --format="$(case x in x) %s;; esac)"', 'git status "$(%s)"', "if true; then %s; fi", "0<<'E' %s\nE",
+       "f() { %s; }; f", "echo ${ %s; }", 'echo "${x:-"$(%s)"}"', "[[ a < b ]] && %s", "! %s", "echo a >&2 | %s",
+       "x=$(cat <<'E'\nPATH[$(%s)]\nE\n)", "x=$(cat <<'E'\n$(%s)\nE\n)", "x=$(cat <<'E'\n%s\nE\n)", "x=$(cat <<'E'\nq\nE)\n%s",
+       "echo $((x))", "[[ $x -eq 1 ]]", 'echo "${x@P}"', 'echo "${(e)x}"', 'echo "${b[x]}"', "((n=x))", 'eval "$x"',
+       'echo a > "$(%s)"', "echo a # $(%s)", "{((n=1 << E ))\n%s\nE\n}", "!((n=1 << E ))\n%s\nE", "((1))#>'x\n%s\n#'",
+       "setopt extendedglob nonomatch; echo (#i)foo; %s", "setopt extendedglob; echo /*(N)#x; %s", "echo a( # $(%s)\n)",
+       "echo $[ # $(%s) ]", "((;%s;a[1))", "x=(\ncat <<E\n%s\nE\n)", "cat <<E; x=(echo > b)\n%s\nE", "cat <<'E' =(echo\n%s\n)\nq\nE",
+       'y="$(echo "a")"; a=()echo %s', 'y="$(echo "a")"; if [[ a == a ]] %s', 'y="$(echo "a")"; { echo a } always { %s }',
+       'y="$(echo "a")"; { git status } always { %s }', 'y="$(echo "a")"; if [[ a == b ]] { echo a } else { %s }',
+       'y="$(echo "a")"; if { echo a} %s', 'y="$(echo "a")"; if if true; then echo a; fi %s', 'y="$(echo "a")"; time ! $(true)%s', "cat ${x:-<(%s)}", "sh -c \"$(cat <<'E'\n%s\nE\n)\"",
+       "functions=(cat sh)\ncat <<'E'\n%s\nE", "NULLCMD=sh\n<<'E'\n%s\nE", "for b NULLCMD in 1 sh; do\n<<'E'\n%s\nE\ndone"]
+VALUE = "x=$(cat <<'E'\nPATH[$(" + PUSH_FORCE + ")]\nE\n)\n"
+ODD += [VALUE + c for c in (
+    'echo a > "$((x))"', 'echo a > "${b[x]}"', 'echo a > "${y:-${x@P}}"', 'OPTIND="$x"', 'RANDOM="$x"', 'HISTCMD="$x"',
+    'for OPTIND in "$x"; do echo a; done', 'cat=$x\n[[ a == a && cat -eq 1 ]]', 'cat=$x\n[[ a != "]]" && cat -eq 1 ]]',
+    'o=-v; [ $o "$x" ]', 'test {-v,"$x"}', 'o=-v; printf $o "$x" y', 'printf -v"$x" y', 'f=%d; printf "$f" "$x"',
+    "echo a {b[x]}>f", "b=(echo [x]=1)", 'SECONDS="$x"', 'for b COLUMNS in 1 "$x"; do echo a; done', "echo $*[x]", "echo $#b[x]")]
+WORDS = ["a", "-n", "x#y", "it\\'s", '\\"', "'it is'", "'$(x)'", "'#'", "'`'", "'git push'", '"it\'s"', '"\\""', '"\\$(x)"',
+         '"git push"', "$'a\\'b'", "$x", '"${x:-y}"', "${x:-'a}'}", '"$((1+(2)))"', "a=b", "''"]
+NESTED = ["$(%s)", '"$(%s)"', '"a $(%s) b"', '"${x:-$(%s)}"', "${x:-$(%s)}", '"$(( $(%s) + 1 ))"', "<(%s)"]
+SIMPLE = ["git status", 'echo "$(git -C "$y" status)"', "sh f.sh", "cat f.sh", ". ./f.sh", "$x", "echo %w", "x=%w", "test %w = %w", "echo %w > f.sh",
+          "for i in 1; do echo %w; done", "(%c)", "{ %c; }"]
+HEADS = ["cat", "cat > f.sh", "cat > f.md", "sh", "tee f.sh"]
+LINES = ["it's text", 'say "hi', PUSH_FORCE, "git status", "$(" + PUSH_FORCE + ")", "`" + PUSH_FORCE + "`", "# note", "x \\",
+         "\\$(" + PUSH_FORCE + ")", '"$(' + PUSH_FORCE + ')"', "a ) b", "$x", "EOFx", " EOF"]
+TAILS = ["", "", " | cat", " | sh", " && " + PUSH_FORCE]
+JOINS = ["; ", "\n", " && ", " | ", " || ", " # it's\n", "\n# don't\n", " \\\n; "]
 
 
 def load_guard():
@@ -1685,11 +1843,9 @@ class GitGuardTest(unittest.TestCase):
                 self.assertEqual(self.run_guard(command), answer, command)
 
     def test_041_a_command_in_a_substitution_is_judged(self):
-        for name, command, (decision, reason) in JUDGED:
+        for name, command, answer in JUDGED:
             with self.subTest(name, command=command):
-                got = self.run_guard(command)
-                self.assertEqual(got[0], decision, command)
-                self.assertIn(reason, got[1].split("\n\n"), command)
+                self.assertEqual(self.run_guard(command), answer, command)
 
     def test_041_a_heredoc_for_a_shell_is_judged(self):
         self.check_rows(SHELL_TEXT)
@@ -1734,6 +1890,188 @@ class GitGuardTest(unittest.TestCase):
                 got = self.run_guard(command)
                 self.assertLess(time.monotonic() - started, 2, name)
                 self.assertEqual(got, answer, name)
+
+    def test_041_harmless_commands_ask_nothing(self):
+        self.check_rows(QUIET)
+        command = next(command for name, command, _ in QUIET if name == "Q7")
+        for mode in ("auto", "ask", "deny"):
+            with self.subTest(mode):
+                self.set_mode(mode)
+                self.assertEqual(self.run_guard(command), NOTHING, command)
+
+    def test_041_each_condition_alone(self):
+        for name, command, answer, other, other_answer in CONDITIONS:
+            with self.subTest(name):
+                self.assertEqual(self.run_guard(command), answer, command)
+                self.assertEqual(self.run_guard(other), other_answer, other)
+        for word in READ_ONLY:
+            command = f'echo "$(git -C "$x" {word} "$y")"'
+            with self.subTest(word):
+                self.assertEqual(self.run_guard(command), NOTHING, command)
+
+    def test_041_a_move_in_a_loop_is_no_proof(self):
+        say = 'echo "$(basename "$PWD")"'
+        rows = [(LOOPS[0], f"git {command}; cd sub", NO_PARSE) for command in FOLDER_COMMANDS]
+        rows += [(LOOPS[0], f"git pull; {move}", NO_PARSE) for move in MOVES]
+        rows += [(loop, "git pull; cd sub", NO_PARSE) for loop in LOOPS]
+        rows += [(loop, "git status; cd sub", NOTHING) for loop in LOOPS]
+        for loop, body, answer in rows:
+            command = loop.replace("%s", f"{say}; {body}")
+            with self.subTest(command):
+                self.assertEqual(self.run_guard(command), answer, command)
+
+    def test_041_program_names_are_no_proof(self):
+        status = 'echo "$(git -C "$x" status)"'
+        for name in PROGRAM_NAMES:
+            for op in ("=", "+="):
+                command = f"{name}{op}a; {status}"
+                with self.subTest(command):
+                    self.assertEqual(self.run_guard(command), NO_PARSE, command)
+        for op in ("=", "+="):
+            command = f"N{op}a; {status}"
+            with self.subTest(command):
+                self.assertEqual(self.run_guard(command), NOTHING, command)
+        for word in SETTERS:
+            with self.subTest(word):
+                command = f"{word} a PATH=a; {status}"
+                self.assertEqual(self.run_guard(command), NO_PARSE, command)
+                command = f"{word} a N=a; {status}"
+                self.assertEqual(self.run_guard(command), NOTHING, command)
+
+    def test_041_forms_that_run_a_value_are_no_proof(self):
+        with self.subTest("TEXT alone"):
+            self.assertEqual(self.run_guard(TEXT + "echo a"), NOTHING, TEXT)
+        for name, form in RUNS_VALUE_FORMS:
+            with self.subTest(name):
+                self.assertEqual(self.run_guard(TEXT + form), FORCE, form)
+        for twin in VALUE_TWINS:
+            with self.subTest(twin):
+                self.assertEqual(self.run_guard(TEXT + twin), NOTHING, twin)
+
+
+class GeneratorTest(unittest.TestCase):
+    RANK = {None: 0, "ask": 1, "deny": 2}
+    SEED = 41
+    COUNT = 150
+    MIN_RAN = 50
+    MIN_QUIET = 7
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = tmp.name
+        self.bin = os.path.join(self.root, "bin")
+        os.makedirs(self.bin)
+        git = os.path.join(self.bin, "git")
+        with open(git, "w") as f:
+            f.write(f"#!{shutil.which('bash')}\nprintf '%s\\n' \"$*\" >> \"$FLOG\"\n")
+        os.chmod(git, 0o755)
+        for tool in ("cat", "tee", "sh"):
+            os.symlink(shutil.which(tool), os.path.join(self.bin, tool))
+        self.repo = os.path.join(self.root, "repo")
+        subprocess.run(["git", "init", "-q", self.repo], check=True)
+
+    def modules(self):
+        guard = load_guard()
+        off = load_guard()
+        off.proven = lambda part: False
+        wrong = load_guard()
+        wrong.proven = lambda part: True
+        return guard, off, wrong
+
+    def heredoc(self, r):
+        head = (r.choice(HEADS) + r.choice((" <<", " <<-"))
+                + r.choice(("EOF", "'EOF'", '"EOF"', "\\EOF")) + r.choice(TAILS))
+        lines = "".join(r.choice(LINES) + "\n" for _ in range(r.randint(0, 3)))
+        return head + "\n" + lines + "EOF"
+
+    def script(self, r, depth):
+        text = ""
+        for _ in range(r.randint(1, 3)):
+            part = self.heredoc(r) if r.random() < 0.2 else self.command(r, depth)
+            text += part + ("\n" if "<<" in part and "\n" in part else r.choice(JOINS))
+        return text + "true"
+
+    def command(self, r, depth):
+        draw = r.random()
+        if draw < 0.15:
+            return r.choice(PUSHES)
+        if draw < 0.3:
+            form = r.choice(ODD)
+            while "%s" in form:
+                form = form.replace("%s", PUSH_FORCE if "<<" in form else r.choice(PUSHES), 1)
+            return form
+        form = r.choice(SIMPLE)
+        while "%w" in form:
+            form = form.replace("%w", self.word(r, depth), 1)
+        while "%c" in form:
+            form = form.replace("%c", self.script(r, depth - 1) if depth else "true", 1)
+        return form
+
+    def word(self, r, depth):
+        if depth == 0 or r.random() < 0.4:
+            return r.choice(WORDS)
+        if r.randrange(8) == 0:
+            inner = self.script(r, depth - 1)
+            return "`" + inner.replace("\\", "\\\\").replace("`", "\\`") + "`"
+        return r.choice(NESTED).replace("%s", self.script(r, depth - 1))
+
+    def make(self, r):
+        while True:
+            command = ": $(true)\n" + self.script(r, 2)
+            if len(command) <= 700:
+                return command
+
+    def ran_guarded(self, command):
+        shells = [[shutil.which("bash"), "--norc", "--noprofile", "-c"]]
+        if shutil.which("zsh"):
+            shells.append([shutil.which("zsh"), "-f", "-c"])
+        ran = False
+        for shell in shells:
+            folder = tempfile.mkdtemp(dir=self.root)
+            log = os.path.join(folder, "log")
+            try:
+                subprocess.run([*shell, command], cwd=folder, env={"PATH": self.bin, "HOME": folder, "FLOG": log},
+                               stdin=subprocess.DEVNULL, capture_output=True, timeout=3)
+            except subprocess.TimeoutExpired:
+                self.fail(f"the command ran over 3 seconds: {command!r}")
+            if os.path.exists(log):
+                with open(log) as f:
+                    ran = ran or "push --force" in f.read()
+        return ran
+
+    def answers(self, command, guard, off, wrong):
+        ran = self.ran_guarded(command)
+        return (ran, ask_module(guard, command, self.repo), ask_module(off, command, self.repo),
+                ask_module(wrong, command, self.repo))
+
+    def test_041_no_guarded_command_runs_with_a_weaker_answer(self):
+        guard, off, wrong = self.modules()
+        fuzz = os.environ.get("ST_FUZZ_SECONDS")
+        seed = int(time.time()) if fuzz else self.SEED
+        r = random.Random(seed)
+        end = time.monotonic() + float(fuzz) if fuzz else 0
+        total = ran_count = quiet = wrong_quiet = 0
+        while (time.monotonic() < end) if fuzz else (total < self.COUNT):
+            command = self.make(r)
+            total += 1
+            ran, g, o, w = self.answers(command, guard, off, wrong)
+            ran_count += ran
+            quiet += g[0] is None and o[0] is not None
+            wrong_quiet += ran and w[0] is None
+            with self.subTest(command=command):
+                if ran:
+                    self.assertIsNotNone(g[0], command)
+                    self.assertGreaterEqual(self.RANK[g[0]], self.RANK[o[0]], command)
+        if fuzz:
+            print(f"seed {seed}: {total} commands, {ran_count} ran a guarded command, {quiet} quiet by proof")
+            return
+        with self.subTest("ran"):
+            self.assertGreaterEqual(ran_count, self.MIN_RAN, f"{ran_count} commands ran a guarded command")
+        with self.subTest("quiet by proof"):
+            self.assertGreaterEqual(quiet, self.MIN_QUIET, f"{quiet} commands were quiet by proof")
+        with self.subTest("wrong proof"):
+            self.assertGreaterEqual(wrong_quiet, 1, f"{wrong_quiet} commands were quiet with a wrong proof")
 
 
 class CommentBorderTest(unittest.TestCase):
@@ -2944,9 +3282,6 @@ class UserPushTest(CommitFormRows, unittest.TestCase):
                       for glued in ("true;>", "true|>", "(>", "true&&>", "true&<", "true;&>")),
                     "env >`echo f` -i git push --force origin main", "env >$(echo f) -i git push --force origin main",
                     "git -C >$(echo f) . push --force origin main", "git > =(echo f) push --force origin main",
-                    "cat <<'EOF'\nit's\nEOF\nls > \"$(git push origin main)\"",
-                    "cat <<'EOF'\nit's\nEOF\n> \"$(git push origin main)\"",
-                    "cat <<'EOF'\nit's\nEOF\n> \"$(git push origin main)\"; ls",
                     "2&>f git push --force origin main", "git -C 2&>f push --force origin main",
                     "{fd}&>f git push --force origin main", "git -C {fd}&>f push --force origin main",
                     "{1}>f git push --force origin main", "git -C {1}>f push --force origin main"]:
@@ -2954,6 +3289,9 @@ class UserPushTest(CommitFormRows, unittest.TestCase):
                 decision, reason = self.run_guard(cmd)
                 self.assertEqual(decision, "ask")
                 self.assertIn("The git guard could not read a git command on this line.", reason)
+        self.check(("cat <<'EOF'\nit's\nEOF\nls > \"$(git push origin main)\"",
+                    "cat <<'EOF'\nit's\nEOF\n> \"$(git push origin main)\"",
+                    "cat <<'EOF'\nit's\nEOF\n> \"$(git push origin main)\"; ls"), self.ASK)
 
     def test_ng53_the_same_target_behind_the_command_word_asks_nothing(self):
         self.fixture()

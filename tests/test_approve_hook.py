@@ -1538,7 +1538,7 @@ class ApproveHookTest(unittest.TestCase):
         for row, command in COMMIT_FORMS:
             guard = self.guard_decision(command)
             with self.subTest(row=row, hook="guard"):
-                if row[0] in ("F", "H"):
+                if row[0] == "F":
                     self.assertEqual(guard, ("deny", COMMIT_DENY))
                 elif row[0] == "P":
                     self.assertNotEqual(guard, ("deny", COMMIT_DENY))

@@ -94,8 +94,11 @@ Each row has `git add -A` in a substitution. A scanner that reads the form by mi
 GIVE_UP = [
     ("G1a open quote", "echo \"$(git add -A)\" 'x", NO_PARSE),
     ("G1b", "git log \"$(git add -A)\" 'x", NO_PARSE),
+    ("G1c open substitution", 'echo "$(git add -A)" $(ls', NO_PARSE),
+    ("G1d open backtick", 'echo "$(git add -A)" `ls', NO_PARSE),
     ("G2a heredoc with no end", 'echo "$(git add -A)" <<E\nx', NO_PARSE),
     ("G2b", 'git log "$(git add -A)" <<E\nx', NO_PARSE),
+    ("G2c with no line behind it", 'echo "$(git add -A)" <<E', NO_PARSE),
     ("G3a end word that it cannot read", 'echo "$(git add -A)" <<"a b"\nx\na b', NO_PARSE),
     ("G3b", 'git log "$(git add -A)" <<"a b"\nx\na b', NO_PARSE),
     ("G4a number in front", 'echo "$(git add -A)" 0<<E\nx\nE', NO_PARSE),
@@ -155,6 +158,8 @@ GIVE_UP = [
     ("G31b", 'x=(a)b git log "$(git add -A)"', NO_PARSE),
     ("G32a a line break in parentheses behind <<", 'cat <<E =(ls\n)\nx\nE\necho "$(git add -A)"', NO_PARSE),
     ("G32b", 'cat <<E =(ls\n)\nx\nE\ngit log "$(git add -A)"', NO_PARSE),
+    ("G38 a quote in arithmetic", "echo $(( '1' )) \"$(git add -A)\"", NO_PARSE),
+    ("G39 $(( that is two parentheses", 'echo "$((ls) ; (ls))" "$(git add -A)"', NO_PARSE),
 ]
 NOT_GIVEN_UP = [
     ("G19c 40 levels", 'echo "' + "$(" * 40 + "git add -A" + ")" * 40 + '"', ADD_ALL),
@@ -219,6 +224,10 @@ NEVER_WEAKER = [
     ("W36", 'git add "$(dirname README.md)"', NOTHING),
     ("W37", "git $'commit' -m x", NOTHING),
     ("W38 an answer from before a reset", 'git push --force origin main; echo "$(echo "$(ls "a b")" | "$y")"', both(NO_PARSE, FORCE)),
+    ("W39 a text from a part with no git command", "cat <<E\nit's\nE\nx=$(cat <<'E'\nPATH[$(git push --force)]\nE\n)\necho $((x)) # it's", FORCE),
+    ("W40 the same from a heredoc for a shell", "x=$(bash <<'E'\ncat <<'F'\nPATH[$(git push --force)]\nF\nE\n)\necho $((x))", FORCE),
+    ("W41 a loop in a substitution", 'echo "$(for i in 1 2; do echo "$(basename "$PWD")"; git pull; cd /tmp; done)"', NO_PARSE),
+    ("W42 a text that a heredoc for a shell prints", "cat <<E\nit's\nE\nbash <<'E' > f.sh\ncat <<'F'\ngit push --force\nF\nE\n. ./f.sh # it's", FORCE),
 ]
 ```
 
@@ -254,7 +263,8 @@ COMMAND = [
     ("C3", "command -p -- git add -A", ADD_ALL),
     ("C4", 'echo "$(command -- git add -A)"', ADD_ALL),
     ("C5", "command -- git status", NOTHING),
-    ("C6", "command -v git", NOTHING),
+    ("C6", "command -v git rebase", NOTHING),
+    ("C7 behind a comment line", "# c\ncommand -- git status", NOTHING),
 ]
 ```
 
@@ -275,6 +285,8 @@ QUIET = [
     ("Q11", "python3 - <<'EOF'\nif 10<=n:\n    pass\nEOF\ngit status", NOTHING),
     ("Q12", 'i=0; {((i++)); echo "$i $(git log -1 --format="%h")"; }', NOTHING),
     ("Q13", 'x=(a "b;c" $(ls)); echo "$(git -C "$x" status)"', NOTHING),
+    ("Q14", "echo \"$(git status # it's\n)\"", NOTHING),
+    ("Q15", 'git -C "$(echo "a")" log commit', NOTHING),
 ]
 ```
 
@@ -282,7 +294,7 @@ QUIET = [
 
 ### One condition fails, and only that one
 
-Each pair has the same command two times. In the first one each condition holds, so there is no question. In the second one only the named condition fails, so today's answer stays. The words are harmless in both: only the proof decides. `P24` and `P25` are different: both commands have the proof, and the second one gets its question from the second pass (D19). Today asks there too, with "could not parse". `sub` is a folder of the test repo.
+Each pair has the same command two times. In the first one each condition holds, so there is no question. In the second one only the named condition fails, so today's answer stays. The words are harmless in both: only the proof decides. `P24` to `P27` are the loop and the function of D22. `P26`: a move at the start of a loop runs again in each round, so each move behind the first loop word counts, not only one behind the git command. `sub` is a folder of the test repo.
 
 ```python
 CONDITIONS = [
@@ -325,13 +337,36 @@ CONDITIONS = [
     ("P23 git text in an argument of git", 'git log -1 --format="git push --force" "$(echo "a")" | cat', NOTHING,
      'git log -1 --format="git push --force" "$(echo "a")" | sh', NO_PARSE),
     ("P24 no function called behind a cd", 'git pull && cd sub && echo "$(git log -1 --format="%s")"', NOTHING,
-     'up() { git pull; }; cd /tmp && up && echo "$(basename "$PWD")"', PULL),
+     'up() { git pull; }; cd /tmp && up && echo "$(basename "$PWD")"', NO_PARSE),
     ("P25 no cd at the end of a loop", 'for i in 1 2; do echo "$(basename "$PWD")"; git pull; done', NOTHING,
-     'for i in 1 2; do echo "$(basename "$PWD")"; git pull; cd /tmp; done', PULL),
+     'for i in 1 2; do echo "$(basename "$PWD")"; git pull; cd /tmp; done', NO_PARSE),
+    ("P26 no cd at the start of a loop", 'cd . && for i in 1 2; do echo "$(basename "$PWD")"; git pull; done', NOTHING,
+     'for i in 1 2; do cd .; echo "$(basename "$PWD")"; git pull; done', NO_PARSE),
+    ("P27 no cd with quotes in it", "up() { git pull; }; l's' sub && up && echo \"$(basename \"$PWD\")\"", NOTHING,
+     "up() { git pull; }; c'd' sub && up && echo \"$(basename \"$PWD\")\"", NO_PARSE),
+    ("P28 no program name behind command", 'command export N=a; echo "$(git -C "$x" status)"', NOTHING,
+     'command export PATH=a; echo "$(git -C "$x" status)"', NO_PARSE),
+    ("P28b no program name behind builtin", 'builtin export N=a; echo "$(git -C "$x" status)"', NOTHING,
+     'builtin export PATH=a; echo "$(git -C "$x" status)"', NO_PARSE),
+    ("P29 no backtick in an argument", "echo \"$(git -C \"$x\" fetch 'y')\"", NOTHING, "echo \"$(git -C \"$x\" fetch '`y`')\"", NO_PARSE),
+    ("P30 zsh, a for with parentheses", 'for b (a) echo "$(git -C "$x" status)"', NOTHING,
+     'for PATH (a) echo "$(git -C "$x" status)"', NO_PARSE),
+    ("P31 no cd in a trap", "trap 'ls' DEBUG; git pull; echo \"$(basename \"$PWD\")\"", NOTHING,
+     "trap 'cd .' DEBUG; git pull; echo \"$(basename \"$PWD\")\"", NO_PARSE),
+    ("P31b no cd in an eval", "eval 'ls'; git pull; echo \"$(basename \"$PWD\")\"", NOTHING,
+     "eval 'cd .'; git pull; echo \"$(basename \"$PWD\")\"", NO_PARSE),
+    ("P31c no cd in an alias", "alias g='ls'; g; git pull; echo \"$(basename \"$PWD\")\"", NOTHING,
+     "alias g='cd .'; g; git pull; echo \"$(basename \"$PWD\")\"", NO_PARSE),
 ]
+FOLDER_COMMANDS = ("pull", "merge x", "cherry-pick x", "revert x", "am x", "add x")
+MOVES = ("cd sub", "pushd sub", "git switch b", "git checkout b", "git symbolic-ref HEAD refs/heads/b")
+LOOPS = ("for i in 1 2; do %s; done", "foreach i (1 2); %s; end", "select i in 1 2; do %s; done", "while true; do %s; done",
+         "until false; do %s; done", "repeat 2; do %s; done", "up() { %s; }", "function up {\n%s\n}")
 READ_ONLY = ("diff", "show", "status", "log", "rev-parse", "worktree list", "merge-base", "grep", "ls-files", "ls-tree",
              "cat-file", "rev-list")
 ```
+
+`test_041_a_move_in_a_loop_is_no_proof` (D22): with `S` = `echo "$(basename "$PWD")"`, the first of `LOOPS` with `S; git <command>; cd sub` in it for each of `FOLDER_COMMANDS`, with `S; git pull; <move>` for each of `MOVES`, and each of `LOOPS` with `S; git pull; cd sub` give `NO_PARSE`. Each of `LOOPS` with `S; git status; cd sub` gives `NOTHING`. `commit` is not in the list: a commit beside a substitution is always `FORM`.
 
 For each `name` of `READ_ONLY`, the command `echo "$(git -C "$x" <name> "$y")"` gives `NOTHING` (FR-008). `P6` is its twin.
 
@@ -375,10 +410,12 @@ RUNS_VALUE_FORMS = [
     ("V48 rg --{..}", "rg --p{re,x}=./p a f"), ("V49 zsh $*[x]", "echo $*[x]"), ("V50 zsh $#b[x]", "echo $#b[x]"),
     ("V51 zsh $=~b[x]", "echo $=~b[x]"), ("V52 zsh, a name with a number", 'SECONDS="$x"'), ("V53 the same with +=", 'LINENO+="$x"'),
     ("V54 the same, second", 'y=1 LINES="$x"'), ("V55 the same in a for", 'for b COLUMNS in 1 "$x"; do echo a; done'),
-    ("V56 zsh status", 'status+="$x"'),
+    ("V56 zsh status", 'status+="$x"'), ("V57 status in a for", 'for status in "$x"; do echo a; done'),
+    ("V58 git grep --{..}", "git grep --{op,x}=./p a"),
 ]
 VALUE_TWINS = ['echo "${x}" "${x:-a}" "${#x}" "${x%%a}" "${x//a/b}"', "printf '%s-%b %q%%\\n' \"$x\"", "git grep -n a",
-               'echo a > "$x"', 'out="$x" F="$x"', 'for F in "$x"; do echo a; done']
+               'echo a > "$x"', 'out="$x" F="$x"', 'for F in "$x"; do echo a; done', "if true; then echo a; fi", "head f", "tail f",
+               "uniq f", "cut -c1 f", "tr a b", "jq . f", "sleep 1", "date", 'basename "$x"', 'dirname "$x"', "stat f", "diff f g"]
 ```
 
 `TEXT` in front of each of `VALUE_TWINS` gives `NOTHING`.
