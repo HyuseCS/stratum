@@ -91,6 +91,8 @@ Each fact below was run on 2026-12-26 or 2026-12-27: `bash` 5.3.20, `zsh` 5.9.3,
 
 - K11. A heredoc for a reader that the pattern for a shell word does not know: `$SHELL <<E`, `sudo su <<E`, or `python` that calls a shell. A git command that stands plain in the text still asks. One inside `"$(...)"` does not, as today.
 
+- K12. `zsh` forms that change a program or the folder in a way the guard does not know: `aliases=(ls 'git push')`, `galiases=(...)`, `commands=(cat /usr/bin/sh)`, `chdir /tmp`, `if (( 1 )) cd /tmp`. The new guard gives no question when the rest is proven. Today asks only because it cannot parse the command. Same kind as D15: nobody writes them by accident.
+
 K2 and K3 get a `ponytail:` comment in the code.
 
 ## R6. The proof as a step in front

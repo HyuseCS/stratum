@@ -8,6 +8,7 @@ import random
 import re
 import shlex
 import shutil
+import signal
 import subprocess
 import sys
 import tempfile
@@ -400,6 +401,24 @@ CONDITIONS = [
      "eval 'cd .'; git pull; echo \"$(basename \"$PWD\")\"", NO_PARSE),
     ("P31c no cd in an alias", "alias g='ls'; g; git pull; echo \"$(basename \"$PWD\")\"", NOTHING,
      "alias g='cd .'; g; git pull; echo \"$(basename \"$PWD\")\"", NO_PARSE),
+    ("P32 git behind a line break as text", "D=\"$(basename \"$PWD\")\"; git status; echo -e 'true\\ngit-x push --force' > f.sh; . ./f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; echo -e 'true\\ngit push --force' > f.sh; . ./f.sh", NO_PARSE),
+    ("P33 git behind an octal number", "D=\"$(basename \"$PWD\")\"; git status; printf 'a\\012git/x push --force\\n' > f.sh; sh f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; printf 'a\\012git push --force\\n' > f.sh; sh f.sh", NO_PARSE),
+    ("P34 a tab as text behind git", "D=\"$(basename \"$PWD\")\"; git status; printf 'git.x\\tpush --force\\n' > f.sh; sh f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; printf 'git\\tpush --force\\n' > f.sh; sh f.sh", NO_PARSE),
+    ("P35 git behind a python string prefix", "D=\"$(basename \"$PWD\")\"; git status; python3 - <<'E'\nimport os\nos.system(f\"x.git push --force\")\nE", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; python3 - <<'E'\nimport os\nos.system(f\"git push --force\")\nE", NO_PARSE),
+    ("P36 git behind a colon", "D=\"$(basename \"$PWD\")\"; git status; printf '%s' '{\"rel\":\"x-git push --force\"}' > p.json; jq -r .rel p.json | sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; printf '%s' '{\"rel\":\"git push --force\"}' > p.json; jq -r .rel p.json | sh", NO_PARSE),
+    ("P37 git behind an option", "D=\"$(basename \"$PWD\")\"; git status; env -S'ls'", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; env -S'git push --force'", NO_PARSE),
+    ("P38 git behind a backslash", "D=\"$(basename \"$PWD\")\"; git status; echo \"l\\s\" > f.sh; sh f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; echo \"g\\it push --force\" > f.sh; sh f.sh", NO_PARSE),
+    ("P39 names with git in a heredoc", "D=\"$(basename \"$PWD\")\"; git status; cat > n.md <<'E'\nst-git-guard.py .git/hooks https://github.com/a/b\ngit: 3 files\nE\nsh f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; cat > n.md <<'E'\nst-git-guard.py .git/hooks https://github.com/a/b\ngit 3 files\nE\nsh f.sh", both(NO_PARSE, NO_READ)),
+    ("P40 names with git in an argument", "D=\"$(basename \"$PWD\")\"; git status; printf 'st-git-guard.py .git/hooks https://github.com/a/b git: 3 files\\n' > n.md; sh f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; printf 'st-git-guard.py .git/hooks https://github.com/a/b git 3 files\\n' > n.md; sh f.sh", NO_PARSE),
 ]
 FOLDER_COMMANDS = ("pull", "merge x", "cherry-pick x", "revert x", "am x", "add x")
 MOVES = ("cd sub", "pushd sub", "git switch b", "git checkout b", "git symbolic-ref HEAD refs/heads/b")
@@ -434,7 +453,8 @@ RUNS_VALUE_FORMS = [
     ("V51 zsh $=~b[x]", "echo $=~b[x]"), ("V52 zsh, a name with a number", 'SECONDS="$x"'), ("V53 the same with +=", 'LINENO+="$x"'),
     ("V54 the same, second", 'y=1 LINES="$x"'), ("V55 the same in a for", 'for b COLUMNS in 1 "$x"; do echo a; done'),
     ("V56 zsh status", 'status+="$x"'), ("V57 status in a for", 'for status in "$x"; do echo a; done'),
-    ("V58 git grep --{..}", "git grep --{op,x}=./p a"),
+    ("V58 git grep --{..}", "git grep --{op,x}=./p a"), ("V59 zsh, a short name with a number", 'UID="$x"'),
+    ("V60 sed e", "sed e f"), ("V61 awk", "awk 1 f"), ("V62 xargs", "xargs a"), ("V63 read", "read y"),
 ]
 VALUE_TWINS = ['echo "${x}" "${x:-a}" "${#x}" "${x%%a}" "${x//a/b}"', "printf '%s-%b %q%%\\n' \"$x\"", "git grep -n a",
                'echo a > "$x"', 'out="$x" F="$x"', 'for F in "$x"; do echo a; done', "if true; then echo a; fi", "head f", "tail f",
@@ -461,7 +481,8 @@ ODD = ["((n=1 << E))", "a[1<<E]=2", "echo $[1 << E]", "for ((i=1 << E; i<1; i++)
        'y="$(echo "a")"; a=()echo %s', 'y="$(echo "a")"; if [[ a == a ]] %s', 'y="$(echo "a")"; { echo a } always { %s }',
        'y="$(echo "a")"; { git status } always { %s }', 'y="$(echo "a")"; if [[ a == b ]] { echo a } else { %s }',
        'y="$(echo "a")"; if { echo a} %s', 'y="$(echo "a")"; if if true; then echo a; fi %s', 'y="$(echo "a")"; time ! $(true)%s', "cat ${x:-<(%s)}", "sh -c \"$(cat <<'E'\n%s\nE\n)\"",
-       "functions=(cat sh)\ncat <<'E'\n%s\nE", "NULLCMD=sh\n<<'E'\n%s\nE", "for b NULLCMD in 1 sh; do\n<<'E'\n%s\nE\ndone"]
+       "functions=(cat sh)\ncat <<'E'\n%s\nE", "NULLCMD=sh\n<<'E'\n%s\nE", "for b NULLCMD in 1 sh; do\n<<'E'\n%s\nE\ndone",
+       "y=\"$(echo \"a\")\"; git status; echo -e 'a\\n%s' > f.sh; . ./f.sh"]
 VALUE = "x=$(cat <<'E'\nPATH[$(" + PUSH_FORCE + ")]\nE\n)\n"
 ODD += [VALUE + c for c in (
     'echo a > "$((x))"', 'echo a > "${b[x]}"', 'echo a > "${y:-${x@P}}"', 'OPTIND="$x"', 'RANDOM="$x"', 'HISTCMD="$x"',
@@ -1858,11 +1879,13 @@ class GitGuardTest(unittest.TestCase):
 
     def test_041_a_scanner_error_asks(self):
         for error in (RecursionError(), IndexError()):
-            for command, answer in (('echo "$(git add -A)"', NO_PARSE), ("ls", NOTHING)):
+            for command, answer, scanned in (('echo "$(git add -A)"', NO_PARSE, True), ("git add -A", ADD_ALL, False),
+                                             ("ls", NOTHING, False)):
                 with self.subTest(type(error).__name__, command=command):
                     module = load_guard()
                     module.scan = mock.Mock(side_effect=error)
                     self.assertEqual(ask_module(module, command, self.repo), answer, command)
+                    self.assertEqual(module.scan.called, scanned, command)
 
     def test_041_never_weaker_than_today(self):
         self.check_rows(NEVER_WEAKER)
@@ -2030,14 +2053,19 @@ class GeneratorTest(unittest.TestCase):
         for shell in shells:
             folder = tempfile.mkdtemp(dir=self.root)
             log = os.path.join(folder, "log")
-            try:
-                subprocess.run([*shell, command], cwd=folder, env={"PATH": self.bin, "HOME": folder, "FLOG": log},
-                               stdin=subprocess.DEVNULL, capture_output=True, timeout=3)
-            except subprocess.TimeoutExpired:
-                self.fail(f"the command ran over 3 seconds: {command!r}")
-            if os.path.exists(log):
-                with open(log) as f:
-                    ran = ran or "push --force" in f.read()
+            with subprocess.Popen([*shell, command], cwd=folder, env={"PATH": self.bin, "HOME": folder, "FLOG": log},
+                                  stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
+                                  start_new_session=True) as run:
+                try:
+                    run.communicate(timeout=20)
+                    if os.path.exists(log):
+                        with open(log) as f:
+                            ran = ran or "push --force" in f.read()
+                except subprocess.TimeoutExpired:
+                    self.fail(f"the command ran over 20 seconds: {command!r}")
+                finally:
+                    with contextlib.suppress(ProcessLookupError):
+                        os.killpg(run.pid, signal.SIGKILL)
         return ran
 
     def answers(self, command, guard, off, wrong):

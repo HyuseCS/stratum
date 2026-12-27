@@ -767,13 +767,17 @@ def scan(s, i=0, depth=0, close=""):
     return (s[first:i], commands + [[":", *targets]], subs, docs), i + len(close)
 
 
+def names_git(text):
+    return re.search(r"(?<![.-])git(?![\w.:/-])", text + " " + text.translate(UNQUOTE))
+
+
 def proven(part):
     git_text = can_run = False
     parts = [part]
     for _, commands, subs, docs in parts:
         parts += subs
         # ponytail: a heredoc that writes a git hook or git config is only text here, refuse the proof if agents write one
-        git_text = git_text or any(GIT_WORD.search(doc.translate(UNQUOTE)) for doc in docs)
+        git_text = git_text or any(map(names_git, docs))
         for seg in commands:
             words = seg[next((n for n, w in enumerate(seg) if w not in LEAD), len(seg)):]
             line = " ".join(re.sub(r"\s", "_", w) for w in words)
@@ -800,7 +804,7 @@ def proven(part):
                 can_run = True
             if RUNS_VALUE.search(line):
                 can_run = True
-            if GIT_WORD.search(MARK.sub(" ", " ".join(args)).translate(UNQUOTE)):
+            if names_git(" ".join(args)):
                 git_text = True
     if git_text and can_run:
         return False
@@ -1006,7 +1010,7 @@ def main():
 
     joined, parsed = JOIN.sub(r"\1", command), True
     git_word = any(GIT_WORD.search(t.translate(UNQUOTE)) for t in (command, joined))
-    (attempt if git_word else read)(command)
+    (attempt if git_word and ("<<" in joined or SUBSTITUTION.search(joined)) else read)(command)
     if unjudgeable is None:
         if git_word:
             note("ask", f"The git guard could not load hooks/st-approve.py ({LOAD_ERROR}). "

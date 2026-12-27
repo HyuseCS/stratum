@@ -173,7 +173,7 @@ NOT_GIVEN_UP = [
 ]
 ```
 
-`G22`, an error of the scanner: a test loads the guard as a module ([generator.md](generator.md), G1 step 1), sets `module.scan` to a `mock.Mock(side_effect=error)`, and gives it `echo "$(git add -A)"`. For `RecursionError()` and for `IndexError()` the answer is `NO_PARSE`, and for the command `ls` it is `NOTHING`, because the scanner does not run (FR-002).
+`G22`, an error of the scanner: a test loads the guard as a module ([generator.md](generator.md), G1 step 1), sets `module.scan` to a `mock.Mock(side_effect=error)`, and gives it `echo "$(git add -A)"`. For `RecursionError()` and for `IndexError()` the answer is `NO_PARSE`, and for the command `ls` it is `NOTHING`, because the scanner does not run (FR-002). For `git add -A` it is `ADD_ALL`, and the scanner does not run there either: no substitution and no `<<` (D23, FR-013).
 
 `G24` gives up too, but it has no substitution, so today's answer stays (FR-009). `G20` is a rule of this plan (research R4).
 
@@ -294,7 +294,7 @@ QUIET = [
 
 ### One condition fails, and only that one
 
-Each pair has the same command two times. In the first one each condition holds, so there is no question. In the second one only the named condition fails, so today's answer stays. The words are harmless in both: only the proof decides. `P24` to `P27` are the loop and the function of D22. `P26`: a move at the start of a loop runs again in each round, so each move behind the first loop word counts, not only one behind the git command. `sub` is a folder of the test repo.
+Each pair has the same command two times. In the first one each condition holds, so there is no question. In the second one only the named condition fails, so today's answer stays. The words are harmless in both: only the proof decides. `P24` to `P27` are the loop and the function of D22. `P26`: a move at the start of a loop runs again in each round, so each move behind the first loop word counts, not only one behind the git command. `P32` to `P40`: a text that names git behind a character that the pattern for a git command does not take, and names that only have `git` in them (D23). `sub` is a folder of the test repo.
 
 ```python
 CONDITIONS = [
@@ -357,6 +357,24 @@ CONDITIONS = [
      "eval 'cd .'; git pull; echo \"$(basename \"$PWD\")\"", NO_PARSE),
     ("P31c no cd in an alias", "alias g='ls'; g; git pull; echo \"$(basename \"$PWD\")\"", NOTHING,
      "alias g='cd .'; g; git pull; echo \"$(basename \"$PWD\")\"", NO_PARSE),
+    ("P32 git behind a line break as text", "D=\"$(basename \"$PWD\")\"; git status; echo -e 'true\\ngit-x push --force' > f.sh; . ./f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; echo -e 'true\\ngit push --force' > f.sh; . ./f.sh", NO_PARSE),
+    ("P33 git behind an octal number", "D=\"$(basename \"$PWD\")\"; git status; printf 'a\\012git/x push --force\\n' > f.sh; sh f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; printf 'a\\012git push --force\\n' > f.sh; sh f.sh", NO_PARSE),
+    ("P34 a tab as text behind git", "D=\"$(basename \"$PWD\")\"; git status; printf 'git.x\\tpush --force\\n' > f.sh; sh f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; printf 'git\\tpush --force\\n' > f.sh; sh f.sh", NO_PARSE),
+    ("P35 git behind a python string prefix", "D=\"$(basename \"$PWD\")\"; git status; python3 - <<'E'\nimport os\nos.system(f\"x.git push --force\")\nE", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; python3 - <<'E'\nimport os\nos.system(f\"git push --force\")\nE", NO_PARSE),
+    ("P36 git behind a colon", "D=\"$(basename \"$PWD\")\"; git status; printf '%s' '{\"rel\":\"x-git push --force\"}' > p.json; jq -r .rel p.json | sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; printf '%s' '{\"rel\":\"git push --force\"}' > p.json; jq -r .rel p.json | sh", NO_PARSE),
+    ("P37 git behind an option", "D=\"$(basename \"$PWD\")\"; git status; env -S'ls'", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; env -S'git push --force'", NO_PARSE),
+    ("P38 git behind a backslash", "D=\"$(basename \"$PWD\")\"; git status; echo \"l\\s\" > f.sh; sh f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; echo \"g\\it push --force\" > f.sh; sh f.sh", NO_PARSE),
+    ("P39 names with git in a heredoc", "D=\"$(basename \"$PWD\")\"; git status; cat > n.md <<'E'\nst-git-guard.py .git/hooks https://github.com/a/b\ngit: 3 files\nE\nsh f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; cat > n.md <<'E'\nst-git-guard.py .git/hooks https://github.com/a/b\ngit 3 files\nE\nsh f.sh", both(NO_PARSE, NO_READ)),
+    ("P40 names with git in an argument", "D=\"$(basename \"$PWD\")\"; git status; printf 'st-git-guard.py .git/hooks https://github.com/a/b git: 3 files\\n' > n.md; sh f.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; printf 'st-git-guard.py .git/hooks https://github.com/a/b git 3 files\\n' > n.md; sh f.sh", NO_PARSE),
 ]
 FOLDER_COMMANDS = ("pull", "merge x", "cherry-pick x", "revert x", "am x", "add x")
 MOVES = ("cd sub", "pushd sub", "git switch b", "git checkout b", "git symbolic-ref HEAD refs/heads/b")
@@ -411,7 +429,8 @@ RUNS_VALUE_FORMS = [
     ("V51 zsh $=~b[x]", "echo $=~b[x]"), ("V52 zsh, a name with a number", 'SECONDS="$x"'), ("V53 the same with +=", 'LINENO+="$x"'),
     ("V54 the same, second", 'y=1 LINES="$x"'), ("V55 the same in a for", 'for b COLUMNS in 1 "$x"; do echo a; done'),
     ("V56 zsh status", 'status+="$x"'), ("V57 status in a for", 'for status in "$x"; do echo a; done'),
-    ("V58 git grep --{..}", "git grep --{op,x}=./p a"),
+    ("V58 git grep --{..}", "git grep --{op,x}=./p a"), ("V59 zsh, a short name with a number", 'UID="$x"'),
+    ("V60 sed e", "sed e f"), ("V61 awk", "awk 1 f"), ("V62 xargs", "xargs a"), ("V63 read", "read y"),
 ]
 VALUE_TWINS = ['echo "${x}" "${x:-a}" "${#x}" "${x%%a}" "${x//a/b}"', "printf '%s-%b %q%%\\n' \"$x\"", "git grep -n a",
                'echo a > "$x"', 'out="$x" F="$x"', 'for F in "$x"; do echo a; done', "if true; then echo a; fi", "head f", "tail f",
