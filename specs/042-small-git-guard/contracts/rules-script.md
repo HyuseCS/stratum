@@ -16,7 +16,7 @@ Python 3 standard library. The hook and `st-update.sh` run it with `python3 -I`.
 
 A wanted ask rule is there when it stands in `ask` or in `deny`. A wanted deny rule is there only in `deny`.
 
-**Main checkout**: the first line of `git worktree list --porcelain`, as `scripts/st-update.sh` does. No git repo: the folder itself.
+**Main checkout**: the first line of `git worktree list --porcelain` when that folder holds a `.git`, else (submodule, bare repo) the top of the checkout. No git repo: the folder itself.
 
 **Settings that count for a folder** (research, F5): `<folder>/.claude/settings.json`, `<main checkout>/.claude/settings.local.json` and `<config folder>/settings.json`. The config folder is `$CLAUDE_CONFIG_DIR`, else `~/.claude`. A file that is missing or cannot be read gives no rules.
 

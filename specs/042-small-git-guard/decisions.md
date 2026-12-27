@@ -46,3 +46,7 @@ After the check of the plan by five agents and Codex (2026-12-28):
 - S24: A push of a tag whose name starts with `v` and has a dot (`v1.0.0`) asks, because it names no branch (D32). Three more ask patterns, tested live: `git push* v*.*`, `git push* tag *` and `git push*/tags/*`. The list now has 41 patterns, which make 79 rules. A tag with another name, such as `1.0.0`, `v2` or `release-5`, looks like a branch and runs: known gap. A branch such as `v2.1-fix` or `vendor.update` asks.
 - S25: `git merge`, `git pull`, `git cherry-pick`, `git revert` and `git am` in another folder or on another branch, `git branch -f` and `-M`, and `git fetch a:b` ask no more. D31 has no rule for them, and D29 keeps only commit checks in the hook. Auto mode judges them.
 - S26: The plugin options other than `commit` have no effect after the update. `/stratum:st-update`, README and the text of the PR say so, but no question comes for values that stand only in the user settings, because Stratum never writes there.
+
+During the build (2026-12-28):
+
+- S27: In a git submodule and in a worktree of a bare repo, "only this machine" writes the local file of the checkout itself. A live test showed that Claude Code reads that one, and not a file in the git folder. `/stratum:st-update` does not know such a checkout as a Stratum project, as before.

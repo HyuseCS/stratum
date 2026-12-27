@@ -433,6 +433,21 @@ class GitRulesTest(unittest.TestCase):
         self.assertFalse(os.path.exists(project_file(main)))
         self.assertEqual(self.check(wt), "")
 
+        sup = self.make_repo("super")
+        self.git(sup, "-c", "protocol.file.allow=always", "submodule", "add", "-q", main, "sub")
+        bare = self.make_origin("bare")
+        linked = self.make_worktree(bare, "bare-wt")
+        for folder, gitdir in ((os.path.join(sup, "sub"), os.path.join(sup, ".git", "modules", "sub")),
+                               (linked, bare)):
+            with self.subTest(folder=folder):
+                r = self.run_rules("add", folder, "local")
+                self.assertEqual(r.returncode, 0, r.stderr)
+                self.assertFalse(os.path.exists(os.path.join(gitdir, ".claude")))
+                perms = read_json(local_file(folder))["permissions"]
+                self.assertEqual(sorted(perms["deny"]), kind_list(rules, "deny"))
+                self.assertEqual(sorted(perms["ask"]), kind_list(rules, "ask"))
+                self.assertEqual(self.check(folder), "")
+
     def test_rs13_add_keep(self):
         self.require_script()
         rules = wanted()
@@ -496,6 +511,20 @@ class GitRulesTest(unittest.TestCase):
         self.assertIn(".claude/settings.json", r.stderr)
         self.assertEqual(Path(self.user_file()).read_bytes(), before)
         self.assertEqual(os.listdir(self.config), ["settings.json"])
+
+        outside = os.path.join(self.folder("elsewhere"), "other.json")
+        write_json(outside, {"env": {"KEEP": "1"}})
+        before = Path(outside).read_bytes()
+        away = self.make_repo("away")
+        os.makedirs(os.path.dirname(project_file(away)))
+        os.symlink(outside, project_file(away))
+        r = self.run_rules("add", away, "project")
+        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
+        self.assertIn("skip:", r.stderr)
+        self.assertIn(".claude/settings.json", r.stderr)
+        self.assertEqual(Path(outside).read_bytes(), before)
+        self.assertEqual(os.listdir(os.path.dirname(outside)), ["other.json"])
+        self.assertTrue(os.path.islink(project_file(away)))
 
         top = self.make_repo("top")
         self.home = top
