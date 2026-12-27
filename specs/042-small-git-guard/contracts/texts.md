@@ -22,7 +22,7 @@ A text in a code span is a pin: the file holds these words one time. The new row
 - Step 1: the rows `git-rules` and `git-old` count as rows that are not current.
 - Step 3, before the OK question, because nothing may change before the answers (FR-010):
   - `git-old` row: show each old value and what it stopped. Ask: keep them as built-in rules, or take the short list.
-  - `git-rules` row that is `new`, or the answer "keep": show the two lists as st-init step 3 does, and say: `Plugin options other than commit, and old settings in the guard file of a linked worktree, have no effect now. Reset, clean, discard, branch delete and worktree delete ask no more. Say so if you want rules for them.` Ask one time where the rules go: project file, only this machine, or no. Name each folder with `only local` in its detail and the reason: the project file there gets nothing.
+  - `git-rules` row that is `new`, or the answer "keep": show the two lists as st-init step 3 does, and say: `Plugin options other than commit, and old settings in the guard file of a linked worktree, have no effect now. Reset, clean, discard, branch delete and worktree delete ask no more, except the ones you keep.` Ask one time where the rules go: project file, only this machine, or no. Name each folder with `only local` in its detail and the reason: the project file there gets nothing.
   - No answer: stop, nothing changed.
 - Step 6: these rows have no `fix`. With "keep", put `keep` at the end of each `add`.
   - Project file: `python3 <plugin root>/scripts/st-rules.py add '<folder>' project` for each checkout with no `only local` that has a `new` row, and with "keep" for each checkout with no `only local`. A checkout with `only local`: a line in the report.

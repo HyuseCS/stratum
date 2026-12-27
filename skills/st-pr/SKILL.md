@@ -85,7 +85,7 @@ An open PR that the push updates is no draft and has an `autoMergeRequest`: say 
 Show too:
 - "Approve covers until the loop ends: the reviews by outside services (OpenAI, CodeRabbit), the fix commits, the fix pushes to this branch, the correction of the PR text where a fix made it false, one new run of a failed check, marking the PR ready when CI passes (also a PR that is a draft now), and a merge of its base into this branch when they conflict. The loop never merges the PR."
 - The `reviews` and `ci fixes` lines of `bash <plugin root>/scripts/st-pr-loop.sh show <n>` (a new PR: no `<n>`), for example "3 of 5 reviews used".
-- The commit mode and the push mode as `/stratum:st-status` step 3 reads them, with the prompts they still cause. Read the guard file with the Read tool, not with Bash.
+- The commit setting as `/stratum:st-status` step 3 reads it, with the prompts it still causes. Read the guard file with the Read tool, not with Bash.
 
 Then ask one question: **Approve**, **Revise**, or
 **Abort**. Revise goes back to the step the objection points to. On no answer, leave the file,

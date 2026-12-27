@@ -91,7 +91,7 @@ Release status: the state of the feature's branch at Close, for example "not mer
 - Edit product code, tests, `.stratum/constitution.md`, `.stratum/` state, or plugin files.
 - Exception: you may write `.stratum/lessons.md` (step 3). No other `.stratum/` file.
 - Write or change a file through Bash (a heredoc, or an echo or printf redirect). Use the Write
-  or Edit tool. The git guard reads Bash text and stops on git words it cannot parse.
+  or Edit tool.
 - Run `git add` or `git commit`.
 
 ## Report

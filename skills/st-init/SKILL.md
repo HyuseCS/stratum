@@ -14,13 +14,22 @@ overwrite an existing file; report it and move on.
    Yes: write the empty file `.stratum/commit-standard`. It is committed. No: write nothing. Say how to change it later: add or delete the file.
 2. **Git ignore.** Run `bash <plugin root>/scripts/st-update.sh items`. For each row with the
    first field ignore, ensure `.gitignore` has the second field as a line.
-3. **Git guard.** If `.stratum/git-guard.json` is missing, ask the user in one question: guard
-   modes per repo (recommended) or the global plugin options? Per repo: write
-   `.stratum/git-guard.json` with all nine keys (`commit`, `worktree_remove`, `worktree_prune`,
-   `branch_delete`, `reset_hard`, `clean`, `discard`, `force_push`, `push`) set to `ask`, and tell
-   the user to change any to `auto` or `deny`. Say that `push` takes only `auto` or `ask`, and that
-   `auto` covers each push of the checked-out feature branch, also with no PR. Global: write
-   nothing; the modes come from `/plugin config`.
+3. **Git guard.** Two parts.
+   **Commit setting.** If `.stratum/git-guard.json` is missing, ask the user in one question: a
+   commit setting for this repo (recommended) or the global plugin option? Per repo: write
+   `.stratum/git-guard.json` as `{"commit": "ask"}`, and tell the user to change it to `auto` or
+   `deny`. Global: write nothing; the setting comes from `/plugin config`.
+   **Git rules.** Run `python3 <plugin root>/scripts/st-rules.py show '<project root>'`. No `deny`
+   and no `ask` line comes out: the rules are complete, ask nothing. Else show the `deny` and `ask`
+   lists of `<plugin root>/templates/git-rules.json` in plain words: what is refused, such as
+   `git add -A`, and what asks first, such as a push to main. Then ask one question, where the rules
+   go: the project file (`.claude/settings.json`, recommended: the whole team, through git),
+   only this machine (`.claude/settings.local.json`: all worktrees, and sessions that start in a
+   subfolder), or no? No: write nothing.
+   Project file: `python3 <plugin root>/scripts/st-rules.py add '<project root>' project`.
+   This machine: `python3 <plugin root>/scripts/st-rules.py add '<project root>' local`.
+   Exit 3 prints `skip: <reason>` and writes nothing: name the reason in the report.
+   An `old` line comes out: tell the user that `/stratum:st-update` asks about it.
 4. **Models.** If `.stratum/models.json` exists, skip this step and change nothing. Else ask one
    question: "Change the model or effort for any agent?" (default no).
    No: write no `.stratum/models.json`; every agent keeps the model and effort of its agent file.

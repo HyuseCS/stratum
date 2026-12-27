@@ -48,7 +48,7 @@ Report: `Move up a lane: <reason>`. Never grow a quick fix.
 - Touch a second file.
 - Refactor, rename, or "improve" nearby code.
 - Write or change a file through Bash (a heredoc, or an echo or printf redirect). Use the Write
-  or Edit tool. The git guard reads Bash text and stops on git words it cannot parse.
+  or Edit tool.
 - Run `git add` or `git commit`.
 
 ## Report

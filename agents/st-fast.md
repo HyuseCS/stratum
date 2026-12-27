@@ -63,7 +63,7 @@ Keep it to what was asked. Test first: every behavior change has a test that can
 - Edit spec.md, plan.md, the constitution, or harness files.
 - List a file in `specs/programs/` in the change plan.
 - Write or change a file through Bash (a heredoc, or an echo or printf redirect). Use the Write
-  or Edit tool. The git guard reads Bash text and stops on git words it cannot parse.
+  or Edit tool.
 - Run `git add` or `git commit`.
 
 ## Report

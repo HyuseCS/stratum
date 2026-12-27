@@ -15,6 +15,7 @@ script and to git (folder, kind, name, paths, message).
    An `outdated` `figcraft-app` row: ask one question, "Update FigCraft <installed> to the supported <supported>?". Yes: give the command of the Install line of `<plugin root>/skills/st-design/design-tool.md` for this machine: the first of `pacman`, `apt-get` and `dnf` that `command -v` finds, with `<arch>` from `uname -m`. Never run it. None of the three found: give the release page of the Install line.
    A `design-move` row: run the Design migration section at the end. It asks at most one question and commits its own files.
    Then leave both rows out of the rules below and of every later step, the second audit of step 4 included.
+   A `git-rules` row that is `new` and a `git-old` row count as rows that are not current.
    No row other than `current`, `gone` and `listed`: say every item is current and stop. No gate.
    Only `warn`, `invalid` or `skip` rows besides those: show those rows with their details, say st-update can change nothing here, and stop. No gate.
 2. **Table.** Show one table. The header: the marketplace version and folder, and the config folder.
@@ -22,7 +23,13 @@ script and to git (folder, kind, name, paths, message).
    Then, per folder, only the rows that are not `current`: folder, kind, name, state, detail.
    Then one line per folder with the count of its `current` items.
    A folder with `worker` in a detail is a worker worktree: say so on its rows and its count line.
-3. **Gate.** A `marketplace-branch` row: above the question, warn
+3. **Gate.** First the git questions, one at a time. They only collect answers: step 6 writes. No answer: stop, nothing changed.
+   A `git-old` row: show each old value of its detail and what it stopped (the patterns of that key under `old` in `<plugin root>/templates/git-rules.json`, in plain words). Say that these values have no effect now. Ask: keep them as built-in rules (recommended), or take the short list?
+   A `git-rules` row that is `new`, or the answer "keep": show the two lists as st-init step 3 does, and say:
+   `Plugin options other than commit, and old settings in the guard file of a linked worktree, have no effect now. Reset, clean, discard, branch delete and worktree delete ask no more, except the ones you keep.`
+   Name each folder with `only local` in its detail and the reason: the project file there gets nothing.
+   Then ask one time where the rules go: the project file (recommended: the whole team, through git), only this machine (each worktree too), or no.
+   A `marketplace-branch` row: above the next question, warn
    `The marketplace folder <installLocation> is on branch <branch>, not main. The update installs that branch.`
    Then ask one question: OK to update all, or `skip <worktree>` or `skip <folder> <kind> <name>` (one or more each), or no.
    No: stop, nothing changed.
@@ -41,24 +48,31 @@ script and to git (folder, kind, name, paths, message).
 5. **Ask.**
    For each `ask` row: show the old and the new `statusLine` command and ask. Yes: `fix ... --force`. No: leave it.
 6. **Fix.** For every `outdated`, `new` and `discontinued` row, `statusline` rows included and
-   `install` rows left out (they have no fix), run
+   `install`, `git-rules` and `git-old` rows left out (they have no fix), run
    `bash <script> fix <folder> <kind> <name>`. It prints `changed <file>` or `same <file>`.
    An `allow` row: pass `<detail>:<name>` as the name, the settings file in its detail, a colon, then the entry in its name.
    Exit 3 prints `skip: <reason>` on stderr. Keep the reason for the report.
    `fix statusline` exits 3 when the folder's install is not at the marketplace version.
    Never run `fix` on a `skip` row. Report each `skip` row with its detail.
+   Git rules, by the answers of step 3. The answer "no" to where they go: run no `add`. With "keep", put `keep` at the end of each `add`.
+   Project file: run `python3 <plugin root>/scripts/st-rules.py add '<folder>' project` for each checkout that has a `new` row, with "keep" for each checkout. Not for a checkout with `only local` in its detail: that is a line in the report.
+   Only this machine: run it one time, as `add '<main checkout>' local`. It counts for each checkout.
+   `add` prints `changed <file>` or `same <file>`, or exits 3 with `skip: <reason>`, as `fix` does.
+   Then the old settings, when there is a `git-old` row: take `worktree_remove`, `worktree_prune`, `branch_delete`, `reset_hard`, `clean`, `discard`, `force_push` and `push` out of `.stratum/git-guard.json` of the main checkout with the Edit tool, and keep each other key. The approve hook asks the user.
+   With "short list": always. With "keep": only when `add ... keep` printed `changed` or `same` for each checkout, a skipped one and one with `only local` too. Else leave the file and say so in the report.
    A `file` row of `git-guard.json`, `powerline.json` or `advisor.json`:
-   ask the question of st-init step 3, 7 or 11, one at a time, each with a `skip` answer.
+   ask the question of st-init step 3, 7 or 11, one at a time, each with a `skip` answer. Of step 3 only the commit setting.
    Skip: leave the file missing. Else write it as that st-init step does.
    A `constitution.md` row: tell the user to run `/stratum:st-constitution`.
    A Bash call a hook or the classifier blocks: keep the exact command for the user.
    Built-in git instructions, once per run: list the folders left after the gate that have no `.stratum/git-instructions-kept` and where the setting is at no level (the tests of st-init step 12, run per folder). None: skip. Else ask the question of st-init step 12 once, naming those folders, with a `skip` answer. Write it as st-init step 12 does: the project or local file of each listed folder, the user file once, or for "not at all" the marker in each listed folder. Skip: write nothing.
    <!-- ponytail: one-time step for checkouts set up before 019, remove it when every Stratum checkout on the PC and the laptop has run this update (check: no checkout prints a folder in this list) -->
 7. **Commit.** `<paths>` are the files that `fix` printed in its `changed <file>` lines for this checkout,
-   and `.stratum/advisor.json` when step 6 wrote it, and `.claude/settings.json` or `.stratum/git-instructions-kept` when the git instructions paragraph wrote it, minus each file that `git check-ignore` ignores.
+   and `.stratum/advisor.json` when step 6 wrote it, and `.claude/settings.json` or `.stratum/git-instructions-kept` when the git instructions paragraph wrote it, and `.claude/settings.json` when `add` printed it as changed, minus each file that `git check-ignore` ignores.
    Never `.claude/settings.local.json`, never `.stratum/models.json`, never `.stratum/commit-mode`.
    Per checkout with such a file, one Bash call:
    `git -C <checkout> add -- <paths> && git -C <checkout> commit -m 'chore(stratum): update harness files to <version>' -m '<one line per item>' -- <paths>`
+   The line of the git rules is `git rules: <n> added`, the kept rules counted too. Name no command there: a line that names a push to main can make the new rules ask.
    The commit ends with `-- <paths>`, so files the user staged before stay out of it.
    No `-A`, no `--amend`, no `--no-verify`, no push.
    A denied commit: quote the deny reason and give the exact command (D11).
@@ -68,7 +82,8 @@ script and to git (folder, kind, name, paths, message).
    Last line: `Restart running Claude Code sessions in these folders to load Stratum <version>.`
 
 Never: change a user data file (FR-013), write before the gate, stage a path it did not change, run `claude plugin update` in a folder without its own record, edit `installed_plugins.json`.
-The design migration is the one exception to "change a user data file" and to "write before the gate": it is the one write before the gate of step 3, behind its own yes. It only makes new saved designs and never changes `design/app.figcraft`.
+The design migration is an exception to "change a user data file" and to "write before the gate": it is the one write before the gate of step 3, behind its own yes. It only makes new saved designs and never changes `design/app.figcraft`.
+The edit of `.stratum/git-guard.json` in step 6 is the second exception to "change a user data file".
 
 ## Design migration
 

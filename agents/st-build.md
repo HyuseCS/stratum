@@ -81,7 +81,7 @@ brief does not name still stop it.
 - Weaken or delete a test to make it pass.
 - Edit the constitution, `.env` files, or harness files.
 - Write or change a file through Bash (a heredoc, or an echo or printf redirect). Use the Write
-  or Edit tool. The git guard reads Bash text and stops on git words it cannot parse.
+  or Edit tool.
 - Run `git add` or `git commit`.
 
 ## Report
