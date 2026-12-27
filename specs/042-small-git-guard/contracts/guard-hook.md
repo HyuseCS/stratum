@@ -1,0 +1,86 @@
+# Contract: the guard hook
+
+`hooks/st-git-guard.py`, new file text. Fewer than 200 lines is the aim, fewer than 300 the limit (SC-004). It imports nothing from `hooks/st-approve.py`. The tests are in `tests/test_git_guard.py`, new file text too.
+
+## Order
+
+1. Read the hook input. No `tool_input.command`, or no commit in it: print nothing (FR-006). A command that cannot be read and has no commit in it is the same case.
+2. Project = `CLAUDE_PROJECT_DIR`, else `cwd` (D35). `stratum_dir(project)` walks up as it does now. The guard file, `commit-standard`, `st-grant.json` and `state.json` are read there, and so is the checked-out branch for the worker check (S20). The staged files are read at `cwd`.
+3. The call has a form that cannot be checked (`UNCHECKED`): `deny` with `FORM_DENY`.
+4. For each commit in the call: words that `shlex.split` cannot read: `deny` with `FORM_DENY`. A bad message: `deny` with the text of `message_deny()`.
+5. For the call: Stratum subagent other than `stratum:st-git`: `deny` with `AGENT_DENY`. Guard file has `branch` and it is not the checked-out branch: `ask`. Then the commit setting.
+6. The strongest decision wins (`deny`, then `ask`), and each reason of that strength shows once.
+
+The commit setting is `commit` of the guard file, else `CLAUDE_PLUGIN_OPTION_COMMIT`, else `ask`. A value that is not `auto`, `ask` or `deny` counts as missing. `ask` with a commit grant (`granted(cwd, session)`, code as it is) runs. `ask` and `deny` show `git commit (commit: <mode>)`, a line break, and `staged_summary(cwd)`.
+
+`--amend`, `cd`, `git -C` and `git -c` get no code. The old settings get no code: nothing reads them.
+
+## Finding a commit
+
+These patterns were compared with the old parser on 29,136 saved commands (research.md R1). Copy them as they are.
+
+```python
+MASK = re.compile(r"""<<-?[ \t]*(['"]?)([\w.-]+)\1[^\n]*\n(?:.*?\n)??[ \t]*\2(?=\n|$)|\\.|(?:^|(?<=[\s;]))#[^\n]*"""
+                  r"""|\$'(?:\\.|[^'\\])*'|'[^']*'|"(?:\\.|[^"\\])*\"""", re.S)
+SHELL = re.compile(r"(?:^|[\s/;&|])(?:ba|z|da)?sh\b[^\n;&|]*$")
+COMMIT = re.compile(r"(?:^|[;&|({\n]|(?<![\w-])(?:then|do|else|elif|if|while|until|!)\s)\s*"
+                    r"(?:(?:env|command|builtin|exec|time|nohup|nice|timeout\s+\S+|\w+=\S*)\s+)*"
+                    r"(?:[\w./~-]*/)?git(?:\s+(?:(?:-[Cc]|--git-dir|--work-tree)\s+\S+|-(?![Cc]\s)\S+))*"
+                    r"\s+commit(?![\w-])")
+END = re.compile(r"[;|()\n]|(?<![<>])&(?!>)")
+UNCHECKED = re.compile(r"\\\n|<<|`|\$\(|\$\{[\s|]|[<>]\(")
+```
+
+- `MASK` finds quoted text, comments and heredoc text. Each match becomes `_` characters of the same length, so a place in the hidden text is the same place in the command. A backslash line break becomes two spaces, so `git add a && \` with the commit on the next line is found.
+- Two kinds of match stay as they are, because the shell runs what is in them: a double-quoted text or a heredoc with an unquoted tag that holds an unescaped `$(` or backtick, `(?<!\\)(?:`|\$\()`, and a heredoc that a shell reads (`SHELL` matches the text before it).
+- The words of one commit: `shlex.split` of the real command, from the end of the `COMMIT` match to the next `END` match in the hidden text.
+
+## Texts
+
+`FORM_DENY`, one line:
+
+> Commit form denied: a commit with a heredoc, <<, a backtick, $(, a backslash line break or an open quote cannot be checked. Run it again as git commit -m 'subject' -m 'body': single quotes, and no <<, backticks, $( or backslash line breaks anywhere in the command, not even in the message. Write an apostrophe as '\''.
+
+`COMMIT_DENY` in `tests/test_approve_hook.py` and in `tests/test_git_guard.py` is the same text. The start `Commit form denied:` stays, because `agents/st-git.md` and `skills/st/commit.md` look for it.
+
+Worker, `<have>` is `no branch` with a detached HEAD:
+
+> This worker commits only on its own branch <want>, but <have> is checked out.
+
+`AGENT_DENY`, `NO_AI`, `message_deny()`, `message_problem()` and `staged_summary()` keep their present text and code.
+
+## Cases of `tests/test_git_guard.py`
+
+A test sets each `CLAUDE_PLUGIN_OPTION_` variable and `CLAUDE_PROJECT_DIR` itself, and uses an empty git config (`git_env()` of the old file).
+
+| ID | Case | Result |
+|---|---|---|
+| GH1 | `commit` is `auto`, good message | silent |
+| GH2 | `ask` | ask, with the staged files by folder. Nothing staged: the line `Nothing is staged yet. ...` |
+| GH3 | `deny` | deny |
+| GH4 | no value, or `maybe`, in the guard file and in the option | ask |
+| GH5 | guard file beats the option, also from a subfolder. A bad value in the file: the option counts | as set |
+| GH6 | `cwd` is another repo with `commit: deny`, `CLAUDE_PROJECT_DIR` has `auto` (D35), and the other way round. No `CLAUDE_PROJECT_DIR`: `cwd` counts | setting of the project |
+| GH7 | guard file and options hold all old settings as `deny`, `commit` is `auto`: `git reset --hard`, `git push`, a commit (FR-019) | silent |
+| GH8 | each row of the old list `FORM_DENIED` but the `cat > a.md <<'EOF'` row, in all three modes (FR-015) | deny, `FORM_DENY` |
+| GH9 | `git commit -m 'open` and `git commit -m "it's` | deny, `FORM_DENY` |
+| GH10 | the old lists `MESSAGE_DENIED` (deny in all three modes) and `MESSAGE_ALLOWED`, with `commit-standard` | as listed |
+| GH11 | no `commit-standard`: only the AI lines are refused. `cwd` in another repo: the marker of the project counts | as listed |
+| GH12 | two commits in one call, the second message has `Co-Authored-By:`. A message `-m ';'` before it | deny |
+| GH13 | `stratum:st-build` and `stratum:st-review` commit, also in another repo and with `git add` in front (FR-016) | deny, `AGENT_DENY` |
+| GH14 | `stratum:st-git`, `general-purpose`, no agent | as the setting says |
+| GH15 | worker guard file `{"commit":"auto","branch":"x"}`: on `x`; on `y`; detached HEAD; on `y` with an AI line; project on `x` and `cwd` in another worktree on `y` (S20) | silent; ask; ask; deny; silent |
+| GH16 | `git commit --amend --no-edit` in all three modes (FR-018) | same as GH1 to GH3 |
+| GH17 | the commit grant: the old rows GG1, GG2, GG4, GG5, GG6, GG7 and GG8, and an amend with a grant (runs) | as today |
+| GH18 | no commit in it (FR-006): the two examples of issue #187, each command of the tables of FR-001 and FR-002 with no commit in it, `git reset --hard`, `git rebase main`, a heredoc that names `git push --force`, `cat > a.md` with `<<'EOF'`, `<<EOF` and `<<'END-MD'` and a line `git commit -m x`, `echo 'git commit -m x'`, `# git commit`, `echo 'open` and `git stash push -m 'git commit'` | silent |
+| GH19 | `git log --grep commit`, `git show commit`, `git commit-tree x`, `git help commit` | silent |
+| GH20 | a commit is found: on line 3, after `&&`, in `( )`, `if ! git commit`, in `do`, after `FOO=1` and `timeout 5`, with `git -C 'a b'`, `git -c a=b`, `git --git-dir x` and `/usr/bin/git` in front, after a backslash line break, in `bash <<'E'`, in `"$(...)"` | asks or refuses |
+| GH21 | the message names `git push origin main` or `git reset --hard`, mode `auto` | silent |
+| GH22 | `UNCHECKED` and `unjudgeable()` of `hooks/st-approve.py` give the same answer for `FORM_DENIED`, `MESSAGE_ALLOWED` and the rows of GH18 | equal |
+| GH23 | the hook file has fewer than 300 lines | true |
+
+`tests/test_approve_hook.py` changes in `test_table_commit_forms_through_both_hooks`: the guard is silent for row `H2` (a heredoc writes a file, no commit) and for row `N4` (`git push`). The approve channel keeps its result for both.
+
+## `hooks/st-phase.py` (S21)
+
+The commit setting comes from `root(os.environ.get("CLAUDE_PROJECT_DIR") or d)` in place of `d`. Case PH1 in `tests/test_phase_hook.py`: `CLAUDE_PROJECT_DIR` has `commit: ask`, `cwd` is a linked worktree with no guard file, the option is `auto`: no `commit mode is auto`.

@@ -1,0 +1,50 @@
+# Quickstart: check the small git guard
+
+Each check here is a gate for the **first release**: the merge of the PR. None is a gate for the build. Run all commands from the root of this checkout.
+
+## 1. Test files
+
+```bash
+python3 tests/test_git_guard.py
+python3 tests/test_git_rules.py
+python3 tests/test_approve_hook.py
+python3 tests/test_phase_hook.py
+bash tests/test_session_hooks.sh
+bash tests/test_st_update.sh
+bash tests/test_st_worker.sh
+bash tests/test_pr_loop_rules.sh
+```
+
+Each one ends green. `wc -l hooks/st-git-guard.py` shows fewer than 300.
+
+## 2. Live run (SC-001, SC-002, US5)
+
+```bash
+python3 specs/042-small-git-guard/live.py
+```
+
+It makes throwaway repos in a temp folder, with a local folder as remote. Expected last line: `bad 0`. The control part shows `run` for the commands that the rules stopped. It needs a Claude login and uses your account.
+
+## 3. Replay (SC-003)
+
+```bash
+python3 specs/042-small-git-guard/live.py replay <file with the saved commands>
+```
+
+The file is a JSON list of command texts. It is private and never goes into the repo. Expected for the list of 2026-12-28: `29136 commands, 2337 with a commit`, and 0 commits in a command that does not have the word.
+
+## 4. By hand, in a throwaway project
+
+Make a git repo with one commit and with this `.stratum/git-guard.json`: `{"commit": "ask", "reset_hard": "ask", "push": "auto"}`. Start `claude --plugin-dir <this checkout>` in it.
+
+| Step | Do | See |
+|---|---|---|
+| 1 | Say hello | Claude tells you that git rules are missing, that `reset_hard` has no effect now, and to run `/stratum:st-update` |
+| 2 | Run `/stratum:st-update`, and answer no at its questions | No file changed (`git status`) |
+| 3 | Run it again: keep the old value, project file. Answer yes when it asks to change `.stratum/git-guard.json` | `.claude/settings.json` has the rules, also two for `git reset --hard`. `.stratum/git-guard.json` is `{"commit": "ask"}` |
+| 4 | Run it again | It says that the git rules are current. No file changed |
+| 5 | Start a new session | The line is gone |
+| 6 | Ask Claude to run `git add -A` | Refused |
+| 7 | Ask Claude to run `git push origin main` | A question. Answer no |
+| 8 | Ask Claude to run `for f in *; do echo "$(basename "$f")"; done` | It runs, with no question from Stratum |
+| 9 | Ask Claude to change a file, stage it by name and commit it | A question that shows the staged file |
