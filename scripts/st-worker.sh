@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 set -euo pipefail
-usage() { echo "usage: st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file> [--machine <m> --repo <path>] [--model <name>] [--autonomous [--push]] [--project <p>] [--env <e>] [--issue <n> [--issue-task]] | adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file> --test <cmd>] | goal <id> --test <cmd> [--machine <m>] | resend <id> [--machine <m>] [--record <file>] | followup <id> --task <file> --test <cmd> [--machine <m>] | wait <id> [--machine <m>] [--beat <file>] [--deadline <epoch>] | answer <id> [--machine <m>] [--screen <hash>] [--record <file>] --keys <key>... | --text <text> | result <id> [--machine <m>] | close <id> [--machine <m>] | list [--machine <m>] | headless <id> --task <file> --test <cmd> [--model <name>] | approve <id> --request <rid> --input-hash <hash> --record <file> [--machine <m>] | pass <id> --request <rid> [--record <file>] [--machine <m>] | autonomous-on | autonomous-off [--roster <file>] | watch [--pr] --roster <file> | stale <beat file>..." >&2; exit 2; }
+usage() { echo "usage: st-worker.sh start <id> --task <file> --test <cmd> --lane <text> --roster <file> [--machine <m> --repo <path>] [--model <name>] [--autonomous] [--project <p>] [--env <e>] [--issue <n> [--issue-task]] | adopt <id> --pane <pane id> --roster <file> [--machine <m>] [--autonomous --task <file> --test <cmd>] | goal <id> --test <cmd> [--machine <m>] | resend <id> [--machine <m>] [--record <file>] | followup <id> --task <file> --test <cmd> [--machine <m>] | wait <id> [--machine <m>] [--beat <file>] [--deadline <epoch>] | answer <id> [--machine <m>] [--screen <hash>] [--record <file>] --keys <key>... | --text <text> | result <id> [--machine <m>] | close <id> [--machine <m>] | list [--machine <m>] | headless <id> --task <file> --test <cmd> [--model <name>] | approve <id> --request <rid> --input-hash <hash> --record <file> [--machine <m>] | pass <id> --request <rid> [--record <file>] [--machine <m>] | autonomous-on | autonomous-off [--roster <file>] | watch [--pr] --roster <file> | stale <beat file>..." >&2; exit 2; }
 fail() { echo "$1" >&2; exit 1; }
 [ $# -gt 0 ] || usage
 cmd=$1; shift
@@ -26,13 +26,12 @@ case $cmd in
   autonomous-on) [ $# = 0 ] || usage ;;
   *) usage ;;
 esac
-m= repo= auto= apush= itask= pr=
+m= repo= auto= itask= pr=
 unset proj envn issue bf record scr apane dl
 while [ $# -gt 0 ]; do
   case "$cmd $1" in
     "start --autonomous" | "adopt --autonomous") auto=1; shift; continue ;;
     "start --issue-task") itask=1; shift; continue ;;
-    "start --push") apush=1; shift; continue ;;
     "watch --pr") pr=1; shift; continue ;;
   esac
   [ $# -ge 2 ] || usage
@@ -89,7 +88,6 @@ case $cmd in
   pass) [ -n "${rid+x}" ] || usage ;;
   watch) [ -n "${roster+x}" ] || usage ;;
 esac
-[ -z "$apush" ] || [ -n "$auto" ] || fail "--push needs --autonomous."
 for v in ${text+"$text"} ${keys+"${keys[@]}"}; do [[ $v != -* ]] || { echo 'Answer values must not start with -.' >&2; exit 2; }; done
 
 N=
@@ -181,11 +179,7 @@ quote() {
   Q=$(printf %q "$1")
   Q=${Q/#\\~/\~}
 }
-guardjson() {
-  G=$(jq -c --arg b "$1" '.commit="auto" | .branch=$b | del(.push, .pane, .url)' <(cat "$top/.stratum/git-guard.json" 2>/dev/null || echo '{}') 2>/dev/null) || stop "cannot read $top/.stratum/git-guard.json"
-  [ -n "$G" ] || G=$(jq -nc --arg b "$1" '{commit:"auto",branch:$b}')
-  [ -z "${2:-}" ] || G=$(jq -c '.push="auto"' <<<"$G")
-}
+guardjson() { G=$(jq -nc --arg b "$1" '{commit:"auto",branch:$b}'); }
 autoentry() {
   quote "$repo"
   sshq "[ ! -L $Q/.stratum ] || { echo \"$Q/.stratum is a symlink\" >&2; exit 3; }; [ ! -L $Q/.stratum/autonomous ] || { echo \"$Q/.stratum/autonomous is a symlink\" >&2; exit 3; }; [ ! -f $Q/.stratum/autonomous ] || rm -f -- $Q/.stratum/autonomous || :; mkdir -p $Q/.stratum/autonomous 2>/dev/null; [ -d $Q/.stratum/autonomous ] || { echo \"$Q/.stratum/autonomous is not a folder\" >&2; exit 3; }; [ ! -L $Q/.stratum/autonomous/$SID ] || { echo \"$Q/.stratum/autonomous/$SID is a symlink\" >&2; exit 3; }; [ -f $Q/.stratum/autonomous/$SID ] || : > $Q/.stratum/autonomous/$SID" </dev/null || { rc=$? msg=$(head -1 "$e"); fail "cannot write .stratum/autonomous on $m: ${msg:-exit $rc}"; }
@@ -459,7 +453,7 @@ brief() {
 
 case $cmd in
 start)
-  top=$(git rev-parse --show-toplevel 2>/dev/null) && sha=$(git rev-parse HEAD 2>/dev/null) || fail "Run start inside a git repo with a commit."
+  git rev-parse --show-toplevel >/dev/null 2>&1 && sha=$(git rev-parse HEAD 2>/dev/null) || fail "Run start inside a git repo with a commit."
   [ -n "$m" ] || repo=$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")
   W=$(grep -m1 -E '^#{1,6}[[:space:]]' -- "$task" | LC_ALL=C.UTF-8 sed -E 's/^[#[:space:]]+//; s/[*`[:cntrl:]]//g; s/[[:space:]#]+$//; s/^(.{30}).*/\1/; s/[[:space:]]+$//' || true) # ponytail: task words cut at a fixed 30 characters, make the length an option if users ask for longer workspace names
   pj=${proj:-$(basename "$repo")}
@@ -468,7 +462,7 @@ start)
   if [ -n "${issue+x}" ]; then F=${issue,,}${itask:+_${id,,}}; elif [ -n "$W" ]; then F=$(LC_ALL=C sed -E 's/[^a-z0-9]+/_/g' <<<"${W,,}"); else F=${id,,}; fi
   B=$pj${envn:+-${envn,,}}-$F
   [ "$obr" = "$B" ] || fail "Roster row for $N must name branch $B."
-  guardjson "$B" "$apush"
+  guardjson "$B"
   [ -z "$auto" ] || chkowns
   goalp "$B"
   h tab list
@@ -533,11 +527,6 @@ start)
     rx "git -C $qr worktree remove $qp && git -C $qr branch -D $B >/dev/null" || stop "$msg; left $path and branch $B"
     BR= WT=
     stop "$msg"
-  fi
-  if [ -n "$apush" ]; then
-    G=$(jq -c --arg p "$PANE" '.pane=$p' <<<"$G")
-    quote "$WT"
-    if [ -n "$m" ]; then sshq "cd $Q && git remote get-url --push --all origin" </dev/null; else (cd "$WT" && git remote get-url --push --all origin) 2>/dev/null; fi >"$t" && u=$(sha256sum <"$t") && G=$(jq -c --arg u "${u:0:64}" '.url=$u' <<<"$G") || :
   fi
   if [ -z "$m" ]; then
     [ ! -L "$WT/.stratum" ] || stop "$WT/.stratum is a symlink"
