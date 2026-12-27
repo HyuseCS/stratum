@@ -156,6 +156,13 @@ SHELL_TEXT = [
     ("S4", "bash <<'EOF'\necho \"$(git commit -m 'feat: x')\"\nEOF", FORM),
     ("S5", "cat > n.md <<'EOF'\ndon't\nEOF\ngit push --force origin main # don't", FORCE),
     ("S6", "cat > f.sh <<'EOF'\necho \"$(git add -A)\"\nEOF\n./f.sh", ADD_ALL),
+    ("S7 ssh", "ssh host <<'EOF'\ncd app\nout=\"$(git push origin main 2>&1)\"\nEOF", PUSH),
+    ("S8 ksh", "ksh <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
+    ("S9 fish", "fish <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
+    ("S10 source", "source /dev/stdin <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
+    ("S11 eval", "eval $(cat <<'E'\necho \"$(git add -A)\"\nE\n)", ADD_ALL),
+    ("S12 zsh", "zsh <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
+    ("S13 dash", "dash <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
 ]
 BEHIND = [
     ("B1", "$(true) git add -A", ADD_ALL),
@@ -200,10 +207,15 @@ GIVE_UP = [
     ("G14c in heredoc text", 'cat <<E\n${x:-"$(git add -A)"}\nE', NO_PARSE),
     ("G15a ${ cmd; }", 'echo "${ git add -A; }"', NO_PARSE),
     ("G15b", 'git log "${ git add -A; }"', NO_PARSE),
+    ("G15c with a |", 'echo "${| git add -A; }"', NO_PARSE),
+    ("G15d with a tab", 'echo "${\tgit add -A; }"', NO_PARSE),
+    ("G15e with a line break", 'echo "${\ngit add -A; }"', NO_PARSE),
     ("G16a line join in a word", 'echo a\\\nb "$(git add -A)"', NO_PARSE),
     ("G16b", 'git log a\\\nb "$(git add -A)"', NO_PARSE),
+    ("G16c with only a <(", "diff a\\\nb <(git push --force origin main)", NO_PARSE),
     ("G17a line join in quotes", 'echo "a\\\nb $(git add -A)"', NO_PARSE),
     ("G17b", 'git log "a\\\nb $(git add -A)"', NO_PARSE),
+    ("G17c with only a backtick pair", 'echo "a\\\nb" `git add -A`', NO_PARSE),
     ("G18a control character", 'echo "\x9a0\x9b $(git add -A)"', NO_PARSE),
     ("G18b", 'git log "\x9a0\x9b $(git add -A)"', NO_PARSE),
     ("G19a 41 levels", 'echo "' + "$(" * 41 + "git add -A" + ")" * 41 + '"', NO_PARSE),
@@ -232,6 +244,11 @@ NOT_GIVEN_UP = [
     ("G19c 40 levels", 'echo "' + "$(" * 40 + "git add -A" + ")" * 40 + '"', ADD_ALL),
     ("G23 no git word", 'echo "$(case x in x) ls;; esac)"', NOTHING),
     ("G24 no substitution", "echo 'x' 0<<E\ngit is a word here\nE", NOTHING),
+    ("G33 # in a word", 'echo a#b "$(git push --force origin main)"', FORCE),
+    ("G34 <<<", 'cat <<<a "$(git add -A)"', ADD_ALL),
+    ("G35 <<-", 'cat <<-E "$(git add -A)"\n\tx\n\tE', ADD_ALL),
+    ("G36 <<\\E", "cat <<\\E\necho \"$(git add -A)\"\nE", NOTHING),
+    ("G37 case outside a substitution", 'case x in x) echo "$(git add -A)";; esac', ADD_ALL),
 ]
 NEVER_WEAKER = [
     ("W1", "bash <<'EOF'\ngit --no-pager add -A\nEOF", ADD_ALL),
@@ -286,6 +303,7 @@ FOLDER = [
     ("D5", 'echo "$(cd /tmp && pwd)"; git merge b', NOTHING),
     ("D6", 'git merge b; echo "$(cd / && pwd)"', NOTHING),
     ("D7", 'echo `echo "$(git switch $b)"`; git merge x', MERGE),
+    ("D8", 'x="$(git merge b)"; cd /', NOTHING),
 ]
 LONG = [
     ("T1", 'echo "$(git status)" ' + "a " * 50000, NOTHING),
@@ -1699,11 +1717,12 @@ class GitGuardTest(unittest.TestCase):
         rows = [*LONG, *(row for row in NEVER_WEAKER if row[0] == "W10"),
                 *(row for row in GIVE_UP if row[0] == "G19a 41 levels"),
                 *(row for row in NOT_GIVEN_UP if row[0] == "G19c 40 levels")]
-        for name, command, _ in rows:
+        for name, command, answer in rows:
             with self.subTest(name):
                 started = time.monotonic()
-                self.run_guard(command)
+                got = self.run_guard(command)
                 self.assertLess(time.monotonic() - started, 2, name)
+                self.assertEqual(got, answer, name)
 
 
 class CommentBorderTest(unittest.TestCase):
@@ -1960,6 +1979,12 @@ class WorkerPushTest(CommitFormRows, unittest.TestCase):
         self.config(w, ("branch.repo-feat.remote", "origin"), ("branch.repo-feat.merge", "refs/heads/repo-feat"))
         with self.subTest("upstream is the own branch"):
             self.check(self.forms(), self.NOTHING)
+
+    def test_041_own_branch_push_does_not_pass_in_a_substitution(self):
+        self.fixture()
+        self.check((self.BASE,), self.NOTHING)
+        self.check((f'echo "$({self.BASE})"', f"echo `{self.BASE}`", f'x="$({self.BASE})"',
+                    f"bash <<'E'\necho \"$({self.BASE})\"\nE"), self.ASK)
 
     def test_nested_repo_push_asks(self):
         _, w = self.fixture()

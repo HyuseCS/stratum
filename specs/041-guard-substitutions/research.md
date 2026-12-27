@@ -89,6 +89,8 @@ Each fact below was run on 2026-12-26 or 2026-12-27: `bash` 5.3.20, `zsh` 5.9.3,
 
 - K10. A name of D13 that is set in another way than by an assignment: `${PATH::=.}` in `zsh`, `read PATH`, `printf -v PATH .`, `select PATH in ...`, and then a `$(git ... status)`. The new guard gives no question. Today asks only when it cannot parse the command. Same kind as D15.
 
+- K11. A heredoc for a reader that the pattern for a shell word does not know: `$SHELL <<E`, `sudo su <<E`, or `python` that calls a shell. A git command that stands plain in the text still asks. One inside `"$(...)"` does not, as today.
+
 K2 and K3 get a `ponytail:` comment in the code.
 
 ## R6. The proof as a step in front

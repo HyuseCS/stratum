@@ -63,6 +63,13 @@ SHELL_TEXT = [
     ("S4", "bash <<'EOF'\necho \"$(git commit -m 'feat: x')\"\nEOF", FORM),
     ("S5", "cat > n.md <<'EOF'\ndon't\nEOF\ngit push --force origin main # don't", FORCE),
     ("S6", "cat > f.sh <<'EOF'\necho \"$(git add -A)\"\nEOF\n./f.sh", ADD_ALL),
+    ("S7 ssh", "ssh host <<'EOF'\ncd app\nout=\"$(git push origin main 2>&1)\"\nEOF", PUSH),
+    ("S8 ksh", "ksh <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
+    ("S9 fish", "fish <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
+    ("S10 source", "source /dev/stdin <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
+    ("S11 eval", "eval $(cat <<'E'\necho \"$(git add -A)\"\nE\n)", ADD_ALL),
+    ("S12 zsh", "zsh <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
+    ("S13 dash", "dash <<'E'\necho \"$(git add -A)\"\nE", ADD_ALL),
 ]
 BEHIND = [
     ("B1", "$(true) git add -A", ADD_ALL),
@@ -116,10 +123,15 @@ GIVE_UP = [
     ("G14c in heredoc text", 'cat <<E\n${x:-"$(git add -A)"}\nE', NO_PARSE),
     ("G15a ${ cmd; }", 'echo "${ git add -A; }"', NO_PARSE),
     ("G15b", 'git log "${ git add -A; }"', NO_PARSE),
+    ("G15c with a |", 'echo "${| git add -A; }"', NO_PARSE),
+    ("G15d with a tab", 'echo "${\tgit add -A; }"', NO_PARSE),
+    ("G15e with a line break", 'echo "${\ngit add -A; }"', NO_PARSE),
     ("G16a line join in a word", 'echo a\\\nb "$(git add -A)"', NO_PARSE),
     ("G16b", 'git log a\\\nb "$(git add -A)"', NO_PARSE),
+    ("G16c with only a <(", "diff a\\\nb <(git push --force origin main)", NO_PARSE),
     ("G17a line join in quotes", 'echo "a\\\nb $(git add -A)"', NO_PARSE),
     ("G17b", 'git log "a\\\nb $(git add -A)"', NO_PARSE),
+    ("G17c with only a backtick pair", 'echo "a\\\nb" `git add -A`', NO_PARSE),
     ("G18a control character", 'echo "\x9a0\x9b $(git add -A)"', NO_PARSE),
     ("G18b", 'git log "\x9a0\x9b $(git add -A)"', NO_PARSE),
     ("G19a 41 levels", 'echo "' + "$(" * 41 + "git add -A" + ")" * 41 + '"', NO_PARSE),
@@ -148,6 +160,11 @@ NOT_GIVEN_UP = [
     ("G19c 40 levels", 'echo "' + "$(" * 40 + "git add -A" + ")" * 40 + '"', ADD_ALL),
     ("G23 no git word", 'echo "$(case x in x) ls;; esac)"', NOTHING),
     ("G24 no substitution", "echo 'x' 0<<E\ngit is a word here\nE", NOTHING),
+    ("G33 # in a word", 'echo a#b "$(git push --force origin main)"', FORCE),
+    ("G34 <<<", 'cat <<<a "$(git add -A)"', ADD_ALL),
+    ("G35 <<-", 'cat <<-E "$(git add -A)"\n\tx\n\tE', ADD_ALL),
+    ("G36 <<\\E", "cat <<\\E\necho \"$(git add -A)\"\nE", NOTHING),
+    ("G37 case outside a substitution", 'case x in x) echo "$(git add -A)";; esac', ADD_ALL),
 ]
 ```
 
@@ -218,6 +235,7 @@ FOLDER = [
     ("D5", 'echo "$(cd /tmp && pwd)"; git merge b', NOTHING),
     ("D6", 'git merge b; echo "$(cd / && pwd)"', NOTHING),
     ("D7", 'echo `echo "$(git switch $b)"`; git merge x', MERGE),
+    ("D8", 'x="$(git merge b)"; cd /', NOTHING),
 ]
 ```
 
@@ -225,6 +243,7 @@ FOLDER = [
 
 - `M1`, in `UserPushTest`, `self.fixture()`: for each `push` of `self.forms()`, the commands `echo "$(<push>)"`, `` echo `<push>` `` and `bash <<'E'\n<push>\nE` give `self.ASK`.
 - `M2`, in `GitGuardTest`, `root, scratch, r = self.scratch_fixture()`: `self.scratch_run(f'echo "$(git -C {r} reset --hard)"', root)` gives `RESET`, and `self.scratch_run(f"git -C {r} reset --hard", root)` gives `NOTHING`.
+- `M3`, in `WorkerPushTest`, `self.fixture()`: with `push` = `self.BASE`, the commands `echo "$(<push>)"`, `` echo `<push>` ``, `x="$(<push>)"` and `bash <<'E'\necho "$(<push>)"\nE` give `self.ASK`, and `<push>` alone gives `self.NOTHING`.
 
 ## C7. `command` with an option (US3, FR-012)
 
@@ -366,7 +385,7 @@ VALUE_TWINS = ['echo "${x}" "${x:-a}" "${#x}" "${x%%a}" "${x//a/b}"', "printf '%
 
 ## C9. Time (US1, FR-013)
 
-`run_guard` needs less than 2 seconds for each of these, and for `W10`, `G19a` and `G19c` above. The slowest ones, `T4` and `T5`, need 0.3 seconds here. With a search in all words before, they need 4.0 and 2.4 seconds.
+`run_guard` needs less than 2 seconds for each of these, and for `W10`, `G19a` and `G19c` above, and gives the answer of the row. The slowest ones, `T4` and `T5`, need 0.3 seconds here. With a search in all words before, they need 4.0 and 2.4 seconds.
 
 ```python
 LONG = [

@@ -64,11 +64,10 @@ SUBSTITUTION = re.compile(r"`|\$\(|\$\{[\s|]|[<>]\(")
 MARK = re.compile("[$]\x9a(\\d+)\x9b")
 HEREDOC_END = "\x9b"
 BACKTICKS = re.compile(r"`((?:[^`\\]|\\.)*)`", re.S)
-ANSI_QUOTED = re.compile(r"\$'(?:[^'\\]|\\.)*'", re.S)
 HEREDOC = re.compile(r"""<<(?P<dash>-?)[ \t]*(?:(?P<quote>['"]?)(?P<word>[\w.+-]+)(?P=quote)"""
                      r"""|\\(?P<escaped>[\w.+-]+))(?=[\s;&|()<>]|$)""")
 ODD_ARRAY = re.compile(r"=\([^()]*(?:[;&|<>(]|\)[^\s;&|()<>{])")
-SHELL_WORD = re.compile(r"\b(?:ba|z|da)?sh\b")
+SHELL_WORD = re.compile(r"\b(?:(?:ba|z|da|k|s|fi)?sh|eval|source)\b")
 OTHER_BRANCH = 2
 SCRATCH_WORD = r"[A-Za-z0-9._/=:@,+%-]+"
 FORM = re.compile(rf"git -C ({SCRATCH_WORD}) ({'|'.join(sorted(LOCAL))})"
@@ -696,11 +695,6 @@ def scan(s, i=0, depth=0, close=""):
         elif piece == '"':
             text, end = inside(s, end, '"', depth, subs)
             piece += text
-        elif s.startswith("$'", i):
-            m = ANSI_QUOTED.match(s, i)
-            if not m:
-                raise ValueError("an open quote")
-            piece, end = m[0], m.end()
         elif s.startswith("((", i):
             text, end = cut(s, i, depth, subs)
             piece, fresh = " let " + text, True
