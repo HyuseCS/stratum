@@ -166,7 +166,7 @@ Each place between the script and `proven` where something is dropped, joined, c
 
 ## Measured in Build
 
-2026-12-27, on the guard of commit `cefe660`. No later commit changes `hooks/st-git-guard.py`, so these counts hold for HEAD.
+2026-12-27, on the guard of commit `51e0dc2`. The guard of `cefe660` was measured first, and D25 changed no answer of the 29,136 commands.
 
 SC-003, 29,136 real commands, against the guard of `df9790c`:
 
@@ -182,6 +182,8 @@ SC-003, 29,136 real commands, against the guard of `df9790c`:
 - Check by program: the 451 hold 1,167 git commands. Each one alone gets no question from the guard of `df9790c`.
 - No crash. The slowest command needs 0.07 seconds.
 
-SC-004: `ST_FUZZ_SECONDS=600`, seed 1798344004, `bash` and `zsh`: 15,466 commands, 9,261 ran a guarded command, 1,158 were quiet by proof, and none ran with a weaker answer. No process stayed.
+SC-004: `ST_FUZZ_SECONDS=600`, seed 1798349957, `bash` and `zsh`, on the guard of `51e0dc2` with `force_push` on `deny` (D25): 15,649 commands, 9,271 ran a guarded command, 1,192 were quiet by proof, and none ran with a weaker answer. No process stayed.
 
-A second run at Close failed after 384 seconds, by a fault of the test: a random script called itself without end, and the time limit counted as a failure. The guard was not asked about that command. Now the test reads the log also after the time limit and compares the answers (`contracts/generator.md` G1, step 5). A third run with this test, seed 1798346250: 11,639 commands, 7,042 ran a guarded command, 785 were quiet by proof, and none ran with a weaker answer.
+Three runs on the guard of `cefe660` came before it. There a force push was only a question, so they show that no guarded command ran with no question, and nothing about a denial. The first: seed 1798344004, 15,466 commands, 9,261 ran a guarded command, 1,158 were quiet by proof.
+
+The second, at Close, failed after 384 seconds, by a fault of the test: a random script called itself without end, and the time limit counted as a failure. The guard was not asked about that command. Now the test reads the log also after the time limit and compares the answers (`contracts/generator.md` G1, step 5). The third, seed 1798346250: 11,639 commands, 7,042 ran a guarded command, 785 were quiet by proof.
