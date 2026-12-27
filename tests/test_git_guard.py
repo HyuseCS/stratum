@@ -14,6 +14,7 @@ import sys
 import tempfile
 import time
 import unittest
+import warnings
 from unittest import mock
 
 GUARD = os.environ.get("ST_GIT_GUARD") or os.path.join(
@@ -304,6 +305,7 @@ NEVER_WEAKER = [
     ("W40 the same from a heredoc for a shell", "x=$(bash <<'E'\ncat <<'F'\nPATH[$(git push --force)]\nF\nE\n)\necho $((x))", FORCE),
     ("W41 a loop in a substitution", 'echo "$(for i in 1 2; do echo "$(basename "$PWD")"; git pull; cd /tmp; done)"', NO_PARSE),
     ("W42 a text that a heredoc for a shell prints", "cat <<E\nit's\nE\nbash <<'E' > f.sh\ncat <<'F'\ngit push --force\nF\nE\n. ./f.sh # it's", FORCE),
+    ("W43 a comment alone gets today's answer in full", "git add -A '$(x)' # it's", NO_PARSE),
 ]
 FOLDER = [
     ("D1", 'echo "$(git switch b)"; git merge x', MERGE),
@@ -419,11 +421,24 @@ CONDITIONS = [
      "D=\"$(basename \"$PWD\")\"; git status; cat > n.md <<'E'\nst-git-guard.py .git/hooks https://github.com/a/b\ngit 3 files\nE\nsh f.sh", both(NO_PARSE, NO_READ)),
     ("P40 names with git in an argument", "D=\"$(basename \"$PWD\")\"; git status; printf 'st-git-guard.py .git/hooks https://github.com/a/b git: 3 files\\n' > n.md; sh f.sh", NOTHING,
      "D=\"$(basename \"$PWD\")\"; git status; printf 'st-git-guard.py .git/hooks https://github.com/a/b git 3 files\\n' > n.md; sh f.sh", NO_PARSE),
+    ("P41 git as a default value", 'echo "$(basename "$(git rev-parse --show-toplevel)")"; env ${GIT%-gitlab} push --force origin main', NOTHING,
+     'echo "$(basename "$(git rev-parse --show-toplevel)")"; env ${GIT:-git} push --force origin main', NO_PARSE),
+    ("P41b the same with no colon", 'echo "$(basename "$(git rev-parse --show-toplevel)")"; env ${GIT-st.git} push --force origin main', NOTHING,
+     'echo "$(basename "$(git rev-parse --show-toplevel)")"; env ${GIT-git} push --force origin main', NO_PARSE),
+    ("P42 git as a default value in an assignment", 'GIT="${GIT:-gitk}"; echo "$(basename "$PWD")"; git status; timeout 60 "$GIT" push --force origin main', NOTHING,
+     'GIT="${GIT:-git}"; echo "$(basename "$PWD")"; git status; timeout 60 "$GIT" push --force origin main', NO_PARSE),
+    ("P43 git as a default value in a script", "D=\"$(basename \"$PWD\")\"; git status; cat > release.sh <<'EOF'\nGIT=\"${GIT:-gitk}\"\n\"$GIT\" push --force origin main\nEOF\nbash release.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; cat > release.sh <<'EOF'\nGIT=\"${GIT:-git}\"\n\"$GIT\" push --force origin main\nEOF\nbash release.sh", NO_PARSE),
 ]
 FOLDER_COMMANDS = ("pull", "merge x", "cherry-pick x", "revert x", "am x", "add x")
 MOVES = ("cd sub", "pushd sub", "git switch b", "git checkout b", "git symbolic-ref HEAD refs/heads/b")
 LOOPS = ("for i in 1 2; do %s; done", "foreach i (1 2); %s; end", "select i in 1 2; do %s; done", "while true; do %s; done",
          "until false; do %s; done", "repeat 2; do %s; done", "up() { %s; }", "function up {\n%s\n}")
+SHORT_MOVES = ('(cd hooks && ls "$(dirname "$x")"); cd .. && git %s', '(cd hooks && x="$(basename "$PWD")"); git -C .. %s',
+               'cd hooks | cat; cd ..; git %s; echo "$(basename "$PWD")"', '[ -n "$x" ] && cd hooks; cd .. && git %s; echo "$(basename "$PWD")"',
+               '(pushd hooks); git -C ../ %s; echo "$(basename "$PWD")"', "cd hooks | cat; cd '..'; git %s; echo \"$(basename \"$PWD\")\"")
+LASTING_MOVES = ('cd hooks && git pull && echo "$(basename "$PWD")"', 'ls ..; cd hooks && git pull && echo "$(basename "$PWD")"',
+                 'cd hooks && git pull && echo "$(git log --format="%s" main.. ..HEAD)" ...')
 READ_ONLY = ("diff", "show", "status", "log", "rev-parse", "worktree list", "merge-base", "grep", "ls-files", "ls-tree",
              "cat-file", "rev-list")
 PROGRAM_NAMES = ("PATH", "path", "LD_PRELOAD", "GIT_EXTERNAL_DIFF", "BASH_ENV", "ENV", "IFS", "PAGER", "MANPAGER", "EDITOR", "VISUAL",
@@ -482,7 +497,8 @@ ODD = ["((n=1 << E))", "a[1<<E]=2", "echo $[1 << E]", "for ((i=1 << E; i<1; i++)
        'y="$(echo "a")"; { git status } always { %s }', 'y="$(echo "a")"; if [[ a == b ]] { echo a } else { %s }',
        'y="$(echo "a")"; if { echo a} %s', 'y="$(echo "a")"; if if true; then echo a; fi %s', 'y="$(echo "a")"; time ! $(true)%s', "cat ${x:-<(%s)}", "sh -c \"$(cat <<'E'\n%s\nE\n)\"",
        "functions=(cat sh)\ncat <<'E'\n%s\nE", "NULLCMD=sh\n<<'E'\n%s\nE", "for b NULLCMD in 1 sh; do\n<<'E'\n%s\nE\ndone",
-       "y=\"$(echo \"a\")\"; git status; echo -e 'a\\n%s' > f.sh; . ./f.sh"]
+       "y=\"$(echo \"a\")\"; git status; echo -e 'a\\n%s' > f.sh; . ./f.sh",
+       'y="$(echo "a")"; git status; G="${GIT:-git}"; sh -c "$G push --force origin main"']
 VALUE = "x=$(cat <<'E'\nPATH[$(" + PUSH_FORCE + ")]\nE\n)\n"
 ODD += [VALUE + c for c in (
     'echo a > "$((x))"', 'echo a > "${b[x]}"', 'echo a > "${y:-${x@P}}"', 'OPTIND="$x"', 'RANDOM="$x"', 'HISTCMD="$x"',
@@ -1943,6 +1959,33 @@ class GitGuardTest(unittest.TestCase):
             with self.subTest(command):
                 self.assertEqual(self.run_guard(command), answer, command)
 
+    def test_041_a_move_that_does_not_last_is_no_proof(self):
+        os.mkdir(os.path.join(self.repo, "hooks"))
+        rows = [(form.replace("%s", "pull"), NO_PARSE) for form in SHORT_MOVES]
+        rows += [(form.replace("%s", "status"), NOTHING) for form in SHORT_MOVES]
+        rows += [(command, NOTHING) for command in LASTING_MOVES]
+        for command, answer in rows:
+            with self.subTest(command):
+                self.assertEqual(self.run_guard(command), answer, command)
+
+    def test_041_agent_add_in_an_unread_folder_asks(self):
+        for command in ('cd "$(dirname "sub/x")" && git add x', 'git -C "$(dirname "sub/x")" add x',
+                        'cd "$(dirname "sub/x")" && git a\'d\'d x'):
+            with self.subTest(command):
+                self.assertEqual(self.run_guard(command, agent="stratum:st-build"), NO_PARSE)
+                self.assertEqual(self.run_guard(command), NOTHING)
+        command = 'git -C "$(dirname "sub/x")" status'
+        with self.subTest(command):
+            self.assertEqual(self.run_guard(command, agent="stratum:st-build"), NOTHING)
+
+    def test_041_staged_files_are_read_one_time(self):
+        module, calls = load_guard(), []
+        real = module.git
+        module.git = lambda args, cwd: calls.append((cwd, *args)) or real(args, cwd)
+        self.assertEqual(ask_module(module, FORM_DENIED[0], os.path.join(self.repo, "sub")), FORM)
+        staged = [call for call in calls if "--cached" in call]
+        self.assertEqual([call[-1] for call in staged], ["--name-status", "--stat"])
+
     def test_041_program_names_are_no_proof(self):
         status = 'echo "$(git -C "$x" status)"'
         for name in PROGRAM_NAMES:
@@ -1993,6 +2036,10 @@ class GeneratorTest(unittest.TestCase):
             os.symlink(shutil.which(tool), os.path.join(self.bin, tool))
         self.repo = os.path.join(self.root, "repo")
         subprocess.run(["git", "init", "-q", self.repo], check=True)
+        os.mkdir(os.path.join(self.repo, ".stratum"))
+        with open(os.path.join(self.repo, ".stratum", "git-guard.json"), "w") as f:
+            f.write('{"force_push": "deny"}')
+        warnings.filterwarnings("ignore", "unclosed file", ResourceWarning)
 
     def modules(self):
         guard = load_guard()

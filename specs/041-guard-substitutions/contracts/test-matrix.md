@@ -228,10 +228,11 @@ NEVER_WEAKER = [
     ("W40 the same from a heredoc for a shell", "x=$(bash <<'E'\ncat <<'F'\nPATH[$(git push --force)]\nF\nE\n)\necho $((x))", FORCE),
     ("W41 a loop in a substitution", 'echo "$(for i in 1 2; do echo "$(basename "$PWD")"; git pull; cd /tmp; done)"', NO_PARSE),
     ("W42 a text that a heredoc for a shell prints", "cat <<E\nit's\nE\nbash <<'E' > f.sh\ncat <<'F'\ngit push --force\nF\nE\n. ./f.sh # it's", FORCE),
+    ("W43 a comment alone gets today's answer in full", "git add -A '$(x)' # it's", NO_PARSE),
 ]
 ```
 
-`$(true) git add -A` and `$(true)git add -A` are `B1` and `B2`. `W16` to `W32` and `W34` run the push in `bash` or in `zsh` (research R7), and an earlier build of the scanner gave no question for each of them. `W33` holds two things: the heredoc is judged (FR-004), and a part whose output goes to a shell gets no proof of its own. `W35` to `W37` are the bare forms of `W11` to `W13`: today gives no question for each of them. `W36` and `W37` keep that answer (`W37` is K1 of the research).
+`$(true) git add -A` and `$(true)git add -A` are `B1` and `B2`. `W16` to `W32` and `W34` run the push in `bash` or in `zsh` (research R7), and an earlier build of the scanner gave no question for each of them. `W33` holds two things: the heredoc is judged (FR-004), and a part whose output goes to a shell gets no proof of its own. `W35` to `W37` are the bare forms of `W11` to `W13`: today gives no question for each of them. `W36` and `W37` keep that answer (`W37` is K1 of the research). `W43` has a `$(` only in single quotes, so it is no substitution and today's answer stays in full (D9).
 
 ## C5. Folder and branch (US1, FR-011)
 
@@ -253,6 +254,8 @@ FOLDER = [
 - `M1`, in `UserPushTest`, `self.fixture()`: for each `push` of `self.forms()`, the commands `echo "$(<push>)"`, `` echo `<push>` `` and `bash <<'E'\n<push>\nE` give `self.ASK`.
 - `M2`, in `GitGuardTest`, `root, scratch, r = self.scratch_fixture()`: `self.scratch_run(f'echo "$(git -C {r} reset --hard)"', root)` gives `RESET`, and `self.scratch_run(f"git -C {r} reset --hard", root)` gives `NOTHING`.
 - `M3`, in `WorkerPushTest`, `self.fixture()`: with `push` = `self.BASE`, the commands `echo "$(<push>)"`, `` echo `<push>` ``, `x="$(<push>)"` and `bash <<'E'\necho "$(<push>)"\nE` give `self.ASK`, and `<push>` alone gives `self.NOTHING`.
+- `M4`, in `GitGuardTest`: `cd "$(dirname "sub/x")" && git add x`, `git -C "$(dirname "sub/x")" add x` and `cd "$(dirname "sub/x")" && git a'd'd x` give `NO_PARSE` with the agent type `stratum:st-build` and `NOTHING` in the main session. `git -C "$(dirname "sub/x")" status` gives `NOTHING` for the agent.
+- `M5`, in `GitGuardTest`: for the first row of `FORM_DENIED`, in the repo `sub` with one staged file, the guard starts `git diff --cached` one time with `--name-status` and one time with `--stat`.
 
 ## C7. `command` with an option (US3, FR-012)
 
@@ -294,7 +297,7 @@ QUIET = [
 
 ### One condition fails, and only that one
 
-Each pair has the same command two times. In the first one each condition holds, so there is no question. In the second one only the named condition fails, so today's answer stays. The words are harmless in both: only the proof decides. `P24` to `P27` are the loop and the function of D22. `P26`: a move at the start of a loop runs again in each round, so each move behind the first loop word counts, not only one behind the git command. `P32` to `P40`: a text that names git behind a character that the pattern for a git command does not take, and names that only have `git` in them (D23). `sub` is a folder of the test repo.
+Each pair has the same command two times. In the first one each condition holds, so there is no question. In the second one only the named condition fails, so today's answer stays. The words are harmless in both: only the proof decides. `P24` to `P27` are the loop and the function of D22. `P26`: a move at the start of a loop runs again in each round, so each move behind the first loop word counts, not only one behind the git command. `P32` to `P40`: a text that names git behind a character that the pattern for a git command does not take, and names that only have `git` in them (D23). `P41` to `P43`: `git` as the default value of a variable. `sub` is a folder of the test repo.
 
 ```python
 CONDITIONS = [
@@ -375,16 +378,31 @@ CONDITIONS = [
      "D=\"$(basename \"$PWD\")\"; git status; cat > n.md <<'E'\nst-git-guard.py .git/hooks https://github.com/a/b\ngit 3 files\nE\nsh f.sh", both(NO_PARSE, NO_READ)),
     ("P40 names with git in an argument", "D=\"$(basename \"$PWD\")\"; git status; printf 'st-git-guard.py .git/hooks https://github.com/a/b git: 3 files\\n' > n.md; sh f.sh", NOTHING,
      "D=\"$(basename \"$PWD\")\"; git status; printf 'st-git-guard.py .git/hooks https://github.com/a/b git 3 files\\n' > n.md; sh f.sh", NO_PARSE),
+    ("P41 git as a default value", 'echo "$(basename "$(git rev-parse --show-toplevel)")"; env ${GIT%-gitlab} push --force origin main', NOTHING,
+     'echo "$(basename "$(git rev-parse --show-toplevel)")"; env ${GIT:-git} push --force origin main', NO_PARSE),
+    ("P41b the same with no colon", 'echo "$(basename "$(git rev-parse --show-toplevel)")"; env ${GIT-st.git} push --force origin main', NOTHING,
+     'echo "$(basename "$(git rev-parse --show-toplevel)")"; env ${GIT-git} push --force origin main', NO_PARSE),
+    ("P42 git as a default value in an assignment", 'GIT="${GIT:-gitk}"; echo "$(basename "$PWD")"; git status; timeout 60 "$GIT" push --force origin main', NOTHING,
+     'GIT="${GIT:-git}"; echo "$(basename "$PWD")"; git status; timeout 60 "$GIT" push --force origin main', NO_PARSE),
+    ("P43 git as a default value in a script", "D=\"$(basename \"$PWD\")\"; git status; cat > release.sh <<'EOF'\nGIT=\"${GIT:-gitk}\"\n\"$GIT\" push --force origin main\nEOF\nbash release.sh", NOTHING,
+     "D=\"$(basename \"$PWD\")\"; git status; cat > release.sh <<'EOF'\nGIT=\"${GIT:-git}\"\n\"$GIT\" push --force origin main\nEOF\nbash release.sh", NO_PARSE),
 ]
 FOLDER_COMMANDS = ("pull", "merge x", "cherry-pick x", "revert x", "am x", "add x")
 MOVES = ("cd sub", "pushd sub", "git switch b", "git checkout b", "git symbolic-ref HEAD refs/heads/b")
 LOOPS = ("for i in 1 2; do %s; done", "foreach i (1 2); %s; end", "select i in 1 2; do %s; done", "while true; do %s; done",
          "until false; do %s; done", "repeat 2; do %s; done", "up() { %s; }", "function up {\n%s\n}")
+SHORT_MOVES = ('(cd hooks && ls "$(dirname "$x")"); cd .. && git %s', '(cd hooks && x="$(basename "$PWD")"); git -C .. %s',
+               'cd hooks | cat; cd ..; git %s; echo "$(basename "$PWD")"', '[ -n "$x" ] && cd hooks; cd .. && git %s; echo "$(basename "$PWD")"',
+               '(pushd hooks); git -C ../ %s; echo "$(basename "$PWD")"', "cd hooks | cat; cd '..'; git %s; echo \"$(basename \"$PWD\")\"")
+LASTING_MOVES = ('cd hooks && git pull && echo "$(basename "$PWD")"', 'ls ..; cd hooks && git pull && echo "$(basename "$PWD")"',
+                 'cd hooks && git pull && echo "$(git log --format="%s" main.. ..HEAD)" ...')
 READ_ONLY = ("diff", "show", "status", "log", "rev-parse", "worktree list", "merge-base", "grep", "ls-files", "ls-tree",
              "cat-file", "rev-list")
 ```
 
 `test_041_a_move_in_a_loop_is_no_proof` (D22): with `S` = `echo "$(basename "$PWD")"`, the first of `LOOPS` with `S; git <command>; cd sub` in it for each of `FOLDER_COMMANDS`, with `S; git pull; <move>` for each of `MOVES`, and each of `LOOPS` with `S; git pull; cd sub` give `NO_PARSE`. Each of `LOOPS` with `S; git status; cd sub` gives `NOTHING`. `commit` is not in the list: a commit beside a substitution is always `FORM`.
+
+`test_041_a_move_that_does_not_last_is_no_proof`, with a real folder `hooks` in the test repo (with no such folder the guard asks for another reason): each of `SHORT_MOVES` gives `NO_PARSE` with `pull` for `%s`, and `NOTHING` with `status`. Each of `LASTING_MOVES` gives `NOTHING` as it stands.
 
 For each `name` of `READ_ONLY`, the command `echo "$(git -C "$x" <name> "$y")"` gives `NOTHING` (FR-008). `P6` is its twin.
 

@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import functools
 import hashlib
 import importlib.util
 import json
@@ -72,6 +73,8 @@ OTHER_BRANCH = 2
 RUNS_LATER = re.compile(r"\(\s*\)|\b(?:for|foreach|select|while|until|repeat|function|trap|eval|alias)\b")
 JUDGED_BY_FOLDER = re.compile(r"\b(?:pull|merge|cherry-pick|revert|am|add)\b")
 MOVE = re.compile(r"\b(?:cd|pushd|switch|checkout|symbolic-ref)\b")
+FOLDER_MOVE = re.compile(r"\b(?:cd|pushd)\b")
+PARENT = re.compile(r"(?<![\w.])\.\.(?![\w.])")
 READ_ONLY_GIT = {"diff", "show", "status", "log", "rev-parse", "merge-base", "grep", "ls-files", "ls-tree", "cat-file",
                  "rev-list"}
 NO_RUN = INERT | {"done", "fi", "}", "for", "grep", "head", "tail", "uniq", "cut", "tr", "jq", "sleep", "date",
@@ -285,6 +288,7 @@ def git(args, cwd):
         return ""
 
 
+@functools.cache
 def staged_summary(cwd):
     ns = git(["-c", "core.fsmonitor=false", "diff", "--cached", "--name-status"], cwd)
     if not ns:
@@ -768,7 +772,7 @@ def scan(s, i=0, depth=0, close=""):
 
 
 def names_git(text):
-    return re.search(r"(?<![.-])git(?![\w.:/-])", text + " " + text.translate(UNQUOTE))
+    return re.search(r"(?:(?<![.-])|\$\{[^{}]*-)git(?![\w.:/-])", text + " " + text.translate(UNQUOTE))
 
 
 def proven(part):
@@ -809,8 +813,9 @@ def proven(part):
     if git_text and can_run:
         return False
     script = part[0].translate(UNQUOTE)
-    later = RUNS_LATER.search(script)
-    if later and JUDGED_BY_FOLDER.search(script) and MOVE.search(script, later.end()):
+    later, moved = RUNS_LATER.search(script), FOLDER_MOVE.search(script)
+    if JUDGED_BY_FOLDER.search(script) and (later and MOVE.search(script, later.end())
+                                            or moved and PARENT.search(script, moved.end())):
         return False
     return len(parts) > 1 or bool(part[3])
 
@@ -1000,7 +1005,8 @@ def main():
             if re.search("[\x80-\x9f]", script):
                 raise ValueError("a control character that the scanner uses")
             part = scan(script)[0]
-            answer(part, script == command and proven(part))
+            agent_add = shared and re.search(r"\badd\b", script.translate(UNQUOTE))
+            answer(part, script == command and not agent_add and proven(part))
         except Exception:
             here, left = origin
             read(script)

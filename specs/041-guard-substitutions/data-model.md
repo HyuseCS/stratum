@@ -45,7 +45,7 @@ A script that `scan()` cannot read has no part: it raises (FR-010).
 
 For `text`, each mark in a command counts as a blank.
 
-Proof needs: each command is read exactly (plan.md section 4), a substitution or a heredoc is there, not both flags, and no move behind a loop word or a function (D22, plan.md section 4).
+Proof needs: each command is read exactly (plan.md section 4), a substitution or a heredoc is there, not both flags, and, with a git command that is judged by its folder, no move behind a loop word or a function (D22) and no `..` behind a `cd` or `pushd` (plan.md section 4). A command of a Stratum agent with the word `add` gets no proof at all: `attempt()` looks at that.
 
 ## The lists
 

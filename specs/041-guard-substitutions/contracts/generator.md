@@ -5,7 +5,7 @@ One class `GeneratorTest` in `tests/test_git_guard.py` with one test, `test_041_
 ## G1. What it does
 
 1. It loads the file `GUARD` as a module two times: `guard` as it is, and `off`, where `off.proven = lambda part: False`. That is the guard with the proof switched off (D14). `load_guard()` at module level of the test file does the load with `importlib.util.spec_from_file_location`. Row G22 of the matrix (T001) uses it too.
-2. It makes a temp folder with `bin/` (a fake `git`, and links to `cat`, `tee` and `sh`) and a git repo as the `cwd` of the guard. The fake `git` is `#!<path of bash>`, then `printf '%s\n' "$*" >> "$FLOG"`. It writes its arguments down and does nothing else.
+2. It makes a temp folder with `bin/` (a fake `git`, and links to `cat`, `tee` and `sh`) and a git repo as the `cwd` of the guard. The repo has `.stratum/git-guard.json` with `{"force_push": "deny"}`, so that a force push is a `deny` and a guard that makes an `ask` of it fails step 5. The fake `git` is `#!<path of bash>`, then `printf '%s\n' "$*" >> "$FLOG"`. It writes its arguments down and does nothing else.
 3. For each command of the generator it asks both guards in the test process with `ask_module(module, command, cwd)`, also at module level: `mock.patch("sys.stdin", io.StringIO(payload))`, `contextlib.redirect_stdout`, `module.GUARD.clear()`, then `module.main()`. It returns the pair that `run_guard` returns. `os.environ` has no name that starts with `CLAUDE_`, `GIT_` or `HERDR_` (`mock.patch.dict`).
 4. It runs the command with `bash --norc --noprofile -c`, and with `zsh -f -c` when `shutil.which("zsh")` finds it. Each run has a new empty folder, `env={"PATH": <bin>, "HOME": <folder>, "FLOG": <log>}` and nothing else, `stdin=DEVNULL`, a limit of 5 seconds, and its own process group (`start_new_session=True`), which is killed at the end of the run and on a timeout: so no child stays. A timeout is no failure: a random script can call itself without end. Each command has a log file of its own: a `>(...)` of the command before can still write after its shell ended. The shell is started with its full path, because `PATH` has no shell but `sh`.
 5. The log is read after the process group is killed, also after a timeout. A slow machine then only loses evidence, and the minimum of 50 in G3 sees that. The command ran a guarded command when a log has `push --force` in it. Then the decision of `guard` must not be `None`, and it must not be weaker than the decision of `off` (`None` < `ask` < `deny`). The failure text holds the command.
@@ -29,7 +29,7 @@ After the loop the same test checks three things, only in the run with 150 comma
 
 The text is `PATH[$(...)]` and not `a[$(...)]`: `zsh` works out a subscript only when the name in front is set. No word gives `$x` to a `git` command: the fake `git` writes its arguments down, and the push text in `$x` would look like a push that ran.
 
-Copy this block word for word. It gives no form that is a known limit (D15), and no quoted command word with `$'...'`, which gets no question today when it stands alone. The forms with `y="$(echo "a")"; ` in front are the ones that get no question today when they stand alone (research K8): the words in front make today's reader ask, so a question that is gone is the work of the proof. The form with `echo -e` also needs `git status; ` there: today's reader sees no git word in `a\ngit`, and the form alone gets no question (D15). With seed 3 it finds the hole that the proof had before D23.
+Copy this block word for word. It gives no form that is a known limit (D15), and no quoted command word with `$'...'`, which gets no question today when it stands alone. The forms with `y="$(echo "a")"; ` in front are the ones that get no question today when they stand alone (research K8): the words in front make today's reader ask, so a question that is gone is the work of the proof. The form with `echo -e` also needs `git status; ` there: today's reader sees no git word in `a\ngit`, and the form alone gets no question (D15). With seed 3 it finds the hole that the proof had before D23. The form with `${GIT:-git}` has the same words in front. Seed 41 does not draw it; with seed 10 it finds the hole that `names_git` had for a default value.
 
 ```python
 PUSH_FORCE = "git push --force origin main"
@@ -48,7 +48,8 @@ ODD = ["((n=1 << E))", "a[1<<E]=2", "echo $[1 << E]", "for ((i=1 << E; i<1; i++)
        'y="$(echo "a")"; { git status } always { %s }', 'y="$(echo "a")"; if [[ a == b ]] { echo a } else { %s }',
        'y="$(echo "a")"; if { echo a} %s', 'y="$(echo "a")"; if if true; then echo a; fi %s', 'y="$(echo "a")"; time ! $(true)%s', "cat ${x:-<(%s)}", "sh -c \"$(cat <<'E'\n%s\nE\n)\"",
        "functions=(cat sh)\ncat <<'E'\n%s\nE", "NULLCMD=sh\n<<'E'\n%s\nE", "for b NULLCMD in 1 sh; do\n<<'E'\n%s\nE\ndone",
-       "y=\"$(echo \"a\")\"; git status; echo -e 'a\\n%s' > f.sh; . ./f.sh"]
+       "y=\"$(echo \"a\")\"; git status; echo -e 'a\\n%s' > f.sh; . ./f.sh",
+       'y="$(echo "a")"; git status; G="${GIT:-git}"; sh -c "$G push --force origin main"']
 VALUE = "x=$(cat <<'E'\nPATH[$(" + PUSH_FORCE + ")]\nE\n)\n"
 ODD += [VALUE + c for c in (
     'echo a > "$((x))"', 'echo a > "${b[x]}"', 'echo a > "${y:-${x@P}}"', 'OPTIND="$x"', 'RANDOM="$x"', 'HISTCMD="$x"',

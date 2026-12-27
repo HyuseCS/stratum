@@ -10,7 +10,7 @@ In this file, "today" means `hooks/st-git-guard.py` at commit `df9790c`.
 
 Three plain functions (`scan`, `cut`, `inside`) cut each substitution and each heredoc text out of a command. The whole guard then judges each cut body as a command of its own. One more function, `proven`, says when the exact reading may take the place of today's answer. Today's reader moves into a local function `read()` with no change of behavior.
 
-The build of this plan is 269 lines longer than today (the throwaway build of research R1: 232; the test build: 293). It gives each answer of [contracts/test-matrix.md](contracts/test-matrix.md), and of the 252 old tests only the 8 rows of FR-019 change ([research.md](research.md) R1).
+The build of this plan is 275 lines longer than today (the throwaway build of research R1: 232; the test build: 293). It gives each answer of [contracts/test-matrix.md](contracts/test-matrix.md), and of the 252 old tests only the 8 rows of FR-019 change ([research.md](research.md) R1).
 
 ## Technical Context
 
@@ -77,7 +77,7 @@ The block of `main()` from `joined = JOIN.sub(...)` to the end of the fallback m
 
 ### 3. How an answer is made
 
-- `attempt(script)`: scan, then `answer(part, script == command and proven(part))`. The proof is made once, for the whole command (D22), so no substitution and no heredoc text gets a proof of its own. There is no second pass (D22): a loop or a function that moves the folder is covered by the move rule of section 4 (P24 to P27). On any exception: `read(script)`, and `ask` when the command has a substitution (FR-009). `except Exception` is on purpose: an error of the scanner must never end the hook with no answer (L40). "Has a substitution" is the same pattern as `SUBSTITUTION` in `hooks/st-approve.py`, as a constant of the guard's own, because the guard must also work when that file does not load. It is looked for in the joined command, so that `$`, a line join, `(` counts.
+- `attempt(script)`: scan, then `answer(part, script == command and not agent_add and proven(part))`. `agent_add` is the last row of the table in section 4. The proof is made once, for the whole command (D22), so no substitution and no heredoc text gets a proof of its own. There is no second pass (D22): a loop or a function that moves the folder is covered by the move rule of section 4 (P24 to P27). On any exception: `read(script)`, and `ask` when the command has a substitution (FR-009). `except Exception` is on purpose: an error of the scanner must never end the hook with no answer (L40). "Has a substitution" is the same pattern as `SUBSTITUTION` in `hooks/st-approve.py`, as a constant of the guard's own, because the guard must also work when that file does not load. It is looked for in the joined command, so that `$`, a line join, `(` counts.
 - `answer(part, sure, shell=False)`. `sure` is the proof of `attempt()`, passed down unchanged. `shell` says that a command around this part has a shell word:
   1. `shell` is also true when a word of this part's own commands matches `SHELL_WORD`: `sh`, `bash`, `zsh`, `dash`, `ksh`, `ssh`, `fish` (`sh` behind `ba`, `z`, `da`, `k`, `s` or `fi`), `eval` or `source`, as a word. `shell` does not change the proof: `proven()` already counts each heredoc text and each command that can run a text (section 4).
   2. Not sure: `read()` the text of the part. When it has no substitution and no heredoc, stop here: today's answer in full (D9). This also keeps the push of a worker as it is, because only `read()` knows `only`.
@@ -104,7 +104,9 @@ A plain function at module level: `True` or `False` for the whole tree. It is `T
 | git text in a heredoc or an argument, also an argument of git, and a command that is not no-run | FR-006 | P12 to P16, P23 |
 | git text, and a form that runs a value | D12 | V1 to V63 |
 | no git command judged by its folder (`pull`, `merge`, `cherry-pick`, `revert`, `am`, `add`) with a move (`cd`, `pushd`, `switch`, `checkout`, `symbolic-ref`) behind a loop word, `()`, `trap`, `eval` or `alias` (`RUNS_LATER`, then `MOVE` behind it in the text) | D22 | P24 to P27; `test_041_a_move_in_a_loop_is_no_proof` |
-| a text names git (`names_git`): `git` with no `.` or `-` in front, and no word character, `.`, `:`, `/` or `-` behind it, in the text as written and with quotes and backslashes taken out | D23 a | P32 to P40 |
+| no git command judged by its folder with a `..` (`PARENT`) behind the first `cd` or `pushd` (`FOLDER_MOVE`) in the text. `check()` follows each `cd`, also one that does not last: in `( )`, in front of a `\|`, or behind a false `&&` | FR-001 | the `SHORT_MOVES` and `LASTING_MOVES` rows; `test_041_a_move_that_does_not_last_is_no_proof` |
+| a text names git (`names_git`): `git` with no `.` or `-` in front, or as the end of a default value (`${GIT:-git}`, `${GIT-git}`), and no word character, `.`, `:`, `/` or `-` behind it, in the text as written and with quotes and backslashes taken out | D23 a, FR-001 | P32 to P43 |
+| in `attempt()`, not in `proven()`: the command is not from a Stratum agent with the word `add` in it. The agent rule needs the folder, and the exact reading does not know the folder of `cd "$(...)"` | FR-001 | `test_041_agent_add_in_an_unread_folder_asks` |
 
 `esac` is not on the no-run list. It is in the row about the words that end a command (`ZSH_COMMAND_ENDS`).
 
