@@ -2,7 +2,7 @@
 
 **Branch**: `stratum-187` | **Date**: 2026-12-26 | **Spec**: [spec.md](spec.md)
 
-**Input**: `specs/041-guard-substitutions/spec.md`, `decisions.md` (D1 to D19)
+**Input**: `specs/041-guard-substitutions/spec.md`, `decisions.md` (D1 to D24)
 
 In this file, "today" means `hooks/st-git-guard.py` at commit `df9790c`.
 
@@ -10,7 +10,7 @@ In this file, "today" means `hooks/st-git-guard.py` at commit `df9790c`.
 
 Three plain functions (`scan`, `cut`, `inside`) cut each substitution and each heredoc text out of a command. The whole guard then judges each cut body as a command of its own. One more function, `proven`, says when the exact reading may take the place of today's answer. Today's reader moves into a local function `read()` with no change of behavior.
 
-A throwaway build of this plan is 232 lines longer than today (the test build: 293). It gives each answer of [contracts/test-matrix.md](contracts/test-matrix.md), and of the 252 old tests only the 8 rows of FR-019 change ([research.md](research.md) R1).
+The build of this plan is 269 lines longer than today (the throwaway build of research R1: 232; the test build: 293). It gives each answer of [contracts/test-matrix.md](contracts/test-matrix.md), and of the 252 old tests only the 8 rows of FR-019 change ([research.md](research.md) R1).
 
 ## Technical Context
 
@@ -54,6 +54,8 @@ The project has no `.stratum/constitution.md` and no `apps/*/ORDINANCE.md`, so n
 
 `cut(s, i, depth, subs, quoted)` reads one `` ` ``, `$(`, `<(`, `>(`, `${`, `$((` or `((`. `inside(s, i, stop, depth, subs, quoted)` reads the text of `"..."`, `${...}`, `$((...))` and of a heredoc up to its end. It cuts `<(` and `>(` too when the text is not quoted. Each form of FR-010 raises `ValueError` in one of the three.
 
+`scan` has no branch for `$'...'`: `$` is read alone, and the quote behind it is read as a single-quoted text. `segments()` raises for `$'` with `\'` in the command (section 7).
+
 `scan` keeps two counts, never below zero: `level` for `(` and `square` for `[`. Some forms mean one thing in `bash`, another in `zsh`, and the scanner does not choose. These are a give-up too ([research.md](research.md) R7):
 
 - a `#` where a comment can start, with `level` or `square` not zero, or right behind a `)`;
@@ -75,14 +77,14 @@ The block of `main()` from `joined = JOIN.sub(...)` to the end of the fallback m
 
 ### 3. How an answer is made
 
-- `attempt(script)`: scan, then `answer()`. A script with a loop word or a `()` in it (one pattern, `LOOP`) that has a proof gets a second `answer()`. It starts with the folder and the bits of `left` from the end of the first one, so a `git pull` in front of a `cd` in a loop, or in a function that is called behind a `cd`, asks (D19; P24, P25). Without a proof there is no second pass: today's answer stands. The limit: a loop inside a substitution gets no second pass of its own. On any exception: `read(script)`, and `ask` when the command has a substitution (FR-009). `except Exception` is on purpose: an error of the scanner must never end the hook with no answer (L40). "Has a substitution" is the same pattern as `SUBSTITUTION` in `hooks/st-approve.py`, as a constant of the guard's own, because the guard must also work when that file does not load. It is looked for in the joined command, so that `$`, a line join, `(` counts.
-- `answer(part, sure=False, shell=False)`. `shell` says that a command around this part has a shell word:
-  1. `sure = sure or not shell and proven(part)`. A part whose output goes to a shell gets no proof of its own. Then `shell` is also true when a word of this part's own commands has `sh`, `bash`, `zsh` or `dash` in it as a word.
+- `attempt(script)`: scan, then `answer(part, script == command and proven(part))`. The proof is made once, for the whole command (D22), so no substitution and no heredoc text gets a proof of its own. There is no second pass (D22): a loop or a function that moves the folder is covered by the move rule of section 4 (P24 to P27). On any exception: `read(script)`, and `ask` when the command has a substitution (FR-009). `except Exception` is on purpose: an error of the scanner must never end the hook with no answer (L40). "Has a substitution" is the same pattern as `SUBSTITUTION` in `hooks/st-approve.py`, as a constant of the guard's own, because the guard must also work when that file does not load. It is looked for in the joined command, so that `$`, a line join, `(` counts.
+- `answer(part, sure, shell=False)`. `sure` is the proof of `attempt()`, passed down unchanged. `shell` says that a command around this part has a shell word:
+  1. `shell` is also true when a word of this part's own commands matches `SHELL_WORD`: `sh`, `bash`, `zsh`, `dash`, `ksh`, `ssh`, `fish` (`sh` behind `ba`, `z`, `da`, `k`, `s` or `fi`), `eval` or `source`, as a word. `shell` does not change the proof: `proven()` already counts each heredoc text and each command that can run a text (section 4).
   2. Not sure: `read()` the text of the part. When it has no substitution and no heredoc, stop here: today's answer in full (D9). This also keeps the push of a worker as it is, because only `read()` knows `only`.
   3. Walk the commands in order. For each mark, first `answer()` its substitution with `sure` and `shell`, then `check()` the command.
   4. Not sure: `check()` the command one more time as if each substitution gave nothing (FR-005): a word that is only a mark goes away, and in front of the word `git` a mark also goes out of a word. Behind `git` it does not, else `git push origin $(x):refs/heads/y` reads as a delete. The walk over the words keeps one flag, "git was seen", by the base name, so `/usr/bin/git` counts (B9). It never looks back at the words before: the cost is linear in the length of the command (T4).
   5. Not sure, and `shell`: `attempt()` each heredoc text (FR-004).
-- `main()` calls `attempt(command)` when the command has a git word, else `read(command)` (FR-002).
+- `main()` calls `attempt(command)` when the command has a git word and a substitution or a `<<` in its joined text, else `read(command)` (FR-002; D23 b).
 
 The proof replaces today's answer in step 2: `read()` does not run, so there is nothing to take back. Each other step can only add a stricter answer, because `note()` never goes down.
 
@@ -94,17 +96,21 @@ A plain function at module level: `True` or `False` for the whole tree. It is `T
 |-----------|----|-------------------------|
 | a substitution or a heredoc is there | FR-006, D9 | P1 |
 | each command is read exactly: git | FR-007, FR-008 | P3 to P7 |
-| each command is read exactly: an assignment, each name of a `for`, and each `<name>=` behind `export`, `declare`, `typeset`, `local`, `readonly` or `env` | D13 | the `PROGRAM_NAMES` and `SETTERS` rows, P21, P22 |
-| each command is read exactly: a plain name (letters, digits, `_`, `.`, `/`, `:`, `-`, and `[` for `[` and `[[`) | FR-007 | P8, P9; P17 for the `[` |
+| each command is read exactly: an assignment, each name of a `for`, and each word that is `<name>=` in any command (`export`, `declare`, `typeset`, `local`, `readonly` and `env` are no special case, and `command export PATH=a` counts too) | D13, D22 | the `PROGRAM_NAMES` and `SETTERS` rows, P21, P22 |
+| each command is read exactly: a plain name (letters, digits, `_`, `.`, `/`, `:`, `-`, and `[`, in any name) | FR-007 | P8, P9; P17 for the `[` |
 | each command is read exactly, git too: no word `{`, `]]`, `fi`, `done` or `esac`, and no word with more `}` than `{`, but as its last word. Behind such a word `zsh` can start a new command | FR-007, R7 | P17 to P20 |
 | a git word in a command that is not git, not on the no-run list and not an assignment | FR-007 | P10 |
 | the same in each nested part | FR-006 | P11 |
 | git text in a heredoc or an argument, also an argument of git, and a command that is not no-run | FR-006 | P12 to P16, P23 |
-| git text, and a form that runs a value | D12 | V1 to V56 |
+| git text, and a form that runs a value | D12 | V1 to V63 |
+| no git command judged by its folder (`pull`, `merge`, `cherry-pick`, `revert`, `am`, `add`) with a move (`cd`, `pushd`, `switch`, `checkout`, `symbolic-ref`) behind a loop word, `()`, `trap`, `eval` or `alias` (`RUNS_LATER`, then `MOVE` behind it in the text) | D22 | P24 to P27; `test_041_a_move_in_a_loop_is_no_proof` |
+| a text names git (`names_git`): `git` with no `.` or `-` in front, and no word character, `.`, `:`, `/` or `-` behind it, in the text as written and with quotes and backslashes taken out | D23 a | P32 to P40 |
 
-The value forms are one pattern over the words of a command, with each blank inside a word taken for `_`, so that a word border is a blank and nothing else. Only `printf` and `git grep` have a part of their own in it. `test`, `[`, `[[`, `sort` and `rg` are not on the no-run list (D18), so with git text each of them is a command that can run it, in every form (V13 to V17, V20 to V23, V33 to V37, V45, V46, V48). Without git text they cost nothing: their name is plain. An assignment to a name of three or more capital letters, and a `for` over one, is a value form too: `zsh` works out `SECONDS="$x"` and about 20 other names as a number (V52 to V56).
+`esac` is not on the no-run list. It is in the row about the words that end a command (`ZSH_COMMAND_ENDS`).
 
-It keeps two flags for the tree: `text` (git text stands in a heredoc or in an argument) and `runs` (a command can run a text). Both together mean no proof. P10 needs no line of its own: such a command sets both flags. It looks for the git word with each mark taken for a blank, so that `$(true)git` counts (W32).
+The value forms are one pattern over the words of a command, with each blank inside a word taken for `_`, so that a word border is a blank and nothing else. Only `printf` and `git grep` have a part of their own in it. `test`, `[`, `[[`, `sort` and `rg` are not on the no-run list (D18), so with git text each of them is a command that can run it, in every form (V13 to V17, V20 to V23, V33 to V37, V45, V46, V48). Without git text they cost nothing: their name is plain. An assignment to a name of three or more capital letters or `_`, and a `for` over one, is a value form too: `zsh` works out `SECONDS="$x"` and about 20 other names as a number (V52 to V56).
+
+It keeps two flags for the tree: `text` (git text stands in a heredoc or in an argument; `git_text` in the code) and `runs` (a command can run a text; `can_run` in the code). Both together mean no proof. P10 needs no line of its own: such a command sets both flags. A mark in front of `git` does not hide it, so `$(true)git` counts (W32).
 
 D14: the generator test sets `off.proven = lambda part: False`. Then `answer()` is `read()` plus the added judging, which is never weaker than today.
 
@@ -136,7 +142,7 @@ In `check()`, behind the word `command`, the words `-p` and `--` are skipped. `c
 ## Security notes
 
 - **S1. Access rule (T002, T005, T009)**: this hook decides which git commands run with no question. `proven` is the only code that can free a command, and it is one function that the tests can switch off. The review of T009 takes each condition out one time and sees its row go red ([quickstart.md](quickstart.md) step 4).
-- **S2. Fail closed (T002)**: any exception of the scanner is a question or a stricter answer. Only an error in today's reader itself behaves as today.
+- **S2. Fail closed (T002)**: an exception of the scanner is a question when the command has a substitution (FR-009). Without a substitution, today's answer stands (research K2). An error in today's reader itself behaves as today.
 - **S3. The generator (T008)**: it runs generated text in a real shell. `PATH` holds a fake `git`, `cat`, `tee` and `sh`, the folder is new and empty, and no name of the real environment goes in.
 - **S4. Private data (T012)**: the file of real commands comes from transcripts. It stays out of the repo, and only counts go in (D16).
 - **S5. The approve channel (T007)**: `unjudgeable()` does not change. H2 is not approved by the channel, it only gets no denial from the guard.

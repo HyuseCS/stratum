@@ -5,13 +5,13 @@ Each fact below was run on 2026-12-26 or 2026-12-27: `bash` 5.3.20, `zsh` 5.9.3,
 ## R1. The design holds
 
 - Decision: three plain functions (`cut`, `inside`, `scan`), one proof function (`proven`), and four small local functions in `main()` (`read`, `aside`, `answer`, `attempt`).
-- Rationale: a throwaway build of it has 995 lines, 232 more than today (289 lines new or changed, 57 gone; SC-006: under 293). The matrix was run on this build, with D18 and D19 (the second pass). SC-003 was measured again with each of the two: 0 answers changed. The generator with seed 41 and the old tests that T009 names were run with D18, before D19, which can only add a question. The long runs, the full old tests and the special names were run on the build before D18 ("the last build" below). D18 takes proofs away. It gives a new one in two cases: `git grep` with `--count` or `--color`, and, with no git text, a command name with a `[` in it. Results:
+- Rationale: the final build has 1,032 lines, 269 more than today (326 added, 57 removed; SC-006: under 293). A throwaway build of the first version had 995 lines, 232 more (289 lines new or changed, 57 gone). The matrix was run on the build with D18. Its second pass (D19) is gone: D22 replaced it. The counts in this bullet and the next were measured before D22 and D23; the final counts are in "Measured in Build". The generator with seed 41 and the old tests that T009 names were run with D18, before D19, which can only add a question. The long runs, the full old tests and the special names were run on the build before D18 ("the last build" below). D18 takes proofs away. It gives a new one in two cases: `git grep` with `--count` or `--color`, and, with no git text, a command name with a `[` in it. Results:
   - Each row of [contracts/test-matrix.md](contracts/test-matrix.md) gives the answer in the table, 353 answers, with the proof on. With the proof off, each row that US1 checks also gives its answer.
   - `tests/test_git_guard.py` against it: 252 tests, 8 rows fail, and they are the 5 rows of H2 and the 3 rows of `test_ng52` that FR-019 names. With the proof off, as after US1, all 252 pass.
   - The generator of [contracts/generator.md](contracts/generator.md), with the forms of R7 and R8 in it, for 300 seconds with a new seed on the last build: 4,049 commands, 2,390 ran a guarded command, none with a weaker answer or no question. A run of 600 seconds on the build before it: 13,207 commands, none. An earlier run found one command with no question. It is K6 below, and the generator leaves it out.
   - A fuzz of random shell tokens for 320 seconds on the last build, more than half of it on the value forms of R8: 732,157 commands. In 18,760 of them the build was silent and today asks, and none of these ran the push. The runs before it, about 9 million commands, found forms of F2 to F8 of R7, one or more in each run.
   - Taking a condition out of the build turned at least one row red, for each condition of FR-007, FR-010, D12, D13 and R7, and for each word of the patterns. T4 and T5 go red by time: 4.0 and 2.4 seconds with a search in all words before, 0.3 without. One condition gives the same answer when it is out: "the heredoc has no end" (G2). Without the check, the next line raises an error, and that is a give-up too. The early stop of D9 in `answer()` is held by `WorkerPushTest.test_own_branch_push_passes`.
-  - SC-003 on the throwaway build, 29,136 real commands: 460 fewer questions and denials (425 questions and 35 denials gone), 7 stricter answers (5 with a new question, 2 from a question to a denial), the slowest command 0.12 seconds. Before the `SETTERS` rule it was 469 fewer. The rules for a git word in an argument of git, for `test` and `[`, for redirect targets, and for names in capital letters change no real command. Before the rules of R7 it was 472 fewer and 6 stricter. The limits are 400 and 15. T012 measures the real build.
+  - SC-003 on the throwaway build, 29,136 real commands: 460 fewer questions and denials (425 questions and 35 denials gone), 7 stricter answers (5 with a new question, 2 from a question to a denial), the slowest command 0.12 seconds. Before the `SETTERS` rule it was 469 fewer. The rules for a git word in an argument of git, for `test` and `[`, for redirect targets, and for names in capital letters change no real command. Before the rules of R7 it was 472 fewer and 6 stricter. The limits are 400 and 15. T012 measured the final build: see "Measured in Build".
 - Alternatives considered: the class of the test build (293 lines, two readings of each nested body); a new shell parser in place of today's reader (D1 rejects it).
 
 ## R2. Forms that run the text of a value (D12)
@@ -45,10 +45,10 @@ Each fact below was run on 2026-12-26 or 2026-12-27: `bash` 5.3.20, `zsh` 5.9.3,
 | `SECONDS="$x"`, also `LINES`, `COLUMNS`, `SHLVL`, `UID`, `EUID`, `GID`, `EGID`, `ERRNO`, `HISTSIZE`, `SAVEHIST`, `LISTMAX`, `MAILCHECK`, `KEYTIMEOUT`, `FUNCNEST`, `TRY_BLOCK_ERROR`, `TRY_BLOCK_INTERRUPT`; with `+=` also `ARGC`, `LINENO`, `PPID`, `TTYIDLE`, `ZSH_SUBSHELL`, `status`. The first group also as a name of a `for` | no | runs | V52 to V56 |
 | `${x@A}`, `${x@E}`, `${#x}`, `${x%%y}`, `case $x in`, `{1..$x}`, `head -n "$x"`, `cd "$x"`, `y=$x[1]` | no | no | none |
 
-- Decision: one pattern over the words of a command. It names what is allowed in `${...}` (`${name}` and `${name` with `-`, `=`, `+`, `?`, `#`, `%`, `/`, `^` or `,`), and takes each other `${...}` as a form that runs a value. It counts only when git text stands in the script. A loop with `((i++))` and no git text costs nothing (Q8).
+- Decision: one pattern over the words of a command. It names what is allowed in `${...}` (`${name}` and `${#name}`, and `${name` followed by `-`, `=`, `+` or `?`, with an optional `:` before it, or by `#`, `%`, `/`, `^` or `,`), and takes each other `${...}` as a form that runs a value. It counts only when git text stands in the script. A loop with `((i++))` and no git text costs nothing (Q8).
 - Rationale: the allowed list is shorter than the list of bad forms, and a form that nobody thought of falls on the safe side.
 - Alternatives considered: name each bad form (the test build has none of them: V1 to V10 and V12 to V23 got no question there).
-- Decision: with git text, an assignment to a name of three or more capital letters (or to `status`), and a `for` over one, counts as a value form. Rationale: 235 special names were tried, and each one of `zsh` that works out a number has this shape; a new version of a shell can add one. No real command of SC-003 changes with it. Rejected: a list of the 24 names (it gets old).
+- Decision: with git text, an assignment to a name of three or more capital letters or `_` (or to `status`), and a `for` over one, counts as a value form. Rationale: 235 special names were tried, and each one of `zsh` that works out a number has this shape; a new version of a shell can add one. No real command of SC-003 changes with it. Rejected: a list of the 24 names (it gets old).
 
 ## R3. Commands of the two lists that start a program
 
@@ -85,13 +85,13 @@ Each fact below was run on 2026-12-26 or 2026-12-27: `bash` 5.3.20, `zsh` 5.9.3,
 - K7. The output of a substitution without quotes splits into words: `git -C $(echo . push --force) status` runs a push. No question, as today. The guard reads what is written, not what a command prints. Same kind as D15.
 - K8. The short forms of `zsh` with no substitution and no heredoc: `if [[ a == a ]] git push`, `{ echo a } always { git push }`. No question, as today (D9). With a substitution or a heredoc in the command there is no proof, so today's answer stays (R7, F7).
 
-- K9. In `zsh`, a quoted `{` with the closing `}` right behind it: `y="$(echo "a")"; if { echo '{'} git push`. Today asks here only because it cannot read the words in front, and the new guard gives no question. After the quotes are gone, the word is `{}`, as in `find -exec`. Rejected: a rule over the text before the quotes go. Tried: it makes 5 more real commands ask (SC-003), and nobody writes this form by accident.
+- K9. In `zsh`, a quoted `{` with the closing `}` right behind it: `y="$(echo "a")"; if { echo '{'} git push`. Today asks here only because it cannot read the words in front, and the new guard gives no question. After the quotes are gone, the word is `{}`, as in `find -exec`. Rejected: a rule over the text before the quotes go. Tried: it makes 5 more real commands ask (SC-003), and nobody writes this form by accident. Accepted in D17.
 
-- K10. A name of D13 that is set in another way than by an assignment: `${PATH::=.}` in `zsh`, `read PATH`, `printf -v PATH .`, `select PATH in ...`, and then a `$(git ... status)`. The new guard gives no question. Today asks only when it cannot parse the command. Same kind as D15.
+- K10. A name of D13 that is set in another way than by an assignment: `${PATH::=.}` in `zsh`, `read PATH`, `printf -v PATH .`, `select PATH in ...`, and then a `$(git ... status)`. The new guard gives no question. Today asks only when it cannot parse the command. Same kind as D15. Accepted in D17.
 
 - K11. A heredoc for a reader that the pattern for a shell word does not know: `$SHELL <<E`, `sudo su <<E`, or `python` that calls a shell. A git command that stands plain in the text still asks. One inside `"$(...)"` does not, as today.
 
-- K12. `zsh` forms that change a program or the folder in a way the guard does not know: `aliases=(ls 'git push')`, `galiases=(...)`, `commands=(cat /usr/bin/sh)`, `chdir /tmp`, `if (( 1 )) cd /tmp`. The new guard gives no question when the rest is proven. Today asks only because it cannot parse the command. Same kind as D15: nobody writes them by accident.
+- K12. `zsh` forms that change a program or the folder in a way the guard does not know: `aliases=(ls 'git push')`, `galiases=(...)`, `commands=(cat /usr/bin/sh)`, `chdir /tmp`, `if (( 1 )) cd /tmp`. The new guard gives no question when the rest is proven. Today asks only because it cannot parse the command. Same kind as D15: nobody writes them by accident. Accepted in D24.
 
 K2 and K3 get a `ponytail:` comment in the code.
 
@@ -117,7 +117,7 @@ Each form ran a push while an earlier throwaway build gave no question and today
 | F6c | `cat <<E =(echo`, a line break, `git push`, `)`: zsh reads the heredoc behind the `)` | zsh | a line break in open parentheses behind a `<<` on the same line is a give-up | G32, W34 |
 | F7 | `if [[ a == a ]] git push`, `{ echo a } always { git push }`, `if [[ a ]] { echo a } else { git push }`, `if { echo a} git push`, `if if true; then echo a; fi git push` | zsh | a command is not read exactly when a word that is not its last is `{`, `]]`, `fi`, `done`, `esac`, or has more `}` than `{` | P17 to P20, W28 to W31c |
 | F8 | `time ! $(true)git push`, `- $(true)git push`: the mark hid the word `git` from the proof | both; `-` in zsh | the proof looks for a git word with each mark taken for a blank | W32 |
-| F9 | `bash -c "$(cat <<'EOF' ... EOF)"`: the part with `cat` had a proof of its own | both | the part goes to a shell, so it gets no proof of its own, and its heredoc is judged | W33 |
+| F9 | `bash -c "$(cat <<'EOF' ... EOF)"`: the part with `cat` had a proof of its own | both | the text goes to a shell: `bash` is a command that can run a text, and the heredoc holds git, so the command gets no proof, and its heredoc is judged | W33 |
 | F10 | `cat ${x:-<(git push)}`: today gives no question either | bash | `<(` and `>(` in a `${...}` without quotes are cut too (FR-003) | J19 |
 
 - Decision: a give-up for F2 to F6c, not a second way to read the form. A give-up costs a question only when the command has a git word and a substitution. All the rules of this table together change the decision of 4 of the 29,136 real commands (R1).
@@ -155,9 +155,9 @@ Each place between the script and `proven` where something is dropped, joined, c
 | L23 | `proven`: a mark in front of a word | `$(true)git` | the mark counts as a blank (W32) |
 | L24 | `proven`: the words behind `git` | git text in an option such as `--format="git push"` | it counts as git text (P23). No real command of SC-003 changes with it |
 | L25 | an assignment | an attribute of the variable | `typeset -i` is not on the no-run list. The names that have a program behind them from the start: `PROGRAM_NAMES`. The names that have a number: V52 to V56 |
-| L28 | `export PATH=.`, `env PATH=.` and so on | that it is an assignment | the name rule also looks behind `export`, `declare`, `typeset`, `local`, `readonly` and `env` (the `SETTERS` rows). It keeps today's answer for 9 more real commands |
+| L28 | `export PATH=.`, `env PATH=.` and so on | that it is an assignment | the name rule looks at each word of a command, so `export`, `declare`, `typeset`, `local`, `readonly` and `env` are no special case (D22; the `SETTERS` rows). It keeps today's answer for 9 more real commands |
 | L26 | `${y:=...}`, `${y::=...}` | that it sets a variable | a name with a number behind it always has a value, so `:=` does nothing to it (probed for `OPTIND`, `RANDOM`). `::=` is a value form. With no git text, a listed name set this way: K10 |
-| L29 | `proven` and `check`: the order in which commands run | a loop runs again from its start, a function runs where it is called | a proven script with a loop word or a `()` is judged two times, the second time with the folder and the branch from the end of the first (D19): P24, P25. A loop inside a substitution gets no second pass of its own |
+| L29 | `proven` and `check`: the order in which commands run | a loop runs again from its start, and a function runs where it is called, so a `cd` or a branch change can come before a `git pull` or `merge` | a git command judged by its folder, with a move behind a loop word, `()`, `trap`, `eval` or `alias`, is no proof (D22): P24 to P27. There is no second pass (D19 was replaced) |
 | L27 | a function, `alias`, `eval`, `set`, `setopt`, `typeset`, `source` | what they change | not on the no-run list, so git text and one of them is no proof. Without git text they are programs that the guard does not know (D15) |
 
 - Decision (D18): `test`, `[` and `[[` leave the no-run list, in place of a list of their dangerous shapes. Eight shapes of the list "a number test, `-v`, or a `[[` with no `]]` at its end" got past it (V34 to V36 are three of them). With git text in the command, a `[ "$x" = "a" ]` now also keeps today's answer. In SC-003 no real command changes with it.
@@ -166,7 +166,7 @@ Each place between the script and `proven` where something is dropped, joined, c
 
 ## Measured in Build
 
-2026-12-27, on the guard of commit `cefe660`.
+2026-12-27, on the guard of commit `cefe660`. No later commit changes `hooks/st-git-guard.py`, so these counts hold for HEAD.
 
 SC-003, 29,136 real commands, against the guard of `df9790c`:
 
@@ -183,3 +183,5 @@ SC-003, 29,136 real commands, against the guard of `df9790c`:
 - No crash. The slowest command needs 0.07 seconds.
 
 SC-004: `ST_FUZZ_SECONDS=600`, seed 1798344004, `bash` and `zsh`: 15,466 commands, 9,261 ran a guarded command, 1,158 were quiet by proof, and none ran with a weaker answer. No process stayed.
+
+A second run at Close failed after 384 seconds, by a fault of the test: a random script called itself without end, and the time limit counted as a failure. The guard was not asked about that command. Now the test reads the log also after the time limit and compares the answers (`contracts/generator.md` G1, step 5). A third run with this test, seed 1798346250: 11,639 commands, 7,042 ran a guarded command, 785 were quiet by proof, and none ran with a weaker answer.

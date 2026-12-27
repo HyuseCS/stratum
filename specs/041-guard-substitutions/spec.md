@@ -94,7 +94,7 @@ An agent reads the repo in a loop, compares the output of `git diff` in a `test`
 
 **Take a question away only on proof**
 
-- **FR-006**: The guard MUST give the exact answer in place of today's answer only when the command has a substitution or a heredoc and all of these are true: the scan worked; each command in each part is read exactly (FR-007); and, when a git word stands in a heredoc body, in an argument of a command that is not git, or in an argument of a git command behind its command word, each command of the script is on the no-run list or is a read-only git command. The exact answer is the strictest answer of the commands in all parts.
+- **FR-006**: The guard MUST give the exact answer in place of today's answer only when the command has a substitution or a heredoc and all of these are true: the scan worked; each command in each part is read exactly (FR-007); and, when a git word stands in a heredoc body, in an argument of a command that is not git, or in an argument of a git command behind its command word, each command of the script is on the no-run list, is a read-only git command, or is only plain assignments (D13). The exact answer is the strictest answer of the commands in all parts.
 - **FR-007**: A command is read exactly only when it is one of these:
   - `git`, with at most `-C <dir>` in front of a plain command word, and then a read-only command with any arguments (FR-008), or another command with only plain arguments;
   - a plain assignment that cannot change which program runs (D13);
