@@ -10,7 +10,7 @@ In this file, "today" means `hooks/st-git-guard.py` at commit `df9790c`.
 
 Three plain functions (`scan`, `cut`, `inside`) cut each substitution and each heredoc text out of a command. The whole guard then judges each cut body as a command of its own. One more function, `proven`, says when the exact reading may take the place of today's answer. Today's reader moves into a local function `read()` with no change of behavior.
 
-The build of this plan is 284 lines longer than today (the throwaway build of research R1: 232; the test build: 293). It gives each answer of [contracts/test-matrix.md](contracts/test-matrix.md), and of the 252 old tests only the 8 rows of FR-019 change ([research.md](research.md) R1).
+The build of this plan is 288 lines longer than today (the throwaway build of research R1: 232; the test build: 293). It gives each answer of [contracts/test-matrix.md](contracts/test-matrix.md), and of the 252 old tests only the 8 rows of FR-019 change ([research.md](research.md) R1).
 
 ## Technical Context
 
@@ -50,7 +50,7 @@ The project has no `.stratum/constitution.md` and no `apps/*/ORDINANCE.md`, so n
 - **Substitutions** are tuples of the same shape, one for each number. So a command is a tree, made in one walk, with no shared state and no class.
 - **Heredoc texts** are plain strings. The heredoc itself becomes a space, and the comment and the line join between two words go away. The substitutions of a heredoc with an unquoted end word come behind it as the argument of a `:` command, together with the text, so that `proven` sees a `${x@P}` in it.
 - `$((...))` and each `((...))`, also one with no blank in front, become `$[` + their marks + `]`, and `((...))` gets the word `let` in front, between two blanks. So `proven` sees that a value is worked out there, and `((i++))` in a loop costs no proof.
-- `segments()` drops each redirect target. `scan` puts all of them, whole and in their quotes, into one last `:` command. So no body stays out of the judging, and `proven` sees each value form and each git text in a target. `segments()` finds them already in its `REDIRECT.sub`: it puts each target it drops into a list that `scan` passes in. The other callers pass none.
+- `segments()` drops each redirect target. `scan` puts all of them, whole and in their quotes, into one last `:` command. So no body stays out of the judging, and `proven` sees each value form and each git text in a target. `segments()` finds them already in its `REDIRECT.sub`: it puts each target it drops into a list that `scan` passes in. The other callers pass none. An empty word stands behind the targets, so that none of them is the last word of a command: `proven` then sees the `}` of `>f}` (W62).
 
 `cut(s, i, depth, subs, quoted)` reads one `` ` ``, `$(`, `<(`, `>(`, `${`, `$((` or `((`. `inside(s, i, stop, depth, subs, quoted)` reads the text of `"..."`, `${...}`, `$((...))` and of a heredoc up to its end. It cuts `<(` and `>(` too when the text is not quoted. Each form of FR-010 raises `ValueError` in one of the three.
 
@@ -61,7 +61,11 @@ The project has no `.stratum/constitution.md` and no `apps/*/ORDINANCE.md`, so n
 - a `#` where a comment can start, with `level` or `square` not zero, or right behind a `)`;
 - a `<<` with `level` or `square` not zero, and a line break behind a `<<` with `level` not zero;
 - a git word in the text of `((...))` or `$((...))`, with each mark taken for a blank;
-- `=(` with an operator or a parenthesis before its `)`, or with a word that goes on behind the `)`. One pattern over the finished text, where each quoted text is a plain letter.
+- `=(` with an operator or a parenthesis before its `)`, or with a word that goes on behind the `)`. One pattern over the finished text, where each quoted text is a plain letter;
+- a `\"` in a backtick pair that is quoted but does not stand directly in `"..."`: in a heredoc, or in a quoted `${...}`. The shells do not take that backslash away in the same way. `inside()` tells `cut()` what the pair stands in (W52 to W54);
+- a `${...}` with an open brace that has no `$` in front, when not as many `}` stand right behind its end: `zsh` reads on to the closing brace (W57, W58). A `<<` in a `${...}` (W60). And each `$${`: `zsh` looks for its end as for `${` (W59, W61).
+
+`$$` is the process id, so `scan` and `inside` read it as one piece, like a backslash with the character behind it: `$$(` opens no substitution, and `$$$(` does (W55, W56, J22). A line join is a give-up only behind a character of a word: behind a blank, `;`, `&` or `|` it goes away (G16d, G42, G43).
 
 ### 2. Today's reader
 

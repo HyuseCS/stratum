@@ -56,6 +56,7 @@ JUDGED = [
     ("J19", "cat ${x:-<(git push --force origin main)}", FORCE),
     ("J20", 'echo a&<"$(git push --force origin main)"', FORCE),
     ("J21 a backslash with its own backslash", "cat <<EOF\n\\\\$(git push --force origin main)\nEOF", FORCE),
+    ("J22 $$ in front of a substitution", 'echo "$$$(git push --force origin main)" $$$(git push --force origin main)', FORCE),
 ]
 SHELL_TEXT = [
     ("S1", "bash <<'EOF'\ngit push --force origin main\nEOF", FORCE),
@@ -152,6 +153,7 @@ GIVE_UP = [
     ("G16a line join in a word", 'echo a\\\nb "$(git add -A)"', NO_PARSE),
     ("G16b", 'git log a\\\nb "$(git add -A)"', NO_PARSE),
     ("G16c with only a <(", "diff a\\\nb <(git push --force origin main)", NO_PARSE),
+    ("G16d with no guarded command", "echo a\\\ncat; x=$(date); git status", NO_PARSE),
     ("G17a line join in quotes", 'echo "a\\\nb $(git add -A)"', NO_PARSE),
     ("G17b", 'git log "a\\\nb $(git add -A)"', NO_PARSE),
     ("G17c with only a backtick pair", 'echo "a\\\nb" `git add -A`', NO_PARSE),
@@ -190,12 +192,18 @@ NOT_GIVEN_UP = [
     ("G35 <<-", 'cat <<-E "$(git add -A)"\n\tx\n\tE', ADD_ALL),
     ("G36 <<\\E", "cat <<\\E\necho \"$(git add -A)\"\nE", NOTHING),
     ("G37 case outside a substitution", 'case x in x) echo "$(git add -A)";; esac', ADD_ALL),
+    ("G40 an escaped quote in backticks in quotes", 'echo "`echo \\"a; git push --force; echo b\\"`"', NOTHING),
+    ("G41 the same with git", 'echo "`git log --format=\\"%h\\"`"', NOTHING),
+    ("G42 a line join behind a pipe", "echo a |\\\ncat; x=$(date); git status", NOTHING),
+    ("G43 a line join behind &&", "echo a &&\\\ncat; x=$(date); git status", NOTHING),
+    ("G44 {} in ${}", 'echo "$(ls "a b")" ${x:-{}} "${x:-{}}"; git status', NOTHING),
+    ("G45 the process id", 'echo $$ "$$ $(git log -1)"; git status', NOTHING),
 ]
 ```
 
 `G22`, an error of the scanner: a test loads the guard as a module ([generator.md](generator.md), G1 step 1), sets `module.scan` to a `mock.Mock(side_effect=error)`, and gives it `echo "$(git add -A)"`. For `RecursionError()` and for `IndexError()` the answer is `NO_PARSE`, and for the command `ls` it is `NOTHING`, because the scanner does not run (FR-002). For `git add -A` it is `ADD_ALL`, and the scanner does not run there either: no substitution and no `<<` (D23, FR-013).
 
-`G24` gives up too, but it has no substitution, so today's answer stays (FR-009). `G20` is a rule of this plan (research R4).
+`G24` gives up too, but it has no substitution, so today's answer stays (FR-009). `G20` is a rule of this plan (research R4). `G16d` has no guarded command: it is the twin of `G42` and `G43`, where the line join stands behind an operator. `G40`, `G41`, `G44` and `G45` are the twins of `W52` to `W59`.
 
 ## C4. Never weaker than today (US1, the list in the spec)
 
@@ -257,10 +265,22 @@ NEVER_WEAKER = [
     ("W49 the same with a push", "bash <<'EOF'\ngi\\\nt push --force\nEOF", FORCE),
     ("W50 the same in a file", "cat > f.sh <<'EOF'\ngi\\\nt push --force\nEOF\nsh f.sh", FORCE),
     ("W51 the same in an argument", "git status; bash -c 'gi\\\nt push --force'; echo \"$(basename \"$PWD\")\"", NO_PARSE),
+    ("W52 an escaped quote in backticks in a heredoc", 'cat <<E\n`echo \\"a; git push --force; echo b\\"`\nE', both(FORCE, NO_PARSE)),
+    ("W53 the same behind git", 'cat <<E\n`git log --format=\\"%h; git add -A\\"`\nE', both(ADD_ALL, NO_PARSE)),
+    ("W54 the same in a quoted ${}", 'echo "${x:-`echo \\"; git push --force; echo \\"`}"', NO_PARSE),
+    ("W55 $$( in quotes", "echo \"$$(echo '$(git push --force)')\"", NO_PARSE),
+    ("W56 $$( in a pattern", "[[ 1 =~ $$(echo # $(git push --force)\n) ]]", both(FORCE, NO_PARSE)),
+    ("W57 zsh { in ${}", 'echo "$(ls)" ${x:-{} # }; git push --force', both(FORCE, NO_PARSE)),
+    ("W58 zsh two { in ${}", 'echo "$(ls)" ${x:-{{}} # }; git push --force', both(FORCE, NO_PARSE)),
+    ("W59 zsh $${ in ${}", 'echo "$(ls)" ${x:-$${y} # }; git push --force', both(FORCE, NO_PARSE)),
+    ("W60 zsh a heredoc in <( ) in ${}", "echo ${x:-<(cat <<'E'\n$(git push --force)\nE\n)}", both(FORCE, NO_PARSE)),
+    ("W61 zsh $${", 'echo "$(ls)" $${{} # }; git push --force', both(FORCE, NO_PARSE)),
+    ("W61b with a ) behind it", 'echo "$(ls)" $${{} # }; git push --force\n: )', both(FORCE, NO_PARSE)),
+    ("W62 zsh } in a redirect target", 'y="$(echo "a")"; if { echo a >f} git push --force', NO_PARSE),
 ]
 ```
 
-`$(true) git add -A` and `$(true)git add -A` are `B1` and `B2`. `W16` to `W32` and `W34` run the push in `bash` or in `zsh` (research R7), and an earlier build of the scanner gave no question for each of them. `W33` holds two things: the heredoc is judged (FR-004), and a part whose output goes to a shell gets no proof of its own. `W35` to `W37` are the bare forms of `W11` to `W13`: today gives no question for each of them. `W36` and `W37` keep that answer (`W37` is K1 of the research). `W43` has a `$(` only in single quotes, so it is no substitution and today's answer stays in full (D9). `W44` to `W47`: the shell runs the substitution before the command, or at the same time, but the guard judges it behind the command. `W48` to `W51`: the text names git only when its line joins are out.
+`$(true) git add -A` and `$(true)git add -A` are `B1` and `B2`. `W16` to `W32` and `W34` run the push in `bash` or in `zsh` (research R7), and an earlier build of the scanner gave no question for each of them. `W33` holds two things: the heredoc is judged (FR-004), and a part whose output goes to a shell gets no proof of its own. `W35` to `W37` are the bare forms of `W11` to `W13`: today gives no question for each of them. `W36` and `W37` keep that answer (`W37` is K1 of the research). `W43` has a `$(` only in single quotes, so it is no substitution and today's answer stays in full (D9). `W44` to `W47`: the shell runs the substitution before the command, or at the same time, but the guard judges it behind the command. `W48` to `W51`: the text names git only when its line joins are out. `W52` to `W62` came from review 2 of the PR and the search behind it: each one runs the guarded command in `bash` or in `zsh`, and the scanner gave no question for it. `W59` had a question by luck: only a reader that takes `$$` as one piece gives none.
 
 ## C5. Folder and branch (US1, FR-011)
 
@@ -524,7 +544,7 @@ VALUE_TWINS = ['echo "${x}" "${x:-a}" "${#x}" "${x%%a}" "${x//a/b}"', "printf '%
 
 ## C9. Time (US1, FR-013)
 
-`run_guard` needs less than 2 seconds for each of these, and for `W10`, `G19a` and `G19c` above, and gives the answer of the row. The slowest ones, `T4` and `T5`, need 0.3 seconds here. With a search in all words before, they need 4.0 and 2.4 seconds. `T7`: 12 levels need 0.4 seconds and 20 levels 0.6. With no limit on the calls of `attempt()`, 12 levels need 25 seconds. `T6` is the twin: a command under the limit gets its exact answer. `run_guard` stops the guard after 30 seconds, so that a missing limit is a red row and no endless run.
+`run_guard` needs less than 2 seconds for each of these, and for `W10`, `G19a` and `G19c` above, and gives the answer of the row. The slowest ones, `T4` and `T5`, need 0.3 seconds here. With a search in all words before, they need 4.0 and 2.4 seconds. `T7`: 12 levels need 0.4 seconds and 20 levels 0.6. With no limit on the calls of `attempt()`, 12 levels need 25 seconds. `T6` is the twin: a command under the limit gets its exact answer. `T8` runs two times, the second time with `{"branch": "b"}` in `.stratum/git-guard.json` of the test repo: the guard asks git one time for each folder, not one time for each git command. `T9`: a pattern that starts at each backslash needs more than 8 seconds. `run_guard` stops the guard after 30 seconds, so that a missing limit is a red row and no endless run.
 
 ```python
 LONG = [
@@ -534,6 +554,8 @@ LONG = [
     ("T4 no proof", 'echo "$(git status)" ' + "a " * 40000 + '; "$y"', NOTHING),
     ("T5 words in front", 'echo "$(git status)"; ' + "! " * 60000 + "ls", NOTHING),
     ("T6 60 heredocs for a shell", "bash <<'E'\ngit status \"$(true)\"\nE\n" * 60, NOTHING),
+    ("T8 1200 git commands", ("bash <<E\n" + "git status\n" * 20 + "echo $(true)\nE\n") * 60 + "git push --force", FORCE),
+    ("T9 backslashes", "echo " + "\\" * 120000 + "a", NOTHING),
 ]
 LONG += [(f"T7 {levels} heredocs for a shell in each other", "echo a; " + "".join(f"$(bash <<E{n}\n" for n in range(levels))
           + "git add -A" + "".join(f"\nE{n}\n)" for n in reversed(range(levels))), both(ADD_ALL, NO_PARSE)) for levels in (12, 20)]

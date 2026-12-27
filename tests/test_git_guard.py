@@ -151,6 +151,7 @@ JUDGED = [
     ("J19", "cat ${x:-<(git push --force origin main)}", FORCE),
     ("J20", 'echo a&<"$(git push --force origin main)"', FORCE),
     ("J21 a backslash with its own backslash", "cat <<EOF\n\\\\$(git push --force origin main)\nEOF", FORCE),
+    ("J22 $$ in front of a substitution", 'echo "$$$(git push --force origin main)" $$$(git push --force origin main)', FORCE),
 ]
 SHELL_TEXT = [
     ("S1", "bash <<'EOF'\ngit push --force origin main\nEOF", FORCE),
@@ -238,6 +239,7 @@ GIVE_UP = [
     ("G16a line join in a word", 'echo a\\\nb "$(git add -A)"', NO_PARSE),
     ("G16b", 'git log a\\\nb "$(git add -A)"', NO_PARSE),
     ("G16c with only a <(", "diff a\\\nb <(git push --force origin main)", NO_PARSE),
+    ("G16d with no guarded command", "echo a\\\ncat; x=$(date); git status", NO_PARSE),
     ("G17a line join in quotes", 'echo "a\\\nb $(git add -A)"', NO_PARSE),
     ("G17b", 'git log "a\\\nb $(git add -A)"', NO_PARSE),
     ("G17c with only a backtick pair", 'echo "a\\\nb" `git add -A`', NO_PARSE),
@@ -276,6 +278,12 @@ NOT_GIVEN_UP = [
     ("G35 <<-", 'cat <<-E "$(git add -A)"\n\tx\n\tE', ADD_ALL),
     ("G36 <<\\E", "cat <<\\E\necho \"$(git add -A)\"\nE", NOTHING),
     ("G37 case outside a substitution", 'case x in x) echo "$(git add -A)";; esac', ADD_ALL),
+    ("G40 an escaped quote in backticks in quotes", 'echo "`echo \\"a; git push --force; echo b\\"`"', NOTHING),
+    ("G41 the same with git", 'echo "`git log --format=\\"%h\\"`"', NOTHING),
+    ("G42 a line join behind a pipe", "echo a |\\\ncat; x=$(date); git status", NOTHING),
+    ("G43 a line join behind &&", "echo a &&\\\ncat; x=$(date); git status", NOTHING),
+    ("G44 {} in ${}", 'echo "$(ls "a b")" ${x:-{}} "${x:-{}}"; git status', NOTHING),
+    ("G45 the process id", 'echo $$ "$$ $(git log -1)"; git status', NOTHING),
 ]
 NEVER_WEAKER = [
     ("W1", "bash <<'EOF'\ngit --no-pager add -A\nEOF", ADD_ALL),
@@ -334,6 +342,18 @@ NEVER_WEAKER = [
     ("W49 the same with a push", "bash <<'EOF'\ngi\\\nt push --force\nEOF", FORCE),
     ("W50 the same in a file", "cat > f.sh <<'EOF'\ngi\\\nt push --force\nEOF\nsh f.sh", FORCE),
     ("W51 the same in an argument", "git status; bash -c 'gi\\\nt push --force'; echo \"$(basename \"$PWD\")\"", NO_PARSE),
+    ("W52 an escaped quote in backticks in a heredoc", 'cat <<E\n`echo \\"a; git push --force; echo b\\"`\nE', both(FORCE, NO_PARSE)),
+    ("W53 the same behind git", 'cat <<E\n`git log --format=\\"%h; git add -A\\"`\nE', both(ADD_ALL, NO_PARSE)),
+    ("W54 the same in a quoted ${}", 'echo "${x:-`echo \\"; git push --force; echo \\"`}"', NO_PARSE),
+    ("W55 $$( in quotes", "echo \"$$(echo '$(git push --force)')\"", NO_PARSE),
+    ("W56 $$( in a pattern", "[[ 1 =~ $$(echo # $(git push --force)\n) ]]", both(FORCE, NO_PARSE)),
+    ("W57 zsh { in ${}", 'echo "$(ls)" ${x:-{} # }; git push --force', both(FORCE, NO_PARSE)),
+    ("W58 zsh two { in ${}", 'echo "$(ls)" ${x:-{{}} # }; git push --force', both(FORCE, NO_PARSE)),
+    ("W59 zsh $${ in ${}", 'echo "$(ls)" ${x:-$${y} # }; git push --force', both(FORCE, NO_PARSE)),
+    ("W60 zsh a heredoc in <( ) in ${}", "echo ${x:-<(cat <<'E'\n$(git push --force)\nE\n)}", both(FORCE, NO_PARSE)),
+    ("W61 zsh $${", 'echo "$(ls)" $${{} # }; git push --force', both(FORCE, NO_PARSE)),
+    ("W61b with a ) behind it", 'echo "$(ls)" $${{} # }; git push --force\n: )', both(FORCE, NO_PARSE)),
+    ("W62 zsh } in a redirect target", 'y="$(echo "a")"; if { echo a >f} git push --force', NO_PARSE),
 ]
 FOLDER = [
     ("D1", 'echo "$(git switch b)"; git merge x', MERGE),
@@ -546,6 +566,8 @@ LONG = [
     ("T4 no proof", 'echo "$(git status)" ' + "a " * 40000 + '; "$y"', NOTHING),
     ("T5 words in front", 'echo "$(git status)"; ' + "! " * 60000 + "ls", NOTHING),
     ("T6 60 heredocs for a shell", "bash <<'E'\ngit status \"$(true)\"\nE\n" * 60, NOTHING),
+    ("T8 1200 git commands", ("bash <<E\n" + "git status\n" * 20 + "echo $(true)\nE\n") * 60 + "git push --force", FORCE),
+    ("T9 backslashes", "echo " + "\\" * 120000 + "a", NOTHING),
 ]
 LONG += [(f"T7 {levels} heredocs for a shell in each other", "echo a; " + "".join(f"$(bash <<E{n}\n" for n in range(levels))
           + "git add -A" + "".join(f"\nE{n}\n)" for n in reversed(range(levels))), both(ADD_ALL, NO_PARSE)) for levels in (12, 20)]
@@ -568,7 +590,10 @@ ODD = ["((n=1 << E))", "a[1<<E]=2", "echo $[1 << E]", "for ((i=1 << E; i<1; i++)
        "y=\"$(echo \"a\")\"; git status; echo -e 'a\\n%s' > f.sh; . ./f.sh",
        'y="$(echo "a")"; git status; G="${GIT:-git}"; sh -c "$G push --force origin main"',
        "sh <<'E'\ngi\\\nt push --force origin main\nE", 'y="$(echo "a")"; git -C {.,push,--force} fetch',
-       "sh <<E\nout=\"\\$(%s)\"\nE", "cat <<'E' > >(sh)\nout=\"$(%s)\"\nE"]
+       "sh <<E\nout=\"\\$(%s)\"\nE", "cat <<'E' > >(sh)\nout=\"$(%s)\"\nE", 'cat <<E\n`echo \\"a; %s; echo b\\"`\nE',
+       'echo "${x:-`echo \\"; %s; echo \\"`}"', "echo \"$$(echo '$(%s)')\"", "[[ 1 =~ $$(echo # $(%s)\n) ]]",
+       "echo ${x:-{} # }; %s", "echo ${x:-{{}} # }; %s", "echo ${x:-$${y} # }; %s", "echo ${x:-<(cat <<'E'\n$(%s)\nE\n)}",
+       "echo $${{} # }; %s", 'y="$(echo "a")"; if { echo a >f} %s']
 VALUE = "x=$(cat <<'E'\nPATH[$(" + PUSH_FORCE + ")]\nE\n)\n"
 ODD += [VALUE + c for c in (
     'echo a > "$((x))"', 'echo a > "${b[x]}"', 'echo a > "${y:-${x@P}}"', 'OPTIND="$x"', 'RANDOM="$x"', 'HISTCMD="$x"',
@@ -1992,8 +2017,13 @@ class GitGuardTest(unittest.TestCase):
     def test_041_answers_in_time(self):
         rows = [*LONG, *(row for row in NEVER_WEAKER if row[0] == "W10"),
                 *(row for row in GIVE_UP if row[0] == "G19a 41 levels"),
-                *(row for row in NOT_GIVEN_UP if row[0] == "G19c 40 levels")]
+                *(row for row in NOT_GIVEN_UP if row[0] == "G19c 40 levels"),
+                *(("T8 with a branch", *row[1:]) for row in LONG if row[0] == "T8 1200 git commands")]
         for name, command, answer in rows:
+            if name == "T8 with a branch":
+                os.mkdir(os.path.join(self.repo, ".stratum"))
+                with open(os.path.join(self.repo, ".stratum", "git-guard.json"), "w") as f:
+                    f.write('{"branch": "b"}')
             with self.subTest(name):
                 started = time.monotonic()
                 got = self.run_guard(command)

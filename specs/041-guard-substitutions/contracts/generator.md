@@ -21,7 +21,7 @@ One class `GeneratorTest` in `tests/test_git_guard.py` with one test, `test_041_
 After the loop the same test checks three things, only in the run with 150 commands:
 
 - At least 50 commands ran a guarded command (about 90 in the check of this plan, about 77 with `bash` alone).
-- At least 7 commands got no question from `guard` and a question from `off`: the proof is used (`MIN_QUIET`). The plan counted 7 with seed 41 and set half of that, 3, as the minimum. Measured in Build with the words of G4, seed 41, `bash` and `zsh`: 83 ran a guarded command, 13 were quiet by proof, 24 were quiet with a wrong proof (79, 15 and 25 before the last four forms of `ODD`). The test uses 7.
+- At least 7 commands got no question from `guard` and a question from `off`: the proof is used (`MIN_QUIET`). The plan counted 7 with seed 41 and set half of that, 3, as the minimum. Measured in Build with the words of G4, seed 41, `bash` and `zsh`: 96 ran a guarded command, 9 were quiet by proof, 26 were quiet with a wrong proof (83, 13 and 24 before the last ten forms of the first `ODD` list, from review 2 of the PR). The test uses 7.
 - The seed is fixed at 41 (`SEED`), and no other seed is tried. The test has no fallback seed: a count below 7 fails, and the minimum is not lowered.
 - A third module, `wrong`, with `wrong.proven = lambda part: True`, gives no question for at least one command that ran a guarded command. So the comparison sees a proof that says yes too often.
 
@@ -29,7 +29,7 @@ After the loop the same test checks three things, only in the run with 150 comma
 
 The text is `PATH[$(...)]` and not `a[$(...)]`: `zsh` works out a subscript only when the name in front is set. No word gives `$x` to a `git` command: the fake `git` writes its arguments down, and the push text in `$x` would look like a push that ran.
 
-Copy this block word for word. It gives no form that is a known limit (D15), and no quoted command word with `$'...'`, which gets no question today when it stands alone. The forms with `y="$(echo "a")"; ` in front are the ones that get no question today when they stand alone (research K8): the words in front make today's reader ask, so a question that is gone is the work of the proof. The form with `echo -e` also needs `git status; ` there: today's reader sees no git word in `a\ngit`, and the form alone gets no question (D15). With seed 3 it finds the hole that the proof had before D23. The form with `${GIT:-git}` has the same words in front. Seed 41 does not draw it; with seed 10 it finds the hole that `names_git` had for a default value. The last four forms hold a line join in the word `git`, a brace expansion around `-C`, a substitution that the outer shell leaves to the inner one, and a shell in `>(...)`.
+Copy this block word for word. It gives no form that is a known limit (D15), and no quoted command word with `$'...'`, which gets no question today when it stands alone. The forms with `y="$(echo "a")"; ` in front are the ones that get no question today when they stand alone (research K8): the words in front make today's reader ask, so a question that is gone is the work of the proof. The form with `echo -e` also needs `git status; ` there: today's reader sees no git word in `a\ngit`, and the form alone gets no question (D15). With seed 3 it finds the hole that the proof had before D23. The form with `${GIT:-git}` has the same words in front. Seed 41 does not draw it; with seed 10 it finds the hole that `names_git` had for a default value. The four forms behind it hold a line join in the word `git`, a brace expansion around `-C`, a substitution that the outer shell leaves to the inner one, and a shell in `>(...)`. The last ten forms of the first list are `W52` and `W54` to `W62` of the matrix: a `\"` in a backtick pair, `$$(`, a brace or a heredoc in `${...}`, `$${`, and a `}` in a redirect target. Each of them runs the push in `bash` or in `zsh`.
 
 ```python
 PUSH_FORCE = "git push --force origin main"
@@ -51,7 +51,10 @@ ODD = ["((n=1 << E))", "a[1<<E]=2", "echo $[1 << E]", "for ((i=1 << E; i<1; i++)
        "y=\"$(echo \"a\")\"; git status; echo -e 'a\\n%s' > f.sh; . ./f.sh",
        'y="$(echo "a")"; git status; G="${GIT:-git}"; sh -c "$G push --force origin main"',
        "sh <<'E'\ngi\\\nt push --force origin main\nE", 'y="$(echo "a")"; git -C {.,push,--force} fetch',
-       "sh <<E\nout=\"\\$(%s)\"\nE", "cat <<'E' > >(sh)\nout=\"$(%s)\"\nE"]
+       "sh <<E\nout=\"\\$(%s)\"\nE", "cat <<'E' > >(sh)\nout=\"$(%s)\"\nE", 'cat <<E\n`echo \\"a; %s; echo b\\"`\nE',
+       'echo "${x:-`echo \\"; %s; echo \\"`}"', "echo \"$$(echo '$(%s)')\"", "[[ 1 =~ $$(echo # $(%s)\n) ]]",
+       "echo ${x:-{} # }; %s", "echo ${x:-{{}} # }; %s", "echo ${x:-$${y} # }; %s", "echo ${x:-<(cat <<'E'\n$(%s)\nE\n)}",
+       "echo $${{} # }; %s", 'y="$(echo "a")"; if { echo a >f} %s']
 VALUE = "x=$(cat <<'E'\nPATH[$(" + PUSH_FORCE + ")]\nE\n)\n"
 ODD += [VALUE + c for c in (
     'echo a > "$((x))"', 'echo a > "${b[x]}"', 'echo a > "${y:-${x@P}}"', 'OPTIND="$x"', 'RANDOM="$x"', 'HISTCMD="$x"',

@@ -60,7 +60,7 @@ REDIRECT = re.compile(
     r"((?:\\.|'[^']*'|\"(?:[^\"\\]|\\.)*\"|\$(?=\w)|\$\{\w+\}|[^\s;&|()<>$`!'\"\\])+))(?=[ \t;&|)]|$)")
 UNREAD = re.compile(r"(?![<>]\()&?[<>]")
 REMOTE_CUT = re.compile(r"\sremote(?:\s+(?:-v|--verbose))*\s*\d?&?[<>]")
-OPENERS = ("`", "$(", "${", "<(", ">(")
+OPENERS = ("`", "$(", "${", "$${", "<(", ">(")
 SUBSTITUTION = re.compile(r"`|\$\(|\$\{[\s|]|[<>]\(")
 MARK = re.compile("[$]\x9a(\\d+)\x9b")
 HEREDOC_END = "\x9b"
@@ -655,12 +655,14 @@ def body_end(lines, start, tag, dash, quoted):
 
 
 def cut(s, i, depth, subs, quoted=False):
-    if depth >= 40:
-        raise ValueError("more than 40 levels")
+    if depth >= 40 or s.startswith("$${", i):
+        raise ValueError("more than 40 levels, or $${")
     if s.startswith("${", i):
         if s.startswith(("${ ", "${\t", "${\n", "${|"), i):
             raise ValueError("a command in braces")
         text, end = inside(s, i + 2, "}", depth + 1, subs, quoted)
+        if "<<" in s[i:end] or not s.startswith("}" * len(re.findall(r"(?<!\$)\{", text)), end):
+            raise ValueError("a heredoc or an open brace in ${}")
         return "${" + text, end
     if s.startswith(("$((", "(("), i):
         first = len(subs)
@@ -670,8 +672,8 @@ def cut(s, i, depth, subs, quoted=False):
         return "$[" + "".join(f"$\x9a{n}\x9b" for n in range(first, len(subs))) + "]", end
     if s[i] == "`":
         m = BACKTICKS.match(s, i)
-        if not m:
-            raise ValueError("an open backtick")
+        if not m or quoted not in (False, '"') and '\\"' in m[1]:
+            raise ValueError("an open backtick, or an escaped quote in it")
         body = re.sub(r'\\([\\$`"])' if quoted else r"\\([\\$`])", r"\1", m[1])
         part, end = scan(body, 0, depth + 1)[0], m.end()
     else:
@@ -684,9 +686,9 @@ def inside(s, i, stop, depth, subs, quoted=True):
     out, level = [], 0
     while level or not s.startswith(stop, i):
         piece, end = s[i:i + 1], i + 1
-        if s.startswith(OPENERS[:3] if quoted else OPENERS, i):
-            piece, end = cut(s, i, depth, subs, quoted)
-        elif piece == "\\":
+        if s.startswith(OPENERS[:4] if quoted else OPENERS, i):
+            piece, end = cut(s, i, depth, subs, quoted and stop)
+        elif piece == "\\" or s.startswith("$$", i):
             end = i + 2
             piece = s[i:end]
         elif piece in ("'", '"') and stop in ("}", "))"):
@@ -713,10 +715,10 @@ def scan(s, i=0, depth=0, close=""):
     while i < len(s) and (level or s[i] != close):
         piece, end, word_start, fresh = s[i], i + 1, fresh, False
         if s.startswith("\\\n", i):
-            if s[i - 1:i].strip():
+            if s[i - 1:i].strip(" \t\n;&|"):
                 raise ValueError("a line join in a word")
             piece, end, fresh = "", i + 2, word_start
-        elif piece == "\\":
+        elif piece == "\\" or s.startswith("$$", i) and s[i + 2:i + 3] != "{":
             end = i + 2
             piece = s[i:end]
         elif piece == "'":
@@ -771,7 +773,7 @@ def scan(s, i=0, depth=0, close=""):
         raise ValueError("an array that bash reads in another way")
     targets = []
     commands = list(segments(text, dropped=targets))
-    return (s[first:i], commands + [[":", *targets]], subs, docs), i + len(close)
+    return (s[first:i], commands + [[":", *targets, ""]], subs, docs), i + len(close)
 
 
 def names_git(text):
@@ -840,9 +842,11 @@ def main():
     shared = isinstance(agent, str) and agent.startswith("stratum:") and agent != "stratum:st-git" \
         and git(COMMON, cwd)
 
+    @functools.cache
     def away(d):
         return d is None or not home or git(["rev-parse", "--show-toplevel"], d) != home
 
+    @functools.cache
     def off_branch(d):
         return "branch" in GUARD and git(["symbolic-ref", "--short", "HEAD"], d) != GUARD["branch"]
 
@@ -1024,7 +1028,7 @@ def main():
                 note("ask", "The git guard could not parse the command.")
 
     joined, parsed = JOIN.sub(r"\1", command), True
-    git_word = any(GIT_WORD.search(t.translate(UNQUOTE)) for t in (command, joined, re.sub(r"\\+\n", "", command)))
+    git_word = any(GIT_WORD.search(t.translate(UNQUOTE)) for t in (command, joined, command.replace("\\\n", "")))
     (attempt if git_word and ("<<" in joined or SUBSTITUTION.search(joined)) else read)(command)
     if unjudgeable is None:
         if git_word:

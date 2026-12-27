@@ -33,7 +33,7 @@ git diff --numstat df9790c -- hooks/st-git-guard.py
 git diff df9790c -- hooks/st-git-guard.py | grep -E '^\+ *#'
 ```
 
-Expected: added minus removed is under 293 (the build of this plan: 284, that is 342 added and 58 removed). The second command prints only `# ponytail:` lines.
+Expected: added minus removed is under 293 (the build of this plan: 288, that is 346 added and 58 removed). The second command prints only `# ponytail:` lines.
 
 ## 4. Each condition can fail
 

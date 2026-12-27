@@ -5,7 +5,7 @@ Each fact below was run on 2026-12-26 or 2026-12-27: `bash` 5.3.20, `zsh` 5.9.3,
 ## R1. The design holds
 
 - Decision: three plain functions (`cut`, `inside`, `scan`), one proof function (`proven`), and four small local functions in `main()` (`read`, `aside`, `answer`, `attempt`).
-- Rationale: the final build has 1,047 lines, 284 more than today (342 added, 58 removed; SC-006: under 293). A throwaway build of the first version had 995 lines, 232 more (289 lines new or changed, 57 gone). The matrix was run on the build with D18. Its second pass (D19) is gone: D22 replaced it. The counts in this bullet and the next were measured before D22 and D23; the final counts are in "Measured in Build". The generator with seed 41 and the old tests that T009 names were run with D18, before D19, which can only add a question. The long runs, the full old tests and the special names were run on the build before D18 ("the last build" below). D18 takes proofs away. It gives a new one in two cases: `git grep` with `--count` or `--color`, and, with no git text, a command name with a `[` in it. Results:
+- Rationale: the final build has 1,051 lines, 288 more than today (346 added, 58 removed; SC-006: under 293). A throwaway build of the first version had 995 lines, 232 more (289 lines new or changed, 57 gone). The matrix was run on the build with D18. Its second pass (D19) is gone: D22 replaced it. The counts in this bullet and the next were measured before D22 and D23; the final counts are in "Measured in Build". The generator with seed 41 and the old tests that T009 names were run with D18, before D19, which can only add a question. The long runs, the full old tests and the special names were run on the build before D18 ("the last build" below). D18 takes proofs away. It gives a new one in two cases: `git grep` with `--count` or `--color`, and, with no git text, a command name with a `[` in it. Results:
   - Each row of [contracts/test-matrix.md](contracts/test-matrix.md) gives the answer in the table, 353 answers, with the proof on. With the proof off, each row that US1 checks also gives its answer.
   - `tests/test_git_guard.py` against it: 252 tests, 8 rows fail, and they are the 5 rows of H2 and the 3 rows of `test_ng52` that FR-019 names. With the proof off, as after US1, all 252 pass.
   - The generator of [contracts/generator.md](contracts/generator.md), with the forms of R7 and R8 in it, for 300 seconds with a new seed on the last build: 4,049 commands, 2,390 ran a guarded command, none with a weaker answer or no question. A run of 600 seconds on the build before it: 13,207 commands, none. An earlier run found one command with no question. It is K6 below, and the generator leaves it out.
@@ -85,13 +85,15 @@ Each fact below was run on 2026-12-26 or 2026-12-27: `bash` 5.3.20, `zsh` 5.9.3,
 - K7. The output of a substitution without quotes splits into words: `git -C $(echo . push --force) status` runs a push. No question, as today. The same when the output is empty: `git -C $(true) sub push --force` runs a push in `sub`, and the guard reads the command word `sub`. No question, as today. The guard reads what is written, not what a command prints. Same kind as D15.
 - K8. The short forms of `zsh` with no substitution and no heredoc: `if [[ a == a ]] git push`, `{ echo a } always { git push }`. No question, as today (D9). With a substitution or a heredoc in the command there is no proof, so today's answer stays (R7, F7).
 
-- K9. In `zsh`, a quoted `{` with the closing `}` right behind it: `y="$(echo "a")"; if { echo '{'} git push`. Today asks here only because it cannot read the words in front, and the new guard gives no question. After the quotes are gone, the word is `{}`, as in `find -exec`. Rejected: a rule over the text before the quotes go. Tried: it makes 5 more real commands ask (SC-003), and nobody writes this form by accident. Accepted in D17.
+- K9. In `zsh`, a quoted `{` with the closing `}` right behind it: `y="$(echo "a")"; if { echo '{'} git push`, also with `\{` in place of `'{'`. Today asks here only because it cannot read the words in front, and the new guard gives no question. After the quotes are gone, the word is `{}`, as in `find -exec`. Rejected: a rule over the text before the quotes go. Tried: it makes 5 more real commands ask (SC-003), and nobody writes this form by accident. Accepted in D17.
 
 - K10. A name of D13 that is set in another way than by an assignment: `${PATH::=.}` in `zsh`, `read PATH`, `printf -v PATH .`, `select PATH in ...`, and then a `$(git ... status)`. The new guard gives no question. Today asks only when it cannot parse the command. Same kind as D15. Accepted in D17.
 
 - K11. A heredoc for a reader that the pattern for a shell word does not know: `$SHELL <<E`, `sudo su <<E`, or `python` that calls a shell. A git command that stands plain in the text still asks. One inside `"$(...)"` does not, as today.
 
 - K12. `zsh` forms that change a program or the folder in a way the guard does not know: `aliases=(ls 'git push')`, `galiases=(...)`, `commands=(cat /usr/bin/sh)`, `chdir /tmp`, `if (( 1 )) cd /tmp`. The new guard gives no question when the rest is proven. Today asks only because it cannot parse the command. Same kind as D15: nobody writes them by accident. Accepted in D24.
+
+- K13. A comment or a heredoc in a subshell, a comment in an array, and `case` in a substitution ask when git and a `$(...)` stand in the call. Today gives no question for some of them. This is the known cost of the give-ups (R7, FR-010).
 
 K2 and K3 get a `ponytail:` comment in the code.
 
@@ -166,7 +168,7 @@ Each place between the script and `proven` where something is dropped, joined, c
 
 ## Measured in Build
 
-2026-12-27, on the guard of commit `76f0aba`. The guards of `cefe660` and `51e0dc2` were measured before it. D25 and D26 changed no answer of the 29,136 commands.
+2026-12-27, on the guard with D27. The guards of `cefe660`, `51e0dc2` and `76f0aba` were measured before it. D25, D26 and D27 changed no answer of the 29,136 commands.
 
 SC-003, 29,136 real commands, against the guard of `df9790c`:
 
@@ -182,7 +184,7 @@ SC-003, 29,136 real commands, against the guard of `df9790c`:
 - Check by program: the 451 hold 1,167 git commands. Each one alone gets no question from the guard of `df9790c`.
 - No crash. The slowest command needs 0.08 seconds.
 
-SC-004: `ST_FUZZ_SECONDS=600`, seed 1798358565, `bash` and `zsh`, with `force_push` on `deny` (D25): 16,458 commands, 9,906 ran a guarded command, 1,216 were quiet by proof, and none ran with a weaker answer. No process stayed. The run on the guard of `51e0dc2` found none too (seed 1798349957, 15,649 commands), but it had no form of D26 in its word lists.
+SC-004: `ST_FUZZ_SECONDS=600`, seed 1798363856, `bash` and `zsh`, with `force_push` on `deny` (D25): 17,864 commands, 10,777 ran a guarded command, 1,267 were quiet by proof, and none ran with a weaker answer. No process stayed. The runs on the guards of `51e0dc2` (seed 1798349957, 15,649 commands) and `76f0aba` (seed 1798358565, 16,458 commands) found none too, but the reviews then found forms that were not in the word lists. So a green run shows only that the forms in its lists are right. The forms of D26 and D27 are in the lists now.
 
 Three runs on the guard of `cefe660` came before it. There a force push was only a question, so they show that no guarded command ran with no question, and nothing about a denial. The first: seed 1798344004, 15,466 commands, 9,261 ran a guarded command, 1,158 were quiet by proof.
 

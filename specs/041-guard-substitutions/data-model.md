@@ -9,7 +9,7 @@ A tuple that `scan()` returns for one script.
 | Place | Name | What it is |
 |-------|------|------------|
 | 0 | text | The script as it stands in the command. For a backtick pair: with its backslashes taken away, as the shell does it. |
-| 1 | commands | A list of commands, each a list of words, from `segments()`. A mark stands where a substitution was. The last one is `:` with each redirect target, in its quotes. |
+| 1 | commands | A list of commands, each a list of words, from `segments()`. A mark stands where a substitution was. The last one is `:` with each redirect target, in its quotes, and an empty word (W62). |
 | 2 | substitutions | A list of parts. Mark number `n` is `substitutions[n]`. Each number is in exactly one command. |
 | 3 | heredoc texts | A list of strings, in order. With an unquoted end word: with the backslash in front of `$`, a backtick and a backslash taken away, as the outer shell does it. The substitutions are read from the text as it is written. |
 
@@ -29,6 +29,8 @@ A script that `scan()` cannot read has no part: it raises (FR-010).
 | `left` | bit 1: another repo. Bit 2: another branch | Behind a body, bit 1 is as before it, and bit 2 stays. |
 | `commit` | yes or no | Yes as soon as any part has a `git commit`. Then `unjudgeable(command)` makes the denial (D10). |
 | `tries` | a number | How often `attempt()` ran for this command. Behind 64 it raises, and that is a give-up. |
+
+`away()` and `off_branch()` keep their answer for each folder until the hook ends: the guard runs none of the commands, so the repo and the branch of a folder do not change (T8).
 
 ## What goes down from a part to its substitutions
 
