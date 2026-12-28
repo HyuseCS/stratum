@@ -21,7 +21,8 @@ step 13 needs it.
    commit setting for this repo (recommended) or the global plugin option? Per repo: write
    `.stratum/git-guard.json` as `{"commit": "ask"}`, and tell the user to change it to `auto` or
    `deny`. Global: write nothing; the setting comes from `/plugin config`.
-   **Git rules.** Run `python3 <plugin root>/scripts/st-rules.py show '<project root>'`. No `deny`
+   **Git rules.** Run `python3 <plugin root>/scripts/st-rules.py show '<project root>'`. It fails:
+   write no rules, and say in the report that the check failed. No `deny`
    and no `ask` line comes out: the rules are complete, ask nothing. Else show the `deny` and `ask`
    lists of `<plugin root>/templates/git-rules.json` in plain words: what is refused, such as
    `git add -A`, and what asks first, such as a push to main. Show each rule of the output that is
@@ -41,7 +42,7 @@ step 13 needs it.
    ask the question on the old values of its step 3 yourself (keep them as built-in rules, or the
    short list), and for "keep" put `keep` at the end of the `add`, also when no rule is missing
    (then ask first where the rules go), and after a project file run `add '<project root>' local keep` too:
-   say so in the question.
+   say so in the question. In a worktree of a bare repo, the local file is for this worktree only: say that too.
    Then take the old keys out of `.stratum/git-guard.json` as its step 6 says, for "keep" only when
    an `add` ran and each one printed `changed` or `same`.
 4. **Models.** If `.stratum/models.json` exists, skip this step and change nothing. Else ask one
@@ -114,5 +115,5 @@ step 13 needs it.
 13. **Report** in one block: files created, files skipped because they existed, what the user
    still needs to do. Commit only the created or changed project files (`.stratum/state.json`,
    `.stratum/constitution.md`, `.stratum/review-limit`, `.stratum/advisor.json`, `.stratum/git-instructions-kept`, `.stratum/commit-standard`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`),
-   through the commit guard. One of these files that the `git status` from before step 1 names is not
-   committed. When st-init changed it, name it in the report, and say that the user commits it, because the team does not get its rules and lines before that. End the commit with `-- <paths>`, so files the user staged before stay out of it. When `.stratum/commit-standard` exists, the commit subject is `chore(stratum): set up Stratum`.
+   through the commit guard. One of these files that the `git status` from before step 1 names, or
+   that holds a change st-init did not make when you look right before the commit, is not committed. When st-init changed it, name it in the report, and say that the user commits it, because the team does not get its rules and lines before that. End the commit with `-- <paths>`, so files the user staged before stay out of it. When `.stratum/commit-standard` exists, the commit subject is `chore(stratum): set up Stratum`.

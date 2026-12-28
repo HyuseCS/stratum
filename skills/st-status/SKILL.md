@@ -20,9 +20,10 @@ block. Change nothing.
    else the option under the `stratum@...` key of `pluginConfigs` in `~/.claude/settings.json`,
    else `ask`. Show it and where it comes from (repo file, global option, default).
    Change the repo file by hand, the global one in `/config` or `/plugin config`.
-   Then the git rules: run `python3 <plugin root>/scripts/st-rules.py show '<project>'`. Each `deny`
+   Then the git rules: run `python3 <plugin root>/scripts/st-rules.py show '<folder>'`, with the folder where
+   this session started: a session in a subfolder does not load the project file of the top. Each `deny`
    or `ask` line is a missing rule: show how many. Each `old` line is a stricter old value with no
-   effect now: show it. No line: say the rules are complete.
+   effect now: show it. It fails: say that the check failed. No line: say the rules are complete.
 4. **Tools:** check each and name any missing or too old: `git`, `python3`, `node`, `bunx`
    (statusline), `herdr` and `jq` (optional, for `st-herdr-workspace` and `st-worker`), `graphify --version` (needs 0.9.74 or later for Dart), and whether the graphify
    post-commit hook is installed (`graphify hook status`). For graphify too old or missing, give

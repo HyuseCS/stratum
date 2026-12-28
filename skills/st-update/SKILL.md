@@ -62,7 +62,7 @@ script and to git (folder, kind, name, paths, message).
    "Keep" and the project file: do the line of "Only this machine" too. The old values held on each branch and in each subfolder of this machine, and a project file does not.
    `add` prints `changed <file>` or `same <file>`, or exits 3 with `skip: <reason>`, as `fix` does.
    Then the old settings, when there is a `git-old` row: take `worktree_remove`, `worktree_prune`, `branch_delete`, `reset_hard`, `clean`, `discard`, `force_push` and `push` out of `.stratum/git-guard.json` of the main checkout with the Edit tool, and keep each other key. The approve hook asks the user. When `.stratum` or `git-guard.json` is a link: leave the old settings where they are and say so in the report.
-   No link, with "short list": always. No link, with "keep": only when each `add ... keep` printed `changed` or `same`, and no checkout was skipped. Else leave the file and say so in the report.
+   No link, with "short list": always. No link, with "keep": only when `add '<checkout>' local keep` ran for each checkout of the project, and each `add` printed `changed` or `same`. Else leave the file and say so in the report.
    A `file` row of `git-guard.json`, `powerline.json` or `advisor.json`:
    ask the question of st-init step 3, 7 or 11, one at a time, each with a `skip` answer. Of step 3 only the commit setting.
    Skip: leave the file missing. Else write it as that st-init step does.
@@ -72,6 +72,7 @@ script and to git (folder, kind, name, paths, message).
    <!-- ponytail: one-time step for checkouts set up before 019, remove it when every Stratum checkout on the PC and the laptop has run this update (check: no checkout prints a folder in this list) -->
 7. **Commit.** `<paths>` are the files that `fix` printed in its `changed <file>` lines for this checkout,
    and `.stratum/advisor.json` when step 6 wrote it, and `.claude/settings.json` or `.stratum/git-instructions-kept` when the git instructions paragraph wrote it, and the file that `add <checkout> project` printed as changed, minus each file that `git check-ignore` ignores.
+   A file that holds a change st-update did not make when you look right before the commit is not committed: name it in the report, and say that the user commits it.
    Never `.claude/settings.local.json`, never `.stratum/models.json`, never `.stratum/commit-mode`.
    Per checkout with such a file, one Bash call:
    `git -C <checkout> add -- <paths> && git -C <checkout> commit -m 'chore(stratum): update harness files to <version>' -m '<one line per item>' -- <paths>`
