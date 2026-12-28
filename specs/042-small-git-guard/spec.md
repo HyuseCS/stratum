@@ -118,6 +118,8 @@ A session or a worker opens its PR and pushes its review fixes without a key fro
 
 ### Functional Requirements
 
+The rules and the hook stop the mistakes of an agent that writes a command in a usual way. A rare spelling that gets past them is a known gap (`plan.md`, S23), not a fault to fix with one more condition: such conditions are what made the old parser fail (issue #187).
+
 **The rules (D29, D31, D32)**
 
 - **FR-001**: The short list MUST refuse these commands:
@@ -134,7 +136,7 @@ A session or a worker opens its PR and pushes its review fixes without a key fro
   |---|---|
   | force push | `--force`, `-f`, `--force-with-lease`, `+branch` |
   | push to `main` or `master` | `HEAD:main`, `HEAD:refs/heads/main`, `-u origin main`, with more words behind it |
-  | push that names no branch | `git push`, `git push origin`, `git push origin HEAD`, the same with `-q`, `--quiet`, `-v`, `-u`, each push with `--follow-tags`, `git push origin @`, `--all`, `--tags`, another remote alone, a name that comes from a variable or `$(...)`, a tag such as `v1.0.0` (S24) |
+  | push that names no branch | `git push`, `git push origin`, `git push origin HEAD`, `git push origin HEAD feature`, the same with `-q`, `--quiet`, `-v`, `-u`, each push with `--follow-tags`, `git push origin @`, `--all`, `--tags`, another remote alone, a name that comes from a variable or `$(...)`, a tag such as `v1.0.0` (S24) |
 
 - **FR-003**: The rules of FR-001 and FR-002 MUST also hold with `git -C <folder>` and `git -c <key>=<value>` in front, in a chain, in `$(...)`, in a subshell, in a loop, on a later line, and after `VAR=x` or `timeout`.
 - **FR-004**: A push that names a feature branch in plain text, with its options in front of the remote and none of the options of FR-001 and FR-002 (such as `--tags` and `--follow-tags`), MUST run with no question from Stratum, in the main session, in a subagent and in a worker.
