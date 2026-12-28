@@ -269,7 +269,7 @@ dependency.
   - Only the user sets it: in a normal session `st-approve.py` asks before Claude writes the guard file.
   - The hook also refuses an AI line in the message, a form it cannot check (heredoc, backtick, `$(`), and a commit from a
     Stratum agent other than `st-git` (the hook input's `agent_type`; the orchestrator has none, so it commits). In a
-    worker, a commit on another branch than its own asks.
+    worker, a commit on another branch than its own or outside its own checkout asks.
   - Auto mode judges all other git commands and can miss one. The rules compare text and are no security wall. `README.md`
     lists the known gaps.
   - An agent pushes only to open the PR after the Approve at `st-pr`, for the fixes of that open PR, and when the user

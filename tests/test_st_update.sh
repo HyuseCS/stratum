@@ -828,6 +828,10 @@ srules add "$tmp/ug1" local >/dev/null
 audit "$tmp/ug1"
 check "UG1 all rules: main git-rules row is current" [ "$(state "$tmp/ug1" git-rules permissions)" = current ]
 check "UG1 all rules: linked worktree git-rules row is current" [ "$(state "$tmp/ug1-wt" git-rules permissions)" = current ]
+printf '{"env": {}}\n' > "$tmp/ug1/.claude/settings.json"
+audit "$tmp/ug1"
+check "UG1 all rules and an open change: main git-rules row is current" [ "$(state "$tmp/ug1" git-rules permissions)" = current ]
+check "UG1 all rules and an open change: the row says only local" contains "$(rowsof "$tmp/ug1" git-rules permissions | cut -f5)" "only local: .claude/settings.json has uncommitted changes"
 
 ugrepo "$tmp/ug2"
 git -C "$tmp/ug2" worktree add -q -b ug2-wt "$tmp/ug2-wt"

@@ -28,7 +28,7 @@ A text in a code span is a pin: the file holds these words one time. The new row
   - Project file: `python3 <plugin root>/scripts/st-rules.py add '<folder>' project` for each checkout with no `only local` that has a `new` row, and with "keep" for each checkout with no `only local`. A checkout with `only local`: a line in the report.
   - Only this machine: `add '<checkout>' local` for each checkout that has a `new` row, also one with `only local`, and with "keep" for each checkout. Each call writes the local file of the main checkout, so a remote or a default branch that only one worktree knows gets its rule too. The user skipped the main checkout or its `git-rules` row: no `add` at all, and the report says so.
   - Then take the eight old settings out of the guard file of the main checkout with the Edit tool, and keep each other key. The approve hook asks the user. When `.stratum` or `git-guard.json` is a link: leave the old settings and say so in the report. With "take the short list": always. With "keep": only when `add ... keep` printed `changed` or `same` for each checkout. Else leave the file and say so in the report.
-  - Built-in git instructions: a project file that has uncommitted changes before the first `add` or `fix` gets no write for that folder, and the report names it.
+  - Built-in git instructions: a folder with `only local` in the detail of its `git-rules` row, also of a `current` row, gets no write to its project file, and the report names it.
   - The sentence that sends a missing `git-guard.json` to `the question of st-init step 3` gets the words `of step 3 only the commit setting`.
 - Step 7: the file that `add <checkout> project` printed as changed belongs to `<paths>`. Its body line is `git rules: <n> added`: a line that names a push to main can make the new rules ask.
 - Never line: this edit of the guard file is the second exception to "change a user data file".
@@ -39,7 +39,7 @@ In the line of `[$label]`: the sentence on Bash text goes, and this one comes af
 
 > Push only in three cases: to open the PR after the Approve of /stratum:st-pr, for fixes of that open PR, and when the user asks.
 
-The session's folder has no `.stratum/`, but the top of its checkout has one: the hook prints only `Stratum rule: ` and this sentence, with no label rule (FR-021). The script holds the sentence one time.
+The session's folder has no `.stratum/`, but the top of its checkout has one: the hook prints only `Stratum rule: ` and this sentence, with no label rule (FR-021). In a subfolder of a linked worktree the hook first makes a `.stratum/` with links, as before, so the whole line comes. The script holds the sentence one time.
 
 ## README.md and DESIGN.md
 
