@@ -26,7 +26,7 @@ A text in a code span is a pin: the file holds these words one time. The new row
   - No answer: stop, nothing changed.
 - Step 6: these rows have no `fix`. With "keep", put `keep` at the end of each `add`.
   - Project file: `python3 <plugin root>/scripts/st-rules.py add '<folder>' project` for each checkout with no `only local` that has a `new` row, and with "keep" for each checkout with no `only local`. A checkout with `only local`: a line in the report.
-  - Only this machine: one time `add '<main checkout>' local`. It counts for each checkout.
+  - Only this machine: `add '<checkout>' local` for each checkout that has a `new` row, also one with `only local`, and with "keep" for each checkout. Each call writes the local file of the main checkout, so a remote or a default branch that only one worktree knows gets its rule too.
   - Then take the eight old settings out of the guard file of the main checkout with the Edit tool, and keep each other key. The approve hook asks the user. With "take the short list": always. With "keep": only when `add ... keep` printed `changed` or `same` for each checkout. Else leave the file and say so in the report.
   - The sentence that sends a missing `git-guard.json` to `the question of st-init step 3` gets the words `of step 3 only the commit setting`.
 - Step 7: the file that `add <checkout> project` printed as changed belongs to `<paths>`. Its body line is `git rules: <n> added`: a line that names a push to main can make the new rules ask.

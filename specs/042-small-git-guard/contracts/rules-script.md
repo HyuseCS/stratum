@@ -2,7 +2,14 @@
 
 ## `templates/git-rules.json`
 
-An object with `deny`, `ask` and `old`: the 16 deny patterns, the 25 ask patterns and the patterns of the seven old settings. `research/rule-patterns.md` has their first form. Two things changed after it: each push pattern with a long option has a space before the `--` (`git push* --delete*`), so a branch name such as `fix--delete-button` does not match, and `git push* @` is `git push* @*`. The patterns stand bare: no `Bash(...)` around them, and no `git -* ` twin.
+An object with `deny`, `ask` and `old`: the 16 deny patterns, the 26 ask patterns and the patterns of the seven old settings. `research/rule-patterns.md` has their first form. Four things changed after it:
+
+- Each push pattern with a long option has a space before the `--` (`git push* --delete*`), so a branch name such as `fix--delete-button` does not match.
+- `git push* @` is `git push* @*`.
+- `git commit* -n -*` is `git commit* -n *`, so `-n` before a file name is refused too.
+- `git push*/tags/*` is two patterns, `git push* tags/*` and `git push*refs/tags/*`, so a branch name such as `page/tags/editor` does not match.
+
+The patterns stand bare: no `Bash(...)` around them, and no `git -* ` twin.
 
 ## `scripts/st-rules.py`
 
@@ -10,7 +17,7 @@ Python 3 standard library. The hook and `st-update.sh` run it with `python3 -I`.
 
 **The wanted rules** of a folder, each as `Bash(<pattern>)`:
 
-1. Each `deny` and `ask` pattern. A pattern that starts with `git ` comes two times: as it is, and with `git -* ` in place of the first `git `. A pattern that starts with `git* ` comes one time. That is 79 rules: 29 deny and 50 ask.
+1. Each `deny` and `ask` pattern. A pattern that starts with `git ` comes two times: as it is, and with `git -* ` in place of the first `git `. A pattern that starts with `git* ` comes one time. That is 81 rules: 29 deny and 52 ask.
 2. `origin/HEAD` points to a branch that is not `main` or `master`: the two `main` patterns with that name, and their twins, as ask (S6).
 3. Two ask patterns, `git push* <remote>` and `git push* <remote> -*`, each with its twin, for each remote that is not `origin` (S13).
 
@@ -26,13 +33,13 @@ A wanted ask rule is there when it stands in `ask` or in `deny`. A wanted deny r
 |---|---|---|
 | `show <folder>` | one line for each missing rule, `deny<TAB><rule>` or `ask<TAB><rule>`, then one for each stricter value, `old<TAB><key>=<value>` | 0 |
 | `check <folder>` | the session start line, or nothing | 0 |
-| `add <folder> project\|local [keep]` | `changed <file>` or `same <file>`, path from the checkout. The settings file is a link to a file of the same checkout: the path of that file | 0, or 3 with `skip: <reason>` on stderr |
+| `add <folder> project\|local [keep]` | `changed <file>` or `same <file>`, with `.claude/settings.json` or `.claude/settings.local.json` as the file | 0, or 3 with `skip: <reason>` on stderr |
 | anything else | the usage line on stderr | 2 |
 
-- `add ... project` writes `<folder>/.claude/settings.json`. `add ... local` writes `.claude/settings.local.json` of the main checkout.
+- `add ... project` writes `<folder>/.claude/settings.json`. `add ... local` writes `.claude/settings.local.json` of the main checkout, with the wanted rules of `<folder>`: a remote or a default branch that only one worktree knows needs an `add` for that worktree.
 - `add` puts each wanted rule that is not in that file at the end of its list. Each other key, entry and their order stay. A second run prints `same` and does not write.
 - `keep` adds the rules of the stricter old values, with their own `ask` or `deny`.
-- `add` refuses with exit 3 and writes nothing: a file that is not a JSON object, `permissions` that is not an object, `deny` or `ask` that is not a list, a file whose real path is outside the checkout, and a file whose real path is that of `<config folder>/settings.json` (FR-012) or of the guard file `<main checkout>/.stratum/git-guard.json`. The reason names the file: for the last two the settings file, also when it is a link, for the others the real file.
+- `add` refuses with exit 3 and writes nothing: a file that is not a JSON object, `permissions` that is not an object, `deny` or `ask` that is not a list, a settings file or a `.claude` folder that is a link, and the user settings file `<config folder>/settings.json` (FR-012). The reason names the file. For the last two it is `<file> is a link or the user settings file: Stratum writes no rules there, add them by hand`. A link in a linked worktree to the local file of the main checkout does not count: `add ... local` writes the file of the main checkout.
 - A write goes to a temp file in the same folder, takes the mode of the old file (new file: 644) and is moved into place, as `fix` of `scripts/st-update.sh` does. JSON has an indent of 2 and ends in a line break.
 
 ## The session start line
@@ -65,12 +72,12 @@ Each test sets `HOME` and `CLAUDE_CONFIG_DIR` to temp folders and uses real git 
 | ID | Case |
 |---|---|
 | RS1 | The rules file: the three keys, the seven keys of `old`, no `Bash(` in a pattern |
-| RS2 | `show` in an empty project prints 29 deny and 50 ask rules, `git push` with its twin `git -* push`, and no twin for `git* --no-verify*` |
-| RS3 | `check`: the line with `79 rules` and `/stratum:st-update`. A linked worktree with `.stratum/` whose main checkout has none: `/stratum:st-init`. No git repo: nothing |
+| RS2 | `show` in an empty project prints 29 deny and 52 ask rules, `git push` with its twin `git -* push`, and no twin for `git* --no-verify*` |
+| RS3 | `check`: the line with `81 rules` and `/stratum:st-update`. A linked worktree with `.stratum/` whose main checkout has none: `/stratum:st-init`. No git repo: nothing |
 | RS4 | All rules in the project file, in the local file, in the user file, or split over the three: nothing. One taken out: `1 rules` |
 | RS5 | An ask rule that stands in `deny` counts. A deny rule that stands in `ask` does not |
 | RS6 | Linked worktree: the local file of the main checkout counts. The project file of the main checkout, not committed, does not |
-| RS7 | `origin/HEAD` is `develop`: 83 rules, `git push*develop` is one. `origin/HEAD` is `main`, or not set: 79 |
+| RS7 | `origin/HEAD` is `develop`: 85 rules, `git push*develop` is one. `origin/HEAD` is `main`, or not set: 81 |
 | RS8 | Stricter values: `reset_hard: ask` and `force_push: deny` show. `force_push: ask`, `push: auto` and `clean: auto` do not. From a linked worktree the file of the main checkout counts |
 | RS9 | Session in a subfolder with a complete project file at the top: the line names `add '<folder>' local`. After that command: nothing |
 | RS10 | `add project`: makes a missing file. A file with `env`, `allow` and one own deny rule keeps them, in order. File mode stays |
@@ -78,6 +85,8 @@ Each test sets `HOME` and `CLAUDE_CONFIG_DIR` to temp folders and uses real git 
 | RS12 | `add local` from a linked worktree changes the file of the main checkout only |
 | RS13 | `add project keep` with `reset_hard: ask`, `clean: deny`, `force_push: deny`: each rule in its list, the force rules in `deny`, the guard file not changed. With no `keep`: only the short list |
 | RS14 | `{bad`, `[1]`, `permissions` as a text, `deny` as a text: exit 3, the file named, bytes the same |
-| RS15 | `.claude/settings.json` links to the user settings file, and a repo at the top of the home folder where it is that file: exit 3, nothing written |
+| RS15 | `.claude/settings.json` links to the user settings file or to a file outside the checkout, and a repo at the top of the home folder where it is the user settings file: exit 3 with the reason, nothing written |
 | RS16 | A remote `backup` gives `git push* backup` and `git push* backup -*`, each with its twin |
-| RS17 | `.claude/settings.json` links to `config/claude.json` of the same checkout: `changed config/claude.json`, then `same config/claude.json`. The link stays a link |
+| RS17 | `.claude/settings.json` links to `config/claude.json` of the same checkout, `.claude/settings.local.json` links to `settings.json`, `.claude` is a link: exit 3 with the reason, no byte changed, the link stays |
+| RS18 | The `.claude/settings.local.json` of a linked worktree links to the one of the main checkout: `add local` from the worktree writes the file of the main checkout, the link stays |
+| RS19 | A remote that only a linked worktree has (`git config --worktree`): after `add <main> local` the worktree still misses its four rules, after `add <worktree> local` nothing is missing in both |

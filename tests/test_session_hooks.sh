@@ -194,9 +194,9 @@ nost="$tmp/nost"
 git init -q -b main "$nost"
 sg1=$(CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$proj" bash "$root/hooks/st-session-start.sh")
 sg1n=$(CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$nost" bash "$root/hooks/st-session-start.sh")
-check "SG1 with .stratum: the first line is the check line" '[[ "$(head -n1 <<<"$sg1")" == "Stratum git rules: 79 rules"* ]]'
+check "SG1 with .stratum: the first line is the check line" '[[ "$(head -n1 <<<"$sg1")" == "Stratum git rules: 81 rules"* ]]'
 check "SG1 with .stratum: the line names st-update" '[[ "$(head -n1 <<<"$sg1")" == *"/stratum:st-update solves it." ]]'
-check "SG1 without .stratum: the first line is the check line" '[[ "$(head -n1 <<<"$sg1n")" == "Stratum git rules: 79 rules"* ]]'
+check "SG1 without .stratum: the first line is the check line" '[[ "$(head -n1 <<<"$sg1n")" == "Stratum git rules: 81 rules"* ]]'
 check "SG1 without .stratum: the line names st-init" '[[ "$(head -n1 <<<"$sg1n")" == *"/stratum:st-init solves it." ]]'
 
 pc="$tmp/pcopy"

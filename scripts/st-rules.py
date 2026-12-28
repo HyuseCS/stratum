@@ -86,50 +86,45 @@ def refuse(reason):
     sys.exit(3)
 
 
-def add(rules, base, fn, checkout, guard):
-    top = os.path.realpath(checkout)
+def add(rules, base, fn):
     path = os.path.join(os.path.realpath(base), fn)
-    name, real = os.path.relpath(path, top), os.path.realpath(path)
-    if real in (os.path.realpath(USER), os.path.realpath(guard)):
-        refuse(f"{name} is {real}, and Stratum writes no rules there")
-    if os.path.commonpath([real, top]) != top:
-        refuse(f"{name} points outside {checkout}")
-    name = os.path.relpath(real, top)
-    data = load(real)
+    if os.path.realpath(path) != path or path == os.path.realpath(USER):
+        refuse(f"{fn} is a link or the user settings file: Stratum writes no rules there, add them by hand")
+    data = load(path)
     if data is None:
-        refuse(f"{name} is not a JSON object")
+        refuse(f"{fn} is not a JSON object")
     perms = data.setdefault("permissions", {})
     if not isinstance(perms, dict):
-        refuse(f"permissions in {name} is not an object")
+        refuse(f"permissions in {fn} is not an object")
     lists = {kind: perms.setdefault(kind, []) for kind in ("deny", "ask")}
     for kind in lists:
         if not isinstance(lists[kind], list):
-            refuse(f"{kind} in {name} is not a list")
+            refuse(f"{kind} in {fn} is not a list")
     changed = False
     for kind, rule in sorted(rules, key=lambda r: r[0] != "deny"):
         if not there(kind, rule, **lists):
             lists[kind].append(rule)
             changed = True
     if not changed:
-        print(f"same {name}")
+        print(f"same {fn}")
         return
     tmp = None
     try:
-        if not os.path.isdir(os.path.dirname(real)):
-            os.mkdir(os.path.dirname(real))
-        fd, tmp = tempfile.mkstemp(suffix=".tmp", dir=os.path.dirname(real))
+        if not os.path.isdir(os.path.dirname(path)):
+            os.mkdir(os.path.dirname(path))
+        fd, tmp = tempfile.mkstemp(suffix=".tmp", dir=os.path.dirname(path))
         with os.fdopen(fd, "w", encoding="utf-8") as fh:
             fh.write(json.dumps(data, indent=2, ensure_ascii=False) + "\n")
-        if os.path.exists(real):
-            shutil.copymode(real, tmp)
+        if os.path.exists(path):
+            shutil.copymode(path, tmp)
         else:
             os.chmod(tmp, 0o644)
-        os.replace(tmp, real)
+        os.replace(tmp, path)
     except (OSError, ValueError) as e:
         if tmp and os.path.exists(tmp):
             os.remove(tmp)
-        refuse(f"cannot write {name}: {getattr(e, 'strerror', None) or e}")
-    print(f"changed {name}")
+        refuse(f"cannot write {fn}: {getattr(e, 'strerror', None) or e}")
+    print(f"changed {fn}")
 
 
 def run(cmd, folder, where=None, keep=None):
@@ -140,14 +135,13 @@ def run(cmd, folder, where=None, keep=None):
     with open(os.path.join(os.path.dirname(SCRIPT), "..", "templates", "git-rules.json"), encoding="utf-8") as fh:
         short = json.load(fh)
     rules = wanted(folder, short)
-    guard = os.path.join(main, ".stratum", "git-guard.json")
-    values = load(guard) or {}
+    values = load(os.path.join(main, ".stratum", "git-guard.json")) or {}
     old = {key: values[key] for key in short["old"]
            if values.get(key) == "deny" or (values.get(key) == "ask" and key != "force_push")}
     if cmd == "add":
         if keep:
             rules += [r for key, kind in old.items() for r in to_rules(kind, short["old"][key])]
-        add(rules, *((folder, PROJECT, top) if where == "project" else (main, LOCAL, main)), guard)
+        add(rules, *((folder, PROJECT) if where == "project" else (main, LOCAL)))
         return
     lost = missing(rules, folder, main)
     if cmd == "show":

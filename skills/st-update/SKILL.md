@@ -56,7 +56,7 @@ script and to git (folder, kind, name, paths, message).
    Never run `fix` on a `skip` row. Report each `skip` row with its detail.
    Git rules, by the answers of step 3. The answer "no" to where they go: run no `add`. With "keep", put `keep` at the end of each `add`.
    Project file: run `python3 <plugin root>/scripts/st-rules.py add '<folder>' project`. Without "keep": for each checkout that has a `new` row. With "keep": for each checkout, also one whose row is `current`. Not for a checkout with `only local` in its detail: that is a line in the report.
-   Only this machine: run it one time, as `add '<main checkout>' local`. It counts for each checkout.
+   Only this machine: run it as `add '<checkout>' local`. Without "keep": for each checkout that has a `new` row, also one with `only local`. With "keep": for each checkout. Each call writes the local file of the main checkout, so a remote or a default branch that only one worktree knows gets its rule too.
    `add` prints `changed <file>` or `same <file>`, or exits 3 with `skip: <reason>`, as `fix` does.
    Then the old settings, when there is a `git-old` row: take `worktree_remove`, `worktree_prune`, `branch_delete`, `reset_hard`, `clean`, `discard`, `force_push` and `push` out of `.stratum/git-guard.json` of the main checkout with the Edit tool, and keep each other key. The approve hook asks the user.
    With "short list": always. With "keep": only when `add ... keep` printed `changed` or `same` for each checkout, a skipped one and one with `only local` too. Else leave the file and say so in the report.

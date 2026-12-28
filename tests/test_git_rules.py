@@ -25,7 +25,7 @@ DENY = [
     "git commit -n*",
     "git commit -an*",
     "git commit* -n",
-    "git commit* -n -*",
+    "git commit* -n *",
     "git push* --delete*",
     "git push* -d*",
     "git push* :**",
@@ -57,7 +57,8 @@ ASK = [
     "git push --quiet",
     "git push* v*.*",
     "git push* tag *",
-    "git push*/tags/*",
+    "git push* tags/*",
+    "git push*refs/tags/*",
 ]
 FORCE = ["git push* --force*", "git push* -f*", "git push* -uf*", "git push* +*"]
 OLD = {
@@ -234,14 +235,14 @@ class GitRulesTest(unittest.TestCase):
         for pattern in patterns:
             self.assertFalse(pattern.startswith("git -* "), pattern)
 
-    def test_rs02_show_lists_all_79_in_empty_project(self):
+    def test_rs02_show_lists_all_81_in_empty_project(self):
         self.require_script()
         repo = self.make_repo("repo")
         lines = self.show(repo)
         expected = lines_of(wanted())
-        self.assertEqual(len(expected), 79)
+        self.assertEqual(len(expected), 81)
         self.assertEqual(sum(1 for line in lines if line.startswith("deny\t")), 29)
-        self.assertEqual(sum(1 for line in lines if line.startswith("ask\t")), 50)
+        self.assertEqual(sum(1 for line in lines if line.startswith("ask\t")), 52)
         self.assertIn("ask\tBash(git push)", lines)
         self.assertIn("ask\tBash(git -* push)", lines)
         self.assertIn("deny\tBash(git* --no-verify*)", lines)
@@ -255,7 +256,7 @@ class GitRulesTest(unittest.TestCase):
         out = self.check(repo)
         lines = out.splitlines()
         self.assertEqual(len(lines), 1, out)
-        self.assertIn("79 rules", lines[0])
+        self.assertIn("81 rules", lines[0])
         self.assertIn("/stratum:st-update", lines[0])
 
         main = self.make_repo("main")
@@ -323,7 +324,7 @@ class GitRulesTest(unittest.TestCase):
         self.assertEqual(self.show(main), [])
         out = self.check(wt)
         self.assertEqual(len(out.splitlines()), 1, out)
-        self.assertIn("79 rules", out)
+        self.assertIn("81 rules", out)
         self.assertEqual(self.show(wt), lines_of(rules))
 
     def test_rs07_origin_head_branch(self):
@@ -332,7 +333,7 @@ class GitRulesTest(unittest.TestCase):
         self.assertEqual(self.git(dev, "symbolic-ref", "refs/remotes/origin/HEAD"),
                          "refs/remotes/origin/develop")
         self.assertEqual(self.show(dev), lines_of(wanted(develop="develop")))
-        self.assertEqual(len(self.show(dev)), 83)
+        self.assertEqual(len(self.show(dev)), 85)
 
         main = self.make_clone(self.make_origin("mainbare"), "main-work")
         self.assertEqual(self.git(main, "symbolic-ref", "refs/remotes/origin/HEAD"),
@@ -499,6 +500,13 @@ class GitRulesTest(unittest.TestCase):
                 self.assertEqual(Path(path).read_bytes(), before)
                 self.assertEqual(os.listdir(os.path.dirname(path)), ["settings.json"])
 
+    def assert_refused(self, folder, where):
+        fn = ".claude/settings.json" if where == "project" else ".claude/settings.local.json"
+        r = self.run_rules("add", folder, where)
+        self.assertEqual((r.returncode, r.stdout), (3, ""), r.stderr)
+        self.assertEqual(r.stderr, "skip: " + fn + " is a link or the user settings file: Stratum writes no "
+                                   "rules there, add them by hand\n")
+
     def test_rs15_refuses_settings_link_to_user_file(self):
         self.require_script()
         write_json(self.user_file(), {"env": {"KEEP": "1"}})
@@ -506,10 +514,7 @@ class GitRulesTest(unittest.TestCase):
         linked = self.make_repo("linked")
         os.makedirs(os.path.dirname(project_file(linked)))
         os.symlink(self.user_file(), project_file(linked))
-        r = self.run_rules("add", linked, "project")
-        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
-        self.assertIn("skip:", r.stderr)
-        self.assertIn(".claude/settings.json", r.stderr)
+        self.assert_refused(linked, "project")
         self.assertEqual(Path(self.user_file()).read_bytes(), before)
         self.assertEqual(os.listdir(self.config), ["settings.json"])
 
@@ -519,10 +524,7 @@ class GitRulesTest(unittest.TestCase):
         away = self.make_repo("away")
         os.makedirs(os.path.dirname(project_file(away)))
         os.symlink(outside, project_file(away))
-        r = self.run_rules("add", away, "project")
-        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
-        self.assertIn("skip:", r.stderr)
-        self.assertIn(".claude/settings.json", r.stderr)
+        self.assert_refused(away, "project")
         self.assertEqual(Path(outside).read_bytes(), before)
         self.assertEqual(os.listdir(os.path.dirname(outside)), ["other.json"])
         self.assertTrue(os.path.islink(project_file(away)))
@@ -532,10 +534,7 @@ class GitRulesTest(unittest.TestCase):
         self.config = os.path.join(top, ".claude")
         write_json(self.user_file(), {"env": {"KEEP": "1"}})
         before = Path(self.user_file()).read_bytes()
-        r = self.run_rules("add", top, "project")
-        self.assertEqual(r.returncode, 3, r.stdout + r.stderr)
-        self.assertIn("skip:", r.stderr)
-        self.assertIn(".claude/settings.json", r.stderr)
+        self.assert_refused(top, "project")
         self.assertEqual(Path(self.user_file()).read_bytes(), before)
         self.assertEqual(os.listdir(self.config), ["settings.json"])
 
@@ -546,21 +545,52 @@ class GitRulesTest(unittest.TestCase):
         self.git(repo, "remote", "add", "backup", self.make_origin("backup"))
         self.assertEqual(self.show(repo), lines_of(wanted(remotes=["backup"])))
 
-    def test_rs17_settings_link_inside_checkout(self):
+    def test_rs17_refuses_links_inside_checkout(self):
         self.require_script()
-        repo = self.make_repo("repo")
-        real = os.path.join(repo, "config", "claude.json")
-        write_json(real, {"env": {"KEEP": "1"}})
-        os.makedirs(os.path.dirname(project_file(repo)))
-        os.symlink("../config/claude.json", project_file(repo))
-        for said in ("changed", "same"):
-            r = self.run_rules("add", repo, "project")
-            self.assertEqual(r.returncode, 0, r.stderr)
-            self.assertEqual(r.stdout.strip(), said + " config/claude.json")
-        self.assertEqual(os.readlink(project_file(repo)), "../config/claude.json")
-        data = read_json(real)
-        self.assertEqual(data["env"], {"KEEP": "1"})
-        self.assertEqual(sorted(data["permissions"]["deny"]), kind_list(wanted(), "deny"))
+        cases = (("project", "config/claude.json", ".claude/settings.json", "../config/claude.json"),
+                 ("local", ".claude/settings.json", ".claude/settings.local.json", "settings.json"),
+                 ("project", "config/settings.json", ".claude", "config"))
+        for index, (where, real, link, target) in enumerate(cases):
+            with self.subTest(link=link):
+                repo = self.make_repo("repo%d" % index)
+                real, link = os.path.join(repo, real), os.path.join(repo, link)
+                write_json(real, {"env": {"KEEP": "1"}})
+                before = Path(real).read_bytes()
+                os.makedirs(os.path.dirname(link), exist_ok=True)
+                os.symlink(target, link)
+                files = sorted(os.listdir(os.path.dirname(real)))
+                self.assert_refused(repo, where)
+                self.assertEqual(Path(real).read_bytes(), before)
+                self.assertEqual(sorted(os.listdir(os.path.dirname(real))), files)
+                self.assertEqual(os.readlink(link), target)
+
+    def test_rs18_worktree_link_to_main_local_file(self):
+        self.require_script()
+        main = self.make_repo("main")
+        wt = self.make_worktree(main, "wt")
+        write_json(local_file(main), {"env": {"KEEP": "1"}})
+        os.makedirs(os.path.dirname(local_file(wt)))
+        os.symlink(local_file(main), local_file(wt))
+        r = self.run_rules("add", wt, "local")
+        self.assertEqual(r.returncode, 0, r.stderr)
+        self.assertEqual(r.stdout.strip(), "changed .claude/settings.local.json")
+        self.assertEqual(read_json(local_file(main))["env"], {"KEEP": "1"})
+        self.assertEqual(os.readlink(local_file(wt)), local_file(main))
+        self.assertEqual(self.show(wt), [])
+
+    def test_rs19_remote_of_one_worktree(self):
+        self.require_script()
+        main = self.make_repo("main")
+        wt = self.make_worktree(main, "wt")
+        self.git(main, "config", "extensions.worktreeConfig", "true")
+        self.git(wt, "config", "--worktree", "remote.backup.url", self.make_origin("backup"))
+        lost = [r for r in wanted(remotes=["backup"]) if r not in wanted()]
+        self.assertEqual(self.run_rules("add", main, "local").returncode, 0)
+        self.assertEqual(self.show(main), [])
+        self.assertEqual(self.show(wt), lines_of(lost))
+        self.assertEqual(self.run_rules("add", wt, "local").returncode, 0)
+        self.assertEqual(self.show(main), [])
+        self.assertEqual(self.show(wt), [])
 
 
 if __name__ == "__main__":

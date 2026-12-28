@@ -10,7 +10,7 @@
     "git commit -n*",
     "git commit -an*",
     "git commit* -n",
-    "git commit* -n -*",
+    "git commit* -n *",
     "git push* --delete*",
     "git push* -d*",
     "git push* :**",
@@ -42,7 +42,8 @@
     "git push --quiet",
     "git push* v*.*",
     "git push* tag *",
-    "git push*/tags/*"
+    "git push* tags/*",
+    "git push*refs/tags/*"
   ],
   "old": {
     "reset_hard": ["git reset* --hard*"],

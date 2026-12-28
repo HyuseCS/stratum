@@ -821,9 +821,9 @@ ugrepo "$tmp/ug1"
 git -C "$tmp/ug1" worktree add -q -b ug1-wt "$tmp/ug1-wt"
 audit "$tmp/ug1"
 check "UG1 no rules: main git-rules row is new" [ "$(state "$tmp/ug1" git-rules permissions)" = new ]
-check "UG1 no rules: main says 79 rules missing" [ "$(rowsof "$tmp/ug1" git-rules permissions | cut -f5)" = "79 rules missing" ]
+check "UG1 no rules: main says 81 rules missing" [ "$(rowsof "$tmp/ug1" git-rules permissions | cut -f5)" = "81 rules missing" ]
 check "UG1 no rules: linked worktree git-rules row is new" [ "$(state "$tmp/ug1-wt" git-rules permissions)" = new ]
-check "UG1 no rules: linked worktree says 79 rules missing" [ "$(rowsof "$tmp/ug1-wt" git-rules permissions | cut -f5)" = "79 rules missing" ]
+check "UG1 no rules: linked worktree says 81 rules missing" [ "$(rowsof "$tmp/ug1-wt" git-rules permissions | cut -f5)" = "81 rules missing" ]
 srules add "$tmp/ug1" local >/dev/null
 audit "$tmp/ug1"
 check "UG1 all rules: main git-rules row is current" [ "$(state "$tmp/ug1" git-rules permissions)" = current ]
