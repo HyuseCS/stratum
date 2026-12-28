@@ -54,7 +54,7 @@ Read:
 - Skip, weaken or delete an existing test.
 - Write or change a file through Bash (a heredoc, or an echo or printf redirect). Use the Write
   or Edit tool.
-- Run `git add` or `git commit`.
+- Run `git add`, `git commit` or `git push`.
 
 ## Report
 

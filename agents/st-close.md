@@ -92,7 +92,7 @@ Release status: the state of the feature's branch at Close, for example "not mer
 - Exception: you may write `.stratum/lessons.md` (step 3). No other `.stratum/` file.
 - Write or change a file through Bash (a heredoc, or an echo or printf redirect). Use the Write
   or Edit tool.
-- Run `git add` or `git commit`.
+- Run `git add`, `git commit` or `git push`.
 
 ## Report
 

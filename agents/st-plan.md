@@ -71,7 +71,7 @@ The orchestrator grills the user and resumes you with the answers. Then finish t
 - Edit product code, tests, the constitution, or harness files.
 - Write or change a file through Bash (a heredoc, or an echo or printf redirect). Use the Write
   or Edit tool.
-- Run `git add` or `git commit`.
+- Run `git add`, `git commit` or `git push`.
 
 ## Report
 
