@@ -2,10 +2,11 @@
 
 ## `templates/git-rules.json`
 
-An object with `deny`, `ask` and `old`: the 16 deny patterns, the 26 ask patterns and the patterns of the seven old settings. `research/rule-patterns.md` has their first form. Four things changed after it:
+An object with `deny`, `ask` and `old`: the 16 deny patterns, the 26 ask patterns and the patterns of the seven old settings. `research/rule-patterns.md` has their first form. Five things changed after it:
 
 - Each push pattern with a long option has a space before the `--` (`git push* --delete*`), so a branch name such as `fix--delete-button` does not match.
 - `git push* @` is `git push* @*`.
+- The pattern for `--follow-tags` has no star at the end, so `git push --follow-tags origin feature` runs.
 - `git commit* -n -*` is `git commit* -n *`, so `-n` before a file name is refused too.
 - `git push*/tags/*` is two patterns, `git push* tags/*` and `git push*refs/tags/*`, so a branch name such as `page/tags/editor` does not match.
 
@@ -49,7 +50,7 @@ No git repo, or nothing to say: no output. Else one line, made of these parts:
 > Stratum git rules: <n> rules that stop a push to main, a force push or git add -A are missing here. .stratum/git-guard.json has stricter old settings with no effect now: <key>, <key>. Tell the user this in your next reply, and that <command> solves it.
 
 - The first sentence after the colon only when rules are missing, the second only when stricter values stand in the guard file.
-- `<command>` is `/stratum:st-init` when the main checkout has no `.stratum/` folder, else `/stratum:st-update`.
+- `<command>` is `/stratum:st-update` when the first folder of `git worktree list` has a `.stratum/` folder, else `/stratum:st-init`. In a submodule and in a worktree of a bare repo it is `/stratum:st-init`, because `/stratum:st-update` refuses such a checkout.
 - The folder is below the top of its checkout, and the project file at the top is complete: `<command>` is `python3 '<this script>' add '<folder>' local`, because a project file does not reach a session that starts in a subfolder (research, F5) and `/stratum:st-update` finds nothing to do.
 
 `hooks/st-session-start.sh` runs `check` before it prints anything else, with and without `.stratum/`, under `timeout 5` where `timeout` exists. The line of `[$label]` comes next, before the handoff. Claude gets only the first 2,000 characters of an output over 10,000, and a handoff can be that long. When the script fails, the hook prints `Stratum git rules: the check failed. Tell the user this in your next reply.` The hook still exits 0.
@@ -63,7 +64,7 @@ The Python part of `scripts/st-update.sh` calls `show` of the script in its own 
 | each checkout | `git-rules` | `permissions` | `current` with nothing missing, else `new`; `invalid` when `show` exits with an error | `<n> rules missing`, or `st-rules.py show failed` for `invalid`. When the project file cannot take rules, in both states: `, only local: <reason>` |
 | main checkout, only with stricter values | `git-old` | `.stratum/git-guard.json` | `outdated` | the `<key>=<value>` pairs, with `, ` between them |
 
-The reasons for `only local`: detached HEAD, a project settings file that has uncommitted changes, or one that is not a JSON object. `mark()` keeps the row and does not turn it into `skip`, because the local file can still take the rules. `items` lists both kinds. `fix` knows neither.
+The reasons for `only local`, the first one that holds: git ignores the project settings file, the file or its `.claude` folder is a link, detached HEAD, the file has uncommitted changes, or it is not a JSON object. `mark()` keeps the row and does not turn it into `skip`, because the local file can still take the rules. `items` lists both kinds. `fix` knows neither.
 
 ## Cases of `tests/test_git_rules.py`
 
@@ -90,3 +91,4 @@ Each test sets `HOME` and `CLAUDE_CONFIG_DIR` to temp folders and uses real git 
 | RS17 | `.claude/settings.json` links to `config/claude.json` of the same checkout, `.claude/settings.local.json` links to `settings.json`, `.claude` is a link: exit 3 with the reason, no byte changed, the link stays |
 | RS18 | The `.claude/settings.local.json` of a linked worktree links to the one of the main checkout: `add local` from the worktree writes the file of the main checkout, the link stays |
 | RS19 | A remote that only a linked worktree has (`git config --worktree`): after `add <main> local` the worktree still misses its four rules, after `add <worktree> local` nothing is missing in both |
+| RS20 | A submodule and a linked worktree of a bare repo, each with its own `.stratum/`: the line of `check` names `/stratum:st-init` |

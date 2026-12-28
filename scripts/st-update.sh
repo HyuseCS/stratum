@@ -420,7 +420,12 @@ if cmd == "audit":
         f, kind, name, state, detail = r
         if kind == "git-rules" and state != "invalid":
             n = ".claude/settings.json"
-            why = None if wt.returncode else blocked(f, n)
+            if git("-C", f, "check-ignore", "-q", "--", n).returncode == 0:
+                why = f"{n} is ignored by git"
+            elif os.path.realpath(f"{f}/{n}") != f"{os.path.realpath(f)}/{n}":
+                why = f"{n} is a link"
+            else:
+                why = None if wt.returncode else blocked(f, n)
             if not why and load(f"{f}/{n}") is None:
                 why = f"{n} is not a JSON object"
             return (f, kind, name, state, f"{detail}, only local: {why}" if why else detail)

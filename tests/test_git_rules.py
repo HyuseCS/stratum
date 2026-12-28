@@ -49,7 +49,7 @@ ASK = [
     "git push* --tags*",
     "git push* @*",
     "git push*$*",
-    "git push* --follow-tags*",
+    "git push* --follow-tags",
     "git push* origin -*",
     "git push* HEAD -*",
     "git push -u",
@@ -591,6 +591,17 @@ class GitRulesTest(unittest.TestCase):
         self.assertEqual(self.run_rules("add", wt, "local").returncode, 0)
         self.assertEqual(self.show(main), [])
         self.assertEqual(self.show(wt), [])
+
+    def test_rs20_check_names_init_where_update_refuses(self):
+        self.require_script()
+        sup = self.make_repo("super")
+        self.git(sup, "-c", "protocol.file.allow=always", "submodule", "add", "-q", self.make_repo("lib"), "sub")
+        for folder in (os.path.join(sup, "sub"), self.make_worktree(self.make_origin("bare"), "bare-wt")):
+            with self.subTest(folder=folder):
+                os.makedirs(os.path.join(folder, ".stratum"))
+                out = self.check(folder)
+                self.assertIn("/stratum:st-init solves it.", out)
+                self.assertNotIn("/stratum:st-update", out)
 
 
 if __name__ == "__main__":

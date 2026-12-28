@@ -68,13 +68,13 @@ def quote(path):
     return "'" + path.replace("'", "'\"'\"'") + "'"
 
 
-def line(lost, old, folder, top, main, rules):
+def line(lost, old, folder, top, main, rules, repo):
     said = ["Stratum git rules:"]
     if lost:
         said.append(f"{len(lost)} rules that stop a push to main, a force push or git add -A are missing here.")
     if old:
         said.append(f".stratum/git-guard.json has stricter old settings with no effect now: {', '.join(old)}.")
-    command = "/stratum:st-update" if os.path.isdir(os.path.join(main, ".stratum")) else "/stratum:st-init"
+    command = "/stratum:st-update" if os.path.isdir(os.path.join(repo, ".stratum")) else "/stratum:st-init"
     if lost and os.path.realpath(folder) != os.path.realpath(top) and not missing(rules, top, main):
         command = f"python3 {quote(SCRIPT)} add {quote(folder)} local"
     said.append(f"Tell the user this in your next reply, and that {command} solves it.")
@@ -150,7 +150,7 @@ def run(cmd, folder, where=None, keep=None):
         for key, value in old.items():
             print(f"old\t{key}={value}")
     elif repo and (lost or old):
-        print(line(lost, old, folder, top, main, rules))
+        print(line(lost, old, folder, top, main, rules, repo))
 
 
 args = sys.argv[1:]

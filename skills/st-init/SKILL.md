@@ -25,7 +25,8 @@ overwrite an existing file; report it and move on.
    `git add -A`, and what asks first, such as a push to main. Then ask one question, where the rules
    go: the project file (`.claude/settings.json`, recommended: the whole team, through git),
    only this machine (`.claude/settings.local.json`: all worktrees, and sessions that start in a
-   subfolder), or no? No: write nothing.
+   subfolder), or no? No: write nothing. When `git check-ignore .claude/settings.json` prints the
+   file, git does not take the project file: say so, and recommend this machine in its place.
    Project file: `python3 <plugin root>/scripts/st-rules.py add '<project root>' project`.
    This machine: `python3 <plugin root>/scripts/st-rules.py add '<project root>' local`.
    Exit 3 prints `skip: <reason>` and writes nothing: name the reason in the report.

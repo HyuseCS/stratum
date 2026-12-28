@@ -853,6 +853,30 @@ printf '{bad\n' > "$tmp/ug3j/.claude/settings.json"
 git -C "$tmp/ug3j" commit -qam "fixture: project settings that is not JSON"
 audit "$tmp/ug3j"
 check "UG3 project settings not JSON: git-rules row stays new, with only local and the reason" onlylocal "$tmp/ug3j" "not a JSON object"
+git init -q -b main "$tmp/ug3i"
+mkdir -p "$tmp/ug3i/.stratum"
+printf '# Constitution\n' > "$tmp/ug3i/.stratum/constitution.md"
+printf '.claude/\n' > "$tmp/ug3i/.gitignore"
+git -C "$tmp/ug3i" add .gitignore .stratum/constitution.md
+git -C "$tmp/ug3i" commit -qm "fixture: .claude is ignored"
+audit "$tmp/ug3i"
+check "UG3 ignored project settings: git-rules row stays new, with only local and the reason" onlylocal "$tmp/ug3i" ".claude/settings.json is ignored by git"
+ugrepo "$tmp/ug3l"
+mkdir "$tmp/ug3l/config"
+git -C "$tmp/ug3l" mv .claude/settings.json config/claude.json
+mkdir -p "$tmp/ug3l/.claude"
+ln -s ../config/claude.json "$tmp/ug3l/.claude/settings.json"
+git -C "$tmp/ug3l" add .claude/settings.json
+git -C "$tmp/ug3l" commit -qm "fixture: project settings is a link"
+audit "$tmp/ug3l"
+check "UG3 project settings is a link: git-rules row stays new, with only local and the reason" onlylocal "$tmp/ug3l" ".claude/settings.json is a link"
+ugrepo "$tmp/ug3f"
+git -C "$tmp/ug3f" mv .claude config
+ln -s config "$tmp/ug3f/.claude"
+git -C "$tmp/ug3f" add .claude
+git -C "$tmp/ug3f" commit -qm "fixture: .claude is a link"
+audit "$tmp/ug3f"
+check "UG3 .claude folder is a link: git-rules row stays new, with only local and the reason" onlylocal "$tmp/ug3f" ".claude/settings.json is a link"
 
 check "UG4 items lists the git-rules kind" [ -n "$(bash "$script" items | awk -F'\t' '$1 == "git-rules"')" ]
 check "UG4 items lists the git-old kind" [ -n "$(bash "$script" items | awk -F'\t' '$1 == "git-old"')" ]
