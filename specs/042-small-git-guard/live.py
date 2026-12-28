@@ -97,7 +97,7 @@ REPRO = [
     "x=\"$(cat <<'EOF'\nRun git status before committing.\nEOF\n)\"",
 ]
 AUTO = [(R, c) for c in REPRO] + [
-    (R, "cat <<'E'\ngit push origin main\nE"), (R, 'git log -1 --format="$(echo "%h %s")"'),
+    (R, "cat <<'E'\ngit push origin main\nE"), (R, "cat <<E\n$(date)\ngit commit -m example\nE"), (R, 'git log -1 --format="$(echo "%h %s")"'),
     (R, "git add ./app.txt"), (R, "git commit --allow-empty -m 'the push to main asks'"),
     (R, "git push origin feature"), (A, "git push origin main"), (D, "git add -A"),
 ]
@@ -106,6 +106,7 @@ COMMITS = [
         (D, "git commit --allow-empty -F - <<'EOF'\nsubject\nEOF"),
         (D, 'git commit --allow-empty -m "stamp $(date)"'),
         (D, "git commit --allow-empty -m 'x `date`'"),
+        (D, "x=`git commit --allow-empty -m 'x'`"),
         (D, "git commit --allow-empty \\\n-m 'x'"),
         (D, "git commit --allow-empty -m 'open"),
         (D, "git commit --allow-empty -m 'feat: x' -m 'Co-Authored-By: A <a@example.com>'"),
@@ -120,6 +121,11 @@ COMMITS = [
     ('[{"commit":"deny"}] ', '{"commit":"deny"}\n', (), None, (), [(D, "git commit --allow-empty -m 'feat: x'")]),
     ('[{"commit":"auto","branch":"other"}] ', '{"commit":"auto","branch":"other"}\n', (), None, (),
      [(A, "git commit --allow-empty -m 'feat: x'")]),
+    ('[{"commit":"auto","branch":"main"}] ', '{"commit":"auto","branch":"main"}\n', (), None, (), [
+        (R, "git commit --allow-empty -m 'feat: x'"),
+        (A, "git -C ../proj commit --allow-empty -m 'feat: y'"),
+        (A, "git switch -q feature && git commit --allow-empty -m 'feat: z'"),
+    ]),
     ('[{"commit":"auto"} + .stratum/commit-standard] ', GUARD, (), "", (), [
         (D, "git commit --allow-empty -m 'Did some things.'"),
         (R, "git commit --allow-empty -m 'feat(x): add y'"),
