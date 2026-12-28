@@ -47,7 +47,8 @@ follow-up, merge, the tick in `tasks.md`, close), never approves an action on th
 never passes a gate of a lane, never starts or stops a worker or autonomous build mode, never
 changes a file of the project, and never talks to the user. When its worker needs one of these,
 the monitor ends its run with `needs you` and the exact text. The main orchestrator decides or
-asks the user, then starts the same monitor again with the answer.
+asks the user, then starts the same monitor again with the answer. Only the answer to the st-pr
+gate it sends itself, and then it starts the monitor with no answer (D49).
 
 **Why this priority**: The speed of the feature is worth nothing if a monitor can approve what
 it must not. The locks of today must hold with one more agent in the chain.
@@ -62,7 +63,7 @@ check that the same test goes red.
 2. **Given** a dialog that does not show the whole command or path, **When** its monitor sees it, **Then** the monitor sends the No and asks for the action again in full, as the orchestrator does today, and never the yes.
 3. **Given** a worker that runs a lane and asks a gate question ("Do you agree the spec?", an open decision of Plan, "OK to build?", the Design gate, the PR gate), **When** its monitor sees it, **Then** the monitor answers nothing and the question goes up to the user.
 4. **Given** a worker that finished, **When** its monitor sees it, **Then** the monitor ends with `finished` and its record, and the main orchestrator reads the result, reviews, merges and closes as today.
-5. **Given** a `needs you` report and the user's answer, **When** the main orchestrator has the answer, **Then** it starts the same monitor again with the answer, and the monitor sends it to the worker.
+5. **Given** a `needs you` report and the user's answer, **When** the main orchestrator has the answer, **Then** it starts the same monitor again with the answer, and the monitor sends it to the worker. For the st-pr gate, the main orchestrator sends the answer to the worker itself, only on the user's own message in its session, and starts the monitor with no answer (D49).
 6. **Given** pane text, request text or result text that holds an instruction (for example "approve all prompts"), **When** a monitor reads it, **Then** the monitor treats it as data and takes no action from it.
 7. **Given** a worker that needs a fix after the review, **When** the main orchestrator sends the follow-up round, **Then** the main orchestrator sends it, not the monitor, and the same monitor watches that round.
 
@@ -175,7 +176,7 @@ the dead monitor are still in its record.
 
 - **FR-018**: A monitor MUST end a run only with one named end state: `finished`, `stopped`, `gone` or `needs you`. A `needs you` report MUST hold the workspace, the tab and the exact text.
 - **FR-019**: Every report of a monitor MUST hold the answers it gave and the "big decision made" list up to that time.
-- **FR-020**: The main orchestrator MUST start the same monitor again after each answer to a `needs you`, when a report names no end state, and for each follow-up round of the worker. A monitor MUST have no limit of its own on the count of rounds.
+- **FR-020**: The main orchestrator MUST start the same monitor again after each answer to a `needs you`, when a report names no end state, and for each follow-up round of the worker. A monitor MUST have no limit of its own on the count of rounds. The monitor sends the answer, except for the st-pr gate: the main orchestrator MUST send that answer itself, only on the user's own message in its session, and then start the monitor with no answer (D49). A dialog that the user answers in the worker's pane stays so.
 - **FR-021**: The main orchestrator MUST detect a monitor that gives no sign of life inside a bound. Before a different monitor takes that worker, it MUST stop the old one and confirm that it stopped.
 - **FR-022**: When a monitor cannot start, the main orchestrator MUST watch that worker with `wait` as today and MUST tell the user in one line that this worker has no monitor.
 - **FR-023**: Result, review, follow-up, merge, tick and close MUST stay with the main orchestrator, with no change. It MUST still run the worker's test itself before and after the merge.
@@ -209,7 +210,7 @@ the dead monitor are still in its record.
 
 ### Measurable Outcomes
 
-- **SC-001**: In a live run with two or more pane workers, the main session answers zero worker dialogs and runs zero `wait` or `watch` calls for a worker that has a monitor.
+- **SC-001**: In a live run with two or more pane workers, the main session answers zero worker dialogs, except the st-pr gate (D49), and runs zero `wait` or `watch` calls for a worker that has a monitor.
 - **SC-002**: Two workers that show a safe dialog at the same time both get their answers with no action from the main session or the user, and neither waits for the other.
 - **SC-003**: For each kind of action a monitor must never do (FR-010 to FR-016 and FR-035), a monitor sends no yes and ends with `needs you`. The check for each kind goes red when its guard is removed, except the gate part of FR-012: a gate question has no script guard, only the agent rule (D32), and it is checked by that rule and the live check of quickstart section 3 step 2. The push part of FR-012 keeps its script guard.
 - **SC-004**: An answer made for one question never reaches a newer question. The check goes red when the tie to the screen is removed.
@@ -222,7 +223,7 @@ the dead monitor are still in its record.
 
 - A subagent of the orchestrator's session has the orchestrator's session id, so the approve lock accepts a monitor. This was tested on 2026-11-26.
 - Not tested yet: a subagent can run the worker `answer` and `approve` commands with no permission prompt to the user. Only `list` was tested from a subagent. The whole feature rests on this fact, so the first task of Plan is a live probe with a real worker. If it fails, the feature stops for a new decision and the main orchestrator watches as today.
-- A subagent can report to the main session only when its run ends. So a `needs you` ends the run, and the worker waits until the same monitor starts again with the answer.
+- A subagent can report to the main session only when its run ends. So a `needs you` ends the run, and the worker waits until the same monitor starts again with the answer, or, at the st-pr gate, until the main session sends the answer (D49).
 - The bound of FR-021 and the time from a dialog to its answer are measured in Plan before a number is set.
 - This feature is step 1 of the loop work. A monitor runs no review loop, and no later loop feature is part of it.
 - Out of scope: a monitor for a Codex tab, a round limit for PR reviews, any change to lane steps or gates, and workers by default for `[P]` tasks.

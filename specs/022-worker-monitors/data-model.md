@@ -23,6 +23,7 @@ started --stale line--> TaskStop --confirmed--> started again (SendMessage) FR-0
 started --stale line--> TaskStop --confirmed, SendMessage says won't be resumed--> user's yes--> new monitor, new folder, old folder revoked   C1
 user's no--> no monitor: the main session runs wait for that worker                                                   FR-022
 ended (needs you) --user's answer--> started again (SendMessage)            FR-020
+ended (needs you, st-pr gate) --user's answer, sent by the main session--> started again with no answer   FR-020, D49
 ended (finished) --follow-up round sent by the main session--> started again FR-020
 Agent call fails --> no monitor: the main session runs wait for that worker  FR-022
 ```

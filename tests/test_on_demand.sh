@@ -440,7 +440,7 @@ phrases <<'EOF'
 #pr-flow worker close refuses	skills/st-worker/SKILL.md	branch has an open PR
 #pr-flow worker close refuses	skills/st-worker/SKILL.md	it cannot read the PRs	`close` refuses while the
 #pr-flow worker st-pr gate to user	skills/st-worker/SKILL.md	The st-pr gate question
-#pr-flow worker st-pr gate to user	skills/st-worker/SKILL.md	push before it reach
+#pr-flow worker st-pr gate to user	skills/st-worker/SKILL.md	push prompt after it reach
 #pr-flow worker st-pr gate to user	skills/st-worker/SKILL.md	they always go to
 EOF
 
