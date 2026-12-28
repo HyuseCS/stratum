@@ -6,7 +6,7 @@ import shlex
 import subprocess
 import sys
 
-MASK = re.compile(r"""<<-?[ \t]*(['"]?)([\w.-]+)\1(?:\\\n|[^\n])*\n(?:.*?\n)??[ \t]*\2(?=\n|$)|\\.|(?:^|(?<=[\s;]))#[^\n]*"""
+MASK = re.compile(r"""<<-?[ \t]*(['"]?)([\w.-]+)\1(?:\\\n|[^\n])*\n(?:.*?\n)??\t*\2(?=\n|$)|\\.|(?:^|(?<=[\s;]))#[^\n]*"""
                   r"""|\$'(?:\\.|[^'\\])*'|'[^']*'|"(?:\\.|[^"\\])*\"""", re.S)
 SHELL = re.compile(r"(?:^|[\s/;&|])(?:ba|z|da)?sh\b[^\n;&|]*$")
 COMMIT = re.compile(r"(?:^|[;&|(){\n]|(?<![\w-])(?:then|do|else|elif|if|while|until|!)\s)[ \t]*"
@@ -34,17 +34,17 @@ def hide(m):
     if t == "\\\n":
         return "  "
     head = re.match(r"(?:\\\n|[^\n])*", t)[0] if t[:2] == "<<" else ""
-    if (t[0] == '"' or head and not m[1]) and RUNS.search(t) or head and (SHELL.search(before) or SHELL.search(before + head)):
+    runs = (t[0] == '"' or head and not m[1]) and RUNS.search(t, 0, t.rfind("commit"))
+    if runs or head and (SHELL.search(before) or SHELL.search(before + head)):
         return t
     return head + "_" * (len(t) - len(head))
 
 
 def message_deny(problem):
     if problem == NO_AI:
-        return "deny", (f"Commit message denied: {problem}. Remove the Co-Authored-By or Generated line "
-                        "and run it again.")
-    return "deny", (f"Commit message denied: {problem}. Run it again as git commit -m 'type(scope): subject' "
-                    "-m 'why' (standard: agents/st-git.md step 6 in the Stratum plugin).")
+        return f"Commit message denied: {problem}. Remove the Co-Authored-By or Generated line and run it again."
+    return (f"Commit message denied: {problem}. Run it again as git commit -m 'type(scope): subject' "
+            "-m 'why' (standard: agents/st-git.md step 6 in the Stratum plugin).")
 
 
 def message_problem(args, standard):
@@ -61,8 +61,8 @@ def message_problem(args, standard):
             msgs.append(value if eq else next(it, ""))
         elif len(name) >= 4 and "--trailer".startswith(name):
             trailers.append(value if eq else next(it, ""))
-    # ponytail: a literal " ; " or "\n" reads as a line break git does not store, upgrade if it denies a real message
-    msgs = [m.replace(" ; ", "\n").replace("\\n", "\n") for m in msgs]
+    # ponytail: a literal "\n" reads as a line break git does not store, upgrade if it denies a real message
+    msgs = [m.replace("\\n", "\n") for m in msgs]
     if any(ATTRIBUTION.search(m) for m in msgs) or any(CO_AUTHOR.match(t) or ATTRIBUTION.search(t)
                                                         for t in trailers):
         return NO_AI
@@ -92,7 +92,7 @@ def git(args, cwd):
 def staged_summary(cwd):
     ns = git(["-c", "core.fsmonitor=false", "diff", "--cached", "--name-status"], cwd)
     if not ns:
-        return "Nothing is staged yet. Files that this command adds are not listed."
+        return f"Nothing is staged in {cwd} yet. Files that this command adds are not listed."
     groups = {}
     for line in ns.splitlines():
         parts = line.split("\t")
@@ -101,7 +101,7 @@ def staged_summary(cwd):
         path = parts[-1]
         top = path.split("/", 1)[0] + "/" if "/" in path else "(root)"
         groups.setdefault(top, []).append(f"  {parts[0][0]} {path}")
-    out = ["Staged files:"]
+    out = [f"Staged files in {cwd}:"]
     for top in sorted(groups):
         out.append(f" {top}")
         out.extend(groups[top])
@@ -164,7 +164,7 @@ def judge(command, hidden, commits, data):
         except ValueError:
             return "deny", [FORM_DENY]
         if problem:
-            denied.append(message_deny(problem)[1])
+            denied.append(message_deny(problem))
     if denied:
         return "deny", denied
     agent = data.get("agent_type")

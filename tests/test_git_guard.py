@@ -24,7 +24,7 @@ SUBJECT_DENY = re.compile(
     r"the subject ends with a period)\. Run it again as git commit -m 'type\(scope\): subject' -m 'why' "
     r"\(standard: agents/st-git\.md step 6 in the Stratum plugin\)\.")
 WORKER = "This worker commits only on its own branch x, but {} is checked out."
-NOTHING = "Nothing is staged yet. Files that this command adds are not listed."
+NOTHING = "Nothing is staged in <cwd> yet. Files that this command adds are not listed."
 ASK = ("ask", "git commit (commit: ask)\n" + NOTHING)
 DENY = ("deny", "git commit (commit: deny)\n" + NOTHING)
 FORM = ("deny", FORM_DENY)
@@ -69,6 +69,7 @@ MESSAGE_DENIED = [
     "git commit -m 'Revert did stuff'",
     "git commit --squash HEAD -m 'more' -m 'Co-Authored-By: A <a@b.c>'",
     "git commit -m 'did stuff' -m '--squash'",
+    "git commit -m 'fix: a ; " + "x" * 90 + "'",
 ]
 MESSAGE_ALLOWED = [
     "git commit -m 'spec(019): add decisions' -m 'Why. D4, #97'",
@@ -114,7 +115,7 @@ NO_COMMIT = ISSUE_187 + [
     "git reset --hard", "git rebase main", "cat <<'EOF' > notes.md\ngit push --force origin main\nEOF",
     "cat > a.md <<'EOF'\ngit commit -m x\nEOF", "cat > a.md <<EOF\ngit commit -m x\nEOF",
     "cat > a.md <<'END-MD'\ngit commit -m x\nEND-MD", "echo 'git commit -m x'", "# git commit", "echo 'open",
-    "git stash push -m 'git commit'",
+    "git stash push -m 'git commit'", 'x="$(git log --grep commit)"',
 ]
 CONTROL_FORMS = [
     ("GH20 line 3", "echo a\necho b\ngit commit -m 'fix: x'", ASK),
@@ -137,6 +138,11 @@ CONTROL_FORMS = [
     ("GH20 cat <<'EOF' | git commit -F -", "cat <<'EOF' | git commit -F -\nfix it\nEOF", FORM),
     ("GH20 cat <<'EOF' | bash with a commit", "cat <<'EOF' | bash\ngit commit -m 'fix: x'\nEOF", FORM),
     ("GH20 case in a)", "case x in a) git commit -m x;; esac", ASK),
+    ("GH20 git -C \"$(...)\"", 'git -C "$(git rev-parse --show-toplevel)" commit -m "fix: x"', FORM),
+    ("GH20 after A=\"$(...)\"", 'GIT_COMMITTER_DATE="$(git log -1 --format=%cI)" git commit --amend --no-edit', FORM),
+    ("GH20 git -c a=\"$(...)\"", 'git add a.py && git -c user.name="$(git config user.name)" commit -m "fix: x"', FORM),
+    ("GH20 heredoc text with a tag behind spaces",
+     "cat > a.sh <<'EOF'\n  cat <<EOF2\n  EOF\nit's\nEOF\ngit commit -m 'fix: x'", FORM),
 ]
 
 
@@ -223,7 +229,7 @@ class GitGuardTest(unittest.TestCase):
             return None, ""
         out = json.loads(r.stdout)["hookSpecificOutput"]
         self.assertEqual(out["hookEventName"], "PreToolUse")
-        return out["permissionDecision"], out["permissionDecisionReason"]
+        return out["permissionDecision"], out["permissionDecisionReason"].replace(payload["cwd"], "<cwd>")
 
     def granted_repo(self, commit="on", session="s1", feature="specs/001-x", state=None, lane="full"):
         stratum = os.path.join(self.repo, ".stratum")
@@ -258,7 +264,17 @@ class GitGuardTest(unittest.TestCase):
         self.git_setup("add", "src/a.txt")
         with self.subTest("GH2 staged file, by folder"):
             self.assertEqual(self.run_guard("git commit -m 'fix: x'"), ("ask", "git commit (commit: ask)\n"
-                             "Staged files:\n src/\n  A src/a.txt\n1 file changed, 1 insertion(+)"))
+                             "Staged files in <cwd>:\n src/\n  A src/a.txt\n1 file changed, 1 insertion(+)"))
+        with self.subTest("GH2 git -C, the folder of the session counts"):
+            other = self.other_repo()
+            self.assertEqual(self.run_guard(f"git -C {self.repo} commit -m 'fix: x'", cwd=other), ASK)
+
+    def test_gh2_summary_skips_fsmonitor(self):
+        self.configure(commit="ask")
+        marker = os.path.join(self.home.name, "fsmonitor-ran")
+        self.git_setup("config", "core.fsmonitor", f"touch {marker}")
+        self.assertEqual(self.run_guard("git commit -m 'fix: x'"), ASK)
+        self.assertFalse(os.path.exists(marker))
 
     def test_gh3_commit_deny_refuses(self):
         self.configure(commit="deny")
@@ -294,6 +310,12 @@ class GitGuardTest(unittest.TestCase):
         with self.subTest("GH5 file not json, option auto"):
             self.configure(guard="not json", commit="auto")
             self.assertEqual(self.run_guard("git commit -m 'fix: x'"), (None, ""))
+
+    def test_gh5_a_check_that_fails_asks(self):
+        self.configure(guard="[" * 200000, commit="auto")
+        decision, reason = self.run_guard("git commit -m 'fix: x'")
+        self.assertEqual(decision, "ask")
+        self.assertTrue(reason.startswith("The git guard failed (RecursionError: "), reason)
 
     def test_gh6_the_project_setting_decides(self):
         other = self.other_repo()

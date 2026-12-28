@@ -30,7 +30,7 @@ The goal of 2026-12-28 lets the session take its own recommendation for each oth
 - S11 (2026-12-28): The session start line also shows in a git repo with no `.stratum/` folder, because the old guard worked there too. It does not show when the user has the rules in the user settings file.
 - S12 (2026-12-28): The worker start option `--push` goes away with the setting `push`: D32 gives each worker what the option gave.
 - S13 (2026-12-28, plan PD1): A push to another remote with no branch, such as `git push backup`, asks too. The script adds one rule for each remote that is not `origin`. D32 says that a push with no branch asks. Rejected: list it as a known gap.
-- S14 (2026-12-28, plan PD2): The rules refuse a commit whose message holds ` --no-verify` or ` -n -`, or ends in ` -n`. It is only a wrong refusal, the agent writes the message again, and 0 of 29,136 saved commands have it. Rejected: check these options in the hook, which would read the command for a risky option.
+- S14 (2026-12-28, plan PD2): The rules refuse a commit whose message holds ` --no-verify` or ` -n -`, or ends in ` -n`. It is only a wrong refusal: the agent stops and shows it (`skills/st/commit.md`), and 0 of 29,136 saved commands have it. Rejected: check these options in the hook, which would read the command for a risky option.
 - S15 (2026-12-28): The list also has `git push* @`, because `@` is `HEAD` (S8), and the spelling `core.hookspath` (S7).
 - S16 (2026-12-28): A Stratum subagent's `git add` is no longer refused, only its commit (S1). Its instructions still say to stage nothing.
 - S17 (2026-12-28): A commit of a Stratum subagent is refused in each repo, also in a throwaway test repo, because the hook does not read where a commit goes (D35). Today a test repo with its own git folder was let through.
@@ -50,3 +50,6 @@ After the check of the plan by five agents and Codex (2026-12-28):
 During the build (2026-12-28):
 
 - S27: In a git submodule and in a worktree of a bare repo, "only this machine" writes the local file of the checkout itself. A live test showed that Claude Code reads that one, and not a file in the git folder. `/stratum:st-update` does not know such a checkout as a Stratum project, as before.
+- S28: The review of the built change found that a commit with a quoted `"$(...)"` in front of the word commit, such as `git -C "$(git rev-parse --show-toplevel)" commit`, ran with no check. The fix is one argument in `hide()`: such text stays visible only when it runs something in front of the word commit. It adds no case and changes nothing on the 29,136 saved commands. Rejected: a looser search for `git ... commit`, which would ask for `git --no-pager log --grep commit`. The rare forms that stay are in the known gaps.
+- S29: Eight agent files now also forbid `git push`, because a push of a feature branch gets no question any more. The brief of a `[P]` subagent says the same.
+- S30: The question for a commit names the folder of the staged files. The hook reads no `git -C` (D35), so for a commit in another folder the list is that of the session's folder.

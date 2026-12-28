@@ -20,7 +20,7 @@ The commit setting is `commit` of the guard file, else `CLAUDE_PLUGIN_OPTION_COM
 This code was compared with the old parser on 29,136 saved commands (research.md R1). Copy it as it is.
 
 ```python
-MASK = re.compile(r"""<<-?[ \t]*(['"]?)([\w.-]+)\1(?:\\\n|[^\n])*\n(?:.*?\n)??[ \t]*\2(?=\n|$)|\\.|(?:^|(?<=[\s;]))#[^\n]*"""
+MASK = re.compile(r"""<<-?[ \t]*(['"]?)([\w.-]+)\1(?:\\\n|[^\n])*\n(?:.*?\n)??\t*\2(?=\n|$)|\\.|(?:^|(?<=[\s;]))#[^\n]*"""
                   r"""|\$'(?:\\.|[^'\\])*'|'[^']*'|"(?:\\.|[^"\\])*\"""", re.S)
 SHELL = re.compile(r"(?:^|[\s/;&|])(?:ba|z|da)?sh\b[^\n;&|]*$")
 COMMIT = re.compile(r"(?:^|[;&|(){\n]|(?<![\w-])(?:then|do|else|elif|if|while|until|!)\s)[ \t]*"
@@ -37,12 +37,13 @@ def hide(m):
     if t == "\\\n":
         return "  "
     head = re.match(r"(?:\\\n|[^\n])*", t)[0] if t[:2] == "<<" else ""
-    if (t[0] == '"' or head and not m[1]) and RUNS.search(t) or head and (SHELL.search(before) or SHELL.search(before + head)):
+    runs = (t[0] == '"' or head and not m[1]) and RUNS.search(t, 0, t.rfind("commit"))
+    if runs or head and (SHELL.search(before) or SHELL.search(before + head)):
         return t
     return head + "_" * (len(t) - len(head))
 ```
 
-- The hidden text is `MASK.sub(hide, command)`. It has the length of the command, so a place in it is the same place in the command. Text that the shell runs stays visible, and so does the line that opens a heredoc.
+- The hidden text is `MASK.sub(hide, command)`. It has the length of the command, so a place in it is the same place in the command. Text in double quotes or in a heredoc stays visible when the shell runs something in it in front of the word `commit`. So does the text of a heredoc that a shell reads, and the line that opens any heredoc.
 - The words of one commit: `shlex.split` of the real command, from the end of the `COMMIT` match to the next `END` match in the hidden text.
 
 ## Texts
@@ -57,7 +58,13 @@ Worker, `<have>` is `no branch` with a detached HEAD:
 
 > This worker commits only on its own branch <want>, but <have> is checked out.
 
-`AGENT_DENY`, `NO_AI`, `message_deny()`, `message_problem()` and `staged_summary()` keep their present text and code.
+`AGENT_DENY` and `NO_AI` keep their text. `message_deny()` keeps its text and returns only that text. `message_problem()` keeps its code, but ` ; ` in a message is no line break any more.
+
+`staged_summary(cwd)` keeps its code and names the folder that it reads, which is that of the session also for `git -C <other> commit`:
+
+> Staged files in <cwd>:
+
+> Nothing is staged in <cwd> yet. Files that this command adds are not listed.
 
 ## Cases of `tests/test_git_guard.py`
 
@@ -66,15 +73,15 @@ A test sets each `CLAUDE_PLUGIN_OPTION_` variable and `CLAUDE_PROJECT_DIR` itsel
 | ID | Case | Result |
 |---|---|---|
 | GH1 | `commit` is `auto`, good message | silent |
-| GH2 | `ask` | ask, with the staged files by folder. Nothing staged: the line `Nothing is staged yet. ...` |
+| GH2 | `ask` | ask, with `Staged files in <cwd>:` and the files by folder. Nothing staged, or `git -C <repo with staged files> commit` from another folder: the line `Nothing is staged in <cwd> yet. ...`. A `core.fsmonitor` of the repo config does not run |
 | GH3 | `deny` | deny |
 | GH4 | no value, or `maybe`, in the guard file and in the option | ask |
-| GH5 | guard file beats the option, also from a subfolder. A bad value in the file: the option counts | as set |
+| GH5 | guard file beats the option, also from a subfolder. A bad value in the file: the option counts. A check that raises an error (a guard file nested 200,000 deep): `The git guard failed (...)` | as set; ask |
 | GH6 | `cwd` is another repo with `commit: deny`, `CLAUDE_PROJECT_DIR` has `auto` (D35), and the other way round. No `CLAUDE_PROJECT_DIR`: `cwd` counts | setting of the project |
 | GH7 | guard file and options hold all old settings as `deny`, `commit` is `auto`: `git reset --hard`, `git push`, a commit (FR-019) | silent |
 | GH8 | each row of the old list `FORM_DENIED` but the `cat > a.md <<'EOF'` row, in all three modes (FR-015) | deny, `FORM_DENY` |
 | GH9 | `git commit -m 'open` and `git commit -m "it's` | deny, `FORM_DENY` |
-| GH10 | the old lists `MESSAGE_DENIED` (deny in all three modes) and `MESSAGE_ALLOWED`, with `commit-standard` | as listed |
+| GH10 | the old lists `MESSAGE_DENIED` (deny in all three modes) and `MESSAGE_ALLOWED`, with `commit-standard`, and a subject `fix: a ; ` with 90 letters behind it (too long) | as listed |
 | GH11 | no `commit-standard`: only the AI lines are refused. `cwd` in another repo: the marker of the project counts | as listed |
 | GH12 | two commits in one call, the second message has `Co-Authored-By:`. A message `-m ';'` before it | deny |
 | GH13 | `stratum:st-build` and `stratum:st-review` commit, also in another repo and with `git add` in front (FR-016) | deny, `AGENT_DENY` |
@@ -82,9 +89,9 @@ A test sets each `CLAUDE_PLUGIN_OPTION_` variable and `CLAUDE_PROJECT_DIR` itsel
 | GH15 | worker guard file `{"commit":"auto","branch":"x"}`: on `x`; on `y`; detached HEAD; on `y` with an AI line; project on `x` and `cwd` in another worktree on `y` (S20) | silent; ask; ask; deny; silent |
 | GH16 | `git commit --amend --no-edit` in all three modes (FR-018) | same as GH1 to GH3 |
 | GH17 | the commit grant: the old rows GG1, GG2, GG4, GG5, GG6, GG7 and GG8, and an amend with a grant (runs) | as today |
-| GH18 | no commit in it (FR-006): the six repro cases of issue #187 (1, 2, 3, 4a, 4b, 4c), each command of the tables of FR-001 and FR-002 with no commit in it, `git reset --hard`, `git rebase main`, a heredoc that names `git push --force`, `cat > a.md` with `<<'EOF'`, `<<EOF` and `<<'END-MD'` and a line `git commit -m x`, `echo 'git commit -m x'`, `# git commit`, `echo 'open` and `git stash push -m 'git commit'` | silent |
+| GH18 | no commit in it (FR-006): the six repro cases of issue #187 (1, 2, 3, 4a, 4b, 4c), each command of the tables of FR-001 and FR-002 with no commit in it, `git reset --hard`, `git rebase main`, a heredoc that names `git push --force`, `cat > a.md` with `<<'EOF'`, `<<EOF` and `<<'END-MD'` and a line `git commit -m x`, `echo 'git commit -m x'`, `# git commit`, `echo 'open`, `git stash push -m 'git commit'` and `x="$(git log --grep commit)"` | silent |
 | GH19 | `git log --grep commit`, `git show commit`, `git commit-tree x`, `git help commit` | silent |
-| GH20 | a commit is found: on line 3, after `&&`, in `( )`, `if ! git commit`, in `do`, after `FOO=1` and `timeout 5`, with `git -C 'a b'`, `git -c a=b`, `git --git-dir x` and `/usr/bin/git` in front, after a backslash line break, in `bash <<'E'`, in `"$(...)"`, in `cat > m <<'EOF' && git commit -F m`, also with a backslash line break behind `&&`, `cat <<'EOF' \| git commit -F -`, `cat <<'EOF' \| bash` with a commit in the text, and `case x in a) git commit -m x;; esac` | asks or refuses |
+| GH20 | a commit is found: on line 3, after `&&`, in `( )`, `if ! git commit`, in `do`, after `FOO=1` and `timeout 5`, with `git -C 'a b'`, `git -c a=b`, `git --git-dir x` and `/usr/bin/git` in front, after a backslash line break, in `bash <<'E'`, in `"$(...)"`, in `cat > m <<'EOF' && git commit -F m`, also with a backslash line break behind `&&`, `cat <<'EOF' \| git commit -F -`, `cat <<'EOF' \| bash` with a commit in the text, `case x in a) git commit -m x;; esac`, with a quoted `"$(...)"` that has a space in it behind `git -C`, `git -c a=` or `A=` in front, and after a heredoc whose text has its tag behind spaces. `--git-dir` 40 times in a row: an answer in 5 seconds | asks or refuses |
 | GH21 | the message names `git push origin main` or `git reset --hard`, mode `auto` | silent |
 | GH22 | `UNCHECKED` and `unjudgeable()` of `hooks/st-approve.py` give the same answer for `FORM_DENIED`, `MESSAGE_ALLOWED` and the rows of GH18 | equal |
 | GH23 | the hook file has fewer than 300 lines | true |
