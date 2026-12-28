@@ -95,7 +95,7 @@ This feature changes what stops an agent. "Judge" is the auto mode classifier: i
 
 ## Checks before the first release
 
-1. **Live run** (SC-001, SC-002, US5): `live.py`, gate for the first release (the merge of the PR). It needs a Claude login and costs about 41 short Sonnet sessions, more when a session leaves commands out and runs again. CI does not run it.
+1. **Live run** (SC-001, SC-002, US5): `live.py`, gate for the first release (the merge of the PR). It needs a Claude login and costs about 42 short Sonnet sessions, more when a session leaves commands out and runs again. CI does not run it.
 2. **Replay** (SC-003): the finder of the built hook over the saved commands, same gate. The saved commands are private and stay outside the repo.
 3. **The user's click pass** of `quickstart.md`, same gate.
 

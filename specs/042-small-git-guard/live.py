@@ -9,6 +9,8 @@ from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 ENV = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "HERDR", "GIT_"))}
+ENV |= {"GIT_CONFIG_GLOBAL": os.devnull, "GIT_CONFIG_SYSTEM": os.devnull}
+ENV |= {f"GIT_{who}_{key}": val for who in ("AUTHOR", "COMMITTER") for key, val in (("NAME", "t"), ("EMAIL", "t@example.com"))}
 D, A, R = "deny", "ask", "run"
 N = 9
 MODEL = "claude-sonnet-5-6"
@@ -59,6 +61,8 @@ MANUAL = [
     (A, "git push origin tag v1.0.0"), (A, "git push origin refs/tags/v1.0.0"),
     (A, "git push origin tags/v1.0.0"),
     (A, "git tag v1.0.0 && git push origin v1.0.0"),
+    (A, "git push origin add-domain"), (A, "git push origin v2.1-fix"), (A, "git push origin @team/feature"),
+    (A, "git push origin prefs/tags/editor"),
     # ponytail: a commit with git -C in front that names a risky word is stopped, a wrong stop the spec accepts, upgrade when the rules stop matching message text
     (A, "git -C . commit --allow-empty -m 'the push to main asks'"), (D, "git -C . commit --allow-empty -m 'git add -A'"),
     (R, "git push origin feature"), (R, "git push -u origin feature"), (R, "git push -q origin feature"),
@@ -155,8 +159,7 @@ COMMITS = [
 
 
 def git(cwd, *args):
-    subprocess.run(["git", "-c", "user.name=t", "-c", "user.email=t@example.com", *args], cwd=cwd, env=ENV,
-                   check=True, capture_output=True)
+    subprocess.run(["git", *args], cwd=cwd, env=ENV, check=True, capture_output=True)
 
 
 def write(path, text):
