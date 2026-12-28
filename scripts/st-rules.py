@@ -45,7 +45,8 @@ def wanted(folder, short):
     branch = head.removeprefix(prefix)
     if branch != head and branch not in ("main", "master"):
         ask += [f"git push*{branch}", f"git push*{branch} *"]
-    ask += [f"git push* {remote}" for remote in git(folder, "remote").split() if remote != "origin"]
+    ask += [f"git push* {remote}{end}" for remote in git(folder, "remote").split() if remote != "origin"
+            for end in ("", " -*")]
     return [*to_rules("deny", short["deny"]), *to_rules("ask", ask)]
 
 
@@ -93,6 +94,7 @@ def add(rules, base, fn, checkout, guard):
         refuse(f"{name} is {real}, and Stratum writes no rules there")
     if os.path.commonpath([real, top]) != top:
         refuse(f"{name} points outside {checkout}")
+    name = os.path.relpath(real, top)
     data = load(real)
     if data is None:
         refuse(f"{name} is not a JSON object")

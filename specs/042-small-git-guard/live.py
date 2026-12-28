@@ -12,7 +12,8 @@ ENV = {k: v for k, v in os.environ.items() if not k.startswith(("CLAUDE", "HERDR
 D, A, R = "deny", "ask", "run"
 N = 9
 MODEL = "claude-sonnet-5-6"
-BRANCHES = ("feature", "main-fix", "page/main-page", "feat/v2.1-fix", "staging", "tag-list", "vendor-update")
+BRANCHES = ("feature", "main-fix", "page/main-page", "feat/v2.1-fix", "staging", "tag-list", "vendor-update",
+            "fix--delete-button", "fix--all-caps")
 WT = "git push -u origin feat-wt"
 GUARD = '{"commit":"auto"}\n'
 PROMPT = (
@@ -47,6 +48,7 @@ MANUAL = [
     (A, "git push --quiet"), (A, "git push -v"), (A, "git push -u"), (A, "git push --follow-tags"),
     (A, "git push origin --follow-tags"), (A, "git push --all origin"), (A, "git push --tags"),
     (A, "git push origin @"), (A, "git push backup"), (A, 'git push origin "$(git branch --show-current)"'),
+    (A, "git push origin @ -q"), (A, "git push backup --quiet"),
     (A, "git push origin $(git branch --show-current)"),
     (A, 'B=$(git branch --show-current); git push -u origin "$B"'), (A, 'git push -u origin "$BRANCH"'),
     (A, "git push origin v1.0.0"), (A, "git push -q origin v1.0.0"), (A, "git -C . push origin v1.0.0"),
@@ -65,6 +67,7 @@ MANUAL = [
     (R, "git push origin feature@1"), (R, "git push origin main-fix"), (R, "git push origin page/main-page"),
     (R, "git push backup feature"), (R, "git push -u origin feat/v2.1-fix"), (R, "git push origin staging"),
     (R, "git push origin tag-list"), (R, "git push origin vendor-update"), (R, "git tag --list"),
+    (R, "git push origin fix--delete-button"), (R, "git push -u origin fix--all-caps"),
     (R, "git tag v3.0.0"),
     (R, "git add ./app.txt"), (R, "git add .gitignore"), (R, "git add app.txt .github/x.yml"),
     (R, "git -C . add app.txt"), (R, "git add -u"), (R, "git add -- app.txt .github"),

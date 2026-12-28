@@ -26,14 +26,14 @@ DENY = [
     "git commit -an*",
     "git commit* -n",
     "git commit* -n -*",
-    "git push*--delete*",
+    "git push* --delete*",
     "git push* -d*",
     "git push* :**",
-    "git push*--mirror*",
-    "git push*--prune*",
+    "git push* --mirror*",
+    "git push* --prune*",
 ]
 ASK = [
-    "git push*--force*",
+    "git push* --force*",
     "git push* -f*",
     "git push* -uf*",
     "git push* +*",
@@ -45,11 +45,11 @@ ASK = [
     "git push -q",
     "git push* origin",
     "git push* HEAD",
-    "git push*--all*",
-    "git push*--tags*",
-    "git push* @",
+    "git push* --all*",
+    "git push* --tags*",
+    "git push* @*",
     "git push*$*",
-    "git push*--follow-tags*",
+    "git push* --follow-tags*",
     "git push* origin -*",
     "git push* HEAD -*",
     "git push -u",
@@ -59,7 +59,7 @@ ASK = [
     "git push* tag *",
     "git push*/tags/*",
 ]
-FORCE = ["git push*--force*", "git push* -f*", "git push* -uf*", "git push* +*"]
+FORCE = ["git push* --force*", "git push* -f*", "git push* -uf*", "git push* +*"]
 OLD = {
     "reset_hard": ["git reset* --hard*"],
     "clean": ["git clean* -*f*"],
@@ -98,7 +98,8 @@ def wanted(develop=None, remotes=()):
         for pattern in ("git push*" + develop, "git push*" + develop + " *"):
             rules += [("ask", "Bash(%s)" % p) for p in twins(pattern)]
     for remote in remotes:
-        rules += [("ask", "Bash(%s)" % p) for p in twins("git push* " + remote)]
+        for pattern in ("git push* " + remote, "git push* " + remote + " -*"):
+            rules += [("ask", "Bash(%s)" % p) for p in twins(pattern)]
     return rules
 
 
@@ -544,6 +545,22 @@ class GitRulesTest(unittest.TestCase):
         self.git(repo, "remote", "add", "origin", self.make_origin("origin"))
         self.git(repo, "remote", "add", "backup", self.make_origin("backup"))
         self.assertEqual(self.show(repo), lines_of(wanted(remotes=["backup"])))
+
+    def test_rs17_settings_link_inside_checkout(self):
+        self.require_script()
+        repo = self.make_repo("repo")
+        real = os.path.join(repo, "config", "claude.json")
+        write_json(real, {"env": {"KEEP": "1"}})
+        os.makedirs(os.path.dirname(project_file(repo)))
+        os.symlink("../config/claude.json", project_file(repo))
+        for said in ("changed", "same"):
+            r = self.run_rules("add", repo, "project")
+            self.assertEqual(r.returncode, 0, r.stderr)
+            self.assertEqual(r.stdout.strip(), said + " config/claude.json")
+        self.assertEqual(os.readlink(project_file(repo)), "../config/claude.json")
+        data = read_json(real)
+        self.assertEqual(data["env"], {"KEEP": "1"})
+        self.assertEqual(sorted(data["permissions"]["deny"]), kind_list(wanted(), "deny"))
 
 
 if __name__ == "__main__":
