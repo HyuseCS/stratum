@@ -10,7 +10,7 @@ PART = r"""\$\((?:[^()"'\\]|\\.|'[^']*'|"(?:\\.|[^"\\])*")*\)"""
 MASK = re.compile(r"""<<-?[ \t]*(['"]?)([\w.-]+)\1(?:\\\n|[^\n])*\n(?:.*?\n)??\t*\2(?=\n|$)|\\.|(?:^|(?<=[\s;]))#[^\n]*"""
                   r"""|\$'(?:\\.|[^'\\])*'|'[^']*'""" + rf'|"(?:\\.|{PART}|(?!{PART})[^"\\])*"', re.S)
 RUNS = re.compile(rf"(?<!\\)(?:{PART}|\$\(.*\)|\$\(.*|`[^`]*`?)", re.S)
-SHELL = re.compile(r"(?:^|[\s/;&|])(?:ba|z|da)?sh\b[^\n;&|]*$")
+SHELL = re.compile(r"(?:^|[\s/;&|])(?:ba|z|da)?sh(?![\w./-])[^\n;&|]*$")
 COMMIT = re.compile(r"(?:^|[;&|(){`\n]|(?<![\w-])(?:then|do|else|elif|if|while|until|!)\s)[ \t]*"
                     r"(?:(?:env|command|builtin|exec|time|nohup|nice|timeout\s+\S+|\w+=\S*)[ \t]+)*"
                     r"(?:[\w./~-]*/)?git(?:\s+(?:(?:-[Cc]|--git-dir|--work-tree)\s+\S+|-(?!(?:[Cc]|-git-dir|-work-tree)\s)\S+))*"
@@ -19,9 +19,9 @@ END = re.compile(r"[;|()\n]|(?<![<>])&(?!>)")
 UNCHECKED = re.compile(r"\\\n|<<|`|\$\(|\$\{[\s|]|[<>]\(")
 AWAY = re.compile(r"(?<![\w./-])(?:cd|pushd|checkout)(?![\w./-])|GIT_(?:DIR|WORK_TREE)=|(?<![\w.-])git(?![\w./-])"
                   r"(?!\s+(?:add|commit|diff|log|mv|push|restore|rev-parse|rm|show|status)(?![\w-]))")
-FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $(, a backslash line break or an open quote "
+FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $(, <(, a backslash line break or an open quote "
              r"cannot be checked. Run it again as git commit -m 'subject' -m 'body': single quotes, and no <<, backticks, "
-             r"$( or backslash line breaks anywhere in the command, not even in the message. Write an apostrophe as '\''.")
+             r"$(, <( or backslash line breaks anywhere in the command, not even in the message. Write an apostrophe as '\''.")
 AGENT_DENY = ("Only the orchestrator stages and commits in this repo. Run no git add and no git commit. "
               "List the files you changed in your report: the orchestrator commits them.")
 SUBJECT = re.compile(r"(feat|fix|refactor|docs|style|test|chore|spec|plan|sync)(\([A-Za-z0-9._-]+\))?: \S.*"

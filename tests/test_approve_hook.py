@@ -21,9 +21,9 @@ GRANT_REASON = (".stratum/st-grant.json, .stratum/st-gates.json and .stratum/typ
                 "Stratum hooks and the user.")
 GUARD_ASK = ("This can change the git guard settings (.stratum/git-guard.json). Only you set them: allow it only if "
              "you asked for this change.")
-FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $(, a backslash line break or an open quote "
+FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $(, <(, a backslash line break or an open quote "
              r"cannot be checked. Run it again as git commit -m 'subject' -m 'body': single quotes, and no <<, backticks, "
-             r"$( or backslash line breaks anywhere in the command, not even in the message. Write an apostrophe as '\''.")
+             r"$(, <( or backslash line breaks anywhere in the command, not even in the message. Write an apostrophe as '\''.")
 CMD = 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/st-approve.py"'
 MATCHER = "Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob"
 RID_FILE = re.compile(r"[0-9]+-[0-9]+\.(req|ok|user)")

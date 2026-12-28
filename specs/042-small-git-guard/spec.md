@@ -16,7 +16,7 @@
 - **Commit setting**: `commit` with the value `auto`, `ask` or `deny`, from `.stratum/git-guard.json`, else from the plugin option.
 - **Old settings**: `worktree_remove`, `worktree_prune`, `branch_delete`, `reset_hard`, `clean`, `discard`, `force_push` and `push`.
 - **Stricter value**: an old setting in `.stratum/git-guard.json` that stops more than the short list: `ask` or `deny` for `worktree_remove`, `worktree_prune`, `branch_delete`, `reset_hard`, `clean` or `discard`, and `deny` for `force_push`.
-- **Feature branch**: a branch that is not the default branch of the project's `origin` and whose name does not end in `main` or `master`, and does not start with `v` and have a dot. So `add-domain` and `v2.1-fix` are none: a push of them asks (S9, S24).
+- **Feature branch**: a branch that is not the default branch of the project's `origin` and whose name does not end in `main`, `master` or the name of the default branch, is not the name of another remote, and does not start with `v` and have a dot. So `add-domain` and `v2.1-fix` are none: a push of them asks (S9, S24).
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -109,7 +109,7 @@ A session or a worker opens its PR and pushes its review fixes without a key fro
 - A linked worktree whose branch does not have the shared settings file yet: the session start line shows there.
 - A session with the plugin in a git repo that has no `.stratum/` folder: the session start line shows and names `/stratum:st-init`.
 - A user who has the rules in the user settings file: they count, and no line shows.
-- A plain `git commit` whose message names a risky command, such as 'the push to main asks': it commits. Two exceptions, both a wrong stop: a message with ` --no-verify` or ` -n `, or with ` -n` at the end (S14, S36), and a commit with `git -C` or `git -c` in front.
+- A plain `git commit` whose message names a risky command, such as 'the push to main asks': it commits. Two exceptions, both a wrong stop: a message with ` --no-verify`, ` -n ` or ` -c core.hooksPath`, or with ` -n` at the end (S14, S36), and a commit with `git -C` or `git -c` in front.
 - A guard file or plugin option that still holds old settings: they have no effect and cause no error, and the session start line says so for stricter values in the guard file. For plugin options, `/stratum:st-update` and README say so (S26).
 - Two commits in one command: each message is checked.
 - A commit with quotes that cannot be read: it is refused with the form to use. The user gets no question.
@@ -134,10 +134,10 @@ A session or a worker opens its PR and pushes its review fixes without a key fro
   |---|---|
   | force push | `--force`, `-f`, `--force-with-lease`, `+branch` |
   | push to `main` or `master` | `HEAD:main`, `HEAD:refs/heads/main`, `-u origin main`, with more words behind it |
-  | push that names no branch | `git push`, `git push origin`, `git push origin HEAD`, the same with `-q`, `--quiet`, `-v`, `-u` or `--follow-tags`, `git push origin @`, `--all`, `--tags`, another remote alone, a name that comes from a variable or `$(...)`, a tag such as `v1.0.0` (S24) |
+  | push that names no branch | `git push`, `git push origin`, `git push origin HEAD`, the same with `-q`, `--quiet`, `-v`, `-u` or with `--follow-tags` at the end, `git push origin @`, `--all`, `--tags`, another remote alone, a name that comes from a variable or `$(...)`, a tag such as `v1.0.0` (S24) |
 
 - **FR-003**: The rules of FR-001 and FR-002 MUST also hold with `git -C <folder>` and `git -c <key>=<value>` in front, in a chain, in `$(...)`, in a subshell, in a loop, on a later line, and after `VAR=x` or `timeout`.
-- **FR-004**: A push that names a feature branch in plain text, with its options in front of the remote, MUST run with no question from Stratum, in the main session, in a subagent and in a worker.
+- **FR-004**: A push that names a feature branch in plain text, with its options in front of the remote and none of the options of FR-001 and FR-002 (such as `--tags`), MUST run with no question from Stratum, in the main session, in a subagent and in a worker.
 - **FR-005**: Stratum MUST have no rule for `reset --hard`, `clean`, discard, branch delete, worktree remove and prune, `rebase`, `git config` and `git remote`, except in a project that keeps its stricter values (FR-010).
 - **FR-006**: The guard hook MUST NOT stop or ask for any command that has no commit in it (see Known gaps in plan.md).
 
@@ -154,9 +154,9 @@ A session or a worker opens its PR and pushes its review fixes without a key fro
 
 - **FR-013**: The commit setting of the project where the session runs MUST decide for each commit of that session: `auto` runs, `ask` asks and shows the staged files, `deny` refuses. The commit grant of a run keeps its present effect: it does not count on the default branch, nor for a call that can go to another folder or branch (FR-017).
 - **FR-014**: A commit message with a `Co-Authored-By:` line or a "Generated with/by Claude or Anthropic" line MUST be refused, also as `--trailer`. The text of a `-F <file>` message is not read, as today. In a project with `.stratum/commit-standard`, a subject that is not in the standard form MUST be refused.
-- **FR-015**: A commit call with a heredoc, a backtick, `$(...)`, a backslash line break or quotes that cannot be read MUST be refused with the form to use. It MUST NOT ask the user.
+- **FR-015**: A commit call with a heredoc, a backtick, `$(...)`, `<(...)`, a backslash line break or quotes that cannot be read MUST be refused with the form to use. It MUST NOT ask the user.
 - **FR-016**: A commit by a Stratum subagent other than `st-git` MUST be refused.
-- **FR-017**: In a worker, a commit while another branch than the worker's own is checked out in the folder of the call MUST ask. So MUST one whose call can go to another folder or branch: it has a `cd` or `pushd` to another folder, the word `checkout`, `GIT_DIR=` or `GIT_WORK_TREE=`, or a git command other than `add`, `commit`, `diff`, `log`, `mv`, `push`, `restore`, `rev-parse`, `rm`, `show` and `status` (S31, S35).
+- **FR-017**: In a worker, a commit while another branch than the worker's own is checked out in the folder of the call MUST ask. So MUST one whose call can go to another folder or branch: it has a `cd` or `pushd` to another folder, the word `checkout`, `GIT_DIR=` or `GIT_WORK_TREE=`, an option in front of the git command, or a git command other than `add`, `commit`, `diff`, `log`, `mv`, `push`, `restore`, `rev-parse`, `rm`, `show` and `status` (S31, S35).
 - **FR-018**: `git commit --amend` MUST follow the same checks as each other commit, and no extra question.
 
 **Settings and workers (S5, D32, D33)**

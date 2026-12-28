@@ -14,9 +14,9 @@ for name in [n for n in os.environ if n.startswith("GIT_")]:
 HOOKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hooks")
 GUARD = os.environ.get("ST_GIT_GUARD") or os.path.join(HOOKS, "st-git-guard.py")
 APPROVE = os.path.join(HOOKS, "st-approve.py")
-FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $(, a backslash line break or an open quote "
+FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $(, <(, a backslash line break or an open quote "
              r"cannot be checked. Run it again as git commit -m 'subject' -m 'body': single quotes, and no <<, backticks, "
-             r"$( or backslash line breaks anywhere in the command, not even in the message. Write an apostrophe as '\''.")
+             r"$(, <( or backslash line breaks anywhere in the command, not even in the message. Write an apostrophe as '\''.")
 AGENT_DENY = ("Only the orchestrator stages and commits in this repo. Run no git add and no git commit. "
               "List the files you changed in your report: the orchestrator commits them.")
 NO_AI = ("Commit message denied: the message has an AI attribution line (Co-Authored-By or Generated with). "
@@ -129,6 +129,8 @@ NO_COMMIT = ISSUE_187 + [
     'gh pr create --title x --body "$(cat <<\'EOF\'\nSay "hi".\n`git commit -m x` asks.\nEOF\n)"',
     "cat > a.md <<'EOF'\n$(git commit)\n`git commit`\nEOF",
     'echo "$(date) git commit $(date)"', "cat > a.md <<EOF\n$(date)\ngit commit -m x\n(old)\nEOF",
+    "cat > docs/bash.md <<'EOF'\nRun:\ngit commit -m x\nEOF", "cat > bash-tips.md <<'EOF'\ngit commit -m x\nEOF",
+    "tee docs/zsh-setup.md <<'EOF'\ngit commit -m x\nEOF", "cat > scripts/sh/a.txt <<'EOF'\ngit commit -m x\nEOF",
 ]
 QUOTED_COMMIT = ["git 'commit'", '"git" "commit"', "\\git commit"]
 OTHER_BRANCH = [
@@ -172,7 +174,9 @@ CONTROL_FORMS = [
     ("GH20 quotes in \"$(...)\"", 'out="$(echo "a" && git commit -m x)"', FORM),
     ("GH20 after a double quote in '...' in \"$(...)\"", "x=\"$(grep -o 'a[^\"]*' f)\" && git commit -m x", FORM),
     ("GH20 backticks in bash <<'EOF'", "bash <<'EOF'\nx=`git commit -m x`\nEOF", FORM),
-    ("GH20 $(...) behind backticks", 'echo "`date` $(git commit -m x)"', FORM),
+    ("GH20 bash<<'EOF'", "bash<<'EOF'\ngit commit -m x\nEOF", FORM),
+    ("GH20 bash -s -- a <<'EOF'", "bash -s -- a <<'EOF'\ngit commit -m x\nEOF", FORM),
+    ("GH20 $(...) behind backticks",'echo "`date` $(git commit -m x)"', FORM),
 ]
 
 
@@ -380,6 +384,8 @@ class GitGuardTest(unittest.TestCase):
             for command in FORM_DENIED:
                 with self.subTest("GH8 " + mode, command=command):
                     self.assertEqual(self.run_guard(command), FORM)
+        with self.subTest("GH8 the reason names <("):
+            self.assertIn("$(, <(, a backslash line break", self.run_guard("git commit -F <(echo m)")[1])
 
     def test_gh9_unclosed_quote_refused(self):
         for mode in ("auto", "ask", "deny"):
