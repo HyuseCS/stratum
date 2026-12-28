@@ -10,6 +10,7 @@ PART = r"""\$\((?:[^()"'\\]|\\.|'[^']*'|"(?:\\.|[^"\\])*")*\)"""
 MASK = re.compile(r"""<<-?[ \t]*(['"]?)([\w.-]+)\1(?:\\\n|[^\n])*\n(?:.*?\n)??\t*\2(?=\n|$)|\\.|(?:^|(?<=[\s;]))#[^\n]*"""
                   r"""|\$'(?:\\.|[^'\\])*'|'[^']*'""" + rf'|"(?:\\.|{PART}|(?!{PART})[^"\\])*"', re.S)
 RUNS = re.compile(rf"(?<!\\)(?:{PART}|\$\(.*\)|\$\(.*|`[^`]*`?)", re.S)
+WORD = re.compile(r"""\\(\w)|(['"])([\w./=:@%+,-]+)\2""")
 SHELL = re.compile(r"(?:^|[\s/;&|])(?:ba|z|da)?sh(?![\w./-])[^\n;&|]*$")
 COMMIT = re.compile(r"(?:^|[;&|(){`\n]|(?<![\w-])(?:then|do|else|elif|if|while|until|!)\s)[ \t]*"
                     r"(?:(?:env|command|builtin|exec|time|nohup|nice|timeout\s+\S+|\w+=\S*)[ \t]+)*"
@@ -32,15 +33,19 @@ CO_AUTHOR = re.compile(r"(?i)\s*co-authored-by\s*[:=]")
 NO_AI = "the message has an AI attribution line (Co-Authored-By or Generated with)"
 
 
+def plain(text):
+    def bare(m):
+        word = WORD.fullmatch(m[0])
+        return "" if m[0] == "\\\n" else word[1] or word[3] if word else m[0]
+
+    return MASK.sub(bare, text)
+
+
 def scan(text):
-    inner = []
+    text, inner = plain(text), []
 
     def hide(m):
         t, before = m[0], text[:m.start()]
-        if t == "\\\n":
-            return ""
-        if re.fullmatch(r"\\\w|(['\"])(?:git|commit)\1", t):
-            return t.strip("\\'\"").rjust(len(t))
         head = re.match(r"(?:\\\n|[^\n])*", t)[0] if t[:2] == "<<" else ""
         if head and (SHELL.search(before) or SHELL.search(before + head)):
             inner.append(t[len(head):])
@@ -164,6 +169,7 @@ def granted(gitdir, session):
 def judge(command, hidden, commits, data):
     if UNCHECKED.search(command):
         return "deny", [FORM_DENY]
+    command = plain(command)
     cwd = data.get("cwd") or os.getcwd()
     project = os.environ.get("CLAUDE_PROJECT_DIR") or cwd
     stratum = stratum_dir(project)
@@ -202,7 +208,7 @@ def judge(command, hidden, commits, data):
 def main():
     data = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
     command = (data.get("tool_input") or {}).get("command") or ""
-    if "commit" not in command.replace("\\\n", ""):
+    if "commit" not in plain(command):
         return
     try:
         hidden = scan(command)

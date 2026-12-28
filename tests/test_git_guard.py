@@ -132,12 +132,19 @@ NO_COMMIT = ISSUE_187 + [
     "cat > docs/bash.md <<'EOF'\nRun:\ngit commit -m x\nEOF", "cat > bash-tips.md <<'EOF'\ngit commit -m x\nEOF",
     "tee docs/zsh-setup.md <<'EOF'\ngit commit -m x\nEOF", "cat > scripts/sh/a.txt <<'EOF'\ngit commit -m x\nEOF",
 ]
-QUOTED_COMMIT = ["git 'commit'", '"git" "commit"', "\\git commit"]
+QUOTED_COMMIT = ["git 'commit'", '"git" "commit"', "\\git commit", '"/usr/bin/git" commit',
+                 "env 'LC_ALL=C' git commit", "git com'mit'"]
+QUOTED_WORDS = [
+    "FOO='bar' git commit -m 'fix: x'", "git 'commit' '-m' 'fix: x'", "git commit -m 'fix: x' -- 'a.py' \"b.py\"",
+    "git commit -m 'fix: a; b && c (d) \"e\" #f'", "git commit -am 'fix: it'\\''s'",
+]
 OTHER_BRANCH = [
     "git branch -M main && git commit -m 'fix: x'",
     "git rebase main && git commit -m 'fix: x'",
     "git checkout -q other -- . ; git commit -m 'fix: x'",
     "gh pr checkout 5 && git commit -m 'fix: x'",
+    "\"cd\" ../main && git commit -m 'fix: x'",
+    "'git' 'switch' y && git commit -m 'fix: x'",
 ]
 CONTROL_FORMS = [
     ("GH20 line 3", "echo a\necho b\ngit commit -m 'fix: x'", ASK),
@@ -440,6 +447,14 @@ class GitGuardTest(unittest.TestCase):
                 with self.subTest("GH12 AI line " + mode, start=start):
                     self.assertEqual(self.run_guard(start + " -m 'feat: x' -m 'Co-Authored-By: A <a@example.com>'"),
                                      ("deny", NO_AI))
+        self.configure(commit="auto")
+        for command in QUOTED_WORDS:
+            with self.subTest("GH12 quoted words", command=command):
+                self.assertEqual(self.run_guard(command), (None, ""))
+        with self.subTest("GH12 one quoted word is the subject"):
+            decision, reason = self.run_guard("git commit -m 'fixed'")
+            self.assertEqual(decision, "deny")
+            self.assertIn("the subject 'fixed' is not type(scope)", reason)
 
     def test_gh13_stratum_subagent_commit_is_refused(self):
         self.configure(commit="auto")

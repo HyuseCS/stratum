@@ -1,10 +1,10 @@
 # Contract: the guard hook
 
-`hooks/st-git-guard.py`, new file text. It has 224 lines: the aim of fewer than 200 is missed, the limit of fewer than 300 holds (SC-004). It imports nothing from `hooks/st-approve.py`. The tests are in `tests/test_git_guard.py`, new file text too.
+`hooks/st-git-guard.py`, new file text. It has 230 lines: the aim of fewer than 200 is missed, the limit of fewer than 300 holds (SC-004). It imports nothing from `hooks/st-approve.py`. The tests are in `tests/test_git_guard.py`, new file text too.
 
 ## Order
 
-1. Read the hook input. A command without the word `commit`, read with its backslash line breaks taken out, ends the hook at once. No `COMMIT` match in the hidden text: print nothing (FR-006), also when the command cannot be read. An error in the search or in a later step: `ask` with `The git guard failed (...)`.
+1. Read the hook input. A command without the word `commit`, read with its backslash line breaks and the quotes of plain words taken out, ends the hook at once. No `COMMIT` match in the hidden text: print nothing (FR-006), also when the command cannot be read. An error in the search or in a later step: `ask` with `The git guard failed (...)`.
 2. Project = `CLAUDE_PROJECT_DIR`, else `cwd` (D35). `stratum_dir(project)` walks up as it does now. The guard file, `commit-standard`, `st-grant.json` and `state.json` are read there. The staged files and the checked-out branch for the worker check are read at `cwd` (S31).
 3. The call has a form that cannot be checked (`UNCHECKED`): `deny` with `FORM_DENY`.
 4. For each commit in the call: words that `shlex.split` cannot read: `deny` with `FORM_DENY`. A bad message: `deny` with the text of `message_deny()`.
@@ -24,6 +24,7 @@ PART = r"""\$\((?:[^()"'\\]|\\.|'[^']*'|"(?:\\.|[^"\\])*")*\)"""
 MASK = re.compile(r"""<<-?[ \t]*(['"]?)([\w.-]+)\1(?:\\\n|[^\n])*\n(?:.*?\n)??\t*\2(?=\n|$)|\\.|(?:^|(?<=[\s;]))#[^\n]*"""
                   r"""|\$'(?:\\.|[^'\\])*'|'[^']*'""" + rf'|"(?:\\.|{PART}|(?!{PART})[^"\\])*"', re.S)
 RUNS = re.compile(rf"(?<!\\)(?:{PART}|\$\(.*\)|\$\(.*|`[^`]*`?)", re.S)
+WORD = re.compile(r"""\\(\w)|(['"])([\w./=:@%+,-]+)\2""")
 SHELL = re.compile(r"(?:^|[\s/;&|])(?:ba|z|da)?sh(?![\w./-])[^\n;&|]*$")
 COMMIT = re.compile(r"(?:^|[;&|(){`\n]|(?<![\w-])(?:then|do|else|elif|if|while|until|!)\s)[ \t]*"
                     r"(?:(?:env|command|builtin|exec|time|nohup|nice|timeout\s+\S+|\w+=\S*)[ \t]+)*"
@@ -35,15 +36,19 @@ AWAY = re.compile(r"(?<![\w./-])(?:cd|pushd|checkout)(?![\w./-])|GIT_(?:DIR|WORK
                   r"(?!\s+(?:add|commit|diff|log|mv|push|restore|rev-parse|rm|show|status)(?![\w-]))")
 
 
+def plain(text):
+    def bare(m):
+        word = WORD.fullmatch(m[0])
+        return "" if m[0] == "\\\n" else word[1] or word[3] if word else m[0]
+
+    return MASK.sub(bare, text)
+
+
 def scan(text):
-    inner = []
+    text, inner = plain(text), []
 
     def hide(m):
         t, before = m[0], text[:m.start()]
-        if t == "\\\n":
-            return ""
-        if re.fullmatch(r"\\\w|(['\"])(?:git|commit)\1", t):
-            return t.strip("\\'\"").rjust(len(t))
         head = re.match(r"(?:\\\n|[^\n])*", t)[0] if t[:2] == "<<" else ""
         if head and (SHELL.search(before) or SHELL.search(before + head)):
             inner.append(t[len(head):])
@@ -55,9 +60,10 @@ def scan(text):
 ```
 
 - The hidden text is `scan(command)`. It shows only text that the shell runs: text outside quotes, `$(...)` and backticks inside double quotes or inside a heredoc with a plain tag, and the body of a heredoc that a shell reads. A file name such as `docs/bash.md` or `scripts/sh/a.txt` is no shell. The line that opens a heredoc stays visible too.
-- Each such inner part is scanned by itself and stands on lines of its own behind the main text. The main text comes first and, with no backslash line break, has the length of the command, so a place in it is the same place in the command. A call with an inner part or a backslash line break is refused in step 3, before a place is used.
-- A `"$(...)"` with quotes inside is read as one string. A balanced `$(...)` ends at its own bracket, so plain text between two of them is not searched. One with brackets inside goes to the last bracket of the text. `'git'`, `"commit"` and `\git` count as the plain word, moved to the right end of their place.
-- The words of one commit: `shlex.split` of the real command, from the end of the `COMMIT` match to the next `END` match in the hidden text.
+- Each such inner part is scanned by itself and stands on lines of its own behind the main text. The main text comes first and has the length of `plain(command)`, so a place in it is the same place in `plain(command)`. A call with an inner part or a backslash line break is refused in step 3, which reads the command as it was written.
+- A `"$(...)"` with quotes inside is read as one string. A balanced `$(...)` ends at its own bracket, so plain text between two of them is not searched. One with brackets inside goes to the last bracket of the text.
+- A quoted word with no special character means the same as the bare word, so `plain(text)` takes such quotes off first: `"cd"`, `'LC_ALL=C'`, `"/usr/bin/git"`, `com'mit'` and `\git`. It takes backslash line breaks out too.
+- The words of one commit: `shlex.split` of `plain(command)`, from the end of the `COMMIT` match to the next `END` match in the hidden text.
 
 ## Texts
 
@@ -96,12 +102,12 @@ A test sets each `CLAUDE_PLUGIN_OPTION_` variable and `CLAUDE_PROJECT_DIR` itsel
 | GH9 | `git commit -m 'open` and `git commit -m "it's` | deny, `FORM_DENY` |
 | GH10 | the old lists `MESSAGE_DENIED` (deny in all three modes) and `MESSAGE_ALLOWED`, with `commit-standard`, and a subject `fix: a ; ` with 90 letters behind it (too long) | as listed |
 | GH11 | no `commit-standard`: only the AI lines are refused. `cwd` in another repo: the marker of the project counts | as listed |
-| GH12 | two commits in one call, the second message has `Co-Authored-By:`. A message `-m ';'` before it. `git 'commit'`, `"git" "commit"` and `\git commit`, `auto` and `ask`: with an AI line; with a good message | deny; deny; as GH1 and GH2 |
+| GH12 | two commits in one call, the second message has `Co-Authored-By:`. A message `-m ';'` before it. `git 'commit'`, `"git" "commit"`, `\git commit`, `"/usr/bin/git" commit`, `env 'LC_ALL=C' git commit` and `git com'mit'`, `auto` and `ask`: with an AI line; with a good message. With `auto` and `commit-standard`: `FOO='bar'` in front, `'-m'`, `-- 'a.py' "b.py"`, a message with `; && ( ) " #` and one with `'\''`; the message `'fixed'` | deny; deny; as GH1 and GH2; silent; deny |
 | GH13 | `stratum:st-build` and `stratum:st-review` commit, also in another repo and with `git add` in front (FR-016) | deny, `AGENT_DENY` |
 | GH14 | `stratum:st-git`, `general-purpose`, no agent | as the setting says |
-| GH15 | worker guard file `{"commit":"auto","branch":"x"}`: on `x`; on `y`; detached HEAD; on `y` with an AI line; project on `x` and `cwd` in another worktree on `y`; on `x` with `git -C <other> commit`, `cd <other> && git commit`, `(cd <other>; git commit)`, or `git switch y`, `git branch -M main`, `git rebase main`, `git checkout -q other -- .` or `gh pr checkout 5` in front; on `x` with `cd <cwd>`, `git -C <cwd>`, a message that names `cd` and `-C`, `git add a && git commit && git push origin x`, or `git add src/checkout/page.ts checkout.ts lib/cd/a.py` (S31); no worker file, `auto`, `git -C <other> commit` (D35) | silent; ask; ask; deny; ask; ask; silent; silent |
+| GH15 | worker guard file `{"commit":"auto","branch":"x"}`: on `x`; on `y`; detached HEAD; on `y` with an AI line; project on `x` and `cwd` in another worktree on `y`; on `x` with `git -C <other> commit`, `cd <other> && git commit`, `(cd <other>; git commit)`, or `git switch y`, `git branch -M main`, `git rebase main`, `git checkout -q other -- .`, `gh pr checkout 5`, `"cd" ../main` or `'git' 'switch' y` in front; on `x` with `cd <cwd>`, `git -C <cwd>`, a message that names `cd` and `-C`, `git add a && git commit && git push origin x`, or `git add src/checkout/page.ts checkout.ts lib/cd/a.py` (S31); no worker file, `auto`, `git -C <other> commit` (D35) | silent; ask; ask; deny; ask; ask; silent; silent |
 | GH16 | `git commit --amend --no-edit` in all three modes (FR-018) | same as GH1 to GH3 |
-| GH17 | the commit grant: the old rows GG1, GG2, GG4, GG5, GG6, GG7 and GG8, and an amend with a grant (runs). Of the old row GG3: `git -C sub commit`, `cd ../main && git commit`, and `git switch main`, `git symbolic-ref HEAD refs/heads/main`, `git branch -M main`, `git rebase main`, `git checkout -q other -- .` or `gh pr checkout 5` in front ask. `cd <cwd> && git commit`, `git -C <cwd> commit`, `git add a && git commit && git push origin x` and the same `git add` of paths run (S31) | as today |
+| GH17 | the commit grant: the old rows GG1, GG2, GG4, GG5, GG6, GG7 and GG8, and an amend with a grant (runs). Of the old row GG3: `git -C sub commit`, `cd ../main && git commit`, and `git switch main`, `git symbolic-ref HEAD refs/heads/main`, `git branch -M main`, `git rebase main`, `git checkout -q other -- .`, `gh pr checkout 5`, `"cd" ../main` or `'git' 'switch' y` in front ask. `cd <cwd> && git commit`, `git -C <cwd> commit`, `git add a && git commit && git push origin x` and the same `git add` of paths run (S31) | as today |
 | GH18 | no commit in it (FR-006): the six repro cases of issue #187 (1, 2, 3, 4a, 4b, 4c), each command of the tables of FR-001 and FR-002 with no commit in it, `git reset --hard`, `git rebase main`, a heredoc that names `git push --force`, `cat > a.md` with `<<'EOF'`, `<<EOF` and `<<'END-MD'` and a line `git commit -m x`, `echo 'git commit -m x'`, `# git commit`, `echo 'open`, `git stash push -m 'git commit'`, `x="$(git log --grep commit)"`, a PR body in `"$(cat <<'EOF' ...)"` with `git commit` in Markdown backticks, also at the start of a line, the same body with a plain line `git commit -m x`, both also behind `Say "hi".`, `cat > a.md <<EOF` with `$(date)` in front of a line `git commit -m x`, `cat > a.md <<'EOF'` with `$(git commit)` and backticks, a heredoc with a line `git commit -m x` into `docs/bash.md`, `bash-tips.md`, `docs/zsh-setup.md` or `scripts/sh/a.txt`, the same `<<EOF` body with a line `(old)` behind it, `echo "$(date) git commit"`, also with a second `$(date)` behind it, escaped backticks in double quotes and `git log --grep 'commit'` | silent |
 | GH19 | `git log --grep commit`, `git show commit`, `git commit-tree x`, `git help commit` | silent |
 | GH20 | a commit is found: on line 3, after `&&`, in `( )`, `if ! git commit`, in `do`, after `FOO=1` and `timeout 5`, with `git -C 'a b'`, `git -c a=b`, `git --git-dir x` and `/usr/bin/git` in front, after a backslash line break, in `bash <<'E'`, `bash<<'EOF'` and `bash -s -- a <<'EOF'`, in `"$(...)"`, in `cat > m <<'EOF' && git commit -F m`, also with a backslash line break behind `&&`, `cat <<'EOF' \| git commit -F -`, `cat <<'EOF' \| bash` with a commit in the text, `case x in a) git commit -m x;; esac`, with a quoted `"$(...)"` that has a space in it behind `git -C`, `git -c a=` or `A=` in front, and after a heredoc whose text has its tag behind spaces. In backticks, alone and behind `x=`, and with a backslash line break inside `git` or inside `commit`. In `$(...)` in a heredoc with a plain tag, in backticks in double quotes and in `bash <<'EOF'`, in `"$(...)"` with quotes in front of it or behind backticks, and after a `"$(...)"` that has a double quote in single quotes. `--git-dir` 40 times in a row: an answer in 5 seconds | asks or refuses |
