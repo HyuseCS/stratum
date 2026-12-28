@@ -30,7 +30,7 @@ script and to git (folder, kind, name, paths, message).
    Then say:
    `Plugin options other than commit, and old settings in the guard file of a linked worktree, have no effect now. Reset, clean, discard, branch delete and worktree delete ask no more, except the ones you keep.`
    Name each folder with `only local` in its detail and the reason: the project file there gets nothing.
-   Then ask one time where the rules go: the project file (recommended: the whole team, through git), only this machine (each worktree too), or no. With "keep", say that the project file answer writes the local file of this machine too. When each folder has `only local`, recommend only this machine in its place.
+   Then ask one time where the rules go: the project file (recommended: the whole team, through git), only this machine (each worktree too, and sessions that start in a subfolder), or no. With "keep", say that the project file answer writes the local file of this machine too. When each folder has `only local`, recommend only this machine in its place.
    A `marketplace-branch` row: above the next question, warn
    `The marketplace folder <installLocation> is on branch <branch>, not main. The update installs that branch.`
    Then ask one question: OK to update all, or `skip <worktree>` or `skip <folder> <kind> <name>` (one or more each), or no.

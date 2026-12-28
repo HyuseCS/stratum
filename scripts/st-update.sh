@@ -389,7 +389,7 @@ for c, branch in cos:
         old = [l[4:] for l in lines if l.startswith("old\t")]
         lost = len(lines) - len(old)
         if p.returncode:
-            row(c, "git-rules", "permissions", "invalid", "st-rules.py show failed")
+            row(c, "git-rules", "permissions", "invalid", "st-rules.py show failed: " + p.stderr.strip().rpartition("\n")[2])
         else:
             row(c, "git-rules", "permissions", "new" if lost else "current", f"{lost} rules missing")
         if c == main and old:

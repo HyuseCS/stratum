@@ -855,7 +855,11 @@ check "UG3 uncommitted project settings: git-rules row stays new, with only loca
 mkdir "$tmp/alone"
 cp "$script" "$tmp/alone/"
 script="$tmp/alone/st-update.sh" audit "$tmp/ug3u"
-check "UG3 show fails: git-rules row is invalid, with only local and the reason" [ "$(rowsof "$tmp/ug3u" git-rules permissions | cut -f4,5)" = "$(printf 'invalid\tst-rules.py show failed, only local: .claude/settings.json has uncommitted changes')" ]
+check "UG3 show fails: git-rules row is invalid, with only local and the reason" grep -q "invalid.st-rules.py show failed: .*No such file or directory, only local: .claude/settings.json has uncommitted changes" <(rowsof "$tmp/ug3u" git-rules permissions)
+ugrepo "$tmp/ug3g"
+printf '{"reset_hard": "deny",}\n' > "$tmp/ug3g/.stratum/git-guard.json"
+audit "$tmp/ug3g"
+check "UG3 bad guard file: git-rules row is invalid and names the file" [ "$(rowsof "$tmp/ug3g" git-rules permissions | cut -f4,5)" = "$(printf 'invalid\tst-rules.py show failed: .stratum/git-guard.json is not a JSON object or cannot be read')" ]
 ugrepo "$tmp/ug3n"
 git -C "$tmp/ug3n" rm -q .claude/settings.json
 git -C "$tmp/ug3n" commit -qm "fixture: no project settings"

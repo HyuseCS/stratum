@@ -16,7 +16,7 @@
 - **Commit setting**: `commit` with the value `auto`, `ask` or `deny`, from `.stratum/git-guard.json`, else from the plugin option.
 - **Old settings**: `worktree_remove`, `worktree_prune`, `branch_delete`, `reset_hard`, `clean`, `discard`, `force_push` and `push`.
 - **Stricter value**: an old setting in `.stratum/git-guard.json` that stops more than the short list: `ask` or `deny` for `worktree_remove`, `worktree_prune`, `branch_delete`, `reset_hard`, `clean` or `discard`, and `deny` for `force_push`.
-- **Feature branch**: a branch that is not the default branch of the project's `origin` and whose name does not end in `main`, `master` or the name of the default branch, is not the name of another remote, and does not start with `v` and have a dot. So `add-domain` and `v2.1-fix` are none: a push of them asks (S9, S24).
+- **Feature branch**: a branch that is not the default branch of the project's `origin` and whose name does not end in `main`, `master` or the name of the default branch, is not the name of another remote, does not start with `v` and have a dot, does not start with `@`, and does not have `refs/tags/` in it. So `add-domain`, `v2.1-fix`, `@team/feature` and `prefs/tags/editor` are none: a push of them asks (S9, S24, S53).
 
 ## User Scenarios & Testing *(mandatory)*
 

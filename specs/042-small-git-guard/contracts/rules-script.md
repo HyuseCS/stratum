@@ -65,7 +65,7 @@ The Python part of `scripts/st-update.sh` calls `show` of the script in its own 
 
 | Folder | Kind | Name | State | Detail |
 |---|---|---|---|---|
-| each checkout | `git-rules` | `permissions` | `current` with nothing missing, else `new`; `invalid` when `show` exits with an error | `<n> rules missing`, or `st-rules.py show failed` for `invalid`. When the project file cannot take rules, in each state, `invalid` too: `, only local: <reason>` |
+| each checkout | `git-rules` | `permissions` | `current` with nothing missing, else `new`; `invalid` when `show` exits with an error | `<n> rules missing`, or `st-rules.py show failed: ` and the last line of its stderr for `invalid`. When the project file cannot take rules, in each state, `invalid` too: `, only local: <reason>` |
 | main checkout, only with stricter values | `git-old` | `.stratum/git-guard.json` | `outdated` | the `<key>=<value>` pairs, with `, ` between them |
 
 The reasons for `only local`, the first one that holds: git ignores the project settings file, the file or its `.claude` folder is a link, detached HEAD, the file has uncommitted changes (an untracked file too, also with `status.showUntrackedFiles=no` in the git config), or it is not a JSON object. `mark()` keeps the row and does not turn it into `skip`, because the local file can still take the rules. `items` lists both kinds. `fix` knows neither.
