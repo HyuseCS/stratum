@@ -63,7 +63,7 @@ The Python part of `scripts/st-update.sh` calls `show` of the script in its own 
 
 | Folder | Kind | Name | State | Detail |
 |---|---|---|---|---|
-| each checkout | `git-rules` | `permissions` | `current` with nothing missing, else `new`; `invalid` when `show` exits with an error | `<n> rules missing`, or `st-rules.py show failed` for `invalid`. When the project file cannot take rules, in both states: `, only local: <reason>` |
+| each checkout | `git-rules` | `permissions` | `current` with nothing missing, else `new`; `invalid` when `show` exits with an error | `<n> rules missing`, or `st-rules.py show failed` for `invalid`. When the project file cannot take rules, in each state, `invalid` too: `, only local: <reason>` |
 | main checkout, only with stricter values | `git-old` | `.stratum/git-guard.json` | `outdated` | the `<key>=<value>` pairs, with `, ` between them |
 
 The reasons for `only local`, the first one that holds: git ignores the project settings file, the file or its `.claude` folder is a link, detached HEAD, the file has uncommitted changes (an untracked file too, also with `status.showUntrackedFiles=no` in the git config), or it is not a JSON object. `mark()` keeps the row and does not turn it into `skip`, because the local file can still take the rules. `items` lists both kinds. `fix` knows neither.
@@ -94,3 +94,4 @@ Each test sets `HOME` and `CLAUDE_CONFIG_DIR` to temp folders and uses real git 
 | RS18 | The `.claude/settings.local.json` of a linked worktree links to the one of the main checkout: `add local` from the worktree writes the file of the main checkout, the link stays |
 | RS19 | A remote that only a linked worktree has (`git config --worktree`): after `add <main> local` the worktree still misses its four rules, after `add <worktree> local` nothing is missing in both |
 | RS20 | A submodule and a linked worktree of a bare repo, each with its own `.stratum/`: the line of `check` names `/stratum:st-init` |
+| RS21 | `reset_hard: deny` and `clean: ask`, `add <main> project keep`, `add <main> local keep`, then the keys leave the guard file: the local file has the reset rules in `deny` and the clean rules in `ask`, and `check` prints nothing in the main checkout, in a subfolder and in a worktree whose branch has no project file |

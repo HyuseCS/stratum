@@ -412,6 +412,7 @@ GT3	pin	skills/st-status/SKILL.md	st-rules.py show
 GT3	gone	skills/st-status/SKILL.md	worktree_prune
 GT4	pin	skills/st-update/SKILL.md	st-rules.py add
 GT4	pin	skills/st-update/SKILL.md	take the short list
+GT4	pin	skills/st-update/SKILL.md	"Keep" and the project file
 GT5	pin	skills/st-pr/SKILL.md	the prompts it still causes
 GT5	gone	skills/st-pr/SKILL.md	the push mode
 GT6	gone	skills/st-pr/loop.md	lets only this form

@@ -852,6 +852,10 @@ ugrepo "$tmp/ug3u"
 printf '{"env": {}}\n' > "$tmp/ug3u/.claude/settings.json"
 audit "$tmp/ug3u"
 check "UG3 uncommitted project settings: git-rules row stays new, with only local and the reason" onlylocal "$tmp/ug3u" "uncommitted"
+mkdir "$tmp/alone"
+cp "$script" "$tmp/alone/"
+script="$tmp/alone/st-update.sh" audit "$tmp/ug3u"
+check "UG3 show fails: git-rules row is invalid, with only local and the reason" [ "$(rowsof "$tmp/ug3u" git-rules permissions | cut -f4,5)" = "$(printf 'invalid\tst-rules.py show failed, only local: .claude/settings.json has uncommitted changes')" ]
 ugrepo "$tmp/ug3n"
 git -C "$tmp/ug3n" rm -q .claude/settings.json
 git -C "$tmp/ug3n" commit -qm "fixture: no project settings"

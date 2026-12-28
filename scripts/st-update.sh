@@ -418,7 +418,7 @@ if cmd == "audit":
 
     def mark(r):
         f, kind, name, state, detail = r
-        if kind == "git-rules" and state != "invalid":
+        if kind == "git-rules":
             n = ".claude/settings.json"
             if git("-C", f, "check-ignore", "-q", "--", n).returncode == 0:
                 why = f"{n} is ignored by git"

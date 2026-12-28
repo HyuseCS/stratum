@@ -385,6 +385,23 @@ class GitRulesTest(unittest.TestCase):
         self.assertIn("that /stratum:st-update solves it", line)
         self.assertNotIn(" local", line)
 
+    def test_rs21_kept_rules_hold_on_each_branch_and_in_a_subfolder(self):
+        self.require_script()
+        main = self.make_repo("main")
+        write_json(guard_file(main), {"commit": "auto", "reset_hard": "deny", "clean": "ask"})
+        for where in ("project", "local"):
+            r = self.run_rules("add", main, where, "keep")
+            self.assertEqual(r.returncode, 0, r.stderr)
+        write_json(guard_file(main), {"commit": "auto"})
+        perms = read_json(local_file(main))["permissions"]
+        self.assertEqual(sorted(rule_set(OLD["reset_hard"]) - set(perms["deny"])), [])
+        self.assertEqual(sorted(rule_set(OLD["clean"]) - set(perms["ask"])), [])
+        wt = self.make_worktree(main, "other-branch")
+        self.assertFalse(os.path.exists(project_file(wt)))
+        for folder in (main, self.folder("main/sub"), wt):
+            with self.subTest(folder=folder):
+                self.assertEqual(self.check(folder), "")
+
     def test_rs10_add_project_keeps_entries(self):
         self.require_script()
         rules = wanted()
