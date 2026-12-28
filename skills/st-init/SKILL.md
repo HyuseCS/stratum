@@ -7,7 +7,7 @@ description: "Set up Stratum in a project: .stratum data files, specs folder, AG
 
 Plugin root is two levels up from this skill's base directory. Run in the project root. Never
 overwrite an existing file; report it and move on. Before step 1, note the output of
-`git status --porcelain --ignored --untracked-files=all -- .stratum .claude/settings.json .gitignore AGENTS.md CLAUDE.md`:
+`git status --porcelain --untracked-files=all -- .stratum .claude/settings.json .gitignore AGENTS.md CLAUDE.md`:
 step 13 needs it.
 
 1. **Data files.** Create `.stratum/` and `specs/`. Write `.stratum/state.json` as
@@ -114,6 +114,6 @@ step 13 needs it.
 12. **Git instructions.** Claude Code's built-in git instructions teach commit messages in a heredoc, which the git guard denies. If `.stratum/git-instructions-kept` exists, or the setting is already set at any level (`CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS` is set, or `includeGitInstructions` is in `.claude/settings.json`, `.claude/settings.local.json` or `<config folder>/settings.json`, where the config folder is `$CLAUDE_CONFIG_DIR`, else `~/.claude`), skip this step. Else ask one question: turn them off in the project (`.claude/settings.json`, recommended: all machines), for the user (`<config folder>/settings.json`: all projects on this machine), only locally (`.claude/settings.local.json`: this repo on this machine), or not at all? Merge `"includeGitInstructions": false` with jq into only that file. Keep every other key. A missing file is made as `{"includeGitInstructions": false}`. A file that is not valid JSON: write nothing, and name the file in the report. Not at all: write no settings file, and write the empty file `.stratum/git-instructions-kept` so the question is not asked again. The user answer is the only time st-init writes a global file.
 13. **Report** in one block: files created, files skipped because they existed, what the user
    still needs to do. Commit only the created or changed project files (`.stratum/state.json`,
-   `.stratum/constitution.md`, `.stratum/review-limit`, `.stratum/advisor.json`, `.stratum/git-instructions-kept`, `.stratum/commit-standard`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`),
+   `.stratum/constitution.md`, `.stratum/review-limit`, `.stratum/advisor.json`, `.stratum/git-instructions-kept`, `.stratum/commit-standard`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`), minus each file that `git check-ignore` prints,
    through the commit guard. One of these files that the `git status` from before step 1 names, or
    that holds a change st-init did not make when you look right before the commit, is not committed. When st-init changed it, name it in the report, and say that the user commits it, because the team does not get its rules and lines before that. End the commit with `-- <paths>`, so files the user staged before stay out of it. When `.stratum/commit-standard` exists, the commit subject is `chore(stratum): set up Stratum`.

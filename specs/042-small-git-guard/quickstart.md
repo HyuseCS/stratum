@@ -35,7 +35,7 @@ The file is a JSON list of command texts. It is private and never goes into the 
 
 ## 4. By hand, in a throwaway project
 
-Make a git repo with one commit and with this `.stratum/git-guard.json`: `{"commit": "ask", "reset_hard": "ask", "push": "auto"}`. Start `claude --plugin-dir <this checkout>` in it.
+Make a git repo with one commit and with this `.stratum/git-guard.json`: `{"commit": "ask", "reset_hard": "ask", "push": "auto"}`. Start `claude --plugin-dir <this checkout>` in it. The machine needs the Stratum marketplace (`claude plugin marketplace add HyuseCS/stratum`): without it `/stratum:st-update` stops before it looks at the rules.
 
 | Step | Do | See |
 |---|---|---|
