@@ -39,7 +39,7 @@ A wanted ask rule is there when it stands in `ask` or in `deny`. A wanted deny r
 | `add <folder> project\|local [keep]` | `changed <file>` or `same <file>`, with `.claude/settings.json` or `.claude/settings.local.json` as the file | 0, or 3 with `skip: <reason>` on stderr |
 | anything else | the usage line on stderr | 2 |
 
-Each command ends with exit 1 and writes nothing when git is missing or times out, or when `git remote`, `git worktree list` or `git symbolic-ref` fails in a git repo. An `origin/HEAD` that is not set is no failure.
+Each command ends with exit 1 and writes nothing when git is missing or times out, when `git remote`, `git worktree list` or `git symbolic-ref` fails in a git repo, or when `.stratum/git-guard.json` cannot be read or is not a JSON object. An `origin/HEAD` that is not set is no failure.
 
 - `add ... project` writes `<folder>/.claude/settings.json`. `add ... local` writes `.claude/settings.local.json` of the main checkout, with the wanted rules of `<folder>`: a remote or a default branch that only one worktree knows needs an `add` for that worktree.
 - `add` puts each wanted rule that is not in that file at the end of its list. Each other key, entry and their order stay. A second run prints `same` and does not write.
@@ -98,3 +98,4 @@ Each test sets `HOME` and `CLAUDE_CONFIG_DIR` to temp folders and uses real git 
 | RS20 | A submodule and a linked worktree of a bare repo, each with its own `.stratum/`: the line of `check` names `/stratum:st-init` |
 | RS21 | `reset_hard: deny` and `clean: ask`, `add <main> project keep`, `add <main> local keep`, then the keys leave the guard file: the local file has the reset rules in `deny` and the clean rules in `ask`, and `check` prints nothing in the main checkout, in a subfolder and in a worktree whose branch has no project file |
 | RS22 | A `git` that fails for `remote`, for `worktree list` or for `symbolic-ref`: `show`, `check` and `add local` exit with 1, name the call on stderr and write no file. No `git` in PATH: `show` exits with 1 |
+| RS23 | `.stratum/git-guard.json` is `{"reset_hard": "deny",}` or `[1]`: `show`, `check` and `add local keep` exit with 1, name the file on stderr and write no file |

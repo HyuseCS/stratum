@@ -651,6 +651,19 @@ class GitRulesTest(unittest.TestCase):
             r = self.run_rules("show", repo, PATH=self.folder("empty"))
             self.assertEqual((r.returncode, r.stdout), (1, ""), r.stderr)
 
+    def test_rs23_bad_guard_file_is_an_error(self):
+        self.require_script()
+        for index, text in enumerate(('{"reset_hard": "deny",}', "[1]")):
+            repo = self.make_repo("repo%d" % index)
+            os.makedirs(os.path.dirname(guard_file(repo)))
+            Path(guard_file(repo)).write_text(text)
+            for args in (("show", repo), ("check", repo), ("add", repo, "local", "keep")):
+                with self.subTest(text=text, command=args[0]):
+                    r = self.run_rules(*args)
+                    self.assertEqual((r.returncode, r.stdout), (1, ""), r.stderr)
+                    self.assertIn(".stratum/git-guard.json", r.stderr)
+                    self.assertFalse(os.path.exists(os.path.join(repo, ".claude")))
+
 
 if __name__ == "__main__":
     unittest.main()

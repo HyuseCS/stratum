@@ -138,7 +138,9 @@ def run(cmd, folder, where=None, keep=None):
     with open(os.path.join(os.path.dirname(SCRIPT), "..", "templates", "git-rules.json"), encoding="utf-8") as fh:
         short = json.load(fh)
     rules = wanted(folder, short, repo)
-    values = load(os.path.join(main, ".stratum", "git-guard.json")) or {}
+    values = load(os.path.join(main, ".stratum", "git-guard.json"))
+    if values is None:
+        sys.exit(".stratum/git-guard.json is not a JSON object or cannot be read")
     old = {key: values[key] for key in short["old"]
            if values.get(key) == "deny" or (values.get(key) == "ask" and key != "force_push")}
     if cmd == "add":
