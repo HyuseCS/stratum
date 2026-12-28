@@ -53,3 +53,9 @@ calls: 1
 
 ## plan | 2026-12-16T06:54:52Z | sha256 7f1207ac9cfdbe697ed43e0d1032557c1ed4d65d01ade252216a5f0daf389c00 | WAIVED
 reason: Inspect fix passes only: D43 refused end, D45, D46, D47 gate mark narrowed to D43, F17 to F28 test rows and text; no approach change
+
+## change | 2026-12-28T19:15:19Z | sha256 dab7d5cd9f5035dab94b38eb4863baf812465ccfc3ce1bdbbcd6853f25edbd77 | REVISE
+summary: The proposed hook change is small and covers the identified caller. The wildcard contract needs one qualification, and GL6 should test the exact prefix boundary.
+- [LOW] specs/037-goal-loop-batch3/changes/001-wildcard-needs-stratum-path.md:90: The proposed C5 accepted limit overstates which folder patterns pass. Evidence: The new predicate checks for a .st prefix anywhere in the path. For example, rm .staging/.s*/* is still denied because .staging satisfies the prefix check and .s* matches .stratum. Qualify the exception to cover paths with no component starting with .st.
+- [LOW] specs/037-goal-loop-batch3/changes/001-wildcard-needs-stratum-path.md:70-74: GL6 does not pin the exact .st component-prefix requirement. Evidence: All seven proposed silent cases would also pass with the weaker /.s prefix check. Add a silent case such as rm .s*/st-g* alongside the existing denied .st* case, and a case such as git add src.stuff/*/*.json to catch an unanchored substring check.
+session: 01a2be12-fa7a-7440-947b-54862a78a661

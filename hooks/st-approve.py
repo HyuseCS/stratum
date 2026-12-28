@@ -202,11 +202,9 @@ def lock2(data, cwd):
     return False
 
 
-def grant_glob(word, stratum):
+def grant_glob(word):
     parts = word.split("/")
-    if len(parts) == 1:
-        return stratum and any(fnmatch.fnmatchcase(n, word) for n in GRANT_NAMES)
-    return any(fnmatch.fnmatchcase(".stratum", d) and (fnmatch.fnmatchcase("typed", n) or i == len(parts) - 2
+    return "/.st" in "/" + word and any(fnmatch.fnmatchcase(".stratum", d) and (fnmatch.fnmatchcase("typed", n) or i == len(parts) - 2
                and any(fnmatch.fnmatchcase(g, n) for g in GRANT_NAMES)) for i, (d, n) in enumerate(zip(parts, parts[1:])))
 
 
@@ -217,9 +215,7 @@ def grant_lock(data, cwd):
         command = str(ti.get("command") or "")
         text = command + "\n" + JOIN.sub(r"\1", command)
         words = re.split(r"[\s;&|()<>`]+", strip_quotes(text)) + re.split(r"[\s;&|()<>`'\"\\]+", text)
-        parts = [p for w in words for p in re.split(r"[=/]", w.lower())]
-        stratum = any(stratum_part(p) for p in parts)
-        return any(GRANT_NAME.search(w.lower()) or GLOB.search(w) and any(grant_glob(p, stratum) for p in w.lower().split("="))
+        return any(GRANT_NAME.search(w.lower()) or GLOB.search(w) and any(grant_glob(p) for p in w.lower().split("="))
                    for w in words) and not guard_read(command)
     if tool not in EDIT_TOOLS:
         return False

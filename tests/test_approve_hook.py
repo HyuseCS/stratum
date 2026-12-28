@@ -718,15 +718,19 @@ class ApproveHookTest(unittest.TestCase):
     def test_grant_lock_globs(self):
         folder = self.main_session()
         for command in ("printf x > .stratum/st-gran[t].json", "echo x > .stratum/st-gr?nt.json",
-                        "cd .stratum && echo x > st-g*", "rm .stratum/typ?d/*", "rm .stratum/st-*.json",
+                        "rm .stratum/typ?d/*", "rm .stratum/st-*.json",
                         "rm .stratum/*", "rm ./.st*/ST-GAT?S.JSON", "sort --output=.stratum/st-g* x",
-                        "rm .stratum/*/s1.json", "cd .stratum && rm *", "cd .st* && echo x > s*"):
+                        "rm .stratum/*/s1.json"):
             with self.subTest("GL6", command=command):
                 self.assertDenied(self.pre_bash(command, folder, env={}), GRANT_REASON)
         for command in ("ls *.json", "echo x > out-*.txt", "rm build/*", "cat .stratum/st-gr?nt.json",
                         "rm src/typ?d/*", "rm typ?d/x", "echo x > .stratum/other-*.md", "rm *.json",
                         "grep -E 'a\\s*b' f | sort", "grep -E 'a\\s*' f | sort", "find . -name '*.json' -delete", "echo x > s*",
-                        "rm * && echo x > s*", "sed -n 1p f | grep -v \"^\\s*\\*\\s*$\" | sort"):
+                        "rm * && echo x > s*", "sed -n 1p f | grep -v \"^\\s*\\*\\s*$\" | sort",
+                        "cd .stratum && echo x > st-g*", "cd .stratum && rm *", "cd .st* && echo x > s*",
+                        "cp .stratum/state.json /tmp/x && wc -l src/*/*.json | sort",
+                        "find . -path '*/typed' -not -path './.stratum/x' | sort",
+                        "rm -r build/**/typed", "git add src/*/*", "rm .s*/st-g*", "git add src.stuff/*/*.json"):
             with self.subTest("GL6 not locked", command=command):
                 self.assertSilent(self.pre_bash(command, folder, env={}))
 
