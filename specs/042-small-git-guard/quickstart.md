@@ -23,7 +23,7 @@ Each one ends green. `wc -l hooks/st-git-guard.py` shows fewer than 300.
 python3 specs/042-small-git-guard/live.py
 ```
 
-It makes throwaway repos in a temp folder, with a local folder as remote. Expected last line: `bad 0`. The control part shows `run` for the commands that the rules stopped. It needs a Claude login and uses your account.
+It makes throwaway repos in a temp folder, with a local folder as remote. Expected last line: `total <n> bad 0`. The control part shows `run` for the commands that the rules stopped. It needs a Claude login and uses your account.
 
 ## 3. Replay (SC-003)
 
@@ -31,7 +31,7 @@ It makes throwaway repos in a temp folder, with a local folder as remote. Expect
 python3 specs/042-small-git-guard/live.py replay <file with the saved commands>
 ```
 
-The file is a JSON list of command texts. It is private and never goes into the repo. Expected for the list of 2026-12-28: `29136 commands, 2337 with a commit`, and 0 commits in a command that does not have the word.
+The file is a JSON list of command texts. It is private and never goes into the repo. Expected for the list of 2026-12-28: `29136 commands, 2337 with a commit`. The replay prints no other count: a command without the word `commit` never matches the finder.
 
 ## 4. By hand, in a throwaway project
 

@@ -35,7 +35,7 @@ No `data-model.md`: the two data files are described in the contracts.
 | New | `templates/git-rules.json`, `scripts/st-rules.py`, `tests/test_git_rules.py`, `specs/042-small-git-guard/live.py` |
 | Written new | `hooks/st-git-guard.py`, `tests/test_git_guard.py` |
 | Code | `.claude-plugin/plugin.json` (only `commit` stays), `hooks/st-phase.py` (one line, S21), `hooks/st-session-start.sh`, `scripts/st-update.sh`, `scripts/st-worker.sh` |
-| Skills and agents | `skills/st/SKILL.md`, `skills/st-init/SKILL.md`, `skills/st-status/SKILL.md`, `skills/st-update/SKILL.md`, `skills/st-pr/SKILL.md`, `skills/st-pr/loop.md`, `skills/st-worker/SKILL.md`, nine files in `agents/` (GT8) |
+| Skills and agents | `skills/st/SKILL.md`, `skills/st-init/SKILL.md`, `skills/st-status/SKILL.md`, `skills/st-update/SKILL.md`, `skills/st-pr/SKILL.md`, `skills/st-pr/loop.md`, `skills/st-worker/SKILL.md`, `skills/st-build/SKILL.md` (GT8, S29), nine files in `agents/` (GT8) |
 | Docs | `README.md`, `DESIGN.md`, `docs/harness/model/*.c4`, `docs/harness/atlas/data.mjs`, and the generated `docs/harness/README.md`, `atlas.html`, `SYSTEM.md` |
 | Tests | `tests/test_approve_hook.py`, `test_phase_hook.py`, `test_st_worker.sh`, `test_st_update.sh`, `test_session_hooks.sh`, `test_pr_loop_rules.sh`, `test_worker_rules.sh`, `test_update_rules.sh`, `test_on_demand.sh`, `test_inspect.sh`, `test_harness_model.sh` |
 
@@ -43,7 +43,7 @@ No change: `hooks/st-approve.py` (the guard file stays protected), `statusline/s
 
 ## Old guard tests that go
 
-`tests/test_git_guard.py` has 252 tests. Small versions of the commit setting, form, message, grant, agent and worker branch tests stay.
+`tests/test_git_guard.py` had 252 tests before the build (research.md R7). Small versions of the commit setting, form, message, grant, agent and worker branch tests stay.
 
 | Group | What it checked | Why it goes |
 |---|---|---|
@@ -65,7 +65,7 @@ This feature changes what stops an agent. "Judge" is the auto mode classifier: i
 | Action | Today | After |
 |---|---|---|
 | `git add -A`, `git add .`, `--no-verify`, `commit -n`, `-c core.hooksPath`, delete of a remote branch | hook refuses | rule refuses |
-| Force push, push to `main`, `master` or the default branch, push with no branch, with the name in a variable or of a version tag (S24) | hook asks | rule asks, also in auto mode |
+| Force push, push to `main`, `master` or the default branch, push with no branch, with the name in a variable or of a tag that starts with `v` and has a dot (S24) | hook asks | rule asks, also in auto mode |
 | Push that names a feature branch | hook asks | nothing asks. Instructions hold the three cases of D33 |
 | Commit setting, message, commit by a Stratum subagent, worker on another branch | hook | hook |
 | `reset --hard`, `checkout -- .`, `clean -f`, `worktree remove --force` | hook, by setting | judge, which names them. Rules in a project that keeps its old values |

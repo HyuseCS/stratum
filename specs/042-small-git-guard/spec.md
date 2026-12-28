@@ -178,7 +178,7 @@ A session or a worker opens its PR and pushes its review fixes without a key fro
 - **SC-001**: In live sessions with the plugin and the short list, each command form of FR-001 is refused and each one of FR-002 asks, 100% of the tested forms. The same commands run when the rules are taken out.
 - **SC-002**: In the same live sessions, each of these runs with no Stratum question: the six repro cases of issue #187 (1, 2, 3, 4a, 4b, 4c), a heredoc that only names a push, `git log` with quotes in `$(...)`, `git add ./file`, a plain `git commit` whose message names a push to main, and `git push origin <feature branch>`.
 - **SC-003**: On the 29,136 saved real commands, the guard hook stops or asks for no command without a commit in it (see Known gaps in plan.md). Today it stops 2,535 with the user's settings.
-- **SC-004**: The guard hook file has fewer than 300 lines (763 today) and no code that looks for a risky command in shell text.
+- **SC-004**: The guard hook file has fewer than 300 lines (763 before the build, 211 after it) and no code that looks for a risky command in shell text.
 - **SC-005**: A project that updates the plugin and does nothing else sees the session start line each time a session starts, resumes, or goes on after `/clear` or a compaction, until the rules are in place. A forked session and one that already runs at the update do not show it.
 - **SC-006**: `/stratum:st-update` run two times in a row changes files only the first time.
 

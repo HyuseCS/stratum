@@ -13,7 +13,7 @@ A text in a code span is a pin: the file holds these words one time. The new row
 | GT5 | `skills/st-pr/SKILL.md` gate | The commit setting as `/stratum:st-status` step 3 reads it, with the prompts it still causes | `the prompts it still causes` (it replaces the row of LT39 with `they`) | `the push mode` |
 | GT6 | `skills/st-pr/loop.md` step `push` | Word for word, because it names the checked commit | | `lets only this form` |
 | GT7 | `skills/st-worker/SKILL.md` | The two sentences on `--push` go (PU8), and `A push in an adopted session still asks.` (AD1) | | `--push`, `adopted session still asks` |
-| GT8 | `agents/st-build.md`, `st-close.md`, `st-design.md`, `st-fast.md`, `st-inspect.md`, `st-plan.md`, `st-quick.md`, `st-research.md`, `st-test.md` | The sentence on Bash text goes. The rule on the Write and Edit tools stays | | `stops on git words` |
+| GT8 | `agents/st-build.md`, `st-close.md`, `st-design.md`, `st-fast.md`, `st-inspect.md`, `st-plan.md`, `st-quick.md`, `st-research.md`, `st-test.md` | The sentence on Bash text goes. The rule on the Write and Edit tools stays. In eight of them, not `st-research.md`: `Run git add or git commit.` becomes `Run git add, git commit or git push.` (S29). In `skills/st-build/SKILL.md`, the `general-purpose` line of the `[P]` brief gets `Its brief says: push nothing.` (S29) | | `stops on git words` |
 
 `skills/st-close`, `st-build`, `st-fast`, `st-quick`, `st-full`, `st-constitution` and `st-git` say "push only when the user says push". That is the third case, so they stay. `agents/st-git.md`, `skills/st-autonomous/SKILL.md` and `agents/st-monitor.md` have nothing that gets wrong.
 

@@ -1,6 +1,6 @@
 # Contract: the guard hook
 
-`hooks/st-git-guard.py`, new file text. Fewer than 200 lines is the aim, fewer than 300 the limit (SC-004). It imports nothing from `hooks/st-approve.py`. The tests are in `tests/test_git_guard.py`, new file text too.
+`hooks/st-git-guard.py`, new file text. It has 211 lines: the aim of fewer than 200 is missed, the limit of fewer than 300 holds (SC-004). It imports nothing from `hooks/st-approve.py`. The tests are in `tests/test_git_guard.py`, new file text too.
 
 ## Order
 

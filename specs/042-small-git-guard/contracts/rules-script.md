@@ -32,7 +32,7 @@ A wanted ask rule is there when it stands in `ask` or in `deny`. A wanted deny r
 - `add ... project` writes `<folder>/.claude/settings.json`. `add ... local` writes `.claude/settings.local.json` of the main checkout.
 - `add` puts each wanted rule that is not in that file at the end of its list. Each other key, entry and their order stay. A second run prints `same` and does not write.
 - `keep` adds the rules of the stricter old values, with their own `ask` or `deny`.
-- `add` refuses with exit 3 and writes nothing: a file that is not a JSON object, `permissions` that is not an object, `deny` or `ask` that is not a list, a file whose real path is outside the checkout, and a file whose real path is that of `<config folder>/settings.json` (FR-012). The reason names the file.
+- `add` refuses with exit 3 and writes nothing: a file that is not a JSON object, `permissions` that is not an object, `deny` or `ask` that is not a list, a file whose real path is outside the checkout, and a file whose real path is that of `<config folder>/settings.json` (FR-012) or of the guard file `<main checkout>/.stratum/git-guard.json`. The reason names the file.
 - A write goes to a temp file in the same folder, takes the mode of the old file (new file: 644) and is moved into place, as `fix` of `scripts/st-update.sh` does. JSON has an indent of 2 and ends in a line break.
 
 ## The session start line
@@ -45,7 +45,7 @@ No git repo, or nothing to say: no output. Else one line, made of these parts:
 - `<command>` is `/stratum:st-init` when the main checkout has no `.stratum/` folder, else `/stratum:st-update`.
 - The folder is below the top of its checkout, and the project file at the top is complete: `<command>` is `python3 '<this script>' add '<folder>' local`, because a project file does not reach a session that starts in a subfolder (research, F5) and `/stratum:st-update` finds nothing to do.
 
-`hooks/st-session-start.sh` runs `check` before it prints anything else, with and without `.stratum/`. Claude gets only the first 2,000 characters of an output over 10,000, and a handoff can be that long. When the script fails, the hook prints `Stratum git rules: the check failed. Tell the user this in your next reply.` The hook still exits 0.
+`hooks/st-session-start.sh` runs `check` before it prints anything else, with and without `.stratum/`, under `timeout 5` where `timeout` exists. Claude gets only the first 2,000 characters of an output over 10,000, and a handoff can be that long. When the script fails, the hook prints `Stratum git rules: the check failed. Tell the user this in your next reply.` The hook still exits 0.
 
 ## Rows of `st-update.sh audit`
 
@@ -53,7 +53,7 @@ The Python part of `scripts/st-update.sh` calls `show` of the script in its own 
 
 | Folder | Kind | Name | State | Detail |
 |---|---|---|---|---|
-| each checkout | `git-rules` | `permissions` | `current` with nothing missing, else `new` | `<n> rules missing`. When the project file cannot take rules, in both states: `, only local: <reason>` |
+| each checkout | `git-rules` | `permissions` | `current` with nothing missing, else `new`; `invalid` when `show` exits with an error | `<n> rules missing`, or `st-rules.py show failed` for `invalid`. When the project file cannot take rules, in both states: `, only local: <reason>` |
 | main checkout, only with stricter values | `git-old` | `.stratum/git-guard.json` | `outdated` | the `<key>=<value>` pairs, with `, ` between them |
 
 The reasons for `only local`: detached HEAD, a project settings file that has uncommitted changes, or one that is not a JSON object. `mark()` keeps the row and does not turn it into `skip`, because the local file can still take the rules. `items` lists both kinds. `fix` knows neither.
