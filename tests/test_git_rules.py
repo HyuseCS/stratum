@@ -49,7 +49,7 @@ ASK = [
     "git push* --tags*",
     "git push* @*",
     "git push*$*",
-    "git push* --follow-tags",
+    "git push* --follow-tags*",
     "git push* origin -*",
     "git push* HEAD -*",
     "git push -u",

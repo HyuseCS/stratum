@@ -2,13 +2,14 @@
 
 ## `templates/git-rules.json`
 
-An object with `deny`, `ask` and `old`: the 16 deny patterns, the 26 ask patterns and the patterns of the seven old settings. `research/rule-patterns.md` has their first form. Five things changed after it:
+An object with `deny`, `ask` and `old`: the 16 deny patterns, the 26 ask patterns and the patterns of the seven old settings. `research/rule-patterns.md` has their first form. Four things changed after it:
 
 - Each push pattern with a long option has a space before the `--` (`git push* --delete*`), so a branch name such as `fix--delete-button` does not match.
 - `git push* @` is `git push* @*`.
-- The pattern for `--follow-tags` has no star at the end, so `git push --follow-tags origin feature` runs.
 - `git commit* -n -*` is `git commit* -n *`, so `-n` before a file name is refused too.
 - `git push*/tags/*` is two patterns, `git push* tags/*` and `git push*refs/tags/*`, so a branch name such as `page/tags/editor` does not match.
+
+`git push* --follow-tags*` keeps the star at its end, so `git push --follow-tags -q` asks (D32). The cost: `git push --follow-tags origin feature` asks too.
 
 The patterns stand bare: no `Bash(...)` around them, and no `git -* ` twin.
 
@@ -64,7 +65,7 @@ The Python part of `scripts/st-update.sh` calls `show` of the script in its own 
 | each checkout | `git-rules` | `permissions` | `current` with nothing missing, else `new`; `invalid` when `show` exits with an error | `<n> rules missing`, or `st-rules.py show failed` for `invalid`. When the project file cannot take rules, in both states: `, only local: <reason>` |
 | main checkout, only with stricter values | `git-old` | `.stratum/git-guard.json` | `outdated` | the `<key>=<value>` pairs, with `, ` between them |
 
-The reasons for `only local`, the first one that holds: git ignores the project settings file, the file or its `.claude` folder is a link, detached HEAD, the file has uncommitted changes, or it is not a JSON object. `mark()` keeps the row and does not turn it into `skip`, because the local file can still take the rules. `items` lists both kinds. `fix` knows neither.
+The reasons for `only local`, the first one that holds: git ignores the project settings file, the file or its `.claude` folder is a link, detached HEAD, the file has uncommitted changes (an untracked file too, also with `status.showUntrackedFiles=no` in the git config), or it is not a JSON object. `mark()` keeps the row and does not turn it into `skip`, because the local file can still take the rules. `items` lists both kinds. `fix` knows neither.
 
 ## Cases of `tests/test_git_rules.py`
 

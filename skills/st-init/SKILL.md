@@ -22,7 +22,9 @@ overwrite an existing file; report it and move on.
    **Git rules.** Run `python3 <plugin root>/scripts/st-rules.py show '<project root>'`. No `deny`
    and no `ask` line comes out: the rules are complete, ask nothing. Else show the `deny` and `ask`
    lists of `<plugin root>/templates/git-rules.json` in plain words: what is refused, such as
-   `git add -A`, and what asks first, such as a push to main. Then ask one question, where the rules
+   `git add -A`, and what asks first, such as a push to main. Show each rule of the output that is
+   not in the two lists too: those for another remote or another default branch. A rule with
+   `git -* ` is the same as the one with `git `. Then ask one question, where the rules
    go: the project file (`.claude/settings.json`, recommended: the whole team, through git),
    only this machine (`.claude/settings.local.json`: all worktrees, and sessions that start in a
    subfolder), or no? No: write nothing. When `git check-ignore .claude/settings.json` prints the
@@ -31,6 +33,12 @@ overwrite an existing file; report it and move on.
    This machine: `python3 <plugin root>/scripts/st-rules.py add '<project root>' local`.
    Exit 3 prints `skip: <reason>` and writes nothing: name the reason in the report.
    An `old` line comes out: tell the user that `/stratum:st-update` asks about it.
+   In a git submodule and in a worktree of a bare repo `/stratum:st-update` refuses to run: there,
+   ask the question on the old values of its step 3 yourself (keep them as built-in rules, or the
+   short list), and for "keep" put `keep` at the end of the `add`, also when no rule is missing
+   (then ask first where the rules go).
+   Then take the old keys, named in its step 6, out of `.stratum/git-guard.json` with the Edit
+   tool, for "keep" only when that `add` printed `changed` or `same`.
 4. **Models.** If `.stratum/models.json` exists, skip this step and change nothing. Else ask one
    question: "Change the model or effort for any agent?" (default no).
    No: write no `.stratum/models.json`; every agent keeps the model and effort of its agent file.

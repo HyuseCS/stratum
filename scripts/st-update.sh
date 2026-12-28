@@ -405,7 +405,7 @@ for p, state, detail in tail:
 if cmd == "audit":
     @functools.cache
     def dirty(c, n):
-        p = git("-C", c, "status", "--porcelain", "--", n)
+        p = git("-C", c, "status", "--porcelain", "--untracked-files=all", "--", n)
         if p.returncode:
             return f"git status failed for {n}"
         return f"{n} has uncommitted changes" if p.stdout.strip() else None

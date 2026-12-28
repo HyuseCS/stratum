@@ -134,10 +134,10 @@ A session or a worker opens its PR and pushes its review fixes without a key fro
   |---|---|
   | force push | `--force`, `-f`, `--force-with-lease`, `+branch` |
   | push to `main` or `master` | `HEAD:main`, `HEAD:refs/heads/main`, `-u origin main`, with more words behind it |
-  | push that names no branch | `git push`, `git push origin`, `git push origin HEAD`, the same with `-q`, `--quiet`, `-v`, `-u` or with `--follow-tags` at the end, `git push origin @`, `--all`, `--tags`, another remote alone, a name that comes from a variable or `$(...)`, a tag such as `v1.0.0` (S24) |
+  | push that names no branch | `git push`, `git push origin`, `git push origin HEAD`, the same with `-q`, `--quiet`, `-v`, `-u`, each push with `--follow-tags`, `git push origin @`, `--all`, `--tags`, another remote alone, a name that comes from a variable or `$(...)`, a tag such as `v1.0.0` (S24) |
 
 - **FR-003**: The rules of FR-001 and FR-002 MUST also hold with `git -C <folder>` and `git -c <key>=<value>` in front, in a chain, in `$(...)`, in a subshell, in a loop, on a later line, and after `VAR=x` or `timeout`.
-- **FR-004**: A push that names a feature branch in plain text, with its options in front of the remote and none of the options of FR-001 and FR-002 (such as `--tags`), MUST run with no question from Stratum, in the main session, in a subagent and in a worker.
+- **FR-004**: A push that names a feature branch in plain text, with its options in front of the remote and none of the options of FR-001 and FR-002 (such as `--tags` and `--follow-tags`), MUST run with no question from Stratum, in the main session, in a subagent and in a worker.
 - **FR-005**: Stratum MUST have no rule for `reset --hard`, `clean`, discard, branch delete, worktree remove and prune, `rebase`, `git config` and `git remote`, except in a project that keeps its stricter values (FR-010).
 - **FR-006**: The guard hook MUST NOT stop or ask for any command that has no commit in it (see Known gaps in plan.md).
 
@@ -178,7 +178,7 @@ A session or a worker opens its PR and pushes its review fixes without a key fro
 - **SC-001**: In live sessions with the plugin and the short list, each command form of FR-001 is refused and each one of FR-002 asks, 100% of the tested forms. The same commands run when the rules are taken out.
 - **SC-002**: In the same live sessions, each of these runs with no Stratum question: the six repro cases of issue #187 (1, 2, 3, 4a, 4b, 4c), a heredoc that only names a push, `git log` with quotes in `$(...)`, `git add ./file`, a plain `git commit` whose message names a push to main, and `git push origin <feature branch>`.
 - **SC-003**: On the 29,136 saved real commands, the guard hook finds a commit in exactly the commands in which a real Bash parser (tree-sitter-bash) finds one, so it stops or asks for no command without a commit. Measured on 2026-12-28: 2,338 commands with a commit, 0 different. The old guard stopped 2,535 with the user's settings.
-- **SC-004**: The guard hook file has fewer than 300 lines (763 before the build, 224 after it) and no code that looks for a risky command in shell text.
+- **SC-004**: The guard hook file has fewer than 300 lines (763 before the build, 230 after it) and no code that looks for a risky command in shell text.
 - **SC-005**: A project that updates the plugin and does nothing else sees the session start line each time a session starts, resumes, or goes on after `/clear` or a compaction, until the rules are in place. A forked session and one that already runs at the update do not show it.
 - **SC-006**: `/stratum:st-update` run two times in a row changes files only the first time.
 
