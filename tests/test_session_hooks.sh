@@ -159,13 +159,13 @@ printf '%s\n\n%s\n\n## Later\nLater text keep.\n\n%s\n' "$head165" "$gsec" "$fac
 run165 > "$tmp/l.out"
 check "#165 goal cut stops at the next ## heading: ## Later and its text stay" 'grep -qxF "## Later" "$tmp/l.out" && grep -qF "Later text keep." "$tmp/l.out" && ! grep -qF -- "$goal" "$tmp/l.out" && ! grep -qF "## Goal command" "$tmp/l.out"'
 
-t8165() { run165 > "$tmp/o8.out"; { printf '# Session handoff\n\n'; cat "$g165"; printf '\n%s\n' "$rule165"; } > "$tmp/e8.out"; sed '/^Stratum rule: begin every reply/,$d' "$tmp/o8.out" | cmp -s - "$tmp/e8.out"; }
+t8165() { run165 > "$tmp/o8.out"; { printf '# Session handoff\n\n'; cat "$g165"; printf '\n%s\n' "$rule165"; } > "$tmp/e8.out"; sed '1{/^Stratum rule: begin every reply/d}' "$tmp/o8.out" | cmp -s - "$tmp/e8.out"; }
 printf '%s\n' "$head165" > "$g165"
-check "#165 no section, file ends in a newline: bytes before the label rule as today" t8165
+check "#165 no section, file ends in a newline: bytes after the label rule as today" t8165
 printf '%s' "$head165" > "$g165"
-check "#165 no section, file ends with no newline: bytes before the label rule as today" t8165
+check "#165 no section, file ends with no newline: bytes after the label rule as today" t8165
 printf '%s\n\n%s\n' "$head165" "$facts" > "$g165"
-check "#165 no section, file ends in a facts block: bytes before the label rule as today" t8165
+check "#165 no section, file ends in a facts block: bytes after the label rule as today" t8165
 
 printf '%s\n\n%s\n' "$head165" "$facts" > "$g165"
 run165 > "$tmp/n0.out"
@@ -223,5 +223,6 @@ printf '# Handoff\n\n%s\n' "$(printf '%*s' 11000 '' | tr ' ' h)" > "$big/.stratu
 sg5=$(CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$big" bash "$root/hooks/st-session-start.sh")
 check "SG5 the output is over 10,000 characters" '[ "${#sg5}" -gt 10000 ]'
 check "SG5 the check line is in the first 2,000 characters" '[[ "${sg5:0:2000}" == *"Stratum git rules: "* ]]'
+check "SG5 the push rule and the commit form are in the first 2,000 characters" '[[ "${sg5:0:2000}" == *"Push only in three cases"*"$commitline"* ]]'
 
 exit $fail
