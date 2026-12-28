@@ -51,7 +51,7 @@ ASK = [
     "git push*$*",
     "git push* --follow-tags*",
     "git push* origin -*",
-    "git push* HEAD -*",
+    "git push* HEAD *",
     "git push -u",
     "git push -v",
     "git push --quiet",
@@ -372,6 +372,18 @@ class GitRulesTest(unittest.TestCase):
         r = self.run_rules("add", sub, "local")
         self.assertEqual(r.returncode, 0, r.stderr)
         self.assertEqual(self.check(sub), "")
+
+    def test_rs09b_subfolder_with_old_settings_names_update(self):
+        self.require_script()
+        top = self.make_repo("top")
+        sub = self.folder("top/sub")
+        write_json(project_file(top), settings(wanted()))
+        write_json(guard_file(top), {"reset_hard": "ask"})
+        line = self.check(sub).strip()
+        self.assertIn("81 rules", line)
+        self.assertIn("reset_hard", line)
+        self.assertIn("that /stratum:st-update solves it", line)
+        self.assertNotIn(" local", line)
 
     def test_rs10_add_project_keeps_entries(self):
         self.require_script()

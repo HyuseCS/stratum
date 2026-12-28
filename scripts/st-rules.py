@@ -75,7 +75,7 @@ def line(lost, old, folder, top, main, rules, repo):
     if old:
         said.append(f".stratum/git-guard.json has stricter old settings with no effect now: {', '.join(old)}.")
     command = "/stratum:st-update" if os.path.isdir(os.path.join(repo, ".stratum")) else "/stratum:st-init"
-    if lost and os.path.realpath(folder) != os.path.realpath(top) and not missing(rules, top, main):
+    if lost and not old and os.path.realpath(folder) != os.path.realpath(top) and not missing(rules, top, main):
         command = f"python3 {quote(SCRIPT)} add {quote(folder)} local"
     said.append(f"Tell the user this in your next reply, and that {command} solves it.")
     return " ".join(said)

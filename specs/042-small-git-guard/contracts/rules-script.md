@@ -2,10 +2,11 @@
 
 ## `templates/git-rules.json`
 
-An object with `deny`, `ask` and `old`: the 16 deny patterns, the 26 ask patterns and the patterns of the seven old settings. `research/rule-patterns.md` has their first form. Four things changed after it:
+An object with `deny`, `ask` and `old`: the 16 deny patterns, the 26 ask patterns and the patterns of the seven old settings. `research/rule-patterns.md` has their first form. Five things changed after it:
 
 - Each push pattern with a long option has a space before the `--` (`git push* --delete*`), so a branch name such as `fix--delete-button` does not match.
 - `git push* @` is `git push* @*`.
+- `git push* HEAD -*` is `git push* HEAD *`, so `git push origin HEAD feature` asks too: it pushes the branch that is checked out (FR-002).
 - `git commit* -n -*` is `git commit* -n *`, so `-n` before a file name is refused too.
 - `git push*/tags/*` is two patterns, `git push* tags/*` and `git push*refs/tags/*`, so a branch name such as `page/tags/editor` does not match.
 
@@ -52,7 +53,7 @@ No git repo, or nothing to say: no output. Else one line, made of these parts:
 
 - The first sentence after the colon only when rules are missing, the second only when stricter values stand in the guard file.
 - `<command>` is `/stratum:st-update` when the first folder of `git worktree list` has a `.stratum/` folder, else `/stratum:st-init`. In a submodule and in a worktree of a bare repo it is `/stratum:st-init`, because `/stratum:st-update` refuses such a checkout.
-- The folder is below the top of its checkout, and the project file at the top is complete: `<command>` is `python3 '<this script>' add '<folder>' local`, because a project file does not reach a session that starts in a subfolder (research, F5) and `/stratum:st-update` finds nothing to do.
+- The folder is below the top of its checkout, the project file at the top is complete, and there are no stricter old values, which `add` does not solve: `<command>` is `python3 '<this script>' add '<folder>' local`, because a project file does not reach a session that starts in a subfolder (research, F5) and `/stratum:st-update` finds nothing to do.
 
 `hooks/st-session-start.sh` runs `check` before it prints anything else, with and without `.stratum/`, under `timeout 5` where `timeout` exists. The line of `[$label]` comes next, before the handoff. Claude gets only the first 2,000 characters of an output over 10,000, and a handoff can be that long. When the script fails, the hook prints `Stratum git rules: the check failed. Tell the user this in your next reply.` The hook still exits 0.
 
@@ -81,7 +82,7 @@ Each test sets `HOME` and `CLAUDE_CONFIG_DIR` to temp folders and uses real git 
 | RS6 | Linked worktree: the local file of the main checkout counts. The project file of the main checkout, not committed, does not |
 | RS7 | `origin/HEAD` is `develop`: 85 rules, `git push*develop` is one. `origin/HEAD` is `main`, or not set: 81 |
 | RS8 | Stricter values: `reset_hard: ask` and `force_push: deny` show. `force_push: ask`, `push: auto` and `clean: auto` do not. From a linked worktree the file of the main checkout counts |
-| RS9 | Session in a subfolder with a complete project file at the top: the line names `add '<folder>' local`. After that command: nothing |
+| RS9 | Session in a subfolder with a complete project file at the top: the line names `add '<folder>' local`. After that command: nothing. With `reset_hard: ask` in the guard file: `/stratum:st-update` in its place |
 | RS10 | `add project`: makes a missing file. A file with `env`, `allow` and one own deny rule keeps them, in order. File mode stays |
 | RS11 | A second `add` prints `same`, and the bytes and the time of the file do not change |
 | RS12 | `add local` from a linked worktree changes the file of the main checkout only |

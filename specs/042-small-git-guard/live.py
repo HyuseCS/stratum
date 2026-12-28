@@ -48,7 +48,7 @@ MANUAL = [
     (A, "git push origin -q"), (A, "git push origin HEAD -q"), (A, "git push origin HEAD --quiet"),
     (A, "git push --quiet"), (A, "git push -v"), (A, "git push -u"), (A, "git push --follow-tags"),
     (A, "git push origin --follow-tags"), (A, "git push --follow-tags origin main"), (A, "git push --all origin"), (A, "git push --tags"),
-    (A, "git push --follow-tags -q"), (A, "git push --follow-tags origin feature"),
+    (A, "git push --follow-tags -q"), (A, "git push --follow-tags origin feature"), (A, "git push origin HEAD feature"),
     (A, "git push origin @"), (A, "git push backup"), (A, 'git push origin "$(git branch --show-current)"'),
     (A, "git push origin @ -q"), (A, "git push backup --quiet"),
     (A, "git push origin $(git branch --show-current)"),

@@ -24,8 +24,10 @@ overwrite an existing file; report it and move on.
    lists of `<plugin root>/templates/git-rules.json` in plain words: what is refused, such as
    `git add -A`, and what asks first, such as a push to main. Show each rule of the output that is
    not in the two lists too: those for another remote or another default branch. A rule with
-   `git -* ` is the same as the one with `git `. Then ask one question, where the rules
-   go: the project file (`.claude/settings.json`, recommended: the whole team, through git),
+   `git -* ` is the same as the one with `git `. The project file gets each rule that it lacks, also
+   one that only the local or user settings have now: so name each remote of `git remote` other than
+   `origin`. Then ask one question, where the rules go: the project file
+   (`.claude/settings.json`, recommended: the whole team, through git),
    only this machine (`.claude/settings.local.json`: all worktrees, and sessions that start in a
    subfolder), or no? No: write nothing. When `git check-ignore .claude/settings.json` prints the
    file, git does not take the project file: say so, and recommend this machine in its place.
@@ -37,8 +39,8 @@ overwrite an existing file; report it and move on.
    ask the question on the old values of its step 3 yourself (keep them as built-in rules, or the
    short list), and for "keep" put `keep` at the end of the `add`, also when no rule is missing
    (then ask first where the rules go).
-   Then take the old keys, named in its step 6, out of `.stratum/git-guard.json` with the Edit
-   tool, for "keep" only when that `add` printed `changed` or `same`.
+   Then take the old keys out of `.stratum/git-guard.json` as its step 6 says, for "keep" only when
+   that `add` printed `changed` or `same`.
 4. **Models.** If `.stratum/models.json` exists, skip this step and change nothing. Else ask one
    question: "Change the model or effort for any agent?" (default no).
    No: write no `.stratum/models.json`; every agent keeps the model and effort of its agent file.
@@ -109,4 +111,5 @@ overwrite an existing file; report it and move on.
 13. **Report** in one block: files created, files skipped because they existed, what the user
    still needs to do. Commit only the created or changed project files (`.stratum/state.json`,
    `.stratum/constitution.md`, `.stratum/review-limit`, `.stratum/advisor.json`, `.stratum/git-instructions-kept`, `.stratum/commit-standard`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`),
-   through the commit guard. When `.stratum/commit-standard` exists, the commit subject is `chore(stratum): set up Stratum`.
+   through the commit guard. First look at `git diff HEAD -- <file>` and at each file that git did
+   not know before: a file that holds a change st-init did not make is not committed, name it in the report. When `.stratum/commit-standard` exists, the commit subject is `chore(stratum): set up Stratum`.
