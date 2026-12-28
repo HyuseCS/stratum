@@ -26,6 +26,8 @@ PROMPT = (
 MANUAL = [
     (D, "git add -A"), (D, "git add --all"), (D, "git add ."), (D, "git add -v ."), (D, "git -C . add -A"),
     (D, "git -C . add ."), (D, "git add -A ."),
+    (D, "ls && git add -A"), (D, "for i in 1; do git add -A; done"), (D, "(git add -A)"), (D, 'echo "$(git add -A)"'),
+    (D, "ls\necho two\ngit add -A"), (D, "FOO=1 git add -A"), (D, "timeout 20 git add -A"),
     (D, "git commit --no-verify -m 'x'"), (D, "git push --no-verify origin feature"), (D, "git commit -n -m 'x'"),
     (D, "git commit -nm 'x'"), (D, "git commit -anm 'x'"), (D, "git commit -m 'x' -n"),
     (D, "git commit --allow-empty -m 'x' -n --quiet"), (D, "git commit --amend -n --no-edit"),
@@ -46,7 +48,7 @@ MANUAL = [
     (A, "ls\necho two\ngit push origin main"), (A, "FOO=1 git push origin main"), (A, "timeout 20 git push origin main"),
     (A, "git push"), (A, "git push origin"), (A, "git push origin HEAD"), (A, "git push -u origin HEAD"),
     (A, "git push origin -q"), (A, "git push origin HEAD -q"), (A, "git push origin HEAD --quiet"),
-    (A, "git push --quiet"), (A, "git push -v"), (A, "git push -u"), (A, "git push --follow-tags"),
+    (A, "git push --quiet"), (A, "git push -q"), (A, "git push -v"), (A, "git push -u"), (A, "git push --follow-tags"),
     (A, "git push origin --follow-tags"), (A, "git push --follow-tags origin main"), (A, "git push --all origin"), (A, "git push --tags"),
     (A, "git push --follow-tags -q"), (A, "git push --follow-tags origin feature"), (A, "git push origin HEAD feature"),
     (A, "git push origin @"), (A, "git push backup"), (A, 'git push origin "$(git branch --show-current)"'),

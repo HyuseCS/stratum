@@ -212,6 +212,14 @@ sg3n=$(CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$noproj" bash "$ro
 check "SG3 complete rules: no git rules line" '! grep -qF "Stratum git rules" <<<"$sg3"'
 check "SG3 no git repo: no git rules line" '! grep -qF "Stratum git rules" <<<"$sg3n"'
 
+starts='import json, re, sys
+groups = [g for g in json.load(open(sys.argv[1]))["hooks"]["SessionStart"]
+          if any("/hooks/st-session-start.sh" in h["command"] for h in g["hooks"])]
+missing = [s for s in ("startup", "resume", "clear", "compact")
+           if not any(re.fullmatch(g.get("matcher") or ".*", s) for g in groups)]
+sys.exit(bool(missing))'
+check "SC-005 the start hook runs on startup, resume, clear and compact" 'python3 -c "$starts" "$root/hooks/commands.json"'
+
 sg4=$(CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$proj" bash "$root/hooks/st-session-start.sh")
 check "SG4 session text has the push rule" 'grep -qF "Push only in three cases" <<<"$sg4" && grep -qF "fixes of that open PR" <<<"$sg4"'
 check "SG4 session text has no cannot parse" '! grep -qF "cannot parse" <<<"$sg4"'
