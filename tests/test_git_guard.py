@@ -8,6 +8,9 @@ import sys
 import tempfile
 import unittest
 
+for name in [n for n in os.environ if n.startswith("GIT_")]:
+    del os.environ[name]
+
 HOOKS = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "hooks")
 GUARD = os.environ.get("ST_GIT_GUARD") or os.path.join(HOOKS, "st-git-guard.py")
 APPROVE = os.path.join(HOOKS, "st-approve.py")
@@ -23,7 +26,8 @@ SUBJECT_DENY = re.compile(
     r"refactor, docs, style, test, chore, spec, plan, sync|the subject is \d+ characters, the limit is 72|"
     r"the subject ends with a period)\. Run it again as git commit -m 'type\(scope\): subject' -m 'why' "
     r"\(standard: agents/st-git\.md step 6 in the Stratum plugin\)\.")
-WORKER = "This worker commits only on its own branch x, but {} is checked out."
+WORKER = "This worker commits only on its own branch x. In <cwd>, {} is checked out."
+AWAY = " This command can go to another folder or branch."
 NOTHING = "Nothing is staged in <cwd> yet. Files that this command adds are not listed."
 ASK = ("ask", "git commit (commit: ask)\n" + NOTHING)
 DENY = ("deny", "git commit (commit: deny)\n" + NOTHING)
@@ -116,6 +120,9 @@ NO_COMMIT = ISSUE_187 + [
     "cat > a.md <<'EOF'\ngit commit -m x\nEOF", "cat > a.md <<EOF\ngit commit -m x\nEOF",
     "cat > a.md <<'END-MD'\ngit commit -m x\nEND-MD", "echo 'git commit -m x'", "# git commit", "echo 'open",
     "git stash push -m 'git commit'", 'x="$(git log --grep commit)"',
+    'gh pr create --title x --body "$(cat <<\'EOF\'\nThe hook reads `git commit` calls.\nEOF\n)"',
+    'gh pr create --title x --body "$(cat <<\'EOF\'\nThe hook:\n`git commit -m x` asks.\nEOF\n)"',
+    "cat > a.md <<EOF\n$(date)\ngit commit -m x\nEOF",
 ]
 CONTROL_FORMS = [
     ("GH20 line 3", "echo a\necho b\ngit commit -m 'fix: x'", ASK),
@@ -143,15 +150,17 @@ CONTROL_FORMS = [
     ("GH20 git -c a=\"$(...)\"", 'git add a.py && git -c user.name="$(git config user.name)" commit -m "fix: x"', FORM),
     ("GH20 heredoc text with a tag behind spaces",
      "cat > a.sh <<'EOF'\n  cat <<EOF2\n  EOF\nit's\nEOF\ngit commit -m 'fix: x'", FORM),
+    ("GH20 x=`...`", "x=`git commit -m x`", FORM),
+    ("GH20 in backticks", "`git commit -m x`", FORM),
+    ("GH20 backslash line break in commit", "git com\\\nmit -m x", FORM),
+    ("GH20 backslash line break in git", "gi\\\nt commit -m x", FORM),
 ]
 
 
 def git_env(folder):
     empty = os.path.join(folder, "gitconfig")
     open(empty, "w").close()
-    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
-    env.update(GIT_CONFIG_GLOBAL=empty, GIT_CONFIG_NOSYSTEM="1")
-    return env
+    return {**os.environ, "GIT_CONFIG_GLOBAL": empty, "GIT_CONFIG_NOSYSTEM": "1"}
 
 
 def ai(command):
@@ -431,7 +440,19 @@ class GitGuardTest(unittest.TestCase):
             self.git_setup("symbolic-ref", "HEAD", "refs/heads/x")
             wt = os.path.join(base, "w")
             self.git_setup("worktree", "add", "-q", wt, "y")
-            self.assertEqual(self.run_guard("git commit -m 'fix: x'", cwd=wt), (None, ""))
+            self.assertEqual(self.run_guard("git commit -m 'fix: x'", cwd=wt), ("ask", WORKER.format("y")))
+        for command in (f"git -C {wt} commit -m 'fix: x'", f"cd {wt} && git commit -m 'fix: x'",
+                        "git switch y && git commit -m 'fix: x'", f"(cd {wt}; git commit -m 'fix: x')"):
+            with self.subTest("GH15 on x, another folder or branch", command=command):
+                self.assertEqual(self.run_guard(command), ("ask", WORKER.format("x") + AWAY))
+        for command in (f"cd {self.repo} && git commit -m 'fix: x'", f"git -C {self.repo} commit -m 'fix: x'",
+                        "git commit -m 'fix: a -C option' -m 'so cd is not needed'",
+                        "git add src/checkout/page.ts checkout.ts lib/cd/a.py && git commit -m 'fix: x'"):
+            with self.subTest("GH15 on x, the folder of the call", command=command):
+                self.assertEqual(self.run_guard(command), (None, ""))
+        with self.subTest("GH15 no worker file, git -C into another folder"):
+            self.configure(guard='{"commit": "auto"}')
+            self.assertEqual(self.run_guard(f"git -C {wt} commit -m 'fix: x'"), (None, ""))
 
     def test_gh16_amend_follows_the_setting(self):
         for mode, expected in (("auto", (None, "")), ("ask", ASK), ("deny", DENY)):
@@ -474,6 +495,21 @@ class GitGuardTest(unittest.TestCase):
                 for args in setup:
                     self.git_setup(*args)
                 self.assertEqual(self.grant_guard("git commit -m 'fix: x'"), ASK)
+
+    def test_gh17_grant_another_folder_or_branch(self):
+        self.configure(commit="ask")
+        self.granted_repo()
+        for label, command in (("GG3 other checkout", "git -C sub commit -m 'fix: x'"),
+                               ("GG3 other folder", "cd ../main && git commit -m 'fix: x'"),
+                               ("GG3 other branch", "git switch main && git commit -m 'fix: x'"),
+                               ("GG3 symbolic-ref", "git symbolic-ref HEAD refs/heads/main && git commit -m 'fix: x'")):
+            with self.subTest("GH17 " + label):
+                self.assertEqual(self.grant_guard(command), ASK)
+        with self.subTest("GH17 GG3 control, the folder of the call"):
+            self.assertEqual(self.grant_guard(f"cd {self.repo} && git commit -m 'fix: x'"), (None, ""))
+        with self.subTest("GH17 GG3 control, path names"):
+            self.assertEqual(self.grant_guard("git add src/checkout/page.ts checkout.ts lib/cd/a.py "
+                                              "&& git commit -m 'fix: x'"), (None, ""))
 
     def test_gh17_grant_scope(self):
         self.configure(commit="ask")

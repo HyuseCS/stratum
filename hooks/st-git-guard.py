@@ -9,13 +9,13 @@ import sys
 MASK = re.compile(r"""<<-?[ \t]*(['"]?)([\w.-]+)\1(?:\\\n|[^\n])*\n(?:.*?\n)??\t*\2(?=\n|$)|\\.|(?:^|(?<=[\s;]))#[^\n]*"""
                   r"""|\$'(?:\\.|[^'\\])*'|'[^']*'|"(?:\\.|[^"\\])*\"""", re.S)
 SHELL = re.compile(r"(?:^|[\s/;&|])(?:ba|z|da)?sh\b[^\n;&|]*$")
-COMMIT = re.compile(r"(?:^|[;&|(){\n]|(?<![\w-])(?:then|do|else|elif|if|while|until|!)\s)[ \t]*"
+COMMIT = re.compile(r"(?:^|[;&|(){`\n]|(?<![\w-])(?:then|do|else|elif|if|while|until|!)\s)[ \t]*"
                     r"(?:(?:env|command|builtin|exec|time|nohup|nice|timeout\s+\S+|\w+=\S*)[ \t]+)*"
                     r"(?:[\w./~-]*/)?git(?:\s+(?:(?:-[Cc]|--git-dir|--work-tree)\s+\S+|-(?!(?:[Cc]|-git-dir|-work-tree)\s)\S+))*"
                     r"\s+commit(?![\w-])")
 END = re.compile(r"[;|()\n]|(?<![<>])&(?!>)")
 UNCHECKED = re.compile(r"\\\n|<<|`|\$\(|\$\{[\s|]|[<>]\(")
-RUNS = re.compile(r"(?<!\\)(?:`|\$\()")
+RUNS = re.compile(r"(?<!\\)\$\(")
 FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $(, a backslash line break or an open quote "
              r"cannot be checked. Run it again as git commit -m 'subject' -m 'body': single quotes, and no <<, backticks, "
              r"$( or backslash line breaks anywhere in the command, not even in the message. Write an apostrophe as '\''.")
@@ -32,11 +32,11 @@ NO_AI = "the message has an AI attribution line (Co-Authored-By or Generated wit
 def hide(m):
     t, before = m[0], m.string[:m.start()]
     if t == "\\\n":
-        return "  "
+        return ""
     head = re.match(r"(?:\\\n|[^\n])*", t)[0] if t[:2] == "<<" else ""
-    runs = (t[0] == '"' or head and not m[1]) and RUNS.search(t, 0, t.rfind("commit"))
+    runs = t[0] == '"' and RUNS.search(t.rpartition("commit")[0])
     if runs or head and (SHELL.search(before) or SHELL.search(before + head)):
-        return t
+        return t.replace("`", "_")
     return head + "_" * (len(t) - len(head))
 
 
@@ -171,14 +171,18 @@ def judge(command, hidden, commits, data):
     if isinstance(agent, str) and agent.startswith("stratum:") and agent != "stratum:st-git":
         return "deny", [AGENT_DENY]
     guard, asks = guard_file(stratum), []
+    here = rf"(?! {re.escape(cwd)}[\s;&])"
+    away = re.search(rf"(?<![\w./-])(?:cd|pushd|switch|checkout|symbolic-ref)(?![\w./-]){here}|\s-C\b{here}"
+                     r"|--git-dir|--work-tree|GIT_(?:DIR|WORK_TREE)=", hidden)
     mode = next((v for v in (guard.get("commit"), os.environ.get("CLAUDE_PLUGIN_OPTION_COMMIT", "").strip())
                  if v in ("auto", "ask", "deny")), "ask")
     if "branch" in guard:
-        have = git(["symbolic-ref", "HEAD"], project).removeprefix("refs/heads/")
-        if have != guard["branch"]:
-            asks.append(f"This worker commits only on its own branch {guard['branch']}, "
-                        f"but {have or 'no branch'} is checked out.")
-    if mode == "deny" or mode == "ask" and not granted(cwd, data.get("session_id")):
+        have = git(["symbolic-ref", "HEAD"], cwd).removeprefix("refs/heads/")
+        if away or have != guard["branch"]:
+            asks.append(f"This worker commits only on its own branch {guard['branch']}. "
+                        f"In {cwd}, {have or 'no branch'} is checked out."
+                        + (" This command can go to another folder or branch." if away else ""))
+    if mode == "deny" or mode == "ask" and (away or not granted(cwd, data.get("session_id"))):
         reason = f"git commit (commit: {mode})\n{staged_summary(cwd)}"
         if mode == "deny":
             return "deny", [reason]
@@ -189,7 +193,7 @@ def judge(command, hidden, commits, data):
 def main():
     data = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
     command = (data.get("tool_input") or {}).get("command") or ""
-    if "commit" not in command:
+    if "commit" not in command.replace("\\\n", ""):
         return
     hidden = MASK.sub(hide, command)
     commits = list(COMMIT.finditer(hidden))
