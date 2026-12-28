@@ -30,7 +30,7 @@ script and to git (folder, kind, name, paths, message).
    Then say:
    `Plugin options other than commit, and old settings in the guard file of a linked worktree, have no effect now. Reset, clean, discard, branch delete and worktree delete ask no more, except the ones you keep.`
    Name each folder with `only local` in its detail and the reason: the project file there gets nothing.
-   Then ask one time where the rules go: the project file (recommended: the whole team, through git), only this machine (each worktree too), or no.
+   Then ask one time where the rules go: the project file (recommended: the whole team, through git), only this machine (each worktree too), or no. When each folder has `only local`, recommend only this machine in its place.
    A `marketplace-branch` row: above the next question, warn
    `The marketplace folder <installLocation> is on branch <branch>, not main. The update installs that branch.`
    Then ask one question: OK to update all, or `skip <worktree>` or `skip <folder> <kind> <name>` (one or more each), or no.
@@ -61,7 +61,7 @@ script and to git (folder, kind, name, paths, message).
    Only this machine: run it as `add '<checkout>' local`. Without "keep": for each checkout that has a `new` row, also one with `only local`. With "keep": for each checkout. Each call writes the local file of the main checkout, so a remote or a default branch that only one worktree knows gets its rule too. The user skipped the main checkout or its `git-rules` row: run no `add` at all, and say so in the report.
    `add` prints `changed <file>` or `same <file>`, or exits 3 with `skip: <reason>`, as `fix` does.
    Then the old settings, when there is a `git-old` row: take `worktree_remove`, `worktree_prune`, `branch_delete`, `reset_hard`, `clean`, `discard`, `force_push` and `push` out of `.stratum/git-guard.json` of the main checkout with the Edit tool, and keep each other key. The approve hook asks the user. When `.stratum` or `git-guard.json` is a link: leave the old settings where they are and say so in the report.
-   No link, with "short list": always. No link, with "keep": only when `add ... keep` printed `changed` or `same` for each checkout, a skipped one and one with `only local` too. Else leave the file and say so in the report.
+   No link, with "short list": always. No link, with "keep": only when `add ... keep` printed `changed` or `same` for each checkout, a skipped one and one with `only local` too. For only this machine, one such line is enough: the file counts for each checkout. Else leave the file and say so in the report.
    A `file` row of `git-guard.json`, `powerline.json` or `advisor.json`:
    ask the question of st-init step 3, 7 or 11, one at a time, each with a `skip` answer. Of step 3 only the commit setting.
    Skip: leave the file missing. Else write it as that st-init step does.

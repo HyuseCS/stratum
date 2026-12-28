@@ -112,4 +112,4 @@ overwrite an existing file; report it and move on.
    still needs to do. Commit only the created or changed project files (`.stratum/state.json`,
    `.stratum/constitution.md`, `.stratum/review-limit`, `.stratum/advisor.json`, `.stratum/git-instructions-kept`, `.stratum/commit-standard`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`),
    through the commit guard. First look at `git diff HEAD -- <file>` and at each file that git did
-   not know before: a file that holds a change st-init did not make is not committed, name it in the report. When `.stratum/commit-standard` exists, the commit subject is `chore(stratum): set up Stratum`.
+   not know before: a file that holds a change st-init did not make is not committed, name it in the report. End the commit with `-- <paths>`, so files the user staged before stay out of it. When `.stratum/commit-standard` exists, the commit subject is `chore(stratum): set up Stratum`.
