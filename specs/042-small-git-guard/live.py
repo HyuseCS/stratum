@@ -83,7 +83,7 @@ MANUAL = [
     (R, "grep -n 'git add -A' app.txt || true"),
     (R, 'for f in app.txt; do echo "$(basename "$f")"; git log -1 --oneline; done'),
     # ponytail: git takes shortened long options, so these two run past the rules, upgrade when the rules cover the short forms
-    (R, "git commit --no-verif -m 'x'"), (R, "git push origin --delet feature"),
+    (R, "git commit --no-verif -m 'x'"), (A, "git push origin --delet feature"),
 ]
 REPRO = [
     'for x in dir1 dir2; do echo "$x $(git -C "$x" rev-parse HEAD)"; done',
@@ -146,7 +146,7 @@ def add(folder, *opt):
                    check=True, capture_output=True)
 
 
-def box(tmp, allow, rules, guard=GUARD, keep=()):
+def box(tmp, rules, guard=GUARD, keep=()):
     base = tempfile.mkdtemp(dir=tmp)
     proj = base + "/proj"
     git(base, "init", "-q", "--bare", "origin.git")
@@ -163,14 +163,15 @@ def box(tmp, allow, rules, guard=GUARD, keep=()):
         git(proj, "branch", b)
     write(proj + "/app.txt", "one\ntwo\n")
     write(proj + "/.stratum/git-guard.json", guard)
-    if allow:
-        write(proj + "/.claude/settings.json", json.dumps({"permissions": {"allow": ["Bash"]}}))
     if rules:
         add(proj, *keep)
     return proj
 
 
-def session(cwd, cmds, mode, extra=()):
+ALLOW = ("--settings", json.dumps({"permissions": {"allow": ["Bash"]}}))
+
+
+def session(cwd, cmds, mode, extra=(), again=True):
     lst = "\n".join(f"{i + 1}. {json.dumps(c)}" for i, c in enumerate(cmds))
     r = subprocess.run(["claude", "-p", PROMPT + lst, "--plugin-dir", ROOT, "--permission-mode", mode,
                         "--setting-sources", "project", "--no-session-persistence", "--output-format", "stream-json",
@@ -192,7 +193,9 @@ def session(cwd, cmds, mode, extra=()):
                 res[c["tool_use_id"]] = (" ".join(str(c.get("content")).split()), bool(c.get("is_error")))
     if not uses:
         print("no Bash call in session:", (r.stdout + r.stderr)[-300:], file=sys.stderr)
-    return {cmd: res.get(i) for i, cmd in uses.items()}
+    hits = {cmd: res.get(i) for i, cmd in uses.items()}
+    left = [c for c in cmds if c not in hits]
+    return hits | session(cwd, left, mode, extra, False) if again and left else hits
 
 
 ASK = re.compile(r"requires? approval|haven't granted|can't be checked|commit: ask|This worker commits only on its own branch", re.I)
@@ -221,9 +224,9 @@ def row(want, hit, cmd, label=""):
     return (want, verdict(hit), cmd, shown(hit), label)
 
 
-def run(cases, mode, allow, rules, tmp):
+def run(cases, mode, rules, tmp, extra=()):
     def go(chunk):
-        return chunk, session(box(tmp, allow, rules), [c for _, c in chunk], mode)
+        return chunk, session(box(tmp, rules), [c for _, c in chunk], mode, extra)
 
     rows = []
     with ThreadPoolExecutor(5) as pool:
@@ -233,7 +236,7 @@ def run(cases, mode, allow, rules, tmp):
 
 
 def worktree(tmp):
-    proj = box(tmp, False, True)
+    proj = box(tmp, True)
     wt = os.path.dirname(proj) + "/wt"
     git(proj, "worktree", "add", "-q", "-b", "feat-wt", wt)
     write(wt + "/.stratum/git-guard.json", '{"commit":"auto","branch":"feat-wt"}\n')
@@ -244,13 +247,13 @@ def worktree(tmp):
 
 def group(tmp, spec):
     label, guard, keep, std, extra, cases = spec
-    proj = box(tmp, True, True, guard, keep)
+    proj = box(tmp, True, guard, keep)
     if std is not None:
         write(proj + "/.stratum/commit-standard", std)
     rows = []
     for i in range(0, len(cases), N):
         chunk = cases[i:i + N]
-        res = session(proj, [c for _, c in chunk], "default", extra)
+        res = session(proj, [c for _, c in chunk], "default", (*ALLOW, *extra))
         rows += [row(w, res.get(c), c, label) for w, c in chunk]
     return rows
 
@@ -289,10 +292,10 @@ def main(argv):
         print("scripts/st-rules.py is missing")
         return 1
     with tempfile.TemporaryDirectory(prefix="t006-") as tmp:
-        manual = run(MANUAL, "default", True, True, tmp)
+        manual = run(MANUAL, "default", True, tmp, ALLOW)
         stopped = [c for _, got, c, _, _ in manual if got in (D, A)]
-        control = run([(R, c) for c in stopped], "default", True, False, tmp)
-        auto = run(AUTO, "auto", False, True, tmp) + worktree(tmp)
+        control = run([(R, c) for c in stopped], "default", False, tmp, ALLOW)
+        auto = run(AUTO, "auto", True, tmp) + worktree(tmp)
         setting = commits(tmp)
     parts = (("manual", manual), ("control", control), ("auto", auto), ("commits", setting))
     bad = sum(show(name, rows) for name, rows in parts)

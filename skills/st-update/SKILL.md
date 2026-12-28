@@ -24,7 +24,7 @@ script and to git (folder, kind, name, paths, message).
    Then one line per folder with the count of its `current` items.
    A folder with `worker` in a detail is a worker worktree: say so on its rows and its count line.
 3. **Gate.** First the git questions, one at a time. They only collect answers: step 6 writes. No answer: stop, nothing changed.
-   A `git-old` row: show each old value of its detail and what it stopped (the patterns of that key under `old` in `<plugin root>/templates/git-rules.json`, in plain words). Say that these values have no effect now. Ask: keep them as built-in rules (recommended), or take the short list?
+   A `git-old` row: show each old value of its detail and what it stopped (the patterns of that key under `old` in `<plugin root>/templates/git-rules.json`, in plain words). Say that these values have no effect now, and name each other key of the file that step 6 takes out. Ask: keep them as built-in rules (recommended), or take the short list?
    A `git-rules` row that is `new`, or the answer "keep": show the two lists as st-init step 3 does, and say:
    `Plugin options other than commit, and old settings in the guard file of a linked worktree, have no effect now. Reset, clean, discard, branch delete and worktree delete ask no more, except the ones you keep.`
    Name each folder with `only local` in its detail and the reason: the project file there gets nothing.

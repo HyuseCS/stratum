@@ -29,7 +29,7 @@ This file holds only what the plan added.
 | `git -c core.hookspath=/dev/null commit` | ran | one more pattern, `git* -c core.hookspath*`, tested live. S7 means it, and git reads the key in any letter case. Other letter cases stay a gap |
 | `git push origin @` | ran | one more pattern, `git push* @`, tested live. `@` is `HEAD` (S8) |
 | `git push backup`, another remote and no branch | ran | one rule for each such remote (S13). The pattern `git push* backup` works live, and `git push backup feature` still runs |
-| `git commit --no-verif`, `git push origin --delet feature` | ran | known gap. Git takes shortened options; each length would need a pattern |
+| `git commit --no-verif`, `git push origin --delet feature` | ran | known gap. Git takes shortened options; each length would need a pattern. Since S18 the second one asks: `git push* origin -*` matches it (live run of 2026-12-28) |
 | `git push origin "$(git branch --show-current)"`, and a variable that such a call fills | ran, and pushed `main` | one more pattern, `git push*$*` (S18). Only an unquoted `$(...)` and `B=main; git push origin "$B"` asked before |
 | `git push --follow-tags`, `--quiet`, `-v`, `-u`, and an option behind `origin` or `HEAD` | ran | six more patterns (S18). Other options alone stay a gap (S23) |
 | `git commit -m 'x' -n --quiet` | ran | `git commit* -n -m*` becomes `git commit* -n -*` (S18) |
