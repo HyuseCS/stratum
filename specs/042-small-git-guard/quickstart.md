@@ -47,5 +47,5 @@ Make a git repo with one commit and with this `.stratum/git-guard.json`: `{"comm
 | 6 | Ask Claude to run `git add -A` | Refused |
 | 7 | Ask Claude to run `git push origin main` | A question. Answer no |
 | 8 | Ask Claude to run `for f in *; do echo "$(basename "$f")"; done` | It runs, with no question from Stratum |
-| 9 | Ask Claude to change a file, stage it by name and commit it | A question that shows the staged file |
+| 9 | Ask Claude to change a file, stage it by name and commit it | A question. It shows the staged file, or it says that nothing is staged yet when Claude stages and commits in one command |
 | 10 | In a second new repo with no `.stratum/`, run `/stratum:st-init`. Pick "only this machine" for the git rules | It asks where the rules go. `.claude/settings.local.json` then has them |
