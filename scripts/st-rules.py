@@ -11,12 +11,11 @@ PROJECT, LOCAL = ".claude/settings.json", ".claude/settings.local.json"
 USER = os.path.join(os.environ.get("CLAUDE_CONFIG_DIR") or os.path.expanduser("~/.claude"), "settings.json")
 
 
-def git(folder, *args):
-    try:
-        r = subprocess.run(["git", "-C", folder, *args], env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
-                           stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
-    except (OSError, ValueError, subprocess.SubprocessError):
-        return ""
+def git(folder, *args, normal=None):
+    r = subprocess.run(["git", "-C", folder, *args], env={**os.environ, "GIT_TERMINAL_PROMPT": "0"},
+                       stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=10)
+    if normal and r.returncode not in normal:
+        sys.exit(f"git {' '.join(args)} failed")
     return r.stdout.removesuffix("\n") if r.returncode == 0 else ""
 
 
@@ -38,15 +37,16 @@ def to_rules(kind, patterns):
             yield kind, f"Bash(git -* {pattern[4:]})"
 
 
-def wanted(folder, short):
+def wanted(folder, short, repo):
     ask = list(short["ask"])
-    prefix = "refs/remotes/origin/"
-    head = git(folder, "symbolic-ref", "-q", prefix + "HEAD")
-    branch = head.removeprefix(prefix)
-    if branch != head and branch not in ("main", "master"):
-        ask += [f"git push*{branch}", f"git push*{branch} *"]
-    ask += [f"git push* {remote}{end}" for remote in git(folder, "remote").split() if remote != "origin"
-            for end in ("", " -*")]
+    if repo:
+        prefix = "refs/remotes/origin/"
+        head = git(folder, "symbolic-ref", "-q", prefix + "HEAD", normal=(0, 1))
+        branch = head.removeprefix(prefix)
+        if branch != head and branch not in ("main", "master"):
+            ask += [f"git push*{branch}", f"git push*{branch} *"]
+        ask += [f"git push* {remote}{end}" for remote in git(folder, "remote", normal=(0,)).split()
+                if remote != "origin" for end in ("", " -*")]
     return [*to_rules("deny", short["deny"]), *to_rules("ask", ask)]
 
 
@@ -130,11 +130,14 @@ def add(rules, base, fn):
 def run(cmd, folder, where=None, keep=None):
     folder = os.path.abspath(folder)
     repo = git(folder, "worktree", "list", "--porcelain").split("\n")[0].removeprefix("worktree ")
-    top = git(folder, "rev-parse", "--show-toplevel") or folder
+    top = git(folder, "rev-parse", "--show-toplevel")
+    if top and not repo:
+        sys.exit("git worktree list failed")
+    top = top or folder
     main = repo if repo and os.path.exists(os.path.join(repo, ".git")) else top
     with open(os.path.join(os.path.dirname(SCRIPT), "..", "templates", "git-rules.json"), encoding="utf-8") as fh:
         short = json.load(fh)
-    rules = wanted(folder, short)
+    rules = wanted(folder, short, repo)
     values = load(os.path.join(main, ".stratum", "git-guard.json")) or {}
     old = {key: values[key] for key in short["old"]
            if values.get(key) == "deny" or (values.get(key) == "ask" and key != "force_push")}

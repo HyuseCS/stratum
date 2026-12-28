@@ -169,10 +169,10 @@ class GitRulesTest(unittest.TestCase):
         if not os.path.isfile(SCRIPT):
             self.fail("scripts/st-rules.py is missing")
 
-    def run_rules(self, *args):
+    def run_rules(self, *args, **more):
         folder = args[1] if len(args) > 1 else self.tmp
         return subprocess.run([sys.executable, "-I", SCRIPT, *args], cwd=self.tmp,
-                              env=self.env(folder), capture_output=True, text=True, timeout=60)
+                              env={**self.env(folder), **more}, capture_output=True, text=True, timeout=60)
 
     def show(self, folder):
         r = self.run_rules("show", folder)
@@ -631,6 +631,25 @@ class GitRulesTest(unittest.TestCase):
                 out = self.check(folder)
                 self.assertIn("/stratum:st-init solves it.", out)
                 self.assertNotIn("/stratum:st-update", out)
+
+    def test_rs22_failed_git_call_is_an_error(self):
+        self.require_script()
+        repo = self.make_repo("repo")
+        for index, sub in enumerate(("remote", "worktree list", "symbolic-ref")):
+            fake = os.path.join(self.folder("fake%d" % index), "git")
+            Path(fake).write_text('#!/bin/sh\ncase " $* " in *" %s "*) exit 128;; esac\nexec "%s" "$@"\n'
+                                  % (sub, shutil.which("git")))
+            os.chmod(fake, 0o755)
+            path = os.path.dirname(fake) + os.pathsep + os.environ["PATH"]
+            for args in (("show", repo), ("check", repo), ("add", repo, "local")):
+                with self.subTest(fails=sub, command=args[0]):
+                    r = self.run_rules(*args, PATH=path)
+                    self.assertEqual((r.returncode, r.stdout), (1, ""), r.stderr)
+                    self.assertIn("git " + sub, r.stderr)
+                    self.assertFalse(os.path.exists(os.path.join(repo, ".claude")))
+        with self.subTest(fails="no git"):
+            r = self.run_rules("show", repo, PATH=self.folder("empty"))
+            self.assertEqual((r.returncode, r.stdout), (1, ""), r.stderr)
 
 
 if __name__ == "__main__":
