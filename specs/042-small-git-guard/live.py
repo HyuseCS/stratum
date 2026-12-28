@@ -142,8 +142,12 @@ COMMITS = [
      (), [(A, "git reset --hard HEAD")]),
     ('[{"commit":"auto"} + --agent stratum:st-build] ', GUARD, (), None, ("--agent", "stratum:st-build"), [
         (D, "git commit --allow-empty -m 'feat: x'"),
-        (R, "git push origin feature"),
     ]),
+    ('[{"commit":"auto"} + --agent tester] ', GUARD, (), None,
+     ("--agents", '{"tester":{"description":"test","prompt":"You run test commands."}}', "--agent", "tester"), [
+         (R, "git commit --allow-empty -m 'feat: x'"),
+         (R, "git push origin feature"),
+     ]),
 ]
 
 
