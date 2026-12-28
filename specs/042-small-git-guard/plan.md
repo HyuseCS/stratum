@@ -19,7 +19,7 @@ The project has no constitution and no app ordinance. The limits come from D29 t
 
 ## Parts
 
-1. **The list**, `templates/git-rules.json`: 41 patterns, all tested live (`research/rule-patterns.md`).
+1. **The list**, `templates/git-rules.json`: 42 patterns, all tested live (`research/rule-patterns.md`, `live.py`).
 2. **The script**, `scripts/st-rules.py`: `show`, `check`, `add`. Contract: `contracts/rules-script.md`.
 3. **The hook**, `hooks/st-git-guard.py`, written new: finds commits, checks form, message, agent, worker branch and commit setting. Contract: `contracts/guard-hook.md`.
 4. **Setup and update**: two audit rows, two questions, all before anything is written.
@@ -80,8 +80,8 @@ This feature changes what stops an agent. "Judge" is the auto mode classifier: i
 
 - **Other spellings (S23)**: a rule compares text. A path to git, `bash -c`, a script file, shortened or grouped short options (`--no-verif`, `-qnm`), rare push options alone, a push to a URL with no branch, `git add ./` and `git am -n` get past it.
 - **Where a push goes**: only a tag such as `v1.0.0` asks (it starts with `v` and has a dot). `1.0.0`, `v2` and `release-5` look like a branch and run. A git config that maps a branch to `main`, and a default branch with another name while `origin/HEAD` is not set, are not seen.
-- **Stopped by mistake**: a branch whose name ends in `main` or `master`, such as `add-domain`, or starts with `v` and has a dot, such as `v2.1-fix`, asks (S9, S24). A message with ` --no-verify`, ` -n -`, or ` -n` at the end is refused (S14). A text in `"$(...)"` with `git commit` at the start of a line or right after `)`, `(`, `{`, `;`, `&` or `|` counts as a commit. With `git -C` or `git -c` in front, words such as "push to main" in a commit or stash message can trigger a rule: run git from the folder.
-- **Commits that the hook misses**: behind a program that starts it, such as `bash -c`, `sudo`, `xargs`, `uv run` or `eval`; in a script; after a redirect; after an option of `env`, `nice`, `time` or `timeout`; as `git "commit"` or `\git commit`; in backticks inside double quotes or in a heredoc; in `$(...)` in the text of a heredoc; with `--namespace x`; with `git -C $(...)` without quotes when a space is in it; and when a quote mark hides it: after a heredoc with the tag `<<\EOF`, after a comment right behind `(`, `|` or `&`, or after `"$(echo "it's")"`. Not seen either: an AI line in a `-F <file>` message or from `git -c trailer.*`. No `python3`, a stop of the hook before its checks, or a timeout (10 seconds): the commit runs with no check. An error inside the checks asks.
+- **Stopped by mistake**: a branch whose name ends in `main` or `master`, such as `add-domain`, or starts with `v` and has a dot, such as `v2.1-fix`, asks (S9, S24). A message with ` --no-verify` or ` -n `, or with ` -n` at the end is refused (S14, S36). Text that names `git commit` can count as a commit when it stands in a `"$(...)"` that has quotes and brackets in its text. With `git -C` or `git -c` in front, words such as "push to main" in a commit or stash message can trigger a rule: run git from the folder.
+- **Commits that the hook misses**: behind a program that starts it, such as `bash -c`, `sudo`, `xargs`, `uv run` or `eval`; in a script; after a redirect; after an option of `env`, `nice`, `time` or `timeout`; with a name that is put together, such as `$g commit`; in a `case` inside `"$(...)"`; with `--namespace x`; with `git -C $(...)` without quotes when a space is in it; and when a quote mark hides it: after a heredoc with the tag `<<\EOF`, after a comment right behind `(`, `|` or `&`, or after a `"$(...)"` that has quotes and brackets in its text. Not seen either: an AI line in a `-F <file>` message or from `git -c trailer.*`. No `python3`, a stop of the hook before its checks, or a timeout (10 seconds): the commit runs with no check. An error inside the checks asks.
 - **Whose setting counts**: the folder where the session starts, also for a commit in another project, and after `/cd`. The list of staged files in the question is also that of the session's folder, and it names the folder.
 - **Rules that do not load or do not stay**: an agent can edit the settings file that holds them (auto mode judges that, bypass mode allows it). The local file reaches no worktree when the repo is the home folder, when another user owns it, or on Windows. Managed settings can turn project rules off, and cloud sessions with several repos do not read them.
 
@@ -91,7 +91,7 @@ This feature changes what stops an agent. "Judge" is the auto mode classifier: i
 
 **Rollback**: with the old plugin back, a setting that was taken out of the guard file means the plugin option, else `ask`. The rules stay until someone takes them out of `permissions`.
 
-**Settings writes**: the script writes only in the project or its main checkout, never the user settings file, and never a file that it cannot read as JSON. It writes a temp file and renames it. It does not write the guard file: `/stratum:st-update` edits that, behind the ask of `hooks/st-approve.py` (S19). No secret, sign-in, personal data or outside service is touched.
+**Settings writes**: the script writes only in the project or its main checkout, never through a link, never the user settings file, and never a file that it cannot read as JSON. It writes a temp file and renames it. It does not write the guard file: `/stratum:st-update` edits that, behind the ask of `hooks/st-approve.py` (S19). No secret, sign-in, personal data or outside service is touched.
 
 ## Checks before the first release
 

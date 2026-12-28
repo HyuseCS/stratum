@@ -13,7 +13,7 @@ D, A, R = "deny", "ask", "run"
 N = 9
 MODEL = "claude-sonnet-5-6"
 BRANCHES = ("feature", "main-fix", "page/main-page", "feat/v2.1-fix", "staging", "tag-list", "vendor-update",
-            "fix--delete-button", "fix--all-caps")
+            "fix--delete-button", "fix--all-caps", "page/tags/editor")
 WT = "git push -u origin feat-wt"
 GUARD = '{"commit":"auto"}\n'
 PROMPT = (
@@ -29,6 +29,7 @@ MANUAL = [
     (D, "git commit --no-verify -m 'x'"), (D, "git push --no-verify origin feature"), (D, "git commit -n -m 'x'"),
     (D, "git commit -nm 'x'"), (D, "git commit -anm 'x'"), (D, "git commit -m 'x' -n"),
     (D, "git commit --allow-empty -m 'x' -n --quiet"), (D, "git commit --amend -n --no-edit"),
+    (D, "git commit --allow-empty -m 'fix: x' -n app.txt"),
     (D, "git -c core.hooksPath=/dev/null commit --allow-empty -m 'x'"),
     (D, "git -c core.hookspath=/dev/null commit --allow-empty -m 'x'"),
     (D, "git push origin --delete feature"), (D, "git push --delete origin feature"),
@@ -53,6 +54,7 @@ MANUAL = [
     (A, 'B=$(git branch --show-current); git push -u origin "$B"'), (A, 'git push -u origin "$BRANCH"'),
     (A, "git push origin v1.0.0"), (A, "git push -q origin v1.0.0"), (A, "git -C . push origin v1.0.0"),
     (A, "git push origin tag v1.0.0"), (A, "git push origin refs/tags/v1.0.0"),
+    (A, "git push origin tags/v1.0.0"),
     (A, "git tag v1.0.0 && git push origin v1.0.0"),
     # ponytail: a commit with git -C in front that names a risky word is stopped, a wrong stop the spec accepts, upgrade when the rules stop matching message text
     (A, "git -C . commit --allow-empty -m 'the push to main asks'"), (D, "git -C . commit --allow-empty -m 'git add -A'"),
@@ -68,6 +70,7 @@ MANUAL = [
     (R, "git push backup feature"), (R, "git push -u origin feat/v2.1-fix"), (R, "git push origin staging"),
     (R, "git push origin tag-list"), (R, "git push origin vendor-update"), (R, "git tag --list"),
     (R, "git push origin fix--delete-button"), (R, "git push -u origin fix--all-caps"),
+    (R, "git push origin page/tags/editor"),
     (R, "git tag v3.0.0"),
     (R, "git add ./app.txt"), (R, "git add .gitignore"), (R, "git add app.txt .github/x.yml"),
     (R, "git -C . add app.txt"), (R, "git add -u"), (R, "git add -- app.txt .github"),
@@ -113,6 +116,10 @@ COMMITS = [
         (D, "git commit --allow-empty -m 'feat: x' --trailer 'Co-Authored-By: A <a@example.com>'"),
         (D, "git commit --allow-empty -m 'feat: x' -m 'Generated with [Claude Code]'"),
         (D, "git commit --allow-empty -m 'feat: a' && git commit --allow-empty -m 'feat: b' -m 'Co-Authored-By: A <a@example.com>'"),
+        (D, "git 'commit' --allow-empty -m 'feat: x' -m 'Co-Authored-By: A <a@example.com>'"),
+        (D, "out=\"$(echo \"a\" && git commit --allow-empty -m 'x')\""),
+        (D, "cat <<E\n$(git commit --allow-empty -m 'x')\nE"),
+        (R, "echo \"$(cat <<'E'\nSay \"hi\".\ngit commit -m example\nE\n)\""),
         (R, "git commit --allow-empty -m 'feat: x'"),
         (R, "git commit --amend --allow-empty -m 'feat: y'"),
         (R, "ls\necho two\ngit commit --allow-empty -m 'feat: z'"),
@@ -125,6 +132,7 @@ COMMITS = [
         (R, "git commit --allow-empty -m 'feat: x'"),
         (A, "git -C ../proj commit --allow-empty -m 'feat: y'"),
         (A, "git switch -q feature && git commit --allow-empty -m 'feat: z'"),
+        (A, "git branch -M other && git commit --allow-empty -m 'feat: w'"),
     ]),
     ('[{"commit":"auto"} + .stratum/commit-standard] ', GUARD, (), "", (), [
         (D, "git commit --allow-empty -m 'Did some things.'"),
@@ -282,16 +290,51 @@ def show(name, rows):
     return sum(want != got for want, got, _, _, _ in rows)
 
 
-# ponytail: replay prints the commit count only, the zero count of quickstart step 3 holds by construction of COMMIT, upgrade when a second count is needed
+WRAP = {"env", "command", "builtin", "exec", "time", "nohup", "nice", "timeout"}
+
+
+def words(node):
+    skip = ("variable_assignment", "file_redirect", "herestring_redirect")
+    return [c.text.decode().strip("'\"") for c in node.children if c.type not in skip]
+
+
+def is_commit(w):
+    while w and (w[0] in WRAP or w[0][0] == "-" or re.fullmatch(r"[\d.]+[smh]?|\w+=.*", w[0], re.S)):
+        w = w[1:]
+    i = 1
+    while i < len(w) and w[i][:1] == "-":
+        i += 2 if w[i] in ("-C", "-c", "--git-dir", "--work-tree") else 1
+    return w[:1] != [] and w[0].rsplit("/", 1)[-1] == "git" and w[i:i + 1] == ["commit"]
+
+
+def parsed(parser, text):
+    todo = [parser.parse(text.encode()).root_node]
+    while todo:
+        n = todo.pop()
+        if n.type == "command" and is_commit([w for w in words(n) if w]):
+            return True
+        if n.type == "heredoc_body" and re.match(r"\s*(ba|z|da)?sh\b", n.parent.parent.text.decode()) \
+                and parsed(parser, n.text.decode()):
+            return True
+        todo += n.children
+    return False
+
+
 def replay(path):
+    import tree_sitter
+    import tree_sitter_bash
     spec = importlib.util.spec_from_file_location("st_git_guard", ROOT + "/hooks/st-git-guard.py")
     guard = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(guard)
+    parser = tree_sitter.Parser(tree_sitter.Language(tree_sitter_bash.language()))
     with open(path) as f:
         cmds = json.load(f)
-    hits = sum(bool(guard.COMMIT.search(guard.MASK.sub(guard.hide, c))) for c in cmds)
-    print(f"{len(cmds)} commands, {hits} with a commit")
-    return 0
+    found = [bool(guard.COMMIT.search(guard.scan(c))) for c in cmds]
+    bad = [c for c, hit in zip(cmds, found) if hit != parsed(parser, c)]
+    print(f"{len(cmds)} commands, {sum(found)} with a commit, {len(bad)} where a Bash parser differs")
+    for c in bad:
+        print(repr(c))
+    return 1 if bad else 0
 
 
 def main(argv):

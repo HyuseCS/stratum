@@ -28,10 +28,10 @@ It makes throwaway repos in a temp folder, with a local folder as remote. Expect
 ## 3. Replay (SC-003)
 
 ```bash
-python3 specs/042-small-git-guard/live.py replay <file with the saved commands>
+uv run --no-project --with tree-sitter --with tree-sitter-bash python specs/042-small-git-guard/live.py replay <file with the saved commands>
 ```
 
-The file is a JSON list of command texts. It is private and never goes into the repo. Expected for the list of 2026-12-28: `29136 commands, 2337 with a commit`. The replay prints no other count: a command without the word `commit` never matches the finder.
+The file is a JSON list of command texts. It is private and never goes into the repo. For each command, the replay compares whether the hook finds a `git commit` with whether a real Bash parser (tree-sitter) finds one. Expected for the list of 2026-12-28: `29136 commands, 2338 with a commit, 0 where a Bash parser differs`. A difference is printed, and the exit code is then 1.
 
 ## 4. By hand, in a throwaway project
 

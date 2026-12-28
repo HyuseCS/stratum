@@ -123,6 +123,19 @@ NO_COMMIT = ISSUE_187 + [
     'gh pr create --title x --body "$(cat <<\'EOF\'\nThe hook reads `git commit` calls.\nEOF\n)"',
     'gh pr create --title x --body "$(cat <<\'EOF\'\nThe hook:\n`git commit -m x` asks.\nEOF\n)"',
     "cat > a.md <<EOF\n$(date)\ngit commit -m x\nEOF",
+    'echo "$(date) git commit"', 'echo "\\`git commit\\`"', "git log --grep 'commit'",
+    'gh pr create --title x --body "$(cat <<\'EOF\'\nThe form:\ngit commit -m x\nEOF\n)"',
+    'gh pr create --title x --body "$(cat <<\'EOF\'\nSay "hi".\ngit commit -m x\nEOF\n)"',
+    'gh pr create --title x --body "$(cat <<\'EOF\'\nSay "hi".\n`git commit -m x` asks.\nEOF\n)"',
+    "cat > a.md <<'EOF'\n$(git commit)\n`git commit`\nEOF",
+    'echo "$(date) git commit $(date)"', "cat > a.md <<EOF\n$(date)\ngit commit -m x\n(old)\nEOF",
+]
+QUOTED_COMMIT = ["git 'commit'", '"git" "commit"', "\\git commit"]
+OTHER_BRANCH = [
+    "git branch -M main && git commit -m 'fix: x'",
+    "git rebase main && git commit -m 'fix: x'",
+    "git checkout -q other -- . ; git commit -m 'fix: x'",
+    "gh pr checkout 5 && git commit -m 'fix: x'",
 ]
 CONTROL_FORMS = [
     ("GH20 line 3", "echo a\necho b\ngit commit -m 'fix: x'", ASK),
@@ -154,6 +167,12 @@ CONTROL_FORMS = [
     ("GH20 in backticks", "`git commit -m x`", FORM),
     ("GH20 backslash line break in commit", "git com\\\nmit -m x", FORM),
     ("GH20 backslash line break in git", "gi\\\nt commit -m x", FORM),
+    ("GH20 $(...) in a heredoc", "cat <<EOF\n$(git commit -m x)\nEOF", FORM),
+    ("GH20 backticks in double quotes", 'out="`git add a && git commit -m x`"', FORM),
+    ("GH20 quotes in \"$(...)\"", 'out="$(echo "a" && git commit -m x)"', FORM),
+    ("GH20 after a double quote in '...' in \"$(...)\"", "x=\"$(grep -o 'a[^\"]*' f)\" && git commit -m x", FORM),
+    ("GH20 backticks in bash <<'EOF'", "bash <<'EOF'\nx=`git commit -m x`\nEOF", FORM),
+    ("GH20 $(...) behind backticks", 'echo "`date` $(git commit -m x)"', FORM),
 ]
 
 
@@ -326,6 +345,14 @@ class GitGuardTest(unittest.TestCase):
         self.assertEqual(decision, "ask")
         self.assertTrue(reason.startswith("The git guard failed (RecursionError: "), reason)
 
+    def test_gh5_a_search_that_fails_asks(self):
+        self.configure(commit="auto")
+        tags = [f"E{n}\n" for n in range(1500)]
+        command = "".join("sh <<" + tag for tag in tags) + "git commit -m x\n" + "".join(reversed(tags))
+        decision, reason = self.run_guard(command)
+        self.assertEqual(decision, "ask")
+        self.assertTrue(reason.startswith("The git guard failed (RecursionError: "), reason)
+
     def test_gh6_the_project_setting_decides(self):
         other = self.other_repo()
         self.configure(guard='{"commit": "auto"}')
@@ -397,6 +424,17 @@ class GitGuardTest(unittest.TestCase):
             with self.subTest("GH12", command=command):
                 self.assertEqual(self.run_guard(command), ("deny", NO_AI))
 
+    def test_gh12_a_quoted_commit_is_checked(self):
+        self.opt_in()
+        for mode, expected in (("auto", (None, "")), ("ask", ASK)):
+            self.configure(commit=mode)
+            for start in QUOTED_COMMIT:
+                with self.subTest("GH12 " + mode, start=start):
+                    self.assertEqual(self.run_guard(start + " -m 'feat: x'"), expected)
+                with self.subTest("GH12 AI line " + mode, start=start):
+                    self.assertEqual(self.run_guard(start + " -m 'feat: x' -m 'Co-Authored-By: A <a@example.com>'"),
+                                     ("deny", NO_AI))
+
     def test_gh13_stratum_subagent_commit_is_refused(self):
         self.configure(commit="auto")
         other = self.other_repo()
@@ -442,11 +480,13 @@ class GitGuardTest(unittest.TestCase):
             self.git_setup("worktree", "add", "-q", wt, "y")
             self.assertEqual(self.run_guard("git commit -m 'fix: x'", cwd=wt), ("ask", WORKER.format("y")))
         for command in (f"git -C {wt} commit -m 'fix: x'", f"cd {wt} && git commit -m 'fix: x'",
-                        "git switch y && git commit -m 'fix: x'", f"(cd {wt}; git commit -m 'fix: x')"):
+                        "git switch y && git commit -m 'fix: x'", f"(cd {wt}; git commit -m 'fix: x')",
+                        *OTHER_BRANCH):
             with self.subTest("GH15 on x, another folder or branch", command=command):
                 self.assertEqual(self.run_guard(command), ("ask", WORKER.format("x") + AWAY))
         for command in (f"cd {self.repo} && git commit -m 'fix: x'", f"git -C {self.repo} commit -m 'fix: x'",
                         "git commit -m 'fix: a -C option' -m 'so cd is not needed'",
+                        "git add a && git commit -m 'fix: x' && git push origin x",
                         "git add src/checkout/page.ts checkout.ts lib/cd/a.py && git commit -m 'fix: x'"):
             with self.subTest("GH15 on x, the folder of the call", command=command):
                 self.assertEqual(self.run_guard(command), (None, ""))
@@ -505,8 +545,13 @@ class GitGuardTest(unittest.TestCase):
                                ("GG3 symbolic-ref", "git symbolic-ref HEAD refs/heads/main && git commit -m 'fix: x'")):
             with self.subTest("GH17 " + label):
                 self.assertEqual(self.grant_guard(command), ASK)
-        with self.subTest("GH17 GG3 control, the folder of the call"):
-            self.assertEqual(self.grant_guard(f"cd {self.repo} && git commit -m 'fix: x'"), (None, ""))
+        for command in OTHER_BRANCH:
+            with self.subTest("GH17 GG3 other git command", command=command):
+                self.assertEqual(self.grant_guard(command), ASK)
+        for command in (f"cd {self.repo} && git commit -m 'fix: x'", f"git -C {self.repo} commit -m 'fix: x'",
+                        "git add a && git commit -m 'fix: x' && git push origin x"):
+            with self.subTest("GH17 GG3 control, the folder of the call", command=command):
+                self.assertEqual(self.grant_guard(command), (None, ""))
         with self.subTest("GH17 GG3 control, path names"):
             self.assertEqual(self.grant_guard("git add src/checkout/page.ts checkout.ts lib/cd/a.py "
                                               "&& git commit -m 'fix: x'"), (None, ""))

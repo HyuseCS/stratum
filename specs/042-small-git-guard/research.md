@@ -14,11 +14,12 @@ This file holds only what the plan added.
 - **Decision**: the finder of `rule-patterns.md` with these changes. The line that opens a heredoc stays visible, so `cat > m <<'EOF' && git commit -F m` is found. A run of blank lines costs no time (60,000 lines: 0.01 seconds). It finds a commit in `case`. It hides heredocs with an unquoted tag too, unless their text runs something. A heredoc tag can have a dash or a dot: without that, 96 KB of text took 19 seconds, more than the 10 seconds that a hook has. An escaped `\$(` or backtick does not count as a substitution. It knows `--git-dir <x>` and `--work-tree <x>`. A backslash line break counts as space.
 - **Facts**: replayed on the 29,136 saved commands, of which 4,281 have the word commit. Both versions find 2,337 commits. The changed one drops 2, both Python text in `python3 -c "..."` with no commit in it. No command that the old parser can read has a commit for the new finder and none for the old one. No command took longer than 0.01 seconds.
 - **Not covered**: 261 saved commands that the old parser cannot read have no judge, so SC-003 was read by hand only for the differences.
+- **Changed by the second review of PR #195** (S35): the finder searches only the text that the shell runs. Compared with a real Bash parser (`live.py replay`, tree-sitter-bash, 2026-12-28): 29,136 commands, 2,338 with a commit, 0 different. The finder before it missed one of them: a commit behind a `"$(...)"` with a quote mark in it. This also covers the 261 commands that had no judge. Bad input of 12 to 60 KB takes at most 0.25 seconds.
 - **Rejected**: `shlex` with punctuation characters to find the end of the commit. It reads a quoted `;` in a message as the end, so an AI line behind it would pass. The end is searched in the hidden text instead.
 
 ## R2. Messages that name `--no-verify`
 
-- **Fact, live**: `git commit -m "docs: explain --no-verify here"`, `git commit -m 'use sort -n'` and `git log --grep=' --no-verify'` are refused. So is each message with ` --no-verify`, ` -n -`, or ` -n` at the end.
+- **Fact, live**: `git commit -m "docs: explain --no-verify here"`, `git commit -m 'use sort -n'` and `git log --grep=' --no-verify'` are refused. So is each message with ` --no-verify` or ` -n `, or with ` -n` at the end (S36).
 - **Fact**: 0 of the 29,136 saved commands have such a message.
 - **Decision**: accepted, and README says so (S14).
 
