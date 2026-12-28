@@ -193,8 +193,9 @@ def judge(command, hidden, commits, data):
                  if v in ("auto", "ask", "deny")), "ask")
     if "branch" in guard:
         have = git(["symbolic-ref", "HEAD"], cwd).removeprefix("refs/heads/")
-        if away or have != guard["branch"]:
-            asks.append(f"This worker commits only on its own branch {guard['branch']}. "
+        here, own = (git(["rev-parse", "--absolute-git-dir"], d) for d in (cwd, project))
+        if away or have != guard["branch"] or here != own:
+            asks.append(f"This worker commits only on its own branch {guard['branch']} in its own checkout. "
                         f"In {cwd}, {have or 'no branch'} is checked out."
                         + (" This command can go to another folder or branch." if away else ""))
     if mode == "deny" or mode == "ask" and (away or not granted(cwd, data.get("session_id"))):

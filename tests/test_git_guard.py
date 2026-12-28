@@ -26,7 +26,7 @@ SUBJECT_DENY = re.compile(
     r"refactor, docs, style, test, chore, spec, plan, sync|the subject is \d+ characters, the limit is 72|"
     r"the subject ends with a period)\. Run it again as git commit -m 'type\(scope\): subject' -m 'why' "
     r"\(standard: agents/st-git\.md step 6 in the Stratum plugin\)\.")
-WORKER = "This worker commits only on its own branch x. In <cwd>, {} is checked out."
+WORKER = "This worker commits only on its own branch x in its own checkout. In <cwd>, {} is checked out."
 AWAY = " This command can go to another folder or branch."
 NOTHING = "Nothing is staged in <cwd> yet. Files that this command adds are not listed."
 ASK = ("ask", "git commit (commit: ask)\n" + NOTHING)
@@ -524,6 +524,14 @@ class GitGuardTest(unittest.TestCase):
             wt = os.path.join(base, "w")
             self.git_setup("worktree", "add", "-q", wt, "y")
             self.assertEqual(self.run_guard("git commit -m 'fix: x'", cwd=wt), ("ask", WORKER.format("y")))
+        with self.subTest("GH15 project on x, cwd is another repo on x"):
+            other = self.other_repo()
+            subprocess.run(["git", "-C", other, "symbolic-ref", "HEAD", "refs/heads/x"], check=True)
+            self.assertEqual(self.run_guard("git commit -m 'fix: x'", cwd=other), ("ask", WORKER.format("x")))
+        with self.subTest("GH15 on x, cwd is a subfolder"):
+            deep = os.path.join(self.repo, "deep")
+            os.makedirs(deep)
+            self.assertEqual(self.run_guard("git commit -m 'fix: x'", cwd=deep), (None, ""))
         for command in (f"git -C {wt} commit -m 'fix: x'", f"cd {wt} && git commit -m 'fix: x'",
                         "git switch y && git commit -m 'fix: x'", f"(cd {wt}; git commit -m 'fix: x')",
                         *OTHER_BRANCH):
