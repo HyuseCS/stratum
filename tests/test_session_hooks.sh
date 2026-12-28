@@ -222,6 +222,14 @@ check "SC-005 the start hook runs on startup, resume, clear and compact" 'python
 
 sg4=$(CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$proj" bash "$root/hooks/st-session-start.sh")
 check "SG4 session text has the push rule" 'grep -qF "Push only in three cases" <<<"$sg4" && grep -qF "fixes of that open PR" <<<"$sg4"'
+pushrule="Push only in three cases: to open the PR after the Approve of /stratum:st-pr, for fixes of that open PR, and when the user asks."
+mkdir -p "$proj/sub" "$nost/sub"
+sg4s=$(CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$proj/sub" bash "$root/hooks/st-session-start.sh")
+sg4n=$(CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$nost" bash "$root/hooks/st-session-start.sh")
+sg4ns=$(CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$nost/sub" bash "$root/hooks/st-session-start.sh")
+check "SG4 subfolder session: only the push rule line, no label rule" '[ "$sg4s" = "Stratum rule: $pushrule" ]'
+check "SG4 repo without .stratum: no push rule and no label rule, also in a subfolder" '! grep -qE "Push only|begin every reply" <<<"$sg4n$sg4ns"'
+check "SG4 normal session: the push rule one time, in the label line" '[ "$(grep -oF -- "$pushrule" <<<"$sg4" | wc -l)" = 1 ] && grep -F -- "$pushrule" <<<"$sg4" | grep -qF "begin every reply with the label"'
 check "SG4 session text has no cannot parse" '! grep -qF "cannot parse" <<<"$sg4"'
 
 big="$tmp/big"

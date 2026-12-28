@@ -118,7 +118,7 @@ A session or a worker opens its PR and pushes its review fixes without a key fro
 
 ### Functional Requirements
 
-The rules and the hook stop the mistakes of an agent that writes a command in a usual way. A rare spelling that gets past them is a known gap (`plan.md`, S23), not a fault to fix with one more condition: such conditions are what made the old parser fail (issue #187).
+The rules and the hook stop the mistakes of an agent that writes a command in a usual way. A rare spelling that gets past them is a known gap (S23), not a fault to fix with one more condition: such conditions are what made the old parser fail (issue #187). Rare means that none of the 29,136 saved commands has it, and `plan.md` then names it. A form that one of them has and that gets past is a fault, except a command behind another program, such as `bash -c`, `xargs` or a script: no rule can see that.
 
 **The rules (D29, D31, D32)**
 
@@ -158,7 +158,7 @@ The rules and the hook stop the mistakes of an agent that writes a command in a 
 - **FR-014**: A commit message with a `Co-Authored-By:` line or a "Generated with/by Claude or Anthropic" line MUST be refused, also as `--trailer`. The text of a `-F <file>` message is not read, as today. In a project with `.stratum/commit-standard`, a subject that is not in the standard form MUST be refused.
 - **FR-015**: A commit call with a heredoc, a backtick, `$(...)`, `<(...)`, a backslash line break or quotes that cannot be read MUST be refused with the form to use. It MUST NOT ask the user.
 - **FR-016**: A commit by a Stratum subagent other than `st-git` MUST be refused.
-- **FR-017**: In a worker, a commit while another branch than the worker's own is checked out in the folder of the call MUST ask. So MUST one whose call can go to another folder or branch: it has a `cd` or `pushd` to another folder, the word `checkout`, `GIT_DIR=` or `GIT_WORK_TREE=`, an option in front of the git command, or a git command other than `add`, `commit`, `diff`, `log`, `mv`, `push`, `restore`, `rev-parse`, `rm`, `show` and `status` (S31, S35).
+- **FR-017**: In a worker, a commit while another branch than the worker's own is checked out in the folder of the call, or from a folder outside the worker's own checkout, MUST ask. So MUST one whose call can go to another folder or branch: it has a `cd` or `pushd` to another folder, the word `checkout`, `GIT_DIR=` or `GIT_WORK_TREE=`, an option in front of the git command, or a git command other than `add`, `commit`, `diff`, `log`, `mv`, `push`, `restore`, `rev-parse`, `rm`, `show` and `status` (S31, S35).
 - **FR-018**: `git commit --amend` MUST follow the same checks as each other commit, and no extra question.
 
 **Settings and workers (S5, D32, D33)**
@@ -180,7 +180,7 @@ The rules and the hook stop the mistakes of an agent that writes a command in a 
 - **SC-001**: In live sessions with the plugin and the short list, each command form of FR-001 is refused and each one of FR-002 asks, 100% of the tested forms. The same commands run when the rules are taken out.
 - **SC-002**: In the same live sessions, each of these runs with no Stratum question: the six repro cases of issue #187 (1, 2, 3, 4a, 4b, 4c), a heredoc that only names a push, `git log` with quotes in `$(...)`, `git add ./file`, a plain `git commit` whose message names a push to main, and `git push origin <feature branch>`.
 - **SC-003**: On the 29,136 saved real commands, the guard hook finds a commit in exactly the commands in which a real Bash parser (tree-sitter-bash) finds one, so it stops or asks for no command without a commit. Measured on 2026-12-28: 2,338 commands with a commit, 0 different. The old guard stopped 2,535 with the user's settings.
-- **SC-004**: The guard hook file has fewer than 300 lines (763 before the build, 230 after it) and no code that looks for a risky command in shell text.
+- **SC-004**: The guard hook file has fewer than 300 lines (763 before the build, 231 after it) and no code that looks for a risky command in shell text.
 - **SC-005**: A project that updates the plugin and does nothing else sees the session start line each time a session starts, resumes, or goes on after `/clear` or a compaction, until the rules are in place. A forked session and one that already runs at the update do not show it.
 - **SC-006**: `/stratum:st-update` run two times in a row changes files only the first time.
 
