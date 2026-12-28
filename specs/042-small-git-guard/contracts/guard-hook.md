@@ -71,7 +71,7 @@ def scan(text):
 
 > Commit form denied: a commit with a heredoc, <<, a backtick, $(, <(, a backslash line break or an open quote cannot be checked. Run it again as git commit -m 'subject' -m 'body': single quotes, and no <<, backticks, $(, <( or backslash line breaks anywhere in the command, not even in the message. Write an apostrophe as '\''.
 
-`COMMIT_DENY` in `tests/test_approve_hook.py` and in `tests/test_git_guard.py` is the same text. The start `Commit form denied:` stays, because `agents/st-git.md` and `skills/st/commit.md` look for it.
+`FORM_DENY` in `tests/test_approve_hook.py` and in `tests/test_git_guard.py` is the same text. The start `Commit form denied:` stays, because `agents/st-git.md` and `skills/st/commit.md` look for it.
 
 Worker, `<have>` is `no branch` with a detached HEAD, and the last sentence is there only when the call can go away:
 

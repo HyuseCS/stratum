@@ -42,7 +42,7 @@ Make a git repo with one commit and with this `.stratum/git-guard.json`: `{"comm
 | 1 | Say hello | Claude tells you that git rules are missing, that `reset_hard` has no effect now, and to run `/stratum:st-update` |
 | 2 | Run `/stratum:st-update`, and answer no at its questions | No file changed (`git status`) |
 | 3 | Run it again: keep the old value, project file. Answer yes when it asks to change `.stratum/git-guard.json` | `.claude/settings.json` and `.claude/settings.local.json` have the rules, also two for `git reset --hard`. `.stratum/git-guard.json` is `{"commit": "ask"}` |
-| 4 | Run it again | It says that the git rules are current. No file changed |
+| 4 | Run it again, and answer no at its question | Its table has no `git-rules` row and no `git-old` row. No file changed |
 | 5 | Start a new session | The line is gone |
 | 6 | Ask Claude to run `git add -A` | Refused |
 | 7 | Ask Claude to run `git push origin main` | A question. Answer no |

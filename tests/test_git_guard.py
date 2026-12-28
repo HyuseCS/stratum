@@ -122,6 +122,8 @@ NO_COMMIT = ISSUE_187 + [
     "git push -u origin main", "git push origin main --dry-run", "git push", "git push origin",
     "git push origin HEAD", "git push origin -q", "git push --quiet", "git push -v", "git push -u",
     "git push --follow-tags", "git push origin @", "git push --all", "git push --tags", "git push backup",
+    "git push origin HEAD feat-x", "git push -q", "git push -u origin HEAD", "git push --follow-tags -q",
+    "git push origin master",
     'git push origin "$(git branch --show-current)"', "git push origin $BRANCH", "git push origin v1.0.0",
     "git reset --hard", "git rebase main", "cat <<'EOF' > notes.md\ngit push --force origin main\nEOF",
     "cat > a.md <<'EOF'\ngit commit -m x\nEOF", "cat > a.md <<EOF\ngit commit -m x\nEOF",
