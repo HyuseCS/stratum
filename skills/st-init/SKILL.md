@@ -6,7 +6,9 @@ description: "Set up Stratum in a project: .stratum data files, specs folder, AG
 # /stratum:st-init
 
 Plugin root is two levels up from this skill's base directory. Run in the project root. Never
-overwrite an existing file; report it and move on.
+overwrite an existing file; report it and move on. Before step 1, note the output of
+`git status --porcelain --ignored --untracked-files=all -- .stratum .claude/settings.json .gitignore AGENTS.md CLAUDE.md`:
+step 13 needs it.
 
 1. **Data files.** Create `.stratum/` and `specs/`. Write `.stratum/state.json` as
    `{"feature_directory": null, "phase": null, "lane": null}`.
@@ -26,7 +28,7 @@ overwrite an existing file; report it and move on.
    not in the two lists too: those for another remote or another default branch. A rule with
    `git -* ` is the same as the one with `git `. The project file gets each rule that it lacks, also
    one that only the local or user settings have now: so name each remote of `git remote` other than
-   `origin`. Then ask one question, where the rules go: the project file
+   `origin`, and the default branch when it is not `main` or `master`. Then ask one question, where the rules go: the project file
    (`.claude/settings.json`, recommended: the whole team, through git),
    only this machine (`.claude/settings.local.json`: all worktrees, and sessions that start in a
    subfolder), or no? No: write nothing. When `git check-ignore .claude/settings.json` prints the
@@ -38,9 +40,10 @@ overwrite an existing file; report it and move on.
    In a git submodule and in a worktree of a bare repo `/stratum:st-update` refuses to run: there,
    ask the question on the old values of its step 3 yourself (keep them as built-in rules, or the
    short list), and for "keep" put `keep` at the end of the `add`, also when no rule is missing
-   (then ask first where the rules go).
+   (then ask first where the rules go), and after a project file run `add '<project root>' local keep` too:
+   say so in the question.
    Then take the old keys out of `.stratum/git-guard.json` as its step 6 says, for "keep" only when
-   that `add` printed `changed` or `same`.
+   an `add` ran and each one printed `changed` or `same`.
 4. **Models.** If `.stratum/models.json` exists, skip this step and change nothing. Else ask one
    question: "Change the model or effort for any agent?" (default no).
    No: write no `.stratum/models.json`; every agent keeps the model and effort of its agent file.
@@ -111,5 +114,5 @@ overwrite an existing file; report it and move on.
 13. **Report** in one block: files created, files skipped because they existed, what the user
    still needs to do. Commit only the created or changed project files (`.stratum/state.json`,
    `.stratum/constitution.md`, `.stratum/review-limit`, `.stratum/advisor.json`, `.stratum/git-instructions-kept`, `.stratum/commit-standard`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`),
-   through the commit guard. First look at `git diff HEAD -- <file>` and at each file that git did
-   not know before: a file that holds a change st-init did not make is not committed, name it in the report. End the commit with `-- <paths>`, so files the user staged before stay out of it. When `.stratum/commit-standard` exists, the commit subject is `chore(stratum): set up Stratum`.
+   through the commit guard. One of these files that the `git status` from before step 1 names is not
+   committed. When st-init changed it, name it in the report, and say that the user commits it, because the team does not get its rules and lines before that. End the commit with `-- <paths>`, so files the user staged before stay out of it. When `.stratum/commit-standard` exists, the commit subject is `chore(stratum): set up Stratum`.
