@@ -87,8 +87,8 @@ F1. <file:line> <finding> -> <fix or decision needed>
 - Edit anything except the `## Validate` section of `plan.md`.
 - Install packages, run migrations, or change config.
 - Write or change a file through Bash (a heredoc, or an echo or printf redirect). Use the Write
-  or Edit tool. The git guard reads Bash text and stops on git words it cannot parse.
-- Run `git add` or `git commit`.
+  or Edit tool.
+- Run `git add`, `git commit` or `git push`.
 
 ## Report
 

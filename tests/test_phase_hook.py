@@ -813,6 +813,18 @@ class PhaseHookTest(unittest.TestCase):
             os.remove(guard)
             self.assertNotIn(note, self.submit("hello"))
 
+    def test_ph1_commit_mode_note_reads_the_project(self):
+        main, linked = self.make_worktree()
+        note = "Stratum: commit mode is auto."
+        guard = os.path.join(main, ".stratum", "git-guard.json")
+        self.put(guard, commit="ask")
+        self.env = {"CLAUDE_PROJECT_DIR": main, "CLAUDE_PLUGIN_OPTION_COMMIT": "auto"}
+        with self.subTest("PH1 project asks, linked worktree has no guard file"):
+            self.assertNotIn(note, self.send("UserPromptSubmit", linked, prompt="hello"))
+        with self.subTest("PH1 control: no guard file in the project, option auto"):
+            os.remove(guard)
+            self.assertIn(note, self.send("UserPromptSubmit", main, prompt="hello"))
+
     def test_grant_bad_files(self):
         """G11 broken record and stamp files"""
         line = "/stratum:st #160 auto gates commit auto"

@@ -16,13 +16,14 @@ block. Change nothing.
    look mode, "you OK the screen" in the custom mode, "you OK the commit" in the autonomous mode.
    The saved state does not hold the mode, so when this session did not run the Design lane,
    show all three gates, each with its mode.
-3. **Git guard:** for each of `commit`, `worktree_remove`, `worktree_prune`, `branch_delete`,
-   `reset_hard`, `clean`, `discard`, `force_push`, `push`: the value in `<project>/.stratum/git-guard.json`,
+3. **Git guard:** the commit setting: the value of `commit` in `<project>/.stratum/git-guard.json`,
    else the option under the `stratum@...` key of `pluginConfigs` in `~/.claude/settings.json`,
-   else `ask`. For `push` only: a linked worktree with no guard file uses the main checkout's guard
-   file before the option, and a broken guard file or a value other than `auto` means `ask`.
-   Show each mode and where it comes from (repo file, main checkout's file, global option, default).
-   Change the repo file by hand, the global ones in `/config` or `/plugin config`.
+   else `ask`. Show it and where it comes from (repo file, global option, default).
+   Change the repo file by hand, the global one in `/config` or `/plugin config`.
+   Then the git rules: run `python3 <plugin root>/scripts/st-rules.py show '<folder>'`, with the folder where
+   this session started: a session in a subfolder does not load the project file of the top. Each `deny`
+   or `ask` line is a missing rule: show how many. Each `old` line is a stricter old value with no
+   effect now: show it. It fails: say that the check failed. No line: say the rules are complete.
 4. **Tools:** check each and name any missing or too old: `git`, `python3`, `node`, `bunx`
    (statusline), `herdr` and `jq` (optional, for `st-herdr-workspace` and `st-worker`), `graphify --version` (needs 0.9.74 or later for Dart), and whether the graphify
    post-commit hook is installed (`graphify hook status`). For graphify too old or missing, give

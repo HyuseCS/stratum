@@ -10,6 +10,21 @@ if [ -n "$main" ] && [ "$main" != "$top" ] && [ -d "$main/.stratum" ]; then
   done
 fi
 
+limit=
+command -v timeout >/dev/null && limit="timeout 5" # ponytail: no limit where timeout is missing (macOS), add one if a check hangs there
+rules=$($limit python3 -I "$plugin/scripts/st-rules.py" check "$project" 2>/dev/null) || rules="Stratum git rules: the check failed. Tell the user this in your next reply."
+[ -z "$rules" ] || printf '%s\n' "$rules"
+push="Push only in three cases: to open the PR after the Approve of /stratum:st-pr, for fixes of that open PR, and when the user asks."
+if [ -d "$project/.stratum" ]; then
+  subj=
+  [ -e "$project/.stratum/commit-standard" ] && subj="Write the subject as type(scope): what, like fix(019): handle empty list. "
+  label=Orchestrator
+  [ -f "$project/.stratum/worker" ] && label=Worker
+  echo "Stratum rule: begin every reply with the label [$label]. A Stratum hook line on a prompt can name a different label for that reply; use that one instead. Write and change files with the Write or Edit tool, never with a Bash heredoc, echo or printf redirect. $push Commit with git commit -m 'subject' -m 'body': single quotes, no heredoc, no backticks and no \$(. The git guard denies other forms. ${subj}Add no Co-Authored-By line. Full standard: $plugin/agents/st-git.md step 6. Set each Agent call's description to only the task, like \"US1 review\" or \"T004 test\". The panel already shows the agent's name and the reply label shows the lane. When you relay a subagent's report, keep its [tag]. When the user asks to run a skill in the background, read $plugin/skills/st/background.md first. When the user ends the session or says they will continue later, run /stratum:st-handoff in the main session before the last reply. Do not use auto-memory in place of it."
+elif [ -n "$top" ] && [ -d "$top/.stratum" ]; then
+  echo "Stratum rule: $push"
+fi
+
 handoff=$project/.stratum/handoff.md
 if [ -f "$handoff" ]; then
   echo "# Session handoff"
@@ -29,12 +44,5 @@ if [ -f "$handoff" ]; then
   else
     echo "Stratum rule: in the first reply of a new session, right after the reply label, show the user a summary of this handoff in at most 3 lines: what was done, where the work stands, the next step. Do not show it again after a compaction."
   fi
-fi
-if [ -d "$project/.stratum" ]; then
-  subj=
-  [ -e "$project/.stratum/commit-standard" ] && subj="Write the subject as type(scope): what, like fix(019): handle empty list. "
-  label=Orchestrator
-  [ -f "$project/.stratum/worker" ] && label=Worker
-  echo "Stratum rule: begin every reply with the label [$label]. A Stratum hook line on a prompt can name a different label for that reply; use that one instead. Write and change files with the Write or Edit tool, never with a Bash heredoc, echo or printf redirect. The git guard reads Bash text and stops on git words it cannot parse. Commit with git commit -m 'subject' -m 'body': single quotes, no heredoc, no backticks and no \$(. The git guard denies other forms. ${subj}Add no Co-Authored-By line. Full standard: $plugin/agents/st-git.md step 6. Set each Agent call's description to only the task, like \"US1 review\" or \"T004 test\". The panel already shows the agent's name and the reply label shows the lane. When you relay a subagent's report, keep its [tag]. When the user asks to run a skill in the background, read $plugin/skills/st/background.md first. When the user ends the session or says they will continue later, run /stratum:st-handoff in the main session before the last reply. Do not use auto-memory in place of it."
 fi
 exit 0

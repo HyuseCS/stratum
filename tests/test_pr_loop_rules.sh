@@ -244,7 +244,6 @@ LT100	pin	skills/st-pr/loop.md	a yes puts them back
 LT103	pin	skills/st-pr/loop.md	the severity that you find
 LT104	pin	skills/st-pr/loop.md	stops with no conflict
 LT101	pin	skills/st-pr/SKILL.md	note HEAD
-LT102	pin	README.md	behind a program that it does not know
 LT81	pin	skills/st-pr/loop.md	The "go on" alone is
 LT81	pin	skills/st-pr/loop.md	counts for this commit only
 LT81	gone	skills/st-pr/loop.md	name all test checks again
@@ -260,7 +259,6 @@ LT38	pin	skills/st-pr/SKILL.md	marking the PR ready when
 LT38	pin	skills/st-pr/SKILL.md	a merge of its base
 LT38	gone	skills/st-pr/SKILL.md	The loop never merges."
 LT39	pin	skills/st-pr/SKILL.md	st-pr-loop.sh show
-LT39	pin	skills/st-pr/SKILL.md	the prompts they still cause
 LT107	pin	skills/st-pr/SKILL.md	is not the HEAD at
 LT107	pin	skills/st-pr/SKILL.md	not what the gate showed
 LT107	pin	skills/st-pr/SKILL.md	git push origin <HEAD at the gate>:refs/heads/<branch>
@@ -339,15 +337,11 @@ LT55	pin	skills/st-worker/SKILL.md	nobody watches the PR any
 LT56	kept	skills/st-worker/SKILL.md	never push,
 LT57	pin	agents/st-monitor.md	a question of the st-pr
 LT57	pin	specs/022-worker-monitors/contracts/monitor-agent.md	a question of the st-pr
-LT58	pin	skills/st-init/SKILL.md	all nine keys
-LT58	pin	skills/st-init/SKILL.md	also with no PR
 LT59	pin	skills/st-init/SKILL.md	st-pr-loop.sh limit <answer>
 LT59	pin	skills/st-init/SKILL.md	reviews may one PR get
 LT60	step13	skills/st-init/SKILL.md	.stratum/review-limit
 LT61	pin	skills/st-model/SKILL.md	## Target `reviews`
 LT61	pin	skills/st-model/SKILL.md	st-pr-loop.sh limit <n>
-LT62	pin	skills/st-status/SKILL.md	`force_push`, `push`:
-LT63	pin	skills/st/SKILL.md	the fix pushes of its
 LT64	pin	skills/st/SKILL.md	open and the head commit
 LT64	gone	skills/st/SKILL.md	still open and ask again
 LT64	pin	skills/st/SKILL.md	gh pr merge <n> --merge --match-head-commit <sha>
@@ -360,36 +354,22 @@ LT67	pin	README.md	again on each commit that needs it
 LT68	pin	README.md	├── review-limit         reviews per PR before the loop asks (committed)
 LT69	pin	README.md	except in the st-pr loop, which has its own limit
 LT70	pin	README.md	the brief to OpenAI at each review, and the diff to CodeRabbit one time
-LT71	pin	README.md	and the own-branch push of a normal session with the `push` mode `auto`.
-LT72	pin	README.md	`push` (`auto` or `ask`)
-LT72	pin	README.md	asks nothing for `git push origin <branch>` or `git push -u origin <branch>`
-LT72	pin	README.md	it is not `main`, `master` or the branch `origin/HEAD` points to
-LT72	pin	README.md	in a linked worktree with no guard file the main checkout's, then the plugin option
 LT73	pin	README.md	The order: draft, CI, ready, review and fix, "safe to merge", watch.
 LT73	pin	README.md	asks you at the limit in `.stratum/review-limit` (default 5)
 LT73	pin	README.md	The loop never merges.
-LT96	pin	README.md	changes what the push sends, or which program runs for it.
-LT96	pin	README.md	It does not check `pushurl`, `insteadOf`, `pushInsteadOf` or a `pre-push` hook: these are your own settings.
-LT96	gone	README.md	changes what the push sends or where it goes
 LT97	pin	README.md	the PR path runs the tests of its own fixes, and `st-review` runs the tests of the changed files
 LT97	gone	README.md	runs only the tests of its own fixes
 LT74	pin	DESIGN.md	fixes CI, reviews and fixes it, and watches it until you merge
 LT74	pin	DESIGN.md	An Approve at `st-pr` is that word for its loop
 LT75	pin	DESIGN.md	| `.stratum/review-limit` | own | Committed, so each checkout has it. The main checkout's file is its second place (`st-pr-loop.sh`). |
 LT75	pin	DESIGN.md	`st-pr-loop.sh` keeps each PR's record in `pr/`
-LT76	pin	DESIGN.md	`push` is a ninth option with two values
-LT76	pin	DESIGN.md	A push asks, except the own-branch push of a session with `push` `auto` or of a `--push` worker.
-LT76	pin	DESIGN.md	`rebase` and `commit --amend` always ask
 LT77	pin	docs/commands.md	The `st-pr` loop runs its reviews through it.
 LT77	pin	docs/commands.md	`st-model reviews <n>`
 LT77	pin	docs/commands.md	fix CI, review and fix it, and watch it until you merge
 LT78	pin	docs/workflow-architecture.svg	>Fix CI, review, fix<
 LT78	pin	docs/workflow-architecture.svg	watches the PR until you merge it
-LT84	pin	README.md	A linked worktree with no `git-guard.json` takes only its push mode from the main checkout's file.
-LT84	pin	README.md	Its other guard modes come from the plugin options.
 LT85	pin	README.md	When Claude itself would write `.stratum/git-guard.json` in a normal session, you are asked first.
 LT85	pin	README.md	`sed -n`, `rg` and `test -f`
-LT86	pin	DESIGN.md	| `.stratum/git-guard.json` | own | `st-worker.sh start` writes each worker's own. The push mode also has the main checkout's file as its second place. |
 LT87	pin	README.md	asks for the advisor mode and the review limit
 C6.6	gone	DESIGN.md	a draft that becomes ready when CI passes
 C6.6	gone	docs/commands.md	; ready when CI passes
@@ -398,17 +378,9 @@ C6.6	gone	docs/workflow-architecture.svg	Check CI if configured
 C6.6	gone	README.md	use the plugin defaults, as with `git-guard.json`
 C6.6	gone	DESIGN.md	| `.stratum/git-guard.json` | own | `st-worker.sh start` writes each worker's own. |
 LT88	pin	docs/harness/model/hooks.c4	Denies worker access to the approve and autonomous folders, and asks before Claude writes a guard file. In an autonomous run it asks the orchestrator for the worker test command, an edit or a commit.
-LT89	pin	docs/harness/model/hooks.c4	Reads each Bash command and asks or denies commits, pushes (mode push: auto or ask) and destructive git by the git guard modes. It asks no question for the own-branch push of a --push worker.
 LT90	pin	docs/harness/model/hooks.c4	'deny for locked paths, ask for a guard file write, allow after an ok answer'
-LT90	pin	docs/harness/model/hooks.c4	'commit and push mode, destructive git modes and guarded branch'
 LT91	pin	docs/harness/model/skills-tools.c4	'review point, base and optional plan file or PR brief'
 LT91	pin	docs/harness/model/skills-tools.c4	skills.st-advisor -[starts]-> agents.st-review 'PR brief when Codex is off or not found'
-LT92	pin	docs/harness/atlas/data.mjs	Two pushes can pass with no question
-LT92	pin	docs/harness/atlas/data.mjs	own feature branch when you set the push mode to auto
-LT92	pin	docs/harness/atlas/data.mjs	commit and push mode, destructive git modes and guarded branch
-LT92	pin	docs/harness/atlas/SYSTEM.md	Two pushes can pass with no question
-LT92	pin	docs/harness/atlas/SYSTEM.md	own feature branch when you set the push mode to auto
-LT92	pin	docs/harness/atlas/SYSTEM.md	commit and push mode, destructive git modes and guarded branch
 C6.7	gone	docs/harness/model/hooks.c4	In an autonomous run it writes a request only for
 C6.7	gone	docs/harness/model/hooks.c4	'commit mode, destructive git modes and guarded branch'
 C6.7	gone	docs/harness/model/hooks.c4	'deny for locked paths, allow after an ok answer'
@@ -429,6 +401,62 @@ LT117	pin	skills/st-advisor/SKILL.md	start a new one in
 LT118	pin	skills/st-pr/loop.md	whose commit is not in
 LT118	pin	skills/st-pr/loop.md	no reviewer reports it
 LT117	pin	agents/st-review.md	the records there hold earlier
+GT1	pin	skills/st/SKILL.md	Push only in three cases
+GT1	pin	skills/st/SKILL.md	fixes of that open PR
+GT1	gone	skills/st/SKILL.md	counts as that word
+GT2	pin	skills/st-init/SKILL.md	st-rules.py show
+GT2	pin	skills/st-init/SKILL.md	only this machine
+GT2	gone	skills/st-init/SKILL.md	all nine keys
+GT2	gone	skills/st-init/SKILL.md	also with no PR
+GT3	pin	skills/st-status/SKILL.md	st-rules.py show
+GT3	gone	skills/st-status/SKILL.md	worktree_prune
+GT4	pin	skills/st-update/SKILL.md	st-rules.py add
+GT4	pin	skills/st-update/SKILL.md	take the short list
+GT4	pin	skills/st-update/SKILL.md	"Keep" and the project file
+GT5	pin	skills/st-pr/SKILL.md	the prompts it still causes
+GT5	gone	skills/st-pr/SKILL.md	the push mode
+GT6	gone	skills/st-pr/loop.md	lets only this form
+GT7	gone	skills/st-worker/SKILL.md	--push
+GT7	gone	skills/st-worker/SKILL.md	adopted session still asks
+GT8	gone	agents/st-build.md	stops on git words
+GT8	gone	agents/st-close.md	stops on git words
+GT8	gone	agents/st-design.md	stops on git words
+GT8	gone	agents/st-fast.md	stops on git words
+GT8	gone	agents/st-inspect.md	stops on git words
+GT8	gone	agents/st-plan.md	stops on git words
+GT8	gone	agents/st-quick.md	stops on git words
+GT8	gone	agents/st-research.md	stops on git words
+GT8	gone	agents/st-test.md	stops on git words
+GT10	pin	README.md	Claude Code's own permission rules stop the risky git commands
+GT10	pin	README.md	templates/git-rules.json
+GT10	pin	README.md	Known gaps:
+GT10	pin	README.md	Auto mode judges
+GT10	pin	README.md	Plugin options other than commit have no effect
+GT10	gone	README.md	reset_hard
+GT10	gone	README.md	--autonomous --push
+GT10	gone	README.md	cannot parse
+GT10	gone	README.md	changes what the push sends or where it goes
+GT11	pin	README.md	The folder where the session starts counts: a session that starts in a linked worktree does not read the main checkout's git-guard.json.
+GT12	pin	README.md	A push of the worker's own branch runs with no question.
+GT12	gone	README.md	the merge family
+GT13	pin	DESIGN.md	One plugin option: commit
+GT13	pin	DESIGN.md	templates/git-rules.json
+GT13	gone	DESIGN.md	ninth option
+GT13	gone	DESIGN.md	rebase
+GT13	gone	DESIGN.md	--push
+GT14	pin	DESIGN.md	The commit setting of the project, and in a worker its branch.
+GT20	pin	docs/harness/model/hooks.c4	Looks only at commits: the commit setting, the message, Stratum subagents and the branch of a worker.
+GT20	pin	docs/harness/model/hooks.c4	commit setting and worker branch
+GT21	pin	docs/harness/model/scripts.c4	st-rules-py
+GT21	pin	docs/harness/model/data.c4	templates-git-rules-json
+GT22	pin	docs/harness/atlas/data.mjs	Looks only at commits
+GT22	pin	docs/harness/atlas/SYSTEM.md	Looks only at commits
+GT22	gone	docs/harness/atlas/data.mjs	18 shell scripts
+GT22	gone	docs/harness/atlas/SYSTEM.md	18 shell scripts
+GT22	pin	docs/harness/atlas/data.mjs	19 scripts
+GT22	pin	docs/harness/atlas/SYSTEM.md	19 scripts
+GT22	pin	docs/harness/atlas/data.mjs	git-rules.json
+GT22	pin	docs/harness/atlas/SYSTEM.md	git-rules.json
 ROWS
 
 for i in "${!args[@]}"; do

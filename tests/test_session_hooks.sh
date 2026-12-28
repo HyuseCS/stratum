@@ -6,6 +6,13 @@ trap 'rm -rf "$tmp"' EXIT
 fail=0
 check() { if eval "$2"; then echo "ok   $1"; else echo "FAIL $1"; fail=1; fi; }
 
+unset "${!GIT_@}" "${!CLAUDE_PLUGIN_OPTION_@}"
+mkdir -p "$tmp/home" "$tmp/cfg" "$tmp/empty-cfg"
+export HOME="$tmp/home" CLAUDE_CONFIG_DIR="$tmp/cfg" GIT_CONFIG_GLOBAL="$tmp/gitconfig" GIT_CONFIG_SYSTEM="$tmp/gitsystem"
+git init -q -b main "$tmp/scratch"
+python3 -I "$root/scripts/st-rules.py" add "$tmp/scratch" project >/dev/null
+cp "$tmp/scratch/.claude/settings.json" "$tmp/cfg/settings.json"
+
 proj="$tmp/proj"
 mkdir -p "$proj/.stratum"
 git -C "$proj" init -q
@@ -152,13 +159,13 @@ printf '%s\n\n%s\n\n## Later\nLater text keep.\n\n%s\n' "$head165" "$gsec" "$fac
 run165 > "$tmp/l.out"
 check "#165 goal cut stops at the next ## heading: ## Later and its text stay" 'grep -qxF "## Later" "$tmp/l.out" && grep -qF "Later text keep." "$tmp/l.out" && ! grep -qF -- "$goal" "$tmp/l.out" && ! grep -qF "## Goal command" "$tmp/l.out"'
 
-t8165() { run165 > "$tmp/o8.out"; { printf '# Session handoff\n\n'; cat "$g165"; printf '\n%s\n' "$rule165"; } > "$tmp/e8.out"; sed '/^Stratum rule: begin every reply/,$d' "$tmp/o8.out" | cmp -s - "$tmp/e8.out"; }
+t8165() { run165 > "$tmp/o8.out"; { printf '# Session handoff\n\n'; cat "$g165"; printf '\n%s\n' "$rule165"; } > "$tmp/e8.out"; sed '1{/^Stratum rule: begin every reply/d}' "$tmp/o8.out" | cmp -s - "$tmp/e8.out"; }
 printf '%s\n' "$head165" > "$g165"
-check "#165 no section, file ends in a newline: bytes before the label rule as today" t8165
+check "#165 no section, file ends in a newline: bytes after the label rule as today" t8165
 printf '%s' "$head165" > "$g165"
-check "#165 no section, file ends with no newline: bytes before the label rule as today" t8165
+check "#165 no section, file ends with no newline: bytes after the label rule as today" t8165
 printf '%s\n\n%s\n' "$head165" "$facts" > "$g165"
-check "#165 no section, file ends in a facts block: bytes before the label rule as today" t8165
+check "#165 no section, file ends in a facts block: bytes after the label rule as today" t8165
 
 printf '%s\n\n%s\n' "$head165" "$facts" > "$g165"
 run165 > "$tmp/n0.out"
@@ -182,5 +189,56 @@ printf '%s\n\n%s\n\n%s\n' "$head165" "$gsec" "$facts" > "$g165"
 CLAUDE_PROJECT_DIR="$f165" bash "$root/hooks/st-handoff-facts.sh" >/dev/null 2>&1 </dev/null; rc=$?
 hash165=$(git -C "$f165" rev-parse --short HEAD)
 check "#165 facts run keeps the goal heading and line, and the facts are new" '[ "$rc" = 0 ] && grep -qxF "## Goal command" "$g165" && grep -qxF -- "$goal" "$g165" && ! grep -qF "abc1234" "$g165" && ! grep -qF "dirty.txt" "$g165" && [ "$(grep -cxF -- "<!-- st-facts:start -->" "$g165")" = 1 ] && [ "$(grep -cxF -- "<!-- st-facts:end -->" "$g165")" = 1 ] && [ -n "$hash165" ] && grep -qF -- "$hash165" "$g165"'
+
+nost="$tmp/nost"
+git init -q -b main "$nost"
+sg1=$(CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$proj" bash "$root/hooks/st-session-start.sh")
+sg1n=$(CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$nost" bash "$root/hooks/st-session-start.sh")
+check "SG1 with .stratum: the first line is the check line" '[[ "$(head -n1 <<<"$sg1")" == "Stratum git rules: 81 rules"* ]]'
+check "SG1 with .stratum: the line names st-update" '[[ "$(head -n1 <<<"$sg1")" == *"/stratum:st-update solves it." ]]'
+check "SG1 without .stratum: the first line is the check line" '[[ "$(head -n1 <<<"$sg1n")" == "Stratum git rules: 81 rules"* ]]'
+check "SG1 without .stratum: the line names st-init" '[[ "$(head -n1 <<<"$sg1n")" == *"/stratum:st-init solves it." ]]'
+
+pc="$tmp/pcopy"
+mkdir -p "$pc"
+cp -R "$root/hooks" "$root/scripts" "$pc/"
+rm "$pc/scripts/st-rules.py"
+sg2=$(CLAUDE_PLUGIN_ROOT="$pc" CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$proj" bash "$pc/hooks/st-session-start.sh" 2>/dev/null); sg2rc=$?
+check "SG2 without st-rules.py: the line the check failed" 'grep -qF "Stratum git rules: the check failed. Tell the user this in your next reply." <<<"$sg2"'
+check "SG2 without st-rules.py: the hook exits 0" '[ "$sg2rc" = 0 ]'
+
+sg3=$(CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$proj" bash "$root/hooks/st-session-start.sh")
+sg3n=$(CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$noproj" bash "$root/hooks/st-session-start.sh")
+check "SG3 complete rules: no git rules line" '! grep -qF "Stratum git rules" <<<"$sg3"'
+check "SG3 no git repo: no git rules line" '! grep -qF "Stratum git rules" <<<"$sg3n"'
+
+starts='import json, re, sys
+groups = [g for g in json.load(open(sys.argv[1]))["hooks"]["SessionStart"]
+          if any("/hooks/st-session-start.sh" in h["command"] for h in g["hooks"])]
+missing = [s for s in ("startup", "resume", "clear", "compact")
+           if not any(re.fullmatch(g.get("matcher") or ".*", s) for g in groups)]
+sys.exit(bool(missing))'
+check "SC-005 the start hook runs on startup, resume, clear and compact" 'python3 -c "$starts" "$root/hooks/commands.json"'
+
+sg4=$(CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$proj" bash "$root/hooks/st-session-start.sh")
+check "SG4 session text has the push rule" 'grep -qF "Push only in three cases" <<<"$sg4" && grep -qF "fixes of that open PR" <<<"$sg4"'
+pushrule="Push only in three cases: to open the PR after the Approve of /stratum:st-pr, for fixes of that open PR, and when the user asks."
+mkdir -p "$proj/sub" "$nost/sub"
+sg4s=$(CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$proj/sub" bash "$root/hooks/st-session-start.sh")
+sg4n=$(CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$nost" bash "$root/hooks/st-session-start.sh")
+sg4ns=$(CLAUDE_CONFIG_DIR="$tmp/cfg" CLAUDE_PROJECT_DIR="$nost/sub" bash "$root/hooks/st-session-start.sh")
+check "SG4 subfolder session: only the push rule line, no label rule" '[ "$sg4s" = "Stratum rule: $pushrule" ]'
+check "SG4 repo without .stratum: no push rule and no label rule, also in a subfolder" '! grep -qE "Push only|begin every reply" <<<"$sg4n$sg4ns"'
+check "SG4 normal session: the push rule one time, in the label line" '[ "$(grep -oF -- "$pushrule" <<<"$sg4" | wc -l)" = 1 ] && grep -F -- "$pushrule" <<<"$sg4" | grep -qF "begin every reply with the label"'
+check "SG4 session text has no cannot parse" '! grep -qF "cannot parse" <<<"$sg4"'
+
+big="$tmp/big"
+git init -q -b main "$big"
+mkdir -p "$big/.stratum"
+printf '# Handoff\n\n%s\n' "$(printf '%*s' 11000 '' | tr ' ' h)" > "$big/.stratum/handoff.md"
+sg5=$(CLAUDE_CONFIG_DIR="$tmp/empty-cfg" CLAUDE_PROJECT_DIR="$big" bash "$root/hooks/st-session-start.sh")
+check "SG5 the output is over 10,000 characters" '[ "${#sg5}" -gt 10000 ]'
+check "SG5 the check line is in the first 2,000 characters" '[[ "${sg5:0:2000}" == *"Stratum git rules: "* ]]'
+check "SG5 the push rule and the commit form are in the first 2,000 characters" '[[ "${sg5:0:2000}" == *"Push only in three cases"*"$commitline"* ]]'
 
 exit $fail

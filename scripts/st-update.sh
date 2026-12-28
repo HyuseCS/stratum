@@ -8,7 +8,7 @@ case $1 in
   audit) [ $# -le 2 ] || usage ;;
   plugin) [ $# = 2 ] || usage ;;
   fix) [ $# = 4 ] || { [ $# = 5 ] && [ "$5" = --force ]; } || usage ;;
-  moves) [ $# = 2 ] || usage; set -- "$@" "${0%/*}" ;;
+  moves) [ $# = 2 ] || usage ;;
   *) usage ;;
 esac
 main=
@@ -17,9 +17,9 @@ if [ "$1" = audit ] || [ "$1" = fix ]; then
   main=$(git -C "$folder" worktree list --porcelain 2>/dev/null | sed -n '1s/^worktree //p') || true
   [ -d "${main:=$folder}/.stratum" ] || { echo "Not a Stratum project: $folder. Run /stratum:st-init there." >&2; exit 1; }
 fi
-exec python3 -I - "$cfg" "$main" "$@" <<'PY'
+exec python3 -I - "$cfg" "$main" "$(dirname "$0")" "$@" <<'PY'
 import functools, json, os, re, shlex, shutil, subprocess, sys, tempfile
-cfg, main, cmd, *args = sys.argv[1:]
+cfg, main, here, cmd, *args = sys.argv[1:]
 IGNORE = [".stratum/handoff.md", ".stratum/lessons.md", ".stratum/weather.json", ".stratum/powerline.json",
           ".stratum/git-guard.json", ".stratum/worker", ".stratum/models.json", "graphify-out/",
           "**/.claude/settings.local.json", ".stratum/advisor/", ".stratum/approve/", ".stratum/autonomous/", ".hallmark/",
@@ -39,7 +39,8 @@ if cmd == "items":
               ("figcraft", "skills/st-design/design-tool.md", ".claude/settings.json"),
               *[("file", n, "main checkout") for n in FILES],
               ("models-key", "agents/", ".stratum/models.json"), ("allow", "permissions.allow", ".claude/settings.json"),
-              ("allow", "skills/", ".claude/settings.json"), *[("gone-file", n, "each checkout") for n in GONE]]:
+              ("allow", "skills/", ".claude/settings.json"), ("git-rules", "permissions", ".claude/settings.json"),
+              ("git-old", ".stratum/git-guard.json", "main checkout"), *[("gone-file", n, "each checkout") for n in GONE]]:
         print("\t".join(r))
     sys.exit()
 SAFE = re.compile(r"[A-Za-z0-9_.:@/*()-]+")
@@ -148,7 +149,7 @@ def norm(s):
 if cmd == "moves":
     c = os.path.realpath(args[0])
     try:
-        p = subprocess.run(["bash", f"{args[1]}/st-figcraft.sh", "cli", "info", "--automation-read-root", c,
+        p = subprocess.run(["bash", f"{here}/st-figcraft.sh", "cli", "info", "--automation-read-root", c,
                             f"{c}/design/app.figcraft"], stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
                            stderr=subprocess.STDOUT, text=True, errors="replace", timeout=30)
         rc, out = p.returncode, p.stdout
@@ -382,6 +383,18 @@ for c, branch in cos:
     for n in GONE:
         row(c, "gone-file", n, "discontinued" if os.path.lexists(f"{c}/{n}") else "current", "each checkout")
 
+    if cmd == "audit":
+        p = subprocess.run([sys.executable, "-I", f"{here}/st-rules.py", "show", c], capture_output=True, text=True)
+        lines = p.stdout.splitlines()
+        old = [l[4:] for l in lines if l.startswith("old\t")]
+        lost = len(lines) - len(old)
+        if p.returncode:
+            row(c, "git-rules", "permissions", "invalid", "st-rules.py show failed: " + p.stderr.strip().rpartition("\n")[2])
+        else:
+            row(c, "git-rules", "permissions", "new" if lost else "current", f"{lost} rules missing")
+        if c == main and old:
+            row(c, "git-old", ".stratum/git-guard.json", "outdated", ", ".join(old))
+
     for p, r in subs.get(c, []):
         install(p, r)
         statusline(p, r, only_stratum=True)
@@ -392,22 +405,36 @@ for p, state, detail in tail:
 if cmd == "audit":
     @functools.cache
     def dirty(c, n):
-        p = git("-C", c, "status", "--porcelain", "--", n)
+        p = git("-C", c, "status", "--porcelain", "--untracked-files=all", "--", n)
         if p.returncode:
             return f"git status failed for {n}"
         return f"{n} has uncommitted changes" if p.stdout.strip() else None
 
+    def blocked(f, n):
+        if f in det:
+            return "detached HEAD, no branch to commit on"
+        rp = os.path.relpath(os.path.realpath(f"{f}/{n}"), os.path.realpath(f))
+        return dirty(f, n if rp.split(os.sep)[0] == ".." else rp)
+
     def mark(r):
         f, kind, name, state, detail = r
+        if kind == "git-rules":
+            n = ".claude/settings.json"
+            if git("-C", f, "check-ignore", "-q", "--", n).returncode == 0:
+                why = f"{n} is ignored by git"
+            elif os.path.realpath(f"{f}/{n}") != f"{os.path.realpath(f)}/{n}":
+                why = f"{n} is a link"
+            else:
+                why = None if wt.returncode else blocked(f, n)
+            if not why and load(f"{f}/{n}") is None:
+                why = f"{n} is not a JSON object"
+            return (f, kind, name, state, f"{detail}, only local: {why}" if why else detail)
         n = detail if kind == "allow" else name if kind == "file" else FN.get(kind)
         if wt.returncode or f not in paths or n not in COMMITTED or state in ("invalid", "current"):
             return r
         if kind == "file" and git("-C", f, "check-ignore", "--no-index", "--", n).returncode == 0:
             return r
-        if f in det:
-            return (f, kind, name, "skip", "detached HEAD, no branch to commit on")
-        rp = os.path.relpath(os.path.realpath(f"{f}/{n}"), os.path.realpath(f))
-        d = dirty(f, n if rp.split(os.sep)[0] == ".." else rp)
+        d = blocked(f, n)
         if d:
             return (f, kind, name, "skip", d)
         if kind in ("ignore", "pointer") and name not in [l.strip() for l in (read(f"{f}/{n}") or "").splitlines()]:

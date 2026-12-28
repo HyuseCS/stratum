@@ -134,7 +134,7 @@ This part holds each rule on a merge:
 
 ## Push and ready
 
-- `push`: all fixes of the round are in. One push for the round: run `bash <plugin root>/scripts/st-pr-loop.sh check <n> push`, then the `git push` that it prints, as a Bash command with nothing before or after it. Run it word for word, with no quotes added, because it names the checked commit, and the guard lets only this form go out free.
+- `push`: all fixes of the round are in. One push for the round: run `bash <plugin root>/scripts/st-pr-loop.sh check <n> push`, then the `git push` that it prints, as a Bash command with nothing before or after it. Run it word for word, with no quotes added, because it names the checked commit.
 - After the push of a fix, before you wait for CI, and one time after a compaction, correct the PR text:
   - Read it from GitHub, not from your old file, because the user can have changed it: `gh pr view <n> --json body --jq .body > <scratchpad>/pr-start.md && cp <scratchpad>/pr-start.md <scratchpad>/pr-text.md`.
   - In `pr-text.md`, with the Edit tool, correct or remove only the sentences that this fix made false, and leave each other line as it is. No such sentence: change nothing.

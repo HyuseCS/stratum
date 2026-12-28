@@ -47,11 +47,12 @@ When the user said "build with workers" or named a machine ("US2 on the laptop")
 
 When the project is this session's own repo, run each `[P]` task of a phase in its own subagent
 with `isolation: "worktree"`, all started in one message.
+In a worker session (its `.stratum/git-guard.json` has a `branch`), start none of them: run the `[P]` tasks one after another in the worker's own checkout, because each commit in another worktree asks the user.
 The worktree can start from `main`, not the feature branch. Before a `[P]` task runs in a worktree, check `git -C <worktree> merge-base --is-ancestor <feature branch HEAD> HEAD`. If it fails, run the task in the feature checkout.
 User stories that tasks.md says share no files run at the same time.
 Each runs the per-task steps in its worktree, except step 4: a subagent whose test is still red after 2 tries stops and reports both failures.
 A subagent whose test is green commits its own task there (step 5). After a debug try, resume it with SendMessage for that commit, and commit `<feature dir>/advisor.md` in the main checkout yourself if it changed.
-Start it as `general-purpose`: the git guard denies a commit from a Stratum agent.
+Start it as `general-purpose`: the git guard denies a commit from a Stratum agent. Its brief says: push nothing.
 Then check each branch (tests green, no added comments) and merge it into the feature branch yourself. Then follow the "After a merge" rule of `<plugin root>/skills/st/SKILL.md`, with the feature branch as the base.
 Never delete a remote branch: the user does that. If the project is another repo, run `[P]` tasks one after another.
 

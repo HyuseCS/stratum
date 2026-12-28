@@ -391,7 +391,8 @@ def main():
         label = f"[{state['skill']}]"
     if prompt and label:
         notes.insert(0, f"Start your reply with {label}.")
-    mode = (load(os.path.join(d, ".stratum", "git-guard.json")) or {}).get("commit")
+    project = root(os.environ.get("CLAUDE_PROJECT_DIR") or d)
+    mode = (load(os.path.join(project, ".stratum", "git-guard.json")) or {}).get("commit")
     if mode not in ("auto", "ask", "deny"):
         mode = os.environ.get("CLAUDE_PLUGIN_OPTION_COMMIT", "").strip()
     on = gates_on(rec, state, sid)

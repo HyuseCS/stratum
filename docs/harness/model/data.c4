@@ -55,7 +55,7 @@ model {
       }
     }
     git-guard-json = datafile '.stratum/git-guard.json' {
-      summary 'The git guard mode for commit and each risky git command. st-init and st-worker.sh write it, st-git-guard.py reads it.'
+      summary 'The commit setting of the project, and in a worker its branch. st-init and st-worker.sh write it, st-git-guard.py reads it.'
       metadata {
         data '.stratum/git-guard.json'
       }
@@ -265,13 +265,13 @@ model {
       }
     }
     claude-settings-json = datafile '.claude/settings.json' {
-      summary 'The committed project Claude Code settings: plugins turned off and tools allowed. st-init merges its keys and st-update checks them.'
+      summary 'The committed project Claude Code settings: plugins turned off, tools allowed and git rules. st-init merges its keys and st-update checks them.'
       metadata {
         data '.claude/settings.json'
       }
     }
     claude-settings-local-json = datafile '.claude/settings.local.json' {
-      summary 'The machine-only project settings with the statusline command and plugin path. st-init writes it and it is not committed.'
+      summary 'The machine-only project settings with the statusline command and plugin path, and the git rules when the user picks this machine. st-init writes it and it is not committed.'
       metadata {
         data '.claude/settings.local.json'
       }
@@ -375,6 +375,12 @@ model {
         path 'templates/constitution.md'
       }
     }
+    templates-git-rules-json = pluginfile 'templates/git-rules.json' {
+      summary 'The short list: the git commands that Claude Code refuses or asks about, and the rules for each old guard setting. st-rules.py reads it.'
+      metadata {
+        path 'templates/git-rules.json'
+      }
+    }
     templates-models-json = pluginfile 'templates/models.json' {
       summary 'The preset agent model and effort file. st-init starts from it only when the user asks for a change, and /st-model copies it when .stratum/models.json is missing.'
       metadata {
@@ -406,7 +412,7 @@ model {
       }
     }
     claude-plugin-plugin-json = pluginfile '.claude-plugin/plugin.json' {
-      summary 'The plugin manifest: name, version, hook file, the figcraft MCP server and the git guard options.'
+      summary 'The plugin manifest: name, version, hook file, the figcraft MCP server and the commit option.'
       metadata {
         path '.claude-plugin/plugin.json'
       }
@@ -490,17 +496,17 @@ model {
 
   user -[writes]-> stratum.worker-setup-sh 'setup commands for a new worker worktree'
   user -[writes]-> stratum.advisor-json 'advisor mode'
-  user -[writes]-> stratum.git-guard-json 'git guard modes'
+  user -[writes]-> stratum.git-guard-json 'commit setting'
   user -[writes]-> stratum.models-json 'agent model and effort'
   user -[writes]-> stratum.powerline-json 'custom colors'
   user -[reads]-> plugin.templates 'template to copy'
   user -[writes]-> stratum.templates 'project copy of a template'
-  claude -[reads]-> plugin.claude-plugin-plugin-json 'hook file, figcraft MCP server and git guard options'
+  claude -[reads]-> plugin.claude-plugin-plugin-json 'hook file, figcraft MCP server and commit option'
   claude -[reads]-> project.claude-md 'AGENTS.md and constitution imports'
   claude -[reads]-> project.agents-md 'project instructions'
   claude -[reads]-> stratum.constitution-md 'project rules'
-  claude -[reads]-> project.claude-settings-json 'plugins turned off and allowed tools'
-  claude -[reads]-> project.claude-settings-local-json 'statusline command'
+  claude -[reads]-> project.claude-settings-json 'plugins turned off, allowed tools and git rules'
+  claude -[reads]-> project.claude-settings-local-json 'statusline command and git rules'
   claude -[reads]-> outside.claude-settings-json 'enabled plugins and plugin options'
   plugin.claude-plugin-plugin-json -[runs]-> scripts.st-figcraft-sh 'mcp server'
 }

@@ -214,7 +214,7 @@ dependency.
   | `.stratum/autonomous` | main | Only the main checkout holds the mode folder, one entry per session (`st-approve.py`, `st-worker.sh`). |
   | `.stratum/worker-setup.sh` | main | The user's own setup for a new worker worktree. `st-worker.sh start` runs the main checkout's file in the worktree before `claude` starts. Stratum never writes it. |
   | `.stratum/state.json` | own | Each checkout runs its own phase. `st-advisor.sh` reads `risk` from the same checkout's file. |
-  | `.stratum/git-guard.json` | own | `st-worker.sh start` writes each worker's own. The push mode also has the main checkout's file as its second place. |
+  | `.stratum/git-guard.json` | own | The commit setting of the project, and in a worker its branch. `st-worker.sh start` and `adopt` write each worker's own. |
   | `.stratum/review-limit` | own | Committed, so each checkout has it. The main checkout's file is its second place (`st-pr-loop.sh`). |
   | `.stratum/st-grant.json` | own | The commit and auto gates grant of this checkout's session. Only `st-phase.py` writes it. |
   | `.stratum/typed` | own | One typed stamp per session, `<session id>.json`, a SHA-256 of the typed prompt. `st-typed.mjs` writes it, `st-phase.py` reads and removes it. |
@@ -255,26 +255,25 @@ dependency.
   because the statusline cannot read the threshold or keep a history; the mod's session id differs
   from the statusline's, so the file is not keyed by session. When narrow, the bar drops first,
   then the turns.
-- **D17. Commit guard (`st-git-guard`).** A PreToolUse hook on Bash:
-  - One plugin option (`userConfig` in `plugin.json`) per command: `commit`, `worktree_remove`,
-    `worktree_prune`, `branch_delete`, `reset_hard`, `clean`, `discard` (`checkout .`,
-    `restore .`, `checkout -f`, `switch --discard-changes`), `force_push`. Each is `auto` (allow), `ask`, or `deny`; the default is `ask`.
-    `push` is a ninth option with two values, `auto` and `ask` (the default).
-    The user sets them in `/config` or `/plugin config`; those are global to the machine. A
-    repo's `.stratum/git-guard.json` (git-ignored, written by `st-init`) overrides them key by
-    key. The hook reads the file, then `CLAUDE_PLUGIN_OPTION_<KEY>`. `commit` `ask` and `deny` show a staged-file summary.
-  - A push asks, except the own-branch push of a session with `push` `auto` or of a `--push` worker. `rebase` and `commit --amend` always ask.
-  - The own-branch push of a session is `git push origin <branch>`, `git push -u origin <branch>` or `git push origin <commit>:refs/heads/<branch>`
-    (the full hash of a commit in that branch) as the whole command, for the checked-out branch, from the session itself and not
-    from a subagent. It is never `main`, `master` or the branch `origin/HEAD` points to.
-    The `push` key comes from the guard file, in a linked worktree with no guard file from the main checkout's, then from the option.
-  - Only the user sets the guard modes: in a normal session `st-approve.py` asks before Claude writes the guard file. While `push` is
-    `auto`, a change with `git remote` or `git symbolic-ref` asks too.
-  - Always blocked: `git config`, `git add -A`, `git add .`, `--no-verify` (and `-n` on commit), remote branch delete (and `--mirror`
-    or `--prune` on push).
-  - Blocked by agent: `git add` and `git commit` from a Stratum agent other than `st-git` (the hook input's `agent_type`;
-    the orchestrator has none, so it commits),
-    when the target shares the git common folder of the session's repo. Another repo follows the rules above.
+- **D17. Commit guard (`st-git-guard`) and git rules.** Claude Code's own permission rules stop the risky
+  git commands, and a PreToolUse hook on Bash looks only at commits. Neither parses shell text for a risky command.
+  - The rules: `templates/git-rules.json` holds the short list. `deny`: `git add -A`, `git add .`, `--no-verify`
+    (and `-n` on commit), remote branch delete (and `--mirror` or `--prune` on push). `ask`: a force push, a push to
+    `main`, `master` or the default branch of `origin`, and a push that names no branch. A push that names a feature branch runs.
+  - `scripts/st-rules.py` shows what is missing and adds it. `st-init` and `st-update` run it after the user's OK, for
+    `.claude/settings.json` or `.claude/settings.local.json` of the main checkout, never for the user settings file. The
+    SessionStart hook prints one line while rules are missing.
+  - One plugin option: commit (`userConfig` in `plugin.json`), `auto` (allow), `ask` (the default) or `deny`. It is global
+    to the machine. `.stratum/git-guard.json` (git-ignored, written by `st-init`) comes first. The setting of the
+    session's project counts for each commit of that session. `ask` and `deny` show a staged-file summary.
+  - Only the user sets it: in a normal session `st-approve.py` asks before Claude writes the guard file.
+  - The hook also refuses an AI line in the message, a form it cannot check (heredoc, backtick, `$(`), and a commit from a
+    Stratum agent other than `st-git` (the hook input's `agent_type`; the orchestrator has none, so it commits). In a
+    worker, a commit on another branch than its own or outside its own checkout asks.
+  - Auto mode judges all other git commands and can miss one. The rules compare text and are no security wall. `README.md`
+    lists the known gaps.
+  - An agent pushes only to open the PR after the Approve at `st-pr`, for the fixes of that open PR, and when the user
+    asks. The instructions hold this, because a rule cannot see if a PR exists.
 - **D18. Handoff.**
   - `st-handoff` writes `.stratum/handoff.md`: goal, decisions, lane, phase and task, open
     questions, blockers, exact next step, and a goal condition for the next session (or "none")

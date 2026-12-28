@@ -1,6 +1,4 @@
 #!/usr/bin/env python3
-import hashlib
-import importlib.util
 import json
 import os
 import re
@@ -8,198 +6,61 @@ import shlex
 import subprocess
 import sys
 
-GIT_OPTS_WITH_VALUE = {"-C", "-c", "--git-dir", "--work-tree", "--namespace", "--exec-path",
-                       "--config-env"}
-RANK = {None: 0, "ask": 1, "deny": 2}
-GIT_WORD = re.compile(r"(?<![^\s;&|()\[\],`/$=])git(?![^\s;&|()\[\],`<>])")
-UNQUOTE = str.maketrans("", "", "\\'\"")
-PREFIX = ("command", "builtin", "exec")
-LEAD = {"if", "then", "elif", "else", "do", "while", "until", "{", "!"}
-# ponytail: env -S '<cmd>' is not split, so a git command inside it is not judged; split it if agents use it
-WRAP = {"env": ("auCS", ("--argv0", "--unset", "--chdir", "--split-string")), "nice": ("n", ("--adjustment",)),
-        "nohup": ("", ()), "time": ("fo", ("--format", "--output"))}
-VALUES = {"commit": ("mFCct", ("--message", "--file", "--reuse-message", "--reedit-message", "--template",
-                               "--author", "--date", "--trailer", "--fixup", "--squash", "--cleanup",
-                               "--pathspec-from-file")),
-          "checkout": ("bB", ("--orphan", "--conflict", "--pathspec-from-file")),
-          "switch": ("cC", ("--orphan", "--conflict")),
-          "push": ("o", ("--push-option", "--repo", "--receive-pack", "--exec", "--recurse-submodules")),
-          "am": ("Cp", ("--patch-format", "--resolvemsg", "--directory", "--exclude", "--include", "--whitespace",
-                        "--quoted-cr", "--empty"))}
-NO_VERIFY = {"commit": re.compile(r"-[aeiopqsvz]*n"), "am": re.compile(r"-[3ckimqrsu]*n")}
-TOKEN = re.compile(r"""[ \t]*(?:(\d*(?:<<-|<<<|<>|>\||[<>][<>&]?)|&>>?)|([;&|]+)|([()])"""
-                   r"""|((?:[^\s;&|()<>'"\\]|\\.|'[^']*'|"(?:[^"\\]|\\.)*")+))""")
-COMPOUND = {"{", "if", "then", "else", "elif", "do", "while", "until", "for", "case", "select", "function",
-            "coproc"}
-INERT = {"cat", "tee", "cd", "echo", "printf", "ls", "mkdir", "true", ":", "wc", "pwd"}
-FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $( or a backslash line break cannot "
-             r"be judged by the approve channel. Run it again as git commit -m 'subject' -m 'body': single quotes, "
-             r"and no <<, backticks, $( or backslash line breaks anywhere, not even in the message. Write an "
-             r"apostrophe as '\''.")
+PART = r"""\$\((?:[^()"'\\]|\\.|'[^']*'|"(?:\\.|[^"\\])*")*\)"""
+MASK = re.compile(r"""<<-?[ \t]*(['"]?)([\w.-]+)\1(?:\\\n|[^\n])*\n(?:.*?\n)??\t*\2(?=\n|$)|\\.|(?:^|(?<=[\s;]))#[^\n]*"""
+                  r"""|\$'(?:\\.|[^'\\])*'|'[^']*'""" + rf'|"(?:\\.|{PART}|(?!{PART})[^"\\])*"', re.S)
+RUNS = re.compile(rf"(?<!\\)(?:{PART}|\$\(.*\)|\$\(.*|`[^`]*`?)", re.S)
+WORD = re.compile(r"""\\(\w)|(['"])([\w./=:@%+,-]+)\2""")
+SHELL = re.compile(r"(?:^|[\s/;&|])(?:ba|z|da)?sh(?![\w./-])[^\n;&|]*$")
+COMMIT = re.compile(r"(?:^|[;&|(){`\n]|(?<![\w-])(?:then|do|else|elif|if|while|until|!)\s)[ \t]*"
+                    r"(?:(?:env|command|builtin|exec|time|nohup|nice|timeout\s+\S+|\w+=\S*)[ \t]+)*"
+                    r"(?:[\w./~-]*/)?git(?:\s+(?:(?:-[Cc]|--git-dir|--work-tree)\s+\S+|-(?!(?:[Cc]|-git-dir|-work-tree)\s)\S+))*"
+                    r"\s+commit(?![\w-])")
+END = re.compile(r"[;|()\n]|(?<![<>])&(?!>)")
+UNCHECKED = re.compile(r"\\\n|<<|`|\$\(|\$\{[\s|]|[<>]\(")
+AWAY = re.compile(r"(?<![\w./-])(?:cd|pushd|checkout)(?![\w./-])|GIT_(?:DIR|WORK_TREE)=|(?<![\w.-])git(?![\w./-])"
+                  r"(?!\s+(?:add|commit|diff|log|mv|push|restore|rev-parse|rm|show|status)(?![\w-]))")
+FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $(, <(, a backslash line break or an open quote "
+             r"cannot be checked. Run it again as git commit -m 'subject' -m 'body': single quotes, and no <<, backticks, "
+             r"$(, <( or backslash line breaks anywhere in the command, not even in the message. Write an apostrophe as '\''.")
 AGENT_DENY = ("Only the orchestrator stages and commits in this repo. Run no git add and no git commit. "
               "List the files you changed in your report: the orchestrator commits them.")
-COMMON = ["rev-parse", "--path-format=absolute", "--git-common-dir"]
-JOIN = re.compile(r"(?<!\\)((?:\\\\)*)\\\n")
-QUOTED = re.compile(r"""\\.|'[^']*'|"((?:[^"\\]|\\.)*)\"""", re.S)
 SUBJECT = re.compile(r"(feat|fix|refactor|docs|style|test|chore|spec|plan|sync)(\([A-Za-z0-9._-]+\))?: \S.*"
                      r"|Bump version to \d+\.\d+\.\d+")
 MERGE = re.compile(r"Merge (branch|pull request|remote-tracking branch) .*|Revert \".*")
 ATTRIBUTION = re.compile(r"(?im)^[^\w\n]*(co-authored-by:|generated (with|by) \[?(claude|anthropic)\b)")
 CO_AUTHOR = re.compile(r"(?i)\s*co-authored-by\s*[:=]")
 NO_AI = "the message has an AI attribution line (Co-Authored-By or Generated with)"
-LOCAL = {"add", "commit", "reset", "checkout", "switch", "restore", "clean", "branch", "tag", "stash", "rm", "mv"}
-PUSH_FORM = re.compile(r"git push (?:(?:-u )?origin |origin ([0-9a-f]+):refs/heads/)(\w[\w./@%+=,-]*)")
-REF_READ = re.compile(r"HEAD|refs/[\w./-]*\w")
-HIDE = {ord(c): 0x86 + i for i, c in enumerate(";&|()<>$`!")}
-SHOW = {v: k for k, v in HIDE.items()}
-GLUED = re.compile(r"(?:&&|[;|()]|&(?![&>]))(?=&?[<>])")
-REDIRECT = re.compile(
-    r"(?<![^ \t;&|()])(?!(?<=&)[<>]|\d\d+[<>]|\d+&>|\{)(?:[0-9](?=[<>])|([^\s;&|()<>]*))"
-    r"(?:[<>]&[ \t]*[0-9-]|(?:&>>?|>>|>\||[<>])[ \t]*"
-    r"((?:\\.|'[^']*'|\"(?:[^\"\\]|\\.)*\"|\$(?=\w)|\$\{\w+\}|[^\s;&|()<>$`!'\"\\])+))(?=[ \t;&|)]|$)")
-UNREAD = re.compile(r"(?![<>]\()&?[<>]")
-REMOTE_CUT = re.compile(r"\sremote(?:\s+(?:-v|--verbose))*\s*\d?&?[<>]")
-SCRATCH_WORD = r"[A-Za-z0-9._/=:@,+%-]+"
-FORM = re.compile(rf"git -C ({SCRATCH_WORD}) ({'|'.join(sorted(LOCAL))})"
-                  rf"(?: (?:{SCRATCH_WORD}|'[A-Za-z0-9._/=:@,+% -]+'))*")
-try:
-    _spec = importlib.util.spec_from_file_location(
-        "st_approve", os.path.join(os.path.dirname(os.path.realpath(__file__)), "st-approve.py"))
-    _approve = importlib.util.module_from_spec(_spec)
-    _spec.loader.exec_module(_approve)
-    unjudgeable, autonomous_live, worker_session, LOAD_ERROR = (_approve.unjudgeable, _approve.autonomous_live,
-                                                                _approve.worker_session, "")
-except Exception as e:
-    unjudgeable, autonomous_live, worker_session, LOAD_ERROR = None, None, None, f"{type(e).__name__}: {e}"
 
 
-def quote_in_substitution(content):
-    depth, tick, i = 0, False, 0
-    while i < len(content):
-        c = content[i]
-        if c == "\\":
-            i += 1
-        elif c == "`":
-            tick = not tick
-        elif content.startswith(("$(", "${"), i):
-            depth += 1
-            i += 1
-        elif depth and c in "({":
-            depth += 1
-        elif depth and c in ")}":
-            depth -= 1
-        elif c in "'\"" and (depth or tick):
-            return True
-        i += 1
-    return bool(depth or tick)
+def plain(text):
+    def bare(m):
+        word = WORD.fullmatch(m[0])
+        return "" if m[0] == "\\\n" else word[1] or word[3] if word else m[0]
+
+    return MASK.sub(bare, text)
 
 
-def segments(command, keep=False):
-    text = command.replace("\n", " ; ")
-    if "$'" in command and "\\'" in command:
-        raise ValueError("ANSI-C quoting $'...' that shlex cannot read")
-    if any(q[1] is not None and quote_in_substitution(q[1]) for q in QUOTED.finditer(text)):
-        raise ValueError("a quote inside a substitution in double quotes that shlex cannot read")
-    pos, stop = 0, len(text.rstrip(" \t"))
-    while "\n" in command and pos < stop:
-        m = TOKEN.match(text, pos)
-        if not m or m[4] and (m[4][0] == "#" or "`#" in m[4]):
-            raise ValueError("a shell comment or an unreadable word in a multi-line command")
-        pos = m.end()
-    text = GLUED.sub(r"\g<0> ", QUOTED.sub(lambda m: m[0].translate(HIDE), text))
-    text = re.sub(r"(?<=\})[ \t]+(?=&?[<>])", "", text)
-    text = REDIRECT.sub(lambda m: m[0] if keep and GIT_WORD.search((m[2] or "").translate(SHOW).translate(UNQUOTE))
-                        else (m[1] or "") + " ", text)
-    lex = shlex.shlex(text, posix=True, punctuation_chars=True)
-    lex.whitespace_split = True
-    lex.commenters = ""
-    seg = []
-    for tok in lex:
-        if tok and set(tok) <= set("&|;()"):
-            if seg:
-                yield seg
-            seg = []
-        else:
-            seg.append(tok.translate(SHOW))
-    if seg:
-        yield seg
+def scan(text):
+    text, inner = plain(text), []
 
+    def hide(m):
+        t, before = m[0], text[:m.start()]
+        head = re.match(r"(?:\\\n|[^\n])*", t)[0] if t[:2] == "<<" else ""
+        if head and (SHELL.search(before) or SHELL.search(before + head)):
+            inner.append(t[len(head):])
+        elif t[0] == '"' or head and not m[1]:
+            inner.extend(RUNS.findall(t[len(head):]))
+        return head + "_" * (len(t) - len(head))
 
-def parse_git(seg):
-    if os.path.basename(seg[0]) != "git":
-        return None
-    i = 1
-    elsewhere = False
-    cdir, conf = [], []
-    while i < len(seg) and seg[i].startswith("-"):
-        if seg[i].startswith(("--git-dir", "--work-tree")):
-            elsewhere = True
-        if seg[i] in GIT_OPTS_WITH_VALUE and i + 1 < len(seg):
-            if seg[i] == "-C":
-                cdir.append(seg[i + 1])
-            if seg[i] in ("-c", "--config-env"):
-                conf.append(seg[i + 1].split("=", 1)[0].lower())
-            i += 2
-        else:
-            if seg[i].startswith("-C") and len(seg[i]) > 2:
-                cdir.append(seg[i][2:])
-            if seg[i].startswith("--config-env="):
-                conf.append(seg[i][13:].split("=", 1)[0].lower())
-            if seg[i].startswith("-c") and len(seg[i]) > 2:
-                conf.append(seg[i][2:].split("=", 1)[0].lower())
-            i += 1
-    if i >= len(seg):
-        return None
-    return seg[i], seg[i + 1:], os.path.join(*cdir) if cdir else "", elsewhere, conf
-
-
-def short_has(args, letter):
-    return any(a.startswith("-") and not a.startswith("--") and letter in a[1:] for a in args)
-
-
-def abbrev(word, flag):
-    name = word.split("=", 1)[0]
-    return len(name) >= 3 and flag.startswith(name)
-
-
-def opts(args, short="", longs=(), stop=False):
-    i = 0
-    while i < len(args) and args[i] != "--":
-        a = args[i]
-        i += 1
-        if a.startswith("--"):
-            i += "=" not in a and any(abbrev(a, f) for f in longs)
-            yield i, a, True
-        elif a.startswith("-"):
-            k = next((k for k, c in enumerate(a[1:], 1) if c in short), len(a))
-            i += k == len(a) - 1
-            yield i, a[:k + 1], True
-        elif stop:
-            return
-        else:
-            yield i, a, False
-    if not stop:
-        for a in args[i + 1:]:
-            yield i, a, False
-
-
-def config_writes(args):
-    if args[:1] in (["get"], ["list"]):
-        return False
-    flags = list(opts(args, "f", ("--file", "--blob", "--type", "--default"), stop=True))
-    rest = args[flags[-1][0] if flags else 0:]
-    return len(rest) > 1 or rest in (["set"], ["unset"], ["rename-section"], ["remove-section"], ["edit"]) or any(
-        not o.startswith("--") and "e" in o or any(abbrev(o, f) for f in (
-            "--unset", "--unset-all", "--add", "--replace-all", "--rename-section", "--remove-section", "--edit"))
-        for _, o, _ in flags)
+    return "\n".join([MASK.sub(hide, text), *map(scan, inner)])
 
 
 def message_deny(problem):
     if problem == NO_AI:
-        return "deny", (f"Commit message denied: {problem}. Remove the Co-Authored-By or Generated line "
-                        "and run it again.")
-    return "deny", (f"Commit message denied: {problem}. Run it again as git commit -m 'type(scope): subject' "
-                    "-m 'why' (standard: agents/st-git.md step 6 in the Stratum plugin).")
+        return f"Commit message denied: {problem}. Remove the Co-Authored-By or Generated line and run it again."
+    return (f"Commit message denied: {problem}. Run it again as git commit -m 'type(scope): subject' "
+            "-m 'why' (standard: agents/st-git.md step 6 in the Stratum plugin).")
 
 
 def message_problem(args, standard):
@@ -216,8 +77,8 @@ def message_problem(args, standard):
             msgs.append(value if eq else next(it, ""))
         elif len(name) >= 4 and "--trailer".startswith(name):
             trailers.append(value if eq else next(it, ""))
-    # ponytail: a literal " ; " or "\n" reads as a line break git does not store, upgrade if it denies a real message
-    msgs = [m.replace(" ; ", "\n").replace("\\n", "\n") for m in msgs]
+    # ponytail: a literal "\n" reads as a line break git does not store, upgrade if it denies a real message
+    msgs = [m.replace("\\n", "\n") for m in msgs]
     if any(ATTRIBUTION.search(m) for m in msgs) or any(CO_AUTHOR.match(t) or ATTRIBUTION.search(t)
                                                         for t in trailers):
         return NO_AI
@@ -247,7 +108,7 @@ def git(args, cwd):
 def staged_summary(cwd):
     ns = git(["-c", "core.fsmonitor=false", "diff", "--cached", "--name-status"], cwd)
     if not ns:
-        return "Nothing is staged yet. Files that this command adds are not listed."
+        return f"Nothing is staged in {cwd} yet. Files that this command adds are not listed."
     groups = {}
     for line in ns.splitlines():
         parts = line.split("\t")
@@ -256,7 +117,7 @@ def staged_summary(cwd):
         path = parts[-1]
         top = path.split("/", 1)[0] + "/" if "/" in path else "(root)"
         groups.setdefault(top, []).append(f"  {parts[0][0]} {path}")
-    out = ["Staged files:"]
+    out = [f"Staged files in {cwd}:"]
     for top in sorted(groups):
         out.append(f" {top}")
         out.extend(groups[top])
@@ -264,59 +125,6 @@ def staged_summary(cwd):
     if stat:
         out.append(stat[-1].strip())
     return "\n".join(out)
-
-
-def resolve(base, target, fix=os.path.realpath):
-    if base is None or not target or target.startswith("-") or any(c in target for c in "$`*?["):
-        return None
-    return fix(os.path.join(base, os.path.expanduser(target)))
-
-
-def scratchpad(session):
-    if not isinstance(session, str) or not session:
-        return None
-    # ponytail: scratchpad path follows Claude Code 2.1.337, a new naming turns the rule off, update the path when it moves
-    root = os.path.realpath(os.environ.get("CLAUDE_CODE_TMPDIR") or os.environ.get("TMPDIR") or "/tmp")
-    q = str(int.from_bytes(hashlib.sha256(session.lower().encode()).digest()[:8], "big") % 10**12).zfill(12)
-    scratch = os.path.join(root, f"claude-{os.getuid()}", "s", q, "scratchpad")
-    if os.path.isdir(scratch) and os.path.realpath(scratch) == scratch and os.stat(scratch).st_uid == os.getuid():
-        return scratch
-    return None
-
-
-def covered(d, scratch):
-    if d is None:
-        return False
-    paths = [git(["rev-parse", "--show-toplevel"], d),
-             git(["rev-parse", "--path-format=absolute", "--git-common-dir"], d)]
-    return all(paths) and all(os.path.commonpath([os.path.realpath(p), scratch]) == scratch for p in paths)
-
-
-def scratch_lift(command, cwd, session):
-    try:
-        m = FORM.fullmatch(command)
-        if not m or any(k.startswith("GIT_") for k in os.environ) or not isinstance(cwd, str) or not cwd:
-            return False
-        scratch = scratchpad(session)
-        p = m[1]
-        parts = p.split("/")
-        if scratch is None or not p.startswith("/") or "//" in p or "." in parts or ".." in parts:
-            return False
-        top = git(["rev-parse", "--show-toplevel"], p)
-        if not top or not p == os.path.realpath(p) == os.path.realpath(top):
-            return False
-        gd = p + "/.git"
-        if git(["rev-parse", "--absolute-git-dir"], p) != gd \
-                or git(["rev-parse", "--path-format=absolute", "--git-common-dir"], p) != gd \
-                or not os.path.isdir(gd) or os.path.islink(gd):
-            return False
-        errors = []
-        for base, dirs, files in os.walk(gd, onerror=errors.append, followlinks=False):
-            if any(os.path.islink(os.path.join(base, n)) for n in dirs + files):
-                return False
-        return not errors and covered(resolve(cwd, p), scratch)
-    except Exception:
-        return False
 
 
 def stratum_dir(cwd):
@@ -358,399 +166,59 @@ def granted(gitdir, session):
                                                            f"refs/heads/{default}")
 
 
-GUARD = {}
-
-
-def mode(key):
-    value = GUARD.get(key)
-    if value not in ("auto", "ask", "deny"):
-        value = os.environ.get(f"CLAUDE_PLUGIN_OPTION_{key.upper()}", "").strip()
-    return value if value in ("auto", "ask", "deny") else "ask"
-
-
-def destructive(key, reason):
-    m = mode(key)
-    if m == "auto":
-        return None, ""
-    return m, f"DESTRUCTIVE ({key}: {m}): {reason}"
-
-
-def push_auto(folder):
-    paths = git(["rev-parse", "--path-format=absolute", "--show-toplevel", "--absolute-git-dir", "--git-common-dir"],
-                folder).split("\n")
-    places = [stratum_dir(folder)]
-    if len(paths) == 3:
-        top, own, common = paths
-        places.append(os.path.join(top, ".stratum"))
-        if own != common:
-            places.append(os.path.join(os.path.dirname(common), ".stratum"))
-    for place in places:
-        path = os.path.join(place, "git-guard.json")
+def judge(command, hidden, commits, data):
+    if UNCHECKED.search(command):
+        return "deny", [FORM_DENY]
+    command = plain(command)
+    cwd = data.get("cwd") or os.getcwd()
+    project = os.environ.get("CLAUDE_PROJECT_DIR") or cwd
+    stratum = stratum_dir(project)
+    standard, denied = os.path.exists(os.path.join(stratum, "commit-standard")), []
+    for m in commits:
+        end = END.search(hidden, m.end())
         try:
-            with open(path) as f:
-                value = json.load(f)
-        except FileNotFoundError:
-            if os.path.islink(path):
-                return False
-            continue
-        except Exception:
-            return False
-        if not isinstance(value, dict):
-            return False
-        if "push" in value:
-            return value["push"] == "auto"
-        break
-    return len(paths) == 3 and os.environ.get("CLAUDE_PLUGIN_OPTION_PUSH") == "auto"
-
-
-def plain_push_config(b, gitdir):
-    try:
-        conf = subprocess.run(["git", "config", "-z", "--list"], cwd=gitdir, capture_output=True, text=True,
-                              timeout=5)
-    except Exception:
-        return False
-    if conf.returncode:
-        return False
-    for entry in conf.stdout.split("\0"):
-        key, eq, value = entry.partition("\n")
-        off = ("false", "no", "off", "0", "")
-        if key in ("remote.origin.push", "remote.origin.receivepack", "core.sshcommand") \
-                or key == f"branch.{b}.merge" and value != f"refs/heads/{b}" \
-                or key == "push.followtags" and not (eq and value.lower() in off) \
-                or key in ("push.recursesubmodules", "submodule.recurse") \
-                and not (eq and value.lower() in off + ("check",)):
-            return False
-    return True
-
-
-def commit_in_branch(sha, b, gitdir):
-    try:
-        refs = subprocess.run(["git", "for-each-ref", "--format=%(refname)"], cwd=gitdir, capture_output=True,
-                              timeout=5)
-    except Exception:
-        return False
-    return not refs.returncode and not refs.stderr and sha.encode() not in refs.stdout \
-        and git(["merge-base", sha, f"refs/heads/{b}"], gitdir) == sha
-
-
-def user_push(command, gitdir, elsewhere, agent):
-    form = PUSH_FORM.fullmatch(command)
-    if not form or not push_auto(gitdir):
-        return False
-    sha, b = form.groups()
-    default = git(["symbolic-ref", "refs/remotes/origin/HEAD"], gitdir)
-    project = os.environ.get("CLAUDE_PROJECT_DIR")
-    return git(["symbolic-ref", "HEAD"], gitdir) == f"refs/heads/{b}" \
-        and git(["show-ref", "--verify", f"refs/heads/{b}"], gitdir) != "" \
-        and not b.startswith(("refs/", "heads/", "tags/", "remotes/")) \
-        and b != "main" \
-        and b != "master" \
-        and default != f"refs/remotes/origin/{b}" \
-        and default.startswith("refs/remotes/origin/") \
-        and not agent \
-        and plain_push_config(b, gitdir) \
-        and not elsewhere \
-        and bool(project) and git(COMMON, gitdir) == git(COMMON, project) != "" \
-        and worker_session is not None and not worker_session(gitdir) \
-        and (not sha or commit_in_branch(sha, b, gitdir))
-
-
-def own_push(command, args, gitdir):
-    b, pane, form = GUARD.get("branch"), GUARD.get("pane"), PUSH_FORM.fullmatch(command)
-    project = os.environ.get("CLAUDE_PROJECT_DIR")
-    if GUARD.get("push") != "auto" or not isinstance(b, str) or not b or autonomous_live is None or not project \
-            or not pane or pane != os.environ.get("HERDR_PANE_ID") or args not in (["origin", b], ["-u", "origin", b]) \
-            and not (form and form[2] == b and commit_in_branch(form[1], b, gitdir)):
-        return False
-    if not plain_push_config(b, gitdir):
-        return False
-    try:
-        url = subprocess.run(["git", "remote", "get-url", "--push", "--all", "origin"], cwd=gitdir,
-                             capture_output=True, timeout=5)
-    except Exception:
-        return False
-    if url.returncode or hashlib.sha256(url.stdout).hexdigest() != GUARD.get("url"):
-        return False
-    paths = git(["rev-parse", "--path-format=absolute", "--git-common-dir", "--show-toplevel", "--absolute-git-dir"],
-                gitdir).split("\n")
-    if len(paths) != 3 or not all(paths):
-        return False
-    common, top, own = (os.path.realpath(p) for p in paths)
-    main = git(["symbolic-ref", "--short", "HEAD"], os.path.dirname(common))
-    return bool(main) and b not in ("main", "master", main) and top == os.path.realpath(project) \
-        and os.path.commonpath([own, top]) != top \
-        and os.path.realpath(stratum_dir(gitdir)) == os.path.join(top, ".stratum") and autonomous_live(top)
-
-
-def judge(sub, args, gitdir, elsewhere=False, conf=(), target=None, bare=False, cwd=None, session=None,
-          command="", agent=True, ref_write=False):
-    words = list(opts(args, *VALUES.get(sub, ("", ()))))
-    flags = [o for _, o, flag in words if flag]
-    if "--no-verify" in args or "core.hookspath" in conf or any(abbrev(o, "--no-verify") for o in flags) \
-            or sub in NO_VERIFY and any(NO_VERIFY[sub].match(o) for o in flags):
-        return "deny", "--no-verify and -c core.hooksPath are blocked: hooks must run."
-    if sub == "config":
-        return ("deny", "git config writes are blocked: change git config yourself.") \
-            if config_writes(args) else (None, "")
-    if sub == "add":
-        if "--all" in args or "." in args or short_has(args, "A"):
-            return "deny", "git add -A / --all / . is blocked: stage exact paths."
-        return None, ""
-    if sub == "commit":
-        problem = message_problem(args, bool(target) and os.path.exists(
-            os.path.join(stratum_dir(os.path.realpath(target)), "commit-standard")))
+            problem = message_problem(shlex.split(command[m.end():end.start() if end else None]), standard)
+        except ValueError:
+            return "deny", [FORM_DENY]
         if problem:
-            return message_deny(problem)
-        m = mode("commit")
-        amend = "--amend" in args
-        trailer = any(c.startswith("trailer.") for c in conf)
-        if not amend and not elsewhere and not trailer and (m == "auto" or m == "ask" and granted(gitdir, session)):
-            return None, ""
-        decision = "deny" if m == "deny" else "ask"
-        head = f"git commit (commit: {m})" + (" with --amend rewrites the last commit" if amend else "") \
-            + (" may target another folder or branch" if elsewhere else "") \
-            + (" sets -c trailer.*, which can add a trailer the guard cannot read" if trailer else "")
-        return decision, head + "\n" + staged_summary(gitdir)
-    if sub == "push":
-        if short_has(args, "d") or any(a.startswith(":") for a in args) \
-                or any(abbrev(o, f) for o in flags for f in ("--delete", "--mirror", "--prune")):
-            return "deny", "Deleting a remote branch is blocked: the user deletes remote branches."
-        if short_has(args, "f") or any(a.startswith("+") for _, a, flag in words if not flag) \
-                or any(abbrev(o, f) for o in flags
-                                               for f in ("--force", "--force-with-lease", "--force-if-includes")):
-            return destructive("force_push", "force push can overwrite remote history.")
-        if bare and not elsewhere and own_push(command, args, gitdir) or user_push(command, gitdir, elsewhere, agent):
-            return None, ""
-        return "ask", "git push sends commits to the remote."
-    if sub == "reset" and "--hard" in args:
-        return destructive("reset_hard", "git reset --hard discards uncommitted changes.")
-    if sub == "clean" and ("--force" in args or short_has(args, "f")):
-        return destructive("clean", "git clean -f deletes untracked files.")
-    if sub in ("checkout", "restore") and "." in args:
-        return destructive("discard", f"git {sub} . discards working tree changes.")
-    if sub in ("checkout", "switch") and any(abbrev(o, "--force") or sub == "switch" and abbrev(o, "--discard-changes")
-                                             or not o.startswith("--") and "f" in o for o in flags):
-        return destructive("discard", f"git {sub} --force discards working tree changes.")
-    if sub == "branch" and (short_has(args, "D") or short_has(args, "d") or "--delete" in args):
-        return destructive("branch_delete", "deleting a local branch needs the user's OK.")
-    if sub == "update-ref" or sub == "branch" and ("--force" in args or any(short_has(args, c) for c in "fMC")) \
-            or sub in ("fetch", "pull") and any(":" in a for a in [a for a in args if not a.startswith("-")][1:]):
-        return "ask", f"git {sub} moves a local branch without a commit."
-    if sub == "worktree" and (op := next((a for a in args if a in ("remove", "prune")), "")):
-        return destructive(f"worktree_{op}", f"git worktree {op} deletes a worktree; it needs the user's OK.")
-    if sub in ("merge", "pull", "cherry-pick", "revert", "am") and elsewhere:
-        return "ask", f"git {sub} may target another folder or branch."
-    if sub == "rebase":
-        return "ask", "git rebase rewrites history."
-    auto = (sub == "remote" or ref_write) and any(
-        push_auto(d) for d in {cwd, gitdir, os.environ.get("CLAUDE_PROJECT_DIR")} if d)
-    if ref_write and auto and worker_session is not None and not worker_session(cwd or gitdir):
-        return "ask", "A git symbolic-ref change asks while push is auto."
-    if sub == "remote":
-        worker = worker_session is None or worker_session(gitdir) or bool(cwd) and worker_session(cwd)
-        first = next((a for a in args if a not in ("-v", "--verbose")), "show")
-        if (auto or worker) and first not in ("show", "get-url") or worker and REMOTE_CUT.search(command):
-            return "ask", f"A git remote change asks {'in a worker session' if worker else 'while push is auto'}."
-    if any(c.startswith("alias.") for c in conf):
-        return "ask", "git -c alias.* defines a command the guard cannot read."
-    return None, ""
-
-
-def heredocs(line):
-    toks, pos, stop = [], 0, len(line.rstrip(" \t"))
-    while pos < stop:
-        m = TOKEN.match(line, pos)
-        if not m or m[3] or m[4] and any(s in m[4] for s in ("`", "${", "$'")):
-            return None
-        if m[4] and m[4][0] == "#":
-            break
-        toks.append(m)
-        pos = m.end()
-    docs, seg, runs = [], [], False
-    for m in toks + [None]:
-        if m and not m[2]:
-            seg.append(m)
-            continue
-        words, tags, it = [], [], iter(seg)
-        for t in it:
-            if t[1]:
-                target = next(it, None)
-                if not target or not target[4]:
-                    return None
-                if t[1].lstrip("0123456789") in ("<<", "<<-"):
-                    tags.append((target[4], t[1].endswith("-")))
-            else:
-                words.append(t[4])
-        if any(w in COMPOUND for w in words):
-            return None
-        i = 0
-        while i < len(words) and (words[i] in PREFIX or "=" in words[i] and not words[i].startswith("-")):
-            i += 1
-        runs = runs or i < len(words) and words[i] not in INERT or any("=" in w for w in words[:i])
-        reader = words[i:] and os.path.basename(words[i]) in ("cat", "tee") and not (m and "|" in m[2]) \
-            and all(w in ("-a", "--append", "-") or not w.startswith("-") for w in words[i + 1:])
-        for word, dash in tags:
-            quoted = re.fullmatch(r"'[^']*'|\"[^\"\\]*\"", word)
-            if not quoted and any(c in word for c in "'\"\\"):
-                return None
-            docs.append((word[1:-1] if quoted else word, dash, bool(quoted), bool(reader and quoted)))
-        seg = []
-    return docs, runs
-
-
-def body_end(lines, start, tag, dash, quoted):
-    for j in range(start, len(lines)):
-        if lines[j] == tag or dash and lines[j].lstrip("\t") == tag:
-            return j
-        if not quoted and lines[j].endswith("\\"):
-            break
-    return len(lines)
+            denied.append(message_deny(problem))
+    if denied:
+        return "deny", denied
+    agent = data.get("agent_type")
+    if isinstance(agent, str) and agent.startswith("stratum:") and agent != "stratum:st-git":
+        return "deny", [AGENT_DENY]
+    guard, asks = guard_file(stratum), []
+    away = AWAY.search(re.sub(rf"(?:\bcd|(?<=git) -C) {re.escape(cwd)}(?=[\s;&])", "", hidden))
+    mode = next((v for v in (guard.get("commit"), os.environ.get("CLAUDE_PLUGIN_OPTION_COMMIT", "").strip())
+                 if v in ("auto", "ask", "deny")), "ask")
+    if "branch" in guard:
+        have = git(["symbolic-ref", "HEAD"], cwd).removeprefix("refs/heads/")
+        here, own = (git(["rev-parse", "--absolute-git-dir"], d) for d in (cwd, project))
+        if away or have != guard["branch"] or here != own:
+            asks.append(f"This worker commits only on its own branch {guard['branch']} in its own checkout. "
+                        f"In {cwd}, {have or 'no branch'} is checked out."
+                        + (" This command can go to another folder or branch." if away else ""))
+    if mode == "deny" or mode == "ask" and (away or not granted(cwd, data.get("session_id"))):
+        reason = f"git commit (commit: {mode})\n{staged_summary(cwd)}"
+        if mode == "deny":
+            return "deny", [reason]
+        asks.append(reason)
+    return "ask" if asks else None, asks
 
 
 def main():
-    try:
-        data = json.load(sys.stdin)
-    except Exception:
-        return
+    data = json.loads(sys.stdin.buffer.read().decode("utf-8", "replace"))
     command = (data.get("tool_input") or {}).get("command") or ""
-    cwd = data.get("cwd") or os.getcwd()
-    GUARD.update(guard_file(stratum_dir(cwd)))
-    decision, reasons = None, []
-    home = git(["rev-parse", "--show-toplevel"], cwd)
-    agent = data.get("agent_type")
-    # ponytail: the agent rule sees only a target the guard can resolve to this repo; a cd through a shell variable gets past it, the agent's own Never list covers that
-    shared = isinstance(agent, str) and agent.startswith("stratum:") and agent != "stratum:st-git" \
-        and git(COMMON, cwd)
-
-    def away(d):
-        return d is None or not home or git(["rev-parse", "--show-toplevel"], d) != home
-
-    def off_branch(d):
-        return "branch" in GUARD and git(["symbolic-ref", "--short", "HEAD"], d) != GUARD["branch"]
-
-    def note(d, reason):
-        nonlocal decision
-        if d:
-            reasons.append(reason)
-            if RANK[d] > RANK[decision]:
-                decision = d
-
-    here, left, commit = cwd, False, False
-    named = GIT_WORD.search(command.translate(UNQUOTE))
-
-    def check(seg, unknown=False, only=False):
-        nonlocal here, left, commit
-        i, moved, name = 0, False, ""
-        while i < len(seg):
-            name = os.path.basename(seg[i])
-            if seg[i] in PREFIX or seg[i] in LEAD or "=" in seg[i] and not seg[i].startswith("-"):
-                i += 1
-            elif name in WRAP:
-                end = 0
-                for end, o, _ in opts(seg[i + 1:], *WRAP[name], stop=True):
-                    moved = moved or name == "env" and (abbrev(o, "--chdir") or not o.startswith("--") and "C" in o)
-                i += 1 + end
-                i += seg[i:i + 1] == ["--"]
-            else:
-                break
-        env = moved or any(w.startswith(("GIT_DIR=", "GIT_WORK_TREE=", "GIT_CONFIG")) for w in seg[:i])
-        front, seg = seg[:i], seg[i:]
-        parsed = seg and parse_git(seg)
-        at = len(seg) - len(parsed[1]) if parsed else len(seg) if name == "git" else 1
-        at += bool(re.fullmatch(r"\d+|\{.+\}", "".join(seg[at - 1:at])))
-        if named and any(map(UNREAD.match, front + seg[:at])):
-            note("ask", "The git guard could not read a git command on this line.")
-        if not seg:
-            return False
-        if seg[0] in ("cd", "pushd"):
-            target = None if any(map(UNREAD.match, seg)) else (seg[1:] or [None])[0]
-            logical, physical = resolve(here, target, os.path.normpath), resolve(here, target)
-            left = left or away(logical) or away(physical)
-            here = logical if logical and os.path.isdir(logical) else physical
-            return False
-        if parsed:
-            sub, args, cdir, elsewhere, conf = parsed
-            commit = commit or sub == "commit"
-            gitdir = resolve(here, cdir) if cdir else here
-            if shared and sub in ("add", "commit") and not env and not elsewhere and gitdir \
-                    and git(COMMON, gitdir) == shared:
-                note("deny", AGENT_DENY)
-            words = list(opts(args, "m"))
-            ops = [a for _, a, flag in words if not flag]
-            delete = any(abbrev(o, "--delete") or not o.startswith("--") and "d" in o for _, o, flag in words if flag)
-            moves = sub == "symbolic-ref" and (len(ops) != 1 or "$" in ops[0] or delete)
-            ref_write = moves or sub == "symbolic-ref" and not REF_READ.fullmatch(ops[0])
-            note(*judge(sub, args, gitdir or cwd, unknown or env or elsewhere or left
-                        or away(gitdir) or off_branch(gitdir), conf, None if env or elsewhere else gitdir,
-                        only and i == 0 and seg[0] == "git" and seg[1:2] == [sub], cwd=cwd,
-                        session=data.get("session_id"), command=command, agent="agent_id" in data,
-                        ref_write=ref_write))
-            left = left or sub in ("switch", "checkout") or moves
-        return bool(parsed and re.fullmatch(r"[a-z][a-z0-9-]*", parsed[0]))
-
-    joined = JOIN.sub(r"\1", command)
-    parsed = True
+    if "commit" not in plain(command):
+        return
     try:
-        for text in dict.fromkeys((command, joined)):
-            here, left = cwd, False
-            segs = list(segments(text))
-            for seg in segs:
-                check(seg, only=len(segs) == 1 and seg == shlex.split(text))
-    except ValueError:
-        parsed = False
-        decision, reasons, here, left = None, [], cwd, False
-        lines, bodies, clean, runs, quiet = command.split("\n"), [], True, False, set()
-        for n, line in enumerate(lines):
-            if bodies:
-                end, reader, quoted = bodies[0]
-                if reader:
-                    quiet.add(n)
-                elif not quoted and ("$(" in line or "`" in line):
-                    runs = True
-                if n == end:
-                    bodies.pop(0)
-            elif clean:
-                found = heredocs(line)
-                clean = found is not None
-                docs, more = found or ((), False)
-                runs = runs or more
-                start = n + 1
-                for tag, dash, quoted, reader in docs:
-                    end = body_end(lines, start, tag, dash, quoted)
-                    bodies.append((end, reader and end < len(lines), quoted))
-                    start = end + 1
-        if runs or not clean:
-            quiet = set()
-        for join in (False, True):
-            here, left, buf = cwd, False, ""
-            for n, line in enumerate(lines + [""]):
-                if n in quiet:
-                    continue
-                if join and JOIN.search(line + "\n"):
-                    buf += line[:-1]
-                    continue
-                line, buf = buf + line, ""
-                if not GIT_WORD.search(line.translate(UNQUOTE)):
-                    continue
-                try:
-                    segs = list(segments(line, True))
-                except ValueError:
-                    note("ask", "The git guard could not parse the command.")
-                    commit = commit or bool(re.search(r"\bcommit\b", line))
-                    continue
-                for seg in segs:
-                    if not check(seg, True) and GIT_WORD.search(" ".join(seg).translate(UNQUOTE)):
-                        note("ask", "The git guard could not read a git command on this line.")
-                        commit = commit or bool(re.search(r"\bcommit\b", line))
-    if unjudgeable is None:
-        if any(GIT_WORD.search(t.translate(UNQUOTE)) for t in (command, joined)):
-            note("ask", f"The git guard could not load hooks/st-approve.py ({LOAD_ERROR}). "
-                        "Every git command asks until it loads.")
-    elif commit and unjudgeable(command):
-        decision, reasons = "deny", [FORM_DENY]
-    if decision == "ask" and parsed and unjudgeable is not None \
-            and scratch_lift(command, data.get("cwd"), data.get("session_id")):
-        decision = None
+        hidden = scan(command)
+        commits = list(COMMIT.finditer(hidden))
+        if not commits:
+            return
+        decision, reasons = judge(command, hidden, commits, data)
+    except Exception as e:
+        decision, reasons = "ask", [f"The git guard failed ({type(e).__name__}: {e}), so this commit is not checked."]
     if decision:
         print(json.dumps({"hookSpecificOutput": {
             "hookEventName": "PreToolUse",

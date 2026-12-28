@@ -159,7 +159,7 @@ for k in $keys; do grep -qF -- "\`$k\`" "$readme" || miss="$miss $k"; done
 check "README git guard" '[ -n "$keys" ] && [ -z "$miss" ]'
 phrases <<'EOF'
 README st-status	docs/commands.md	missing tools, duplicate installs, days since the last upstream sync, model overrides
-README st-init	readme	asks for the git guard modes and any model overrides
+README st-init	readme	asks for the commit setting, the git rules and any model overrides
 README st-init	readme	writes the `AGENTS.md` and `CLAUDE.md` pointers
 README python3	readme	git guard, model overrides hook, phase hook, statusline, handoff facts
 EOF

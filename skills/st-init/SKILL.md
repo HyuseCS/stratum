@@ -6,7 +6,9 @@ description: "Set up Stratum in a project: .stratum data files, specs folder, AG
 # /stratum:st-init
 
 Plugin root is two levels up from this skill's base directory. Run in the project root. Never
-overwrite an existing file; report it and move on.
+overwrite an existing file; report it and move on. Before step 1, note the output of
+`git status --porcelain --untracked-files=all -- .stratum .claude/settings.json .gitignore AGENTS.md CLAUDE.md`:
+step 13 needs it.
 
 1. **Data files.** Create `.stratum/` and `specs/`. Write `.stratum/state.json` as
    `{"feature_directory": null, "phase": null, "lane": null}`.
@@ -14,13 +16,35 @@ overwrite an existing file; report it and move on.
    Yes: write the empty file `.stratum/commit-standard`. It is committed. No: write nothing. Say how to change it later: add or delete the file.
 2. **Git ignore.** Run `bash <plugin root>/scripts/st-update.sh items`. For each row with the
    first field ignore, ensure `.gitignore` has the second field as a line.
-3. **Git guard.** If `.stratum/git-guard.json` is missing, ask the user in one question: guard
-   modes per repo (recommended) or the global plugin options? Per repo: write
-   `.stratum/git-guard.json` with all nine keys (`commit`, `worktree_remove`, `worktree_prune`,
-   `branch_delete`, `reset_hard`, `clean`, `discard`, `force_push`, `push`) set to `ask`, and tell
-   the user to change any to `auto` or `deny`. Say that `push` takes only `auto` or `ask`, and that
-   `auto` covers each push of the checked-out feature branch, also with no PR. Global: write
-   nothing; the modes come from `/plugin config`.
+3. **Git guard.** Two parts.
+   **Commit setting.** If `.stratum/git-guard.json` is missing, ask the user in one question: a
+   commit setting for this repo (recommended) or the global plugin option? Per repo: write
+   `.stratum/git-guard.json` as `{"commit": "ask"}`, and tell the user to change it to `auto` or
+   `deny`. Global: write nothing; the setting comes from `/plugin config`.
+   **Git rules.** Run `python3 <plugin root>/scripts/st-rules.py show '<project root>'`. It fails:
+   write no rules, and say in the report that the check failed. No `deny`
+   and no `ask` line comes out: the rules are complete, ask nothing. Else show the `deny` and `ask`
+   lists of `<plugin root>/templates/git-rules.json` in plain words: what is refused, such as
+   `git add -A`, and what asks first, such as a push to main. Show each rule of the output that is
+   not in the two lists too: those for another remote or another default branch. A rule with
+   `git -* ` is the same as the one with `git `. The project file gets each rule that it lacks, also
+   one that only the local or user settings have now: so name each remote of `git remote` other than
+   `origin`, and the default branch when it is not `main` or `master`. Then ask one question, where the rules go: the project file
+   (`.claude/settings.json`, recommended: the whole team, through git),
+   only this machine (`.claude/settings.local.json`: all worktrees, and sessions that start in a
+   subfolder), or no? No: write nothing. When `git check-ignore .claude/settings.json` prints the
+   file, git does not take the project file: say so, and recommend this machine in its place.
+   Project file: `python3 <plugin root>/scripts/st-rules.py add '<project root>' project`.
+   This machine: `python3 <plugin root>/scripts/st-rules.py add '<project root>' local`.
+   Exit 3 prints `skip: <reason>` and writes nothing: name the reason in the report.
+   An `old` line comes out: tell the user that `/stratum:st-update` asks about it.
+   In a git submodule and in a worktree of a bare repo `/stratum:st-update` refuses to run: there,
+   ask the question on the old values of its step 3 yourself (keep them as built-in rules, or the
+   short list), and for "keep" put `keep` at the end of the `add`, also when no rule is missing
+   (then ask first where the rules go), and after a project file run `add '<project root>' local keep` too:
+   say so in the question. In a worktree of a bare repo, the local file is for this worktree only: say that too.
+   Then take the old keys out of `.stratum/git-guard.json` as its step 6 says, for "keep" only when
+   an `add` ran and each one printed `changed` or `same`.
 4. **Models.** If `.stratum/models.json` exists, skip this step and change nothing. Else ask one
    question: "Change the model or effort for any agent?" (default no).
    No: write no `.stratum/models.json`; every agent keeps the model and effort of its agent file.
@@ -90,5 +114,6 @@ overwrite an existing file; report it and move on.
 12. **Git instructions.** Claude Code's built-in git instructions teach commit messages in a heredoc, which the git guard denies. If `.stratum/git-instructions-kept` exists, or the setting is already set at any level (`CLAUDE_CODE_DISABLE_GIT_INSTRUCTIONS` is set, or `includeGitInstructions` is in `.claude/settings.json`, `.claude/settings.local.json` or `<config folder>/settings.json`, where the config folder is `$CLAUDE_CONFIG_DIR`, else `~/.claude`), skip this step. Else ask one question: turn them off in the project (`.claude/settings.json`, recommended: all machines), for the user (`<config folder>/settings.json`: all projects on this machine), only locally (`.claude/settings.local.json`: this repo on this machine), or not at all? Merge `"includeGitInstructions": false` with jq into only that file. Keep every other key. A missing file is made as `{"includeGitInstructions": false}`. A file that is not valid JSON: write nothing, and name the file in the report. Not at all: write no settings file, and write the empty file `.stratum/git-instructions-kept` so the question is not asked again. The user answer is the only time st-init writes a global file.
 13. **Report** in one block: files created, files skipped because they existed, what the user
    still needs to do. Commit only the created or changed project files (`.stratum/state.json`,
-   `.stratum/constitution.md`, `.stratum/review-limit`, `.stratum/advisor.json`, `.stratum/git-instructions-kept`, `.stratum/commit-standard`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`),
-   through the commit guard. When `.stratum/commit-standard` exists, the commit subject is `chore(stratum): set up Stratum`.
+   `.stratum/constitution.md`, `.stratum/review-limit`, `.stratum/advisor.json`, `.stratum/git-instructions-kept`, `.stratum/commit-standard`, `.gitignore`, `AGENTS.md`, `CLAUDE.md`, `.claude/settings.json`), minus each file that `git check-ignore` prints,
+   through the commit guard. One of these files that the `git status` from before step 1 names, or
+   that holds a change st-init did not make when you look right before the commit, is not committed: name it in the report, and say that the user commits it, because the team does not get its rules and lines before that. End the commit with `-- <paths>`, so files the user staged before stay out of it. When `.stratum/commit-standard` exists, the commit subject is `chore(stratum): set up Stratum`.

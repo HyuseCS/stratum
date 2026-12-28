@@ -21,10 +21,9 @@ GRANT_REASON = (".stratum/st-grant.json, .stratum/st-gates.json and .stratum/typ
                 "Stratum hooks and the user.")
 GUARD_ASK = ("This can change the git guard settings (.stratum/git-guard.json). Only you set them: allow it only if "
              "you asked for this change.")
-COMMIT_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $( or a backslash line break cannot "
-               r"be judged by the approve channel. Run it again as git commit -m 'subject' -m 'body': single quotes, "
-               r"and no <<, backticks, $( or backslash line breaks anywhere, not even in the message. Write an "
-               r"apostrophe as '\''.")
+FORM_DENY = (r"Commit form denied: a commit with a heredoc, <<, a backtick, $(, <(, a backslash line break or an open quote "
+             r"cannot be checked. Run it again as git commit -m 'subject' -m 'body': single quotes, and no <<, backticks, "
+             r"$(, <( or backslash line breaks anywhere in the command, not even in the message. Write an apostrophe as '\''.")
 CMD = 'python3 "${CLAUDE_PLUGIN_ROOT}/hooks/st-approve.py"'
 MATCHER = "Bash|Edit|Write|MultiEdit|NotebookEdit|Read|Grep|Glob"
 RID_FILE = re.compile(r"[0-9]+-[0-9]+\.(req|ok|user)")
@@ -1538,12 +1537,10 @@ class ApproveHookTest(unittest.TestCase):
         for row, command in COMMIT_FORMS:
             guard = self.guard_decision(command)
             with self.subTest(row=row, hook="guard"):
-                if row[0] in ("F", "H"):
-                    self.assertEqual(guard, ("deny", COMMIT_DENY))
+                if row[0] == "F":
+                    self.assertEqual(guard, ("deny", FORM_DENY))
                 elif row[0] == "P":
-                    self.assertNotEqual(guard, ("deny", COMMIT_DENY))
-                elif row == "N4":
-                    self.assertEqual(guard, ("ask", "git push sends commits to the remote."))
+                    self.assertNotEqual(guard, ("deny", FORM_DENY))
                 else:
                     self.assertEqual(guard, (None, ""))
             if row[0] == "N" and row != "N4":

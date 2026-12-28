@@ -442,8 +442,6 @@ phrases <<'EOF'
 #pr-flow worker st-pr gate to user	skills/st-worker/SKILL.md	The st-pr gate question
 #pr-flow worker st-pr gate to user	skills/st-worker/SKILL.md	push before it reach
 #pr-flow worker st-pr gate to user	skills/st-worker/SKILL.md	they always go to
-#pr-flow st push word	skills/st/SKILL.md	Push only when the user
-#pr-flow st push word	skills/st/SKILL.md	gate counts as that word.
 EOF
 
 check "#79 FR-011 skill" 'f="$root/skills/st-advisor/SKILL.md"; [ -f "$f" ] && grep -qx "name: st-advisor" "$f" && grep -q "^# /stratum:st-advisor" "$f"'

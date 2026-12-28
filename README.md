@@ -22,6 +22,9 @@ claude plugin marketplace add HyuseCS/stratum
 claude plugin install stratum@stratum --scope project
 ```
 
+The install writes `.claude/settings.json`. Commit this file first: `/stratum:st-init` commits no file that has
+open changes, and your team gets the git rules only through git.
+
 Then, in a new session in your project:
 
 ```text
@@ -29,7 +32,7 @@ Then, in a new session in your project:
 ```
 
 `st-init` creates the project's `.stratum/` files and `specs/`,
-asks for the git guard modes and any model overrides, asks for the advisor mode and the review limit, grills you for the project's rules (the
+asks for the commit setting, the git rules and any model overrides, asks for the advisor mode and the review limit, grills you for the project's rules (the
 constitution), writes the `AGENTS.md` and `CLAUDE.md` pointers, sets the statusline and asks for its
 theme, shape and Token Weather line, turns off a global ponytail or Token Weather plugin for this
 project, offers to upgrade graphify, installs its post-commit hook, and checks your tools.
@@ -149,7 +152,7 @@ The review risk is now saved per checkout: a worktree with no risk of its own ru
 ├── templates/           optional overrides of plugin templates (committed)
 ├── handoff.md           session handoff (git-ignored)
 ├── powerline.json       statusline theme, shape, colors (git-ignored, per machine)
-├── git-guard.json       git guard modes for this repo (git-ignored, per machine)
+├── git-guard.json       commit setting of this repo, and in a worker its branch (git-ignored, per machine)
 ├── models.json         agent model and effort overrides (git-ignored, per machine)
 ├── st-grant.json        commit and auto gates grants of the run (git-ignored)
 ├── typed/               typed-prompt stamps, one per session (git-ignored)
@@ -236,43 +239,60 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   The last line of each Codex point says where Codex ran: `codex: tab st-codex-<workspace label>` (`codex: tab st-codex-worker-<id>` in a worker) or `codex: headless (<reason>)`. When that name is live in another workspace or folder (two workspaces with the same label, or a worktree in the same workspace), the point runs in the background and says so.
   Stratum no longer uses `~/.local/state/stratum/codex-home`. You may delete that folder. Close any old `st-codex-<feature>` Codex tab yourself: points no longer use or close it.
   The background call runs with `--ignore-user-config`: neither `~/.codex/config.toml` nor a project `.codex/config.toml` is read, so no MCP server, hook or notify command from them runs during a review, and the model and effort come only from this file. Your Codex login works as before.
-- **Git guard.** One mode per command: `commit`, `worktree_remove`, `worktree_prune`,
-  `branch_delete`, `reset_hard`, `clean` (`clean -f`), `discard` (`checkout .`, `restore .`,
-  `checkout -f`, `switch --discard-changes`), and `force_push` (a `+` refspec counts too). Each is `auto` (runs), `ask`, or `deny` (blocked). One more mode is `push` (`auto` or `ask`), for your own feature branch. The guard reads the repo's
-  `.stratum/git-guard.json` first (`st-init` writes it), then the plugin option of the same name
-  from `/config` or `/plugin config`, which is global to the machine. The default is `ask`. A commit that asks or is blocked shows a
-  staged-file summary. `rebase` and `commit --amend` always ask. A push asks, except the own-branch push of a worker started with `--autonomous --push` (see **Worker guard**), and the own-branch push of a normal session with the `push` mode `auto`. `git config` writes,
-  `git add -A`, `git add .`, `--no-verify` (also short, such as `--no-veri`), and `commit -n`
-  (also in a group, such as `-anm`) are always blocked. Remote branch delete, `push --mirror` and
-  `push --prune` are blocked: you delete remote branches yourself.
-  With `push` `auto`, the guard asks nothing for `git push origin <branch>` or `git push -u origin <branch>`, or for `git push origin <commit>:refs/heads/<branch>` with the full hash of a commit in that branch, also with no PR.
-  The push must be the whole command and come from the session itself, not from a subagent. The repo must be the project's own, not a clone inside it. The branch must be the checked-out one, and it is not `main`, `master` or the branch `origin/HEAD` points to.
-  The guard also asks when `origin/HEAD` is not set, or when the git config changes what the push sends, or which program runs for it. It does not check `pushurl`, `insteadOf`, `pushInsteadOf` or a `pre-push` hook: these are your own settings.
-  It reads the `push` mode from the guard file, in a linked worktree with no guard file the main checkout's, then the plugin option. Any other value, or a guard file it cannot read, means `ask`.
-  While `push` is `auto`, a change with `git remote` or `git symbolic-ref` asks too.
-  When Claude itself would write `.stratum/git-guard.json` in a normal session, you are asked first. Plain `git add`, `commit`, `diff`, `log`, `show` and `status` that name the file do not ask, and `sed -n`, `rg` and `test -f` do.
-  `commit: auto` runs only in this checkout. A commit asks when `cd`, `pushd` or `-C` points at
-  another checkout, or with `--git-dir`, `--work-tree`, `env -C`, or a `GIT_DIR=`, `GIT_WORK_TREE=`
-  or `GIT_CONFIG_*=` prefix. `merge`, `pull`, `cherry-pick`, `revert` and `am` there ask too. `update-ref`,
-  `branch -f`, `-M` or `-C`, and a `fetch` or `pull` with a `<src>:<dst>` refspec always ask:
-  they move a branch with no commit. `-c core.hooksPath` is blocked like `--no-verify`, and
-  `-c alias.*` asks. A command the guard cannot parse asks. The guard looks through
-  `env`, `nice`, `nohup` and `time`, and past a redirect in front of the command, such as `2>/dev/null git push`. Known gap: the guard reads the text of a command.
-  It does not see a git command behind a program that it does not know, such as `timeout`, `sudo`, `xargs` or `bash -c`. An `export` and `env -S` are not checked either.
-  In the lanes the main session commits, and the subagent of a `[P]` task commits its own task in its worktree. `git add` and `git commit` from a Stratum agent other than `st-git` (`/stratum:st-git`) are blocked in the session's repo and its worktrees. A repo with its own git folder, such as a test repo in the scratchpad, is not covered.
+- **Git guard.** It refuses or asks you when an agent stages everything, skips your git hooks, pushes to main or force pushes, and it checks each commit. It has two parts: a list of rules, and a small hook for commits.
+
+  **The rules.** Claude Code's own permission rules stop the risky git commands. The list is `templates/git-rules.json`. `/stratum:st-init` and `/stratum:st-update` show it to you and add it with `scripts/st-rules.py`, only after your OK.
+
+  Refused:
+  - `git add -A`, `git add --all` and `git add .`
+  - `--no-verify`, `git commit -n` and `git -c core.hooksPath=...`
+  - The delete of a remote branch, also with `--mirror` or `--prune`. You delete remote branches yourself.
+
+  Asks you first, also in auto mode:
+  - A force push: `--force`, `--force-with-lease`, `-f` or `+branch`
+  - A push to `main`, `master` or the default branch of `origin`
+  - A push that names no branch: `git push`, `git push origin` or another remote alone, `git push origin HEAD` (also with a branch behind it), `--all`, `--tags`, a branch name from a variable or `$(...)`, or a version tag such as `v1.0.0`
+
+  A push that names a feature branch, such as `git push -u origin my-feature`, runs with no question from Stratum.
+
+  You pick where the rules go: `.claude/settings.json` (the whole team, through git), or `.claude/settings.local.json` of the main checkout (only this machine: all its worktrees, and sessions that start in a subfolder). Old, stricter values that you keep go into the local file in both cases, because they held on each branch. Rules that you put in your user settings count too. Stratum never writes them there. While rules are missing, Claude tells you at each session start which command adds them.
+
+  **The commit hook.** `hooks/st-git-guard.py` looks only at commits:
+  - The setting `commit`: `auto` runs, `ask` asks you and shows the staged files, `deny` refuses. It comes from `.stratum/git-guard.json`, else from the plugin option in `/config` or `/plugin config` (global to the machine), else it is `ask`. Plugin options other than commit have no effect, and old settings in `.stratum/git-guard.json` have none either: `/stratum:st-update` asks if you want to keep the stricter ones as rules.
+  - The setting of the project where the session runs counts for each commit of that session, also for a commit in another repo. The folder where the session starts counts: a session that starts in a linked worktree does not read the main checkout's git-guard.json.
+  - A message with a `Co-Authored-By:` line or a "Generated with Claude" line is refused.
+  - A commit with a heredoc, a backtick, `$(...)`, `<(...)`, a backslash line break or an open quote is refused, because the hook cannot check it. The agent writes it again with `git commit -m '...'`. You get no question.
+  - A commit from a Stratum agent other than `st-git` (`/stratum:st-git`) is refused, in each repo. In the lanes the main session commits, and the subagent of a `[P]` task commits its own task in its worktree.
+  - In a worker, a commit asks when the folder of the call is not in its own checkout, or when another branch than its own is checked out there. It also asks when the call has a `cd` in it (only `cd <the same folder>` does not count, when its path has no space and no other special character such as `(`), a `checkout` (also `gh pr checkout`), an option in front of the git command (`git -C <another folder>`, `git -c`), or a git command that is not one of `add`, `commit`, `diff`, `log`, `mv`, `push`, `restore`, `rev-parse`, `rm`, `show` and `status`, because the commit can then go to another folder or branch.
+  - `git commit --amend` gets the same checks as each other commit.
+
   A project with the empty, committed file `.stratum/commit-standard` also gets its commit subjects checked: the guard denies a `git commit -m` subject that is not `type(scope): what` (`agents/st-git.md` step 6). `st-init` asks whether to write it (default no). Delete the file to turn the check off.
-  Git in the session's own scratchpad runs with no prompt in one form: one git command `git -C <repo> <command> <words>`, where `<command>` is `add`, `commit`, `reset`, `checkout`, `switch`, `restore`, `clean`, `branch`, `tag`, `stash`, `rm` or `mv`, `<repo>` is the absolute path of the repo's top folder in `<temp folder>/claude-<uid>/s/<12 digits>/scratchpad`, its git folder is a plain `.git` folder there, and each word is a plain word or a single-quoted word with only letters, digits, spaces and `._/=:@,+%-`. Any other form asks as before, and every block stays.
+
+  When Claude itself would write `.stratum/git-guard.json` in a normal session, you are asked first. Plain `git add`, `commit`, `diff`, `log`, `show` and `status` that name the file do not ask, and `sed -n`, `rg` and `test -f` do.
+
+  **When an agent pushes.** Its instructions allow three cases: to open the PR after your Approve at the `/stratum:st-pr` gate, for the fixes of that open PR, and when you ask. No rule checks this, because a rule cannot see if a PR exists.
+
+  **All other git commands.** Auto mode judges them, and it can miss one: `git reset --hard`, `git clean`, `git checkout .`, a delete of a local branch or a worktree, `git rebase`, `git config`, `git remote` and the like. In Manual mode, the normal permission question of Claude Code comes. In bypass mode, nothing stops them.
+
+  Known gaps: the rules compare the text of a command, so they stop mistakes. They are no security wall.
+  - **Other spellings.** These get past the rules: a path such as `/usr/bin/git push`, `bash -c '...'`, a script file, options that are shortened or grouped (`--no-verif`, `git commit -qnm`, `git push -qf`, `git add -vA`), a push with only a rare option (`git push --porcelain`), a push to a URL with no branch, a push of `'refs/heads/*'`, `git add ./`, `git add *`, `git add :/` and `git am -n`.
+  - **Where a push goes.** Only a tag that starts with `v` and has a dot asks. `1.0.0`, `v2` and `release-5` look like a branch and run. The rules do not see a git config that sends a branch to `main`, a default branch with another name while `origin/HEAD` is not set, or, from another checkout, a remote that only one worktree has. A push with no branch to a remote that was added or renamed after the rules were written (`git push backup`) runs with no question: run `/stratum:st-update` after such a change. The next session start says that rules are missing. In a repo in which each git call fails, for example with a broken `.git/config`, the check says nothing, but a push cannot run there either.
+  - **Stopped by mistake.** A push asks when the branch name looks like a default branch (`add-domain`), a tag (`v2.1-fix`, `prefs/tags/editor`) or `HEAD` (`@team/feature`), or is the name of a second remote. It asks too with `--follow-tags`, when an option stands behind the remote (`git push origin -u my-feature`) or an option value ends in `main` (`-o target=main`). A commit is refused when its message has ` --no-verify`, ` -n ` or ` -c core.hooksPath` in it, or ends in ` -n`. A search for these words is refused too (`git grep -- '--no-verify'`), and so is a commit with an apostrophe in a comment behind it (`# don't`). In a project that keeps `clean` as a rule, a dry run with an `f` in its path is stopped too (`git clean -n docs/file.md`). Text that names `git commit` can count as a commit when it stands in a `"$(...)"` that has quotes, an apostrophe or a single bracket such as `1)` in its text (a PR text in a heredoc: use `--body-file`), or in a heredoc whose first line also starts a shell (`cat > notes.md <<'EOF' && bash check.sh`). With `git -C` or `git -c` in front, `git -C <folder> stash push` asks, and words in a message such as "push to main" can trigger a rule: run git from the folder.
+  - **Commits that the hook does not see.** The hook finds the usual ways to write `git commit`, not all of them. Examples of what it misses: a commit behind a program that starts it, such as `bash -c`, `sudo`, `xargs`, `uv run` or `eval`; in a script; after a redirect; after an option of `env`, `nice`, `time` or `timeout`, or after `env` with a whole `'NAME=value'` in quotes that has a space, a `$` or another special character in it; with a name that is put together, such as `$g commit`; in a `case` inside `"$(...)"`; with `--namespace x`; with `git -C $(...)` without quotes when a space is in it; and when a quote mark hides it: after a heredoc that starts with `<<\EOF`, after a comment right behind `(`, `|` or `&`, or after a `"$(...)"` that has quotes and brackets in its text. The hook reads the name of a variable, not its value: an AI line in `git commit -m "$MSG"` is not seen, and with `.stratum/commit-standard` such a commit is refused. The hook also misses an AI line in a `-F <file>` message or from `git -c trailer.*`, and one with a redirect right in front of its text (`-m 2>/dev/null '...'`) or behind `>| <file>`. When `python3` is missing, or the hook stops early or takes more than 10 seconds, the commit runs with no check.
+  - **Whose setting counts.** The folder where the session starts, also for a commit in another project, and after `/cd`. The list of staged files is also that of the session's folder, not of the repo that `git -C <other> commit` names. The question names the folder. Old, stricter settings are read only from the main checkout's `.stratum`: those of a Stratum project in a subfolder of a repo, or beside a bare repo in a folder named `.git`, are not named at the session start. In a session in a subfolder it can take two starts until each rule is there: each start line names the next command.
+  - **Rules that do not load or do not stay.** An agent can edit the settings file that holds the rules: auto mode judges that, and bypass mode allows it. The local file reaches no worktree when the repo is your home folder, when another user owns it, or on Windows. Managed settings can turn project rules off, and cloud sessions with several repos do not read them. When git tracks `.claude/settings.local.json`, the rules of "only this machine" show there as a change, and Stratum never commits that file. A settings file with the git flag `assume-unchanged` counts as one with no open change.
+
 - **Commit grant and auto gates.** Two run grants, written to `.stratum/st-grant.json` by a Stratum hook only from words you type. Three ways to grant: end a typed `/stratum:st`, `/stratum:st-full`, `/stratum:st-fast` or `/stratum:st-define` line with `auto gates`, `commit auto` or both; answer the build gate (Inspect "OK to build?", the Fast change-plan gate) with `yes, commit auto`, which grants the commit only; or answer the Define grill's last question with `auto gates`, `commit auto` or `auto gates commit auto`. A plain `yes`, a Skill call, a subagent report, another session's message, a wakeup and `/stratum:st-quick` grant nothing. The hook says `Stratum: grant written: <names>.` Only Stratum hooks and you write the three `st-*.json` files.
-  The commit grant lets a commit run with no prompt in commit mode `ask` (`deny` stays `deny`), in this session, this run and its feature. It never applies in the Quick lane or on the default branch: `main`, `master` and the branch `origin/HEAD` points to. It ends when the build ends (`Build done.` or phase `close`).
+  The commit grant lets a commit run with no prompt in commit mode `ask` (`deny` stays `deny`), in this session, this run and its feature. It never applies in the Quick lane or on the default branch: `main`, `master` and the branch `origin/HEAD` points to. It does not apply either to a call that has a `cd` to another folder in it, or a git command such as `git -C`, `switch` or `branch`, because that commit can go to another folder or branch: that one asks. The worker rule above has the list of commands that do not ask. It ends when the build ends (`Build done.` or phase `close`).
   Auto gates pass the Fast plan gate, each Plan choice and the Inspect gate on the recommended option after the advisor review, and write each choice to `decisions.md`. The Define grill and the spec gate still stop. Floor stops, always: the advisor says BLOCKED, says to stop, names a HIGH or CRITICAL issue, or gives no review; a HIGH or CRITICAL finding is open; the Inspect verdict is BLOCKED; the next step needs a push, a PR merge, a delete, an outside audience or a new dependency.
   Both grants end at `Phase: done`, a refused gate, a new typed lane command, a lane or feature change, and the session end, resume or clear.
   `.stratum/st-gates.json`, which you edit by hand, sets the user stops: `{ "risk-high": true, "move-up": true }`. `risk-high` stops every gate of a `risk: high` run, and `move-up` stops at a lane move-up. Only the value `false` turns a stop off; a missing key or a missing or broken file leaves it on. With move-up off, the run moves up without asking, and the new lane starts with no grant.
   At an open gate, only "yes" or "yes, commit auto" keeps the grants: any other answer, an option code or a question ends them.
   Limits: the Bash write lock on the grant, gates and typed-stamp files matches text, so a path built at run time passes. Keys sent into the main session's pane (for example a `herdr send-keys` that an agent runs) read as typed and can grant. The typed stamp comes from the plugin module API, which is early access: if it changes, no grant is made. If you leave a build with no gate open, the commit grant stays on until your next typed lane command, a lane change or the session end.
 - **Worker guard.** `st-worker` writes the worker's guard file with `commit: auto` and its
-  branch. Commit and the merge family run without a question only while that branch is checked
-  out. `st-worker.sh close` deletes the file, and refuses while the branch has an open PR.
-  `start --autonomous --push` also writes `push: auto`. With no `--push`, a worker's own-branch push asks, but a force push keeps its own `force_push` rule. `--push` without `--autonomous` is refused. Then the git guard asks no question for `git push origin <branch>` or `git push -u origin <branch>` of the worker's own branch, or for `git push origin <commit>:refs/heads/<branch>` with the full hash of a commit in it, but only while autonomous build mode is on for the orchestrator's session, the branch is the guard file's branch and the checked-out branch, and it is not `main`, `master` or the main checkout's branch. The push must also come from the worker's own pane: `start --autonomous --push` writes its pane id as `pane` in the guard file, and the guard asks when `HERDR_PANE_ID` is not that id. It also saves a digest of the push URLs of `origin` as `url`, and the guard asks when the push would go anywhere else. The push must be the whole command, and every other push asks or is blocked as before. Claude Code's own permission check still judges the push. In a worker session, a `git remote` change asks. `st-worker.sh adopt` writes no push mode, so a push in an adopted session asks. A worker started before `--push` existed keeps its push keys. `st-worker.sh autonomous-off` for its session (with `--roster <file>` for saved machines) stops its no-key push until autonomous build mode is on again for that session, and also stops the mode for the other workers of that session. `close` of that worker ends it.
+  branch. A commit runs without a question only while that branch is checked out in the worker's
+  folder. `st-worker.sh close` deletes the file, and refuses while the branch has an open PR.
+  A push of the worker's own branch runs with no question. A branch name that a git rule matches, such as `add-domain`, still asks, and Claude Code's own permission check still judges the push. The worker's brief lets it push only when its task says to run `/stratum:st-pr`.
   Each worker's worktree folder and branch get the same name: `<project>-<issue>` (for example `stratum-94`), `<project>-<issue>_<task id>` for one task, or `<project>-<env>-<issue>` when the project's naming rule has an env part; with no issue the task words take the issue's place. `start` also writes `.stratum/worker` with the worker id: the worker checks use it, and `close` deletes it last.
 - **Worker setup.** Put what a new worker worktree needs (installs, local hook copies, env links)
   in `.stratum/worker-setup.sh` in the main checkout. You write it, Stratum never does.
@@ -311,7 +331,6 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   worker worktree from `st-worker.sh start`: it gets a copy of the main checkout's file (on a saved
   machine, that machine's), made once at start, so a later edit does not reach a worker that already
   started. No copy is made when the main checkout has no file or the worktree already has one.
-  A linked worktree with no `git-guard.json` takes only its push mode from the main checkout's file. Its other guard modes come from the plugin options.
   To change an entry, run `/stratum:st-model st-close opus`, say it in plain words ("make
   st-close use opus"), or edit the file.
 - **Session handoff.** `st-handoff` writes the goal, decisions, open questions, and next step.
@@ -414,6 +433,7 @@ ports, and waits for review before updating `vendor.lock`.
 
 ```bash
 python3 tests/test_git_guard.py
+python3 tests/test_git_rules.py
 python3 tests/test_model_hook.py
 python3 tests/test_phase_hook.py
 python3 tests/test_approve_hook.py
