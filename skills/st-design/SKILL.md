@@ -74,17 +74,18 @@ and the gate (step 6) after each build.
    `<impeccable> ignores add-rule <id> --all-values --local` for each id on the engine's
    `ignore:` line that is not listed yet. Remember the ids you added.
 3. Load `st-impeccable` and run `audit` on the screen, dimensions 1 (Accessibility) and 2
-   (Performance) only. Then run `critique` on the screen in full. Answer its closing questions
-   yourself: priority P0 and P1 first, scope blocking findings only. List both as assumed answers.
+   (Performance) only. Then run `critique` on the screen in full. At its closing offer, do not
+   ask the user and fix nothing: the findings go to step 5.
 4. After each critique that printed the live server's connection JSON, run `<impeccable>
    live-server stop --keep-inject`. The overlay went in through the browser, so this form leaves
    the project's files as they were. Never a bare `stop`: it runs `live-inject --remove` on the
    project's entry file. No connection JSON: run no stop, and the report says the overlay did not
    run.
-5. A check passes when it has no finding at its two highest levels: P0 and P1 for audit and
-   critique, the engine's two highest grades for the agent's two checks. A detector id in the
-   critique's output that is on neither map line of `engine.md` goes in the report as an unmapped
-   rule.
+5. A check passes when it has no finding at its two highest levels: P0 and P1 for audit, the
+   "Fix first" group of the reply for critique, the engine's two highest grades for the agent's two
+   checks. A detector id in the critique's scan findings (the `detect --json` output or the
+   `[impeccable]` group in the browser console) that is on neither map line of `engine.md` goes in
+   the report as an unmapped rule.
 6. One fix round: start the agent again with every finding that blocks a pass,
    then run step 3 again: audit, and `critique` in full, not only its detector.
    Run at most 2 fix rounds. Then report what still blocks a pass as open.
