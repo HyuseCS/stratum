@@ -326,6 +326,7 @@ PR197-F30 named agents	skills/st-impeccable/SKILL.md	matching file in `reference
 PR197-F19 cspChecked	skills/st-impeccable/reference/live-setup.md	leave it out until
 PR197-F16 raster-only gap	skills/st-impeccable/reference/degraded/finish-reviewer.md	mark no row contradicted
 PR197-F29 portrait comp	skills/st-impeccable/reference/new-work.md	for a comp drawn portrait
+PR197-F44 inline review	skills/st-impeccable/SKILL.md	Only with no subagent tool
 EOF
 
 exit $fail
