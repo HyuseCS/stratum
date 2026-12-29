@@ -12,8 +12,8 @@ attached to the app that Start runs: `mcp__plugin_stratum_figcraft__<tool>`.
   The 11 tools the agent uses and `st-init` allows (D23). Not `pointer`, `key` or `type_text`.
 - **Install.** Release page: https://github.com/storytold/figcraft/releases. `<arch>` is what
   `uname -m` prints (`x86_64` or `aarch64`). `<rel>` is
-  `https://github.com/storytold/figcraft/releases/download/v0.16.0`. `<pkg>` is
-  `figcraft-0.16.0-linux-<arch>` with the extension the line names. Each line downloads the package
+  `https://github.com/storytold/figcraft/releases/download/v0.21.0`. `<pkg>` is
+  `figcraft-0.21.0-linux-<arch>` with the extension the line names. Each line downloads the package
   and the release's `SHA256SUMS.txt` into a new temp folder, checks the package, then installs it:
   `cd "$(mktemp -d)" && curl -LO <rel>/<pkg> -LO <rel>/SHA256SUMS.txt && sha256sum -c --ignore-missing SHA256SUMS.txt && <install>`
   - pacman: `<pkg>` ends `.pkg.tar.zst`, `<install>` is `sudo pacman -U ./<pkg>`
