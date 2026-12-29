@@ -3,7 +3,7 @@
   "vibecode-pro-max-kit": { "repo": "withkynam/vibecode-pro-max-kit", "ref": "main", "commit": "3bcb2f9891308fcaa305e2b64027bd0a7dc8251e", "license": "MIT" },
   "ponytail": { "repo": "DietrichGebert/ponytail", "ref": "main", "commit": "96608e078b2d5ea607c5c3b8b5a54d1c1fba6846", "version": "5.3.3", "license": "MIT" },
   "mattpocock-skills": { "repo": "mattpocock/skills", "ref": "main", "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa", "license": "MIT" },
-  "ui-ux-pro-max": { "repo": "nextlevelbuilder/ui-ux-pro-max-skill", "ref": "main", "commit": "6ae86f61f520d6ca229d2f40e070410638c908c5", "license": "MIT" },
+  "ui-ux-pro-max": { "repo": "nextlevelbuilder/ui-ux-pro-max-skill", "ref": "main", "commit": "336a501bafa5d34c3d91f39b45d35636d410252b", "license": "MIT" },
   "impeccable": { "repo": "pbakaus/impeccable", "ref": "main", "commit": "627cccb231eb9d83bd38ef8bcdbbae0fca7d3048", "license": "Apache-2.0" },
   "graphify": { "repo": "Graphify-Labs/graphify", "ref": "v8", "commit": "1ecd1cd3829bd02332ef0f11e3ea66ded9602560", "path": ["graphify/skill.md", "graphify/skills/claude/references/"], "program": "graphifyy 0.9.137", "license": "Apache-2.0" },
   "token-weather": { "repo": "anthropics/claude-code-playground", "ref": "main", "commit": "569c5283d9a0a7ee7938df85bb32e4f48cbb8c86", "path": "claude-code/mods/token-weather", "license": "Apache-2.0" },
