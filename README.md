@@ -111,7 +111,7 @@ Stratum is tested on Linux only.
 | `puppeteer-core` (`npm i -g puppeteer-core`), Chrome or Chromium | the Design lane's render check |
 | FigCraft 0.16.0 or later with `figcraft-cli` (`/stratum:st-init` gives the install command) | optional, the Design lane's custom mode |
 | `bunx` (Bun) | statusline bar (falls back to markers only) |
-| `graphify` 0.9.74 or later (`uv tool install graphifyy`) | code navigation graph, Dart support |
+| `graphify` 0.9.127 or later (`uv tool install graphifyy`) | code navigation graph |
 | `gh` | optional, for `st-issues` and `st-pr` |
 | `herdr` 0.9.4, `jq` | optional, for `st-herdr-workspace` and `st-worker` |
 | `codex` 0.163.0 or later, logged in, and GNU `timeout` | optional, the Codex advisor |

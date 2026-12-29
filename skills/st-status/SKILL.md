@@ -25,7 +25,7 @@ block. Change nothing.
    or `ask` line is a missing rule: show how many. Each `old` line is a stricter old value with no
    effect now: show it. It fails: say that the check failed. No line: say the rules are complete.
 4. **Tools:** check each and name any missing or too old: `git`, `python3`, `node`, `bunx`
-   (statusline), `herdr` and `jq` (optional, for `st-herdr-workspace` and `st-worker`), `graphify --version` (needs 0.9.74 or later for Dart), and whether the graphify
+   (statusline), `herdr` and `jq` (optional, for `st-herdr-workspace` and `st-worker`), `graphify --version` (needs 0.9.127 or later), and whether the graphify
    post-commit hook is installed (`graphify hook status`). For graphify too old or missing, give
    `uv tool install --force graphifyy`; for no hook, give `graphify hook install`.
    Design lane: run `bash <plugin root>/scripts/st-design-check.sh` from the project root and print its lines word for word: node 18 or later, `puppeteer-core`, and Chrome or Chromium, each missing one with its install command.

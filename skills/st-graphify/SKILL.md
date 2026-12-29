@@ -1,6 +1,6 @@
 ---
 name: st-graphify
-description: "Use for any question about a codebase, its architecture, file relationships, or project content — especially when graphify-out/ exists, where the question should be treated as a graphify query first. Turns any input (code, docs, papers, images, videos) into a persistent knowledge graph with god nodes, community detection, and query/path/explain tools."
+description: "Use for any question about a codebase, its architecture, file relationships, or project content — especially when graphify-out/ exists, where the existing graph should answer the question before any raw file search. Turns any input (code, docs, papers, images, videos) into a persistent knowledge graph with god nodes, community detection, and query/path/explain tools."
 ---
 
 # /st-graphify
@@ -17,6 +17,7 @@ Turn any folder of files into a navigable knowledge graph with community detecti
 /stratum:st-graphify <url1> <url2> ...                           # clone multiple repos, build each, merge into one cross-repo graph
 /stratum:st-graphify <path> --mode deep                          # thorough extraction, richer INFERRED edges
 /stratum:st-graphify <path> --update                             # incremental - re-extract only new/changed files
+/stratum:st-graphify <path> --force                              # full rebuild allowing graph shrink (e.g. after deleting files)
 /stratum:st-graphify <path> --directed                            # build directed graph (preserves edge direction: source→target)
 /stratum:st-graphify <path> --whisper-model medium                # use a larger Whisper model for better transcription accuracy
 /stratum:st-graphify <path> --cluster-only                       # rerun clustering on existing graph
@@ -46,17 +47,21 @@ Turn any folder of files into a navigable knowledge graph with community detecti
 
 Drop any folder of code, docs, papers, images, or video into graphify and get a queryable knowledge graph. Persistent across sessions, honest audit trail (EXTRACTED/INFERRED/AMBIGUOUS), community detection surfaces cross-document connections you wouldn't think to ask about.
 
+**When a graph is worth building:** this applies when you are choosing a tool yourself; if the user invoked `/stratum:st-graphify`, follow that request as asked. AST extraction of code is fast and free, but semantic extraction of docs, papers and images runs the model over every file, which can cost minutes and tens of thousands of tokens.
+
+If a graph already exists, query it. With no graph, one targeted lookup ("where is X defined", "what calls Y" in an ordinary-sized codebase) is faster and free with a plain text search such as `grep` and `Read`: search directly instead of running the steps below, and mention that a graph can be built if the user wants one. Build one when you expect many questions against this corpus, the corpus is large or unfamiliar, the question needs links text search cannot see (doc to code, across documents), or it is structural (communities, bridges, import cycles).
+
 ## What You Must Do When Invoked
 
 If the user invoked `/stratum:st-graphify --help` or `/stratum:st-graphify -h` (with no other arguments), print the contents of the `## Usage` section above verbatim and stop. Do not run any commands, do not detect files, do not default the path to `.`. Just print the Usage block and return.
 
-**Fast path — existing graph:** Before doing anything else, check whether `graphify-out/graph.json` exists. The expected location is `graphify-out/graph.json` relative to the **current working directory** (i.e. the project root where you are running commands). If it exists AND the user's request is a natural-language question about the codebase (e.g. "How does X work?", "What calls Y?", "Trace the data flow through Z") and NOT an explicit rebuild command (`--update`, `--cluster-only`, or a bare path/URL that implies fresh extraction): **skip Steps 1–5 entirely and jump straight to `## For /stratum:st-graphify query`.** Run `graphify query "<question>"` immediately. Do not run detect. Do not check corpus size. Do not ask the user to narrow. The graph is already built — use it.
+**Fast path — existing graph:** Before doing anything else, check whether `graphify-out/graph.json` exists. The expected location is `graphify-out/graph.json` relative to the **current working directory** (i.e. the project root where you are running commands). If it exists AND the user's request is a question about the codebase (e.g. "Where is X defined?", "What calls Y?", "How does X work?", "Trace the data flow through Z") and NOT an explicit rebuild command (`--update`, `--cluster-only`, or a bare path/URL that implies fresh extraction): **skip Steps 1–5 entirely and jump straight to `## For /stratum:st-graphify query`**, which routes a precise structural lookup to the terse `file:line` commands (`def`, `callers`, `callees`, `chain`, `importers`, `tests`, `outline`) and a broad "how does this feature span files" question to `graphify query`. Do not run detect. Do not ask the user to narrow. The graph is already built — use it.
 
 If no path was given, use `.` (current directory). Do not ask the user for a path.
 
 If the path argument starts with `https://github.com/` or `http://github.com/`, treat it as a GitHub URL - run Step 0 before anything else, then continue with the resolved local path.
 
-Follow `references/build.md` in order. Do not skip steps.
+Follow `references/build.md` in order unless the fast path above applies.
 
 ---
 
@@ -91,6 +96,18 @@ When `graphify-out/graph.json` already exists and the user asks a question about
 ```bash
 graphify query "<question>"
 ```
+
+For a precise structural lookup, use the terse commands — each prints a few `file:line` lines (tens of tokens), like rg:
+- `graphify def NAME` — where NAME is defined (`Class.method` or `FILE:NAME` picks one of several)
+- `graphify callers NAME` / `graphify callees NAME` — call sites into / out of NAME
+- `graphify callers NAME --depth 3` — callers of callers, indented per hop ("what reaches X", "what breaks if X changes")
+- `graphify chain FROM TO` — the call path from FROM down to TO, one hop per line with file:line
+- `graphify importers FILE_OR_MODULE` — files that import it
+- `graphify tests NAME` — test files that exercise NAME
+- `graphify outline FILE` — a file's symbols with line numbers, instead of reading the whole file
+
+`callers` already runs an rg cross-check for every name it prints: it ends with "rg agrees" or lists the call lines the graph has no edge for, so do not grep again to confirm. Use rg for literal strings, config values and comments.
+Use `graphify query "<question>"` for broad questions about how a feature spans many files; it returns a scoped subgraph. Then read only the lines these commands point to.
 
 Before traversal, expand the question against the graph's own vocabulary so a wording mismatch does not collapse the answer to noise. If the `graphify query` CLI is unavailable, fall back to an inline NetworkX traversal of `graphify-out/graph.json`. Answer using only what the graph output contains, and quote `source_location` when citing a specific fact. For that vocab-expansion step, the BFS/DFS traversal modes, the `--budget` cap, the NetworkX fallback, `save-result` feedback, and the `/stratum:st-graphify path` and `/stratum:st-graphify explain` flows, see `references/query.md`.
 
