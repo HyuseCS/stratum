@@ -249,7 +249,7 @@ model {
   hooks.ponytail-mode-tracker-js -[reads]-> hooks.ponytail-instructions-js 'module: ponytail rules text'
   hooks.ponytail-mode-tracker-js -[passes]-> claude 'mode changed or mode off notice'
 
-  hooks.ponytail-runtime-js -[reads]-> hooks.ponytail-config-js 'module: Claude config folder'
+  hooks.ponytail-runtime-js -[reads]-> hooks.ponytail-config-js 'module: Claude config folder, mode flag read and write'
   hooks.ponytail-runtime-js -[reads]-> outside.claude-ponytail-modes 'live mode for this project'
   hooks.ponytail-runtime-js -[writes]-> outside.claude-ponytail-modes 'live mode for this project'
   hooks.ponytail-runtime-js -[writes]-> outside.claude-ponytail-active 'live mode, shared flag'

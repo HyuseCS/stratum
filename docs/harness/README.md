@@ -704,7 +704,8 @@ folder`" .-> Hooks.Ponytail_config_js
   Hooks.Ponytail_activate_js -. "`module: set and read the live mode`" .-> Hooks.Ponytail_runtime_js
   Hooks.Ponytail_instructions_js -. "`module: mode names and default mode`" .-> Hooks.Ponytail_config_js
   Hooks.Ponytail_mode_tracker_js -. "`module: default mode and stop command`" .-> Hooks.Ponytail_config_js
-  Hooks.Ponytail_runtime_js -. "`module: Claude config folder`" .-> Hooks.Ponytail_config_js
+  Hooks.Ponytail_runtime_js -. "`module: Claude config folder, mode flag 
+read and write`" .-> Hooks.Ponytail_config_js
   Hooks.Ponytail_mode_tracker_js -. "`module: ponytail rules text`" .-> Hooks.Ponytail_instructions_js
   Hooks.Ponytail_subagent_js -. "`module: ponytail rules text`" .-> Hooks.Ponytail_instructions_js
   Hooks.Ponytail_mode_tracker_js -. "`module: set, read and clear the live 

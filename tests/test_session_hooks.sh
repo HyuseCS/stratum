@@ -241,4 +241,17 @@ check "SG5 the output is over 10,000 characters" '[ "${#sg5}" -gt 10000 ]'
 check "SG5 the check line is in the first 2,000 characters" '[[ "${sg5:0:2000}" == *"Stratum git rules: "* ]]'
 check "SG5 the push rule and the commit form are in the first 2,000 characters" '[[ "${sg5:0:2000}" == *"Push only in three cases"*"$commitline"* ]]'
 
+pt="$tmp/pt"; ptc="$pt/xdg/ponytail/config.json"
+mkdir -p "$pt/cfg" "$pt/xdg/ponytail"
+track() { printf '{"prompt":"%s"}' "$1" | env -i PATH="$PATH" HOME="$pt" CLAUDE_CONFIG_DIR="$pt/cfg" XDG_CONFIG_HOME="$pt/xdg" node "$root/hooks/ponytail/ponytail-mode-tracker.js"; }
+echo banana > "$pt/cfg/.ponytail-active"
+pt1=$(track "/st-ponytail")
+check "ponytail: an unknown word in the mode flag counts as no mode" '[[ "$pt1" == "PONYTAIL MODE CHANGED"*"level: full"* ]] && ! grep -qF banana <<<"$pt1"'
+printf '{"other":"keep",' > "$ptc"; cp "$ptc" "$pt/bad.json"
+pt2=$(track "/st-ponytail default lite")
+check "ponytail: invalid config.json is kept and the default is reported as not saved" 'cmp -s "$ptc" "$pt/bad.json" && grep -qF "PONYTAIL DEFAULT NOT SAVED" <<<"$pt2"'
+echo '{"other":"keep"}' > "$ptc"
+track "/st-ponytail default lite" >/dev/null
+check "ponytail: a valid config.json keeps its other keys" 'python3 -c "import json,sys; sys.exit(json.load(open(sys.argv[1])) != {\"other\": \"keep\", \"defaultMode\": \"lite\"})" "$ptc"'
+
 exit $fail
