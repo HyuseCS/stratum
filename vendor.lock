@@ -1,5 +1,5 @@
 {
-  "spec-kit": { "repo": "github/spec-kit", "ref": "v1.2.3", "commit": "5ea8b1cf0a38699340a38e00d02770308997d8c0", "license": "MIT" },
+  "spec-kit": { "repo": "github/spec-kit", "ref": "v1.5.1", "commit": "76b80b5f439b7413978c2b28c752a09f92918b3e", "license": "MIT" },
   "vibecode-pro-max-kit": { "repo": "withkynam/vibecode-pro-max-kit", "ref": "main", "commit": "3bcb2f9891308fcaa305e2b64027bd0a7dc8251e", "license": "MIT" },
   "ponytail": { "repo": "DietrichGebert/ponytail", "ref": "main", "commit": "96608e078b2d5ea607c5c3b8b5a54d1c1fba6846", "version": "5.3.3", "license": "MIT" },
   "mattpocock-skills": { "repo": "mattpocock/skills", "ref": "main", "commit": "5863806dd4e15c63174bee4e7515a4256792ecfa", "license": "MIT" },

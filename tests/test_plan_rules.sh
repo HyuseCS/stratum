@@ -43,6 +43,7 @@ DL19|agents/st-plan.md|states the action it gates
 DL20|templates/tasks.md|gate names its action
 DL21|procedures/tasks.md|**Tests are REQUIRED**:
 DL21|templates/tasks.md|Every FR has a test
+DL22|procedures/tasks.md|Cite each constrained field explicitly
 PG1|skills/st-define/SKILL.md|ask no program question:
 PG1|skills/st-define/SKILL.md|with no such line the
 PG1|skills/st-define/SKILL.md|line the feature has no
@@ -97,6 +98,7 @@ templates/tasks.md|Can run in parallel (different files, no dependencies)
 procedures/tasks.md|Tests are OPTIONAL
 procedures/tasks.md|If tests requested
 procedures/tasks.md|(if requested)
+procedures/tasks.md|quote the constraint verbatim
 templates/tasks.md|Tests are OPTIONAL
 templates/tasks.md|only if tests requested
 templates/tasks.md|(if requested)

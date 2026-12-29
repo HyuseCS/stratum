@@ -6,7 +6,7 @@ keeps its original license. Full license texts are in `licenses/`. Pinned upstre
 
 | Work | Copyright | License | Stratum location | License text |
 |------|-----------|---------|------------------|--------------|
-| GitHub Spec Kit | Copyright GitHub, Inc. | MIT | `templates/`, `scripts/`, phase skills | `licenses/spec-kit.MIT.txt` |
+| GitHub Spec Kit | Copyright GitHub, Inc. | MIT | `templates/`, `procedures/`, `scripts/`, phase skills | `licenses/spec-kit.MIT.txt` |
 | vibecode-pro-max-kit | Copyright (c) 2026 vibecode | MIT | `agents/st-*.md` | `licenses/vibecode-pro-max-kit.MIT.txt` |
 | ponytail | Copyright (c) 2026 DietrichGebert | MIT | `skills/st-ponytail*`, `hooks/ponytail/` | `licenses/ponytail.MIT.txt` |
 | mattpocock/skills (grilling, grill-me) | Copyright (c) 2026 Matt Pocock | MIT | `skills/st-grill` | `licenses/mattpocock-skills.MIT.txt` |

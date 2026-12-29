@@ -37,6 +37,7 @@ Look for at least:
 - Missing detail: a requirement with no outcome, a story with no acceptance criteria, a task naming a file the spec and plan never define.
 - Plan items that break a constitution or app ordinance rule. Any break of a constitution MUST rule is CRITICAL.
 - Coverage gaps: a requirement with no task, a task with no requirement, a success criterion with no task where it needs work.
+- Field citations, only when `data-model.md` has constrained fields (max or min length, nullable or required, enum values, validation rules, also one set by the field type): a constrained field that no build task cites as `data-model.md` and its exact `Entity.field`, a citation that names no real field, or task text that goes against the rule in `data-model.md`. A citation in a test task does not count. A task that only cites a field is not a finding.
 - Inconsistency: one concept with two names across spec, plan, data model and contracts, an entity in one file but not the other, tasks out of order, conflicting requirements.
 - Task order: a test task placed after its build task. Also `[P]` tasks that touch the same file.
 - Gates: a task that names an operator check as a gate without naming the action it gates (the build or the first release), or a gate in tasks.md that quickstart.md words differently or lacks.
@@ -96,7 +97,7 @@ F1. <file:line> <finding> -> <fix or decision needed>
 - One finding list F1, F2... for the analysis and the validate checks. Each finding: severity, `file:line`, its analysis category or validate check, what is wrong, and whether it needs a user decision.
 - Severity: critical, high, medium, low.
   - **CRITICAL**: Violates constitution MUST, missing core spec artifact, or requirement with zero coverage that blocks baseline functionality
-  - **HIGH**: Duplicate or conflicting requirement, ambiguous security/performance attribute, untestable acceptance criterion
+  - **HIGH**: Duplicate or conflicting requirement, ambiguous security/performance attribute, untestable acceptance criterion, missing or unresolved citation of a constrained field, task constraint against `data-model.md`
   - **MEDIUM**: Terminology drift, missing non-functional task coverage, underspecified edge case
   - **LOW**: Style/wording improvements, minor redundancy not affecting execution order
 - Coverage line: requirements covered by tasks / total, by tests / total.
