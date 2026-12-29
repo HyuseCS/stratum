@@ -257,6 +257,7 @@ $(cat graphify-out/.graphify_python) -c "
 import json, glob
 from pathlib import Path
 from graphify.cache import drop_unreported_chunk_sources
+from graphify.detect import IMAGE_EXTENSIONS, PAPER_EXTENSIONS
 
 INPUT_PATH = Path('graphify-out/.graphify_root').read_text(encoding=\"utf-8-sig\").strip()
 covered = {}
@@ -273,6 +274,9 @@ for src, n in sorted(covered.items()):
     if not p.is_file():
         continue
     total = sum(1 for _ in p.open(encoding='utf-8', errors='replace'))
+    # ponytail: a PDF read only in part counts as read, compare page counts when a page counter is available
+    if p.suffix.lower() in IMAGE_EXTENSIONS | PAPER_EXTENSIONS:
+        total = min(total, 1)
     if total and n < total:
         partial.append((src, n, total))
 

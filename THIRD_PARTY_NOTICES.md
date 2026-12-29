@@ -29,7 +29,8 @@ keeps its original license. Full license texts are in `licenses/`. Pinned upstre
 - **impeccable:** the `designer --wait` step of `reference/live.md` and the `FOUNDATIONS_CONNECT` closing
   line of `reference/new-work.md` are not shipped.
 - **graphify skill:** Steps 0 to 9 moved from SKILL.md to `references/build.md`. The "Graphify Cloud"
-  section is not shipped.
+  section is not shipped. The coverage check of Step B3.5 counts a PDF or an image as one unit, not in
+  lines, and `references/update.md` sets the scan root before an update.
 - **hallmark:** renamed to `st-hallmark` and given `disable-model-invocation: true`.
   `scripts/install.mjs`, `install-hook.mjs` and `lint-hook.mjs` are not shipped.
 - **emilkowalski/skills:** upstream `skills/<name>` is `skills/st-<name>` here. The `name:` line of each `SKILL.md` changes to `st-<name>`, and the `description:` of every fork except `st-pick-ui-library` starts with "Load it only when a Stratum agent step says to or the user names it." The rest of the text is unchanged.

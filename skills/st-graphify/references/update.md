@@ -6,6 +6,27 @@ Load this only when the user passed `--update` or `--cluster-only`. A first-time
 
 Use when you've added or modified files since the last run. Only re-extracts changed files - saves tokens and time.
 
+Run this block first to set the scan root: replace the INPUT_PATH line with the path the user gave, or leave that line empty when the user gave none (do not fill in `.`). Stop if it prints an error. If it prints a changed scan root, tell the user: files outside the new root leave the graph.
+
+```bash
+$(cat graphify-out/.graphify_python) -c "
+import sys
+from pathlib import Path
+root_file = Path('graphify-out/.graphify_root')
+given = sys.stdin.readline().rstrip('\n')
+if given and not Path(given).is_dir():
+    raise SystemExit(f'Not an existing folder: {given}')
+stored = root_file.read_text(encoding=\"utf-8-sig\").strip() if root_file.exists() else ''
+if given or not stored or not Path(stored).is_dir() or not Path(stored).resolve().is_relative_to(Path.cwd()):
+    root = str(Path(given).resolve())
+    root_file.write_text(root, encoding=\"utf-8\")
+    if root != stored:
+        print(f'Scan root changed from {stored or \"nothing\"} to {root}')
+" <<'GRAPHIFY_ROOT_EOF'
+INPUT_PATH
+GRAPHIFY_ROOT_EOF
+```
+
 ```bash
 $(cat graphify-out/.graphify_python) -c "
 import sys, json

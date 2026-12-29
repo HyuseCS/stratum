@@ -438,6 +438,7 @@ python3 tests/test_model_hook.py
 python3 tests/test_phase_hook.py
 python3 tests/test_approve_hook.py
 python3 tests/test_upstream_text_yaml.py
+python3 tests/test_graphify_blocks.py
 python3 tests/test_ci_split.py
 bash tests/test_advisor.sh
 bash tests/test_advisor_config.sh
