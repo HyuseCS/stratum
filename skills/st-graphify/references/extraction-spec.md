@@ -26,9 +26,9 @@ as partial, and the next --update retries the file.
 
 Give EVERY FILE_LIST path a coverage entry, including a file you never opened: report 0 for it and
 emit NOTHING for it. Never derive a node or an edge from a file name, a path, or text you have not
-read. For a file the Read tool returns as pages rather than lines (a PDF), report the number of
-pages you read. A file with no entry, or 0, is treated as unread: whatever you emitted for it is
-dropped and the file is retried.
+read. For a PDF or an image, report 1 if you read all of it. If you did not reach its end, report 0
+and emit nothing for it (read a long PDF in page ranges). A file with no entry, or 0, is treated
+as unread: whatever you emitted for it is dropped and the file is retried.
 
 Rules:
 - EXTRACTED: relationship explicit in source (import, call, citation, "see §3.2")

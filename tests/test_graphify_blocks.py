@@ -88,6 +88,12 @@ class CoverageTest(BlockTest):
     def test_F27_text_is_counted_in_lines(self):
         self.assertEqual(self.partial({"half.md": 5, "full.md": 10}), ["half.md"])
 
+    def test_F27_prompt_asks_0_for_a_pdf_or_image_not_read_to_its_end(self):
+        text = " ".join(self.read(os.path.join(REFERENCES, "extraction-spec.md")).split())
+        self.assertIn("For a PDF or an image, report 1 if you read all of it. "
+                      "If you did not reach its end, report 0 and emit nothing for it", text)
+        self.assertNotIn("number of pages", text)
+
 
 class UpdateRootTest(BlockTest):
     def update(self, given=""):
@@ -103,6 +109,15 @@ class UpdateRootTest(BlockTest):
         self.assertEqual(self.read(os.path.join(self.project, "scanned.txt")), want)
         self.assertEqual(self.read(self.stored), want)
 
+    def check_stop(self, old, root, given=""):
+        self.write(self.stored, old)
+        r = self.update(given)
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.stderr, f"This graph covers {old}, not {root}. Update it with the path {old}, "
+                                   f"or run a full build of {root} with --force.\n")
+        self.assertEqual(self.read(self.stored), old)
+        self.assertIsNone(self.read(os.path.join(self.project, "scanned.txt")))
+
     def folder(self, *parts):
         path = os.path.join(self.dir, *parts)
         os.makedirs(path)
@@ -115,13 +130,22 @@ class UpdateRootTest(BlockTest):
         self.write(self.stored, "\n")
         self.check_scan(self.project)
 
-    def test_F4_folder_outside_the_project_is_replaced(self):
-        self.write(self.stored, self.folder("project-old"))
-        self.check_scan(self.project)
+    def test_F35_folder_outside_the_project_stops_the_update(self):
+        self.check_stop(self.folder("project-old"), self.project)
 
-    def test_F4_only_a_changed_root_is_reported(self):
-        block = blocks("update.md", "## For --update")[0].replace("\nINPUT_PATH\n", "\n\n")
+    def test_F35_folder_outside_the_project_is_kept_when_given(self):
         old = self.folder("project-old")
+        self.write(self.stored, old)
+        self.check_scan(old, "../project-old")
+
+    def test_add_updates_with_no_path(self):
+        text = self.read(os.path.join(REFERENCES, "add-watch.md"))
+        self.assertIn("run the `--update` pipeline with no path to merge the new file", text)
+        self.assertNotIn("pipeline on `./raw`", text)
+
+    def test_F35_root_that_is_gone_is_reported_once(self):
+        block = blocks("update.md", "## For --update")[0].replace("\nINPUT_PATH\n", "\n\n")
+        old = os.path.join(self.dir, "project-old")
         self.write(self.stored, old)
         self.assertEqual(self.run_block(block).stdout, f"Scan root changed from {old} to {self.project}\n")
         self.assertEqual(self.run_block(block).stdout, "")
@@ -139,8 +163,14 @@ class UpdateRootTest(BlockTest):
         self.write(self.stored, sub)
         self.check_scan(sub)
 
-    def test_F4_given_path_wins(self):
+    def test_F36_given_subfolder_of_a_project_graph_stops_the_update(self):
+        self.check_stop(self.project, self.folder("project", "docs"), "docs")
+
+    def test_F36_given_dot_with_a_stored_project_is_scanned(self):
         self.write(self.stored, self.project)
+        self.check_scan(self.project, ".")
+
+    def test_F36_given_path_with_no_stored_root_is_used(self):
         self.check_scan(self.folder("project", "docs"), "docs")
 
     def test_F4_given_path_with_a_space(self):
