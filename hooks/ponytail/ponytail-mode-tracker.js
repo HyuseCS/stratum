@@ -66,8 +66,9 @@ function finish() {
               writeDefaultMode(dmode);
               defaultNotice = 'PONYTAIL DEFAULT SET — new sessions start in ' + dmode + '.';
             } catch (error) {
-              if (error.code !== 'PONYTAIL_CONFIG_HARDLINK' && error.code !== 'PONYTAIL_CONFIG_INVALID') throw error;
-              defaultNotice = 'PONYTAIL DEFAULT NOT SAVED. ' + error.message;
+              const known = error.code === 'PONYTAIL_CONFIG_HARDLINK' || error.code === 'PONYTAIL_CONFIG_INVALID';
+              defaultNotice = 'PONYTAIL DEFAULT NOT SAVED. ' + (known ? error.message
+                : 'Cannot update config.json' + (error.code ? ' (' + error.code + ')' : '') + '. The old default stays.');
             }
             if (!isQoder) writeHookOutput('UserPromptSubmit', dmode, defaultNotice);
           }

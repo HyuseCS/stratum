@@ -49,4 +49,5 @@ keeps its original license. Full license texts are in `licenses/`. Pinned upstre
   (`ponytail-gain`), `ponytail-task-to-pr` and the upstream band/board mod are not shipped; the codebase
   map lists tracked files only (no directory walk when `git ls-files` is empty or fails) and reads at
   most 64 KiB of each file; the statusline hook ships and uses only `ponytail-statusline.sh` (the
-  upstream `.ps1` script and its Windows branch are dropped).
+  upstream `.ps1` script and its Windows branch are dropped); a default mode that cannot be saved is
+  always reported.
