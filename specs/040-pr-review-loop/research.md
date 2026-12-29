@@ -71,9 +71,9 @@ Each item: what was chosen, why, and what was not chosen. "Measured" means a com
 
 ## R9. The question before a write to a guard file
 
-- **Decision**: the match in `lock2()` of `hooks/st-approve.py` for `git-guard.json` becomes a function. A worker session still gets a deny. A normal session gets `ask`.
-- **Plain git forms (D39)**: `git add`, `commit`, `diff`, `log`, `show` and `status` do not write the file, so they ask nothing in a normal session. The function is `guard_read()` with these forms as more first words. With `diff`, `log` or `show`, a `$`, a `{`, a `*`, a `?`, a `[` or a backtick in the command asks, because the shell can build `--output` from them (D42). D60 adds the rule on brackets for each command that names the file. Measured on a copy of the hook: 11 harmless commands silent, 26 others asked.
-- **Known limit**: it is a text match. A few harmless commands that name the file still ask: `sed -n`, `rg`, `test -f` and `git -C <dir> diff`. And `/stratum:st-init` and `/stratum:st-update` write this file, so the user gets the question there too.
+- **Decision**: the match in `lock2()` of `hooks/st-approve.py` for `git-guard.json` becomes a function. A worker session still gets a deny. A normal session gets `ask`, since D105 only for the edit tools.
+- **Bash (D105)**: a Bash command asks nothing in a normal session. The rules on plain git forms and brackets (D39, D42, D60) are gone.
+- **Known limit**: a Bash write asks nothing in a normal session. `/stratum:st-init` and `/stratum:st-update` change this file too, so the user gets the question there when they use an edit tool.
 
 ## R10. Workers
 

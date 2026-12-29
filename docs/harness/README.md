@@ -712,8 +712,9 @@ mode`" .-> Hooks.Ponytail_runtime_js
   Hooks.Ponytail_subagent_js -. "`module: read the live mode`" .-> Hooks.Ponytail_runtime_js
   Statusline.St_statusline_sh -. "`default statusline settings`" .-> Statusline.Powerline_json
   Statusline.St_statusline_sh -. "`theme colors`" .-> Statusline.Themes_json
-  Hooks.St_approve_py -. "`deny for locked paths, ask for a guard 
-file write, allow after an ok answer`" .-> Claude
+  Hooks.St_approve_py -. "`deny for locked paths, ask for an edit 
+tool on a guard file, allow after an ok 
+answer`" .-> Claude
   Hooks.St_git_guard_py -. "`ask or deny decision with the reason`" .-> Claude
   Hooks.St_models_py -. "`model and effort for the Agent call, a 
 deny with the file errors, or a warning 

@@ -8,7 +8,7 @@ In this file, "today" and each `file:line` mean `main` before this feature.
 
 ## Summary
 
-After the gate, `st-pr` opens a draft PR as today. Then a new script, `scripts/st-pr-loop.sh`, keeps a record per PR and answers one question, "what is next?". A new text, `skills/st-pr/loop.md`, says how to do each step: fix CI, mark ready, review, judge, fix, push, watch. The git guard learns a push mode for a normal session, and a write to a guard file asks the user. Workers can run the loop and wait in it.
+After the gate, `st-pr` opens a draft PR as today. Then a new script, `scripts/st-pr-loop.sh`, keeps a record per PR and answers one question, "what is next?". A new text, `skills/st-pr/loop.md`, says how to do each step: fix CI, mark ready, review, judge, fix, push, watch. The git guard learns a push mode for a normal session, and a write to a guard file with an edit tool asks the user (D105). Workers can run the loop and wait in it.
 
 The size: 1 new script, 1 new skill text, 4 changed code files (`hooks/st-git-guard.py`, `hooks/st-approve.py`, `scripts/st-advisor.sh`, `scripts/st-worker.sh`), 1 plugin option, 1 new committed settings file, and the texts of contract C6.
 
@@ -39,11 +39,10 @@ The project has no `.stratum/constitution.md` and no `apps/*/ORDINANCE.md`, so n
 ## Security notes
 
 - **S1. Push mode (T004, T011)**: security code. Each condition of FR-035 has its own row in contract C2.2, and the review of T011 takes each condition out one time and sees its row go red. A worker session leaves the new rule at once. The guard answers nothing or asks, never `allow`.
-- **S2. Guard file (T005, T012)**: a write by Claude asks in a normal session. Plain git forms and reads do not ask (D39). A wrong `push` value or a broken guard file means `ask`, never the user's option (NG30 to NG33). Known limits, all in research R8 and R9:
-  - The match reads text, so a hidden file name gets past it.
+- **S2. Guard file (T005, T012)**: a write by Claude with an edit tool asks in a normal session. A Bash command asks nothing (D105). A wrong `push` value or a broken guard file means `ask`, never the user's option (NG30 to NG33). Known limits, all in research R8 and R9:
+  - A Bash write asks nothing in a normal session. In a worker session the match reads text, so a hidden file name gets past it.
   - A plugin option in the user's own `~/.claude/settings.json` is not a guard file.
   - An edit of `.git/config` or of a file under `.git/refs` can move the remote or `origin/HEAD` with no question.
-  - False questions stay for `sed -n`, `rg`, `test -f` and `git -C <dir> diff` with the file name.
 - **S3. Text from outside (T002, T009, T015)**: comments, findings and check logs come from other people. They go into the script as a JSON file, come out as JSON strings, and no command line holds them (PL33). The prompts say that they are data (C3, C4).
 - **S4. Who may ask for a change (T003, T010)**: only the signed-in account and `coderabbitai[bot]` with type `Bot`. All else is shown only (PW11).
 - **S5. Outside services (T006, T013, T016)**: the loop sends the PR's diff and the brief to OpenAI at each review, and the diff to CodeRabbit one time. The gate says so before the answer (LT38), and README names it (LT70), as lesson 1 asks. No paid credits (LT46).

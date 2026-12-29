@@ -61,7 +61,7 @@ The README line on `/stratum:st-init` says `asks for the commit setting, the git
 | GT13 | DESIGN.md D17 | `One plugin option: commit`, `templates/git-rules.json` | LT76 |
 | GT14 | DESIGN.md D13a | the row of the guard file: `The commit setting of the project, and in a worker its branch.` | LT86 |
 
-`gone` rows for `README.md`: `reset_hard`, `--autonomous --push`, `cannot parse`. For `DESIGN.md`: `ninth option`, `rebase` and `--push`. LT85 (the ask on a write of the guard file) stays, and so do CS4 and CS4b of `tests/test_update_rules.sh`. README also gets `python3 tests/test_git_rules.py` in its test list, `scripts/st-rules.py` where it names the guard, and the new comment of `git-guard.json` in its file list. DESIGN line "`st-update`" and `docs/commands.md` stay.
+`gone` rows for `README.md`: `reset_hard`, `--autonomous --push`, `cannot parse`. For `DESIGN.md`: `ninth option`, `rebase` and `--push`. LT85 (the ask on a write of the guard file by an edit tool) stays, and so do CS4 and CS4b of `tests/test_update_rules.sh`. README also gets `python3 tests/test_git_rules.py` in its test list, `scripts/st-rules.py` where it names the guard, and the new comment of `git-guard.json` in its file list. DESIGN line "`st-update`" and `docs/commands.md` stay.
 
 ## Harness docs
 

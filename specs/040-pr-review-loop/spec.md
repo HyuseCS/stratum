@@ -92,7 +92,7 @@ The user sets a push mode in the git guard, like the commit mode. With `auto`, t
 3. **Given** push `auto`, **When** a push goes to `main`, `master`, the default branch, another branch or another remote, or is a force push or a delete, **Then** the guard asks or denies as today.
 4. **Given** a worker that was started without the push option, **When** it pushes, **Then** the guard asks, also when the user's setting is `auto`.
 5. **Given** a linked worktree with no guard file of its own, **When** the loop pushes there, **Then** the push mode comes from the main checkout's guard file, else from the plugin option.
-6. **Given** a normal session, **When** Claude itself tries to write the guard file, **Then** the user is asked first.
+6. **Given** a normal session, **When** Claude itself tries to write the guard file with an edit tool, **Then** the user is asked first. A Bash command asks nothing (D105).
 
 ---
 
@@ -239,7 +239,7 @@ Setup asks for the limit and offers 5. The user can change it later with one com
 
 - **FR-034**: The git guard MUST have a push mode with the values `auto` and `ask`, read from the same places as the other guard modes. A linked worktree with no guard file of its own reads it from the main checkout's guard file before the plugin option. Any other value, or no value, means `ask` (D2, D16).
 - **FR-035**: With push `auto`, the guard MUST ask nothing only when all of these hold: the push is the whole command, in the form `git push origin <branch>`, `git push -u origin <branch>` or `git push origin <commit>:refs/heads/<branch>`, with the full hash of a commit that is in this branch, and with no ref that has this hash in its name (D90); the repo is the project's own one (D51); the branch is the checked-out one, a local branch of that name exists and the name does not start with `refs/`, `heads/`, `tags/` or `remotes/` (D63); it is not `main`, `master` or the branch `origin/HEAD` points to; the call comes from the session itself and not from a subagent; and the git config checks of the worker rule pass. When `origin/HEAD` is not set, the guard asks. The guard stays silent and never answers `allow`. Each other push keeps the rule of today (D16). A redirect in front of a git command MUST NOT hide the command from the guard (D41).
-- **FR-036**: Only the user sets the push mode: in a normal session, a write by Claude to a guard file MUST ask the user. While the push mode is `auto`, a `git remote` change and each `git symbolic-ref` that can write or delete MUST ask (D77). The known limits are in D48, D52 and D66.
+- **FR-036**: The user sets the push mode: in a normal session, a write by Claude to a guard file with an edit tool (`Edit`, `Write`, `MultiEdit` or `NotebookEdit`) MUST ask the user, and a Bash command MUST NOT cause this question, also when it writes the file (D105). While the push mode is `auto`, a `git remote` change and each `git symbolic-ref` that can write or delete MUST ask (D77). The known limits are in D48, D52, D66 and D105.
 - **FR-037**: The push rules for worker sessions MUST NOT change, with one exception: where a worker that was started with `--push` pushes its own branch with no guard question, it can also use the commit form of FR-035, with the same checks of the commit (D91). The user's push mode MUST NOT free a push of a worker that was started without the push option.
 
 **Workers**
@@ -279,5 +279,5 @@ Setup asks for the limit and offers 5. The user can change it later with one com
 - Known limit: the loop record is kept per machine. On another machine the counts start again, and CodeRabbit can run one more time (D30).
 - When the CodeRabbit GitHub app is installed in a repo, it reviews by itself too. The loop controls only its own CodeRabbit run.
 - The second check of FR-012 is also done by a Claude model. It is weaker than another vendor's model, and it needs no extra tool.
-- The guard's lock on its settings file is a text match, so a script that hides the file name can get past it. This is the known limit of the lock of today.
+- In a normal session a Bash write to the guard file asks nothing (D105). In a worker session the lock on this file is a text match, so a script that hides the file name can get past it.
 - Out of scope: PRs from forks, a loop on PRs that `st-pr` did not open or update, and comments or statuses written by the loop.

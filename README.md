@@ -268,7 +268,7 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
 
   A project with the empty, committed file `.stratum/commit-standard` also gets its commit subjects checked: the guard denies a `git commit -m` subject that is not `type(scope): what` (`agents/st-git.md` step 6). `st-init` asks whether to write it (default no). Delete the file to turn the check off.
 
-  When Claude itself would write `.stratum/git-guard.json` in a normal session, you are asked first. Plain `git add`, `commit`, `diff`, `log`, `show` and `status` that name the file do not ask, and `sed -n`, `rg` and `test -f` do.
+  When Claude changes `.stratum/git-guard.json` with an edit tool (`Edit`, `Write`, `MultiEdit` or `NotebookEdit`) in a normal session, you are asked first. This question does not come for a Bash command, also when it writes the file.
 
   **When an agent pushes.** Its instructions allow three cases: to open the PR after your Approve at the `/stratum:st-pr` gate, for the fixes of that open PR, and when you ask. No rule checks this, because a rule cannot see if a PR exists.
 
