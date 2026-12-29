@@ -33,8 +33,9 @@ keeps its original license. Full license texts are in `licenses/`. Pinned upstre
   `scripts/live-browser.js` clears its init flag after an exit and takes no clicks while its bar is hidden.
 - **graphify skill:** Steps 0 to 9 moved from SKILL.md to `references/build.md`. The "Graphify Cloud"
   section is not shipped. The coverage check of Step B3.5 counts a PDF or an image as one unit (1 for
-  read in full, 0 for not), and `references/update.md` checks the scan root before an update and does
-  not change it while its folder exists. `references/add-watch.md` updates with no path after an `add`.
+  read in full, 0 for not), and `references/update.md` sets the scan root before an update: the given
+  path, else the current folder. It stops when the last scan was outside that folder and no path is given.
+  `references/add-watch.md` updates with no path after an `add`.
 - **hallmark:** renamed to `st-hallmark` and given `disable-model-invocation: true`.
   `scripts/install.mjs`, `install-hook.mjs` and `lint-hook.mjs` are not shipped.
 - **emilkowalski/skills:** upstream `skills/<name>` is `skills/st-<name>` here. The `name:` line of each `SKILL.md` changes to `st-<name>`, and the `description:` of every fork except `st-pick-ui-library` starts with "Load it only when a Stratum agent step says to or the user names it." The rest of the text is unchanged.

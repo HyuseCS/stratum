@@ -6,7 +6,7 @@ Load this only when the user passed `--update` or `--cluster-only`. A first-time
 
 Use when you've added or modified files since the last run. Only re-extracts changed files - saves tokens and time.
 
-Run this block first to check the scan root: replace the INPUT_PATH line with the path the user gave, or leave that line empty when the user gave none (do not fill in `.`). If it prints an error, stop the update and show the user the message. If it prints a changed scan root, tell the user.
+Run this block first to set the scan root: replace the INPUT_PATH line with the path the user gave, or leave that line empty when the user gave none (do not fill in `.`). If it prints an error, stop the update and show the user the message.
 
 ```bash
 $(cat graphify-out/.graphify_python) -c "
@@ -17,13 +17,10 @@ given = sys.stdin.readline().rstrip('\n')
 if given and not Path(given).is_dir():
     raise SystemExit(f'Not an existing folder: {given}')
 stored = root_file.read_text(encoding=\"utf-8-sig\").strip() if root_file.exists() else ''
-root = Path(given).resolve()
 old = Path(stored).resolve() if stored and Path(stored).is_dir() else None
-if old and old != root and (given or not old.is_relative_to(Path.cwd())):
-    raise SystemExit(f'This graph covers {old}, not {root}. Update it with the path {old}, or run a full build of {root} with --force.')
-if not old:
-    root_file.write_text(str(root), encoding=\"utf-8\")
-    print(f'Scan root changed from {stored or \"nothing\"} to {root}')
+if old and not given and not old.is_relative_to(Path.cwd()):
+    raise SystemExit(f'The last scan was of {old}, outside this folder. Run the update again with a path: {old}, or . for this folder.')
+root_file.write_text(str(Path(given).resolve()), encoding=\"utf-8\")
 " <<'GRAPHIFY_ROOT_EOF'
 INPUT_PATH
 GRAPHIFY_ROOT_EOF

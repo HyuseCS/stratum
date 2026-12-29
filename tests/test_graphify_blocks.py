@@ -109,15 +109,6 @@ class UpdateRootTest(BlockTest):
         self.assertEqual(self.read(os.path.join(self.project, "scanned.txt")), want)
         self.assertEqual(self.read(self.stored), want)
 
-    def check_stop(self, old, root, given=""):
-        self.write(self.stored, old)
-        r = self.update(given)
-        self.assertNotEqual(r.returncode, 0)
-        self.assertEqual(r.stderr, f"This graph covers {old}, not {root}. Update it with the path {old}, "
-                                   f"or run a full build of {root} with --force.\n")
-        self.assertEqual(self.read(self.stored), old)
-        self.assertIsNone(self.read(os.path.join(self.project, "scanned.txt")))
-
     def folder(self, *parts):
         path = os.path.join(self.dir, *parts)
         os.makedirs(path)
@@ -131,40 +122,56 @@ class UpdateRootTest(BlockTest):
         self.check_scan(self.project)
 
     def test_F35_folder_outside_the_project_stops_the_update(self):
-        self.check_stop(self.folder("project-old"), self.project)
+        old = self.folder("project-old")
+        self.write(self.stored, old)
+        r = self.update()
+        self.assertNotEqual(r.returncode, 0)
+        self.assertEqual(r.stderr, f"The last scan was of {old}, outside this folder. "
+                                   f"Run the update again with a path: {old}, or . for this folder.\n")
+        self.assertEqual(self.read(self.stored), old)
+        self.assertIsNone(self.read(os.path.join(self.project, "scanned.txt")))
 
     def test_F35_folder_outside_the_project_is_kept_when_given(self):
         old = self.folder("project-old")
         self.write(self.stored, old)
         self.check_scan(old, "../project-old")
 
+    def test_F35_given_dot_replaces_a_folder_outside_the_project(self):
+        self.write(self.stored, self.folder("project-old"))
+        self.check_scan(self.project, ".")
+
     def test_add_updates_with_no_path(self):
         text = self.read(os.path.join(REFERENCES, "add-watch.md"))
         self.assertIn("run the `--update` pipeline with no path to merge the new file", text)
         self.assertNotIn("pipeline on `./raw`", text)
+        self.assertIn("If the update stops or does not find the new file, tell the user.", text)
 
-    def test_F35_root_that_is_gone_is_reported_once(self):
+    def test_F35_root_that_is_gone_is_replaced_with_no_output(self):
         block = blocks("update.md", "## For --update")[0].replace("\nINPUT_PATH\n", "\n\n")
-        old = os.path.join(self.dir, "project-old")
-        self.write(self.stored, old)
-        self.assertEqual(self.run_block(block).stdout, f"Scan root changed from {old} to {self.project}\n")
-        self.assertEqual(self.run_block(block).stdout, "")
+        self.write(self.stored, os.path.join(self.dir, "project-old"))
+        r = self.run_block(block)
+        self.assertEqual((r.returncode, r.stdout, r.stderr), (0, "", ""))
+        self.assertEqual(self.read(self.stored), self.project)
 
     def test_F4_folder_that_is_gone_is_replaced(self):
         self.write(self.stored, os.path.join(self.project, "gone"))
         self.check_scan(self.project)
 
-    def test_F4_stored_dot_is_kept(self):
+    def test_F4_stored_dot_uses_the_project(self):
         self.write(self.stored, ".")
-        self.check_scan(".")
+        self.check_scan(self.project)
 
-    def test_F4_stored_subfolder_is_kept(self):
-        sub = self.folder("project", "src")
-        self.write(self.stored, sub)
-        self.check_scan(sub)
+    def test_F48_stored_subfolder_of_a_stopped_build_is_not_used(self):
+        self.write(self.stored, self.folder("project", "src"))
+        self.check_scan(self.project)
 
-    def test_F36_given_subfolder_of_a_project_graph_stops_the_update(self):
-        self.check_stop(self.project, self.folder("project", "docs"), "docs")
+    def test_F48_given_dot_replaces_a_stored_subfolder(self):
+        self.write(self.stored, self.folder("project", "src"))
+        self.check_scan(self.project, ".")
+
+    def test_F49_given_subfolder_replaces_a_stored_project(self):
+        self.write(self.stored, self.project)
+        self.check_scan(self.folder("project", "docs"), "docs")
 
     def test_F36_given_dot_with_a_stored_project_is_scanned(self):
         self.write(self.stored, self.project)
