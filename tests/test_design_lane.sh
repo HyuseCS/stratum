@@ -42,8 +42,8 @@ for line in open(sys.argv[1], encoding="utf-8"):
         ig += line.split()[1:]
     elif line.startswith("keep: "):
         kp += line.split()[1:]
-detector_only = "flat-type-hierarchy blinking-cursor buried-raster hard-offset-shadow extreme-negative-tracking script-error edge-flush-cards first-viewport-column-overflow straggler clipped-overflow-container design-system-font design-system-color design-system-radius design-system-font-size gpt-thin-border-wide-shadow theater-slop-phrase".split()
-sys.exit(not (len(ig) == 35 and len(kp) == 27 and len(set(ig)) == 35 and len(set(kp)) == 27 and not set(ig) & set(kp) and len(set(ig + kp)) == 62 and set(detector_only) <= set(kp)))
+detector_only = "flat-type-hierarchy blinking-cursor buried-raster hard-offset-shadow extreme-negative-tracking script-error edge-flush-cards first-viewport-column-overflow straggler clipped-overflow-container design-system-font design-system-color design-system-radius design-system-font-size gpt-thin-border-wide-shadow theater-slop-phrase hover-layout-shift".split()
+sys.exit(not (len(ig) == 35 and len(kp) == 28 and len(set(ig)) == 35 and len(set(kp)) == 28 and not set(ig) & set(kp) and len(set(ig + kp)) == 63 and set(detector_only) <= set(kp)))
 PY
 }
 
@@ -320,5 +320,13 @@ never writes over it
 leaves the file untouched
 and stop.
 ITEMS
+
+phrases <<'EOF'
+PR197-F30 named agents	skills/st-impeccable/SKILL.md	matching file in `reference/degraded/`
+PR197-F19 cspChecked	skills/st-impeccable/reference/live-setup.md	leave it out until
+PR197-F16 raster-only gap	skills/st-impeccable/reference/degraded/finish-reviewer.md	mark no row contradicted
+PR197-F29 portrait comp	skills/st-impeccable/reference/new-work.md	for a comp drawn portrait
+PR197-F44 inline review	skills/st-impeccable/SKILL.md	Only with no subagent tool
+EOF
 
 exit $fail

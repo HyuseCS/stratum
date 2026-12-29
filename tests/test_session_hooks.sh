@@ -241,4 +241,28 @@ check "SG5 the output is over 10,000 characters" '[ "${#sg5}" -gt 10000 ]'
 check "SG5 the check line is in the first 2,000 characters" '[[ "${sg5:0:2000}" == *"Stratum git rules: "* ]]'
 check "SG5 the push rule and the commit form are in the first 2,000 characters" '[[ "${sg5:0:2000}" == *"Push only in three cases"*"$commitline"* ]]'
 
+pt="$tmp/pt"; ptc="$pt/xdg/ponytail/config.json"
+mkdir -p "$pt/cfg" "$pt/xdg/ponytail"
+track() { printf '{"prompt":"%s"}' "$1" | env -i PATH="$PATH" HOME="$pt" CLAUDE_CONFIG_DIR="$pt/cfg" XDG_CONFIG_HOME="$pt/xdg" "${@:2}" node "$root/hooks/ponytail/ponytail-mode-tracker.js"; }
+echo banana > "$pt/cfg/.ponytail-active"
+pt1=$(track "/st-ponytail")
+check "ponytail: an unknown word in the mode flag counts as no mode" '[[ "$pt1" == "PONYTAIL MODE CHANGED"*"level: full"* ]] && ! grep -qF banana <<<"$pt1"'
+printf '{"other":"keep",' > "$ptc"; cp "$ptc" "$pt/bad.json"
+pt2=$(track "/st-ponytail default lite")
+check "ponytail: invalid config.json is kept and the default is reported as not saved" 'cmp -s "$ptc" "$pt/bad.json" && grep -qF "PONYTAIL DEFAULT NOT SAVED" <<<"$pt2"'
+echo '{"other":"keep"}' > "$ptc"
+track "/st-ponytail default lite" >/dev/null
+check "ponytail: a valid config.json keeps its other keys" 'python3 -c "import json,sys; sys.exit(json.load(open(sys.argv[1])) != {\"other\": \"keep\", \"defaultMode\": \"lite\"})" "$ptc"'
+if [ "$(id -u)" = 0 ]; then
+  echo "skip ponytail: config.json in a read-only folder (root can write there)"
+else
+  cp "$ptc" "$pt/good.json"
+  chmod 555 "$pt/xdg/ponytail"
+  pt3=$(track "/st-ponytail default ultra")
+  pt4=$(track "/st-ponytail default ultra" QODER_SESSION_ID=s)
+  chmod 755 "$pt/xdg/ponytail"
+  check "ponytail: a read-only config folder reports the default as not saved, with no path" 'cmp -s "$ptc" "$pt/good.json" && grep -qF "PONYTAIL DEFAULT NOT SAVED" <<<"$pt3" && ! grep -qF -e "DEFAULT SET" -e "$pt" <<<"$pt3"'
+  check "ponytail: the same report on Qoder, with the ruleset" 'python3 -c "import json,sys; c=json.loads(sys.argv[1])[\"hookSpecificOutput\"][\"additionalContext\"]; sys.exit(not c.startswith(\"PONYTAIL DEFAULT NOT SAVED\") or \"PONYTAIL MODE ACTIVE\" not in c or sys.argv[2] in c)" "$pt4" "$pt" 2>/dev/null'
+fi
+
 exit $fail

@@ -55,7 +55,7 @@ fork_lock() {
 python3 -I - "$root/vendor.lock" <<'PY'
 import json, sys
 h = json.load(open(sys.argv[1])).get("emilkowalski-skills", {})
-sys.exit(not (h.get("repo") == "emilkowalski/skills" and h.get("ref") == "main" and h.get("commit") == "cdc447ac47ade70daa931b5134a56f9ba0b26e95" and h.get("license") == "MIT" and h.get("path") == ["skills/emil-design-eng", "skills/mobile-native", "skills/break-ui", "skills/pick-ui-library", "skills/animate-expo"]))
+sys.exit(not (h.get("repo") == "emilkowalski/skills" and h.get("ref") == "main" and h.get("commit") == "3ee2f065beba5b627beba0217d79d17b9c2a8423" and h.get("license") == "MIT" and h.get("path") == ["skills/emil-design-eng", "skills/mobile-native", "skills/break-ui", "skills/pick-ui-library", "skills/animate-expo"]))
 PY
 }
 ui_key() {
@@ -87,6 +87,8 @@ check "merge into main gone: skills/st-build/SKILL.md" '[ -f "$root/skills/st-bu
 for s in emil-design-eng mobile-native break-ui pick-ui-library animate-expo; do
   check "V1 skills/st-$s/SKILL.md" '[ -f "$root/skills/st-$s/SKILL.md" ] && [ "$(sed -n 2p "$root/skills/st-$s/SKILL.md")" = "name: st-$s" ]'
 done
+check "V2 skills/st-emil-design-eng/RECIPES.md" '[ -f "$root/skills/st-emil-design-eng/RECIPES.md" ]'
+check "V2 skills/st-emil-design-eng/TECHNIQUES.md" '[ -f "$root/skills/st-emil-design-eng/TECHNIQUES.md" ]'
 check "V2 skills/st-break-ui/CATALOG.md" '[ -f "$root/skills/st-break-ui/CATALOG.md" ]'
 check "V2 skills/st-animate-expo/RECIPES.md" '[ -f "$root/skills/st-animate-expo/RECIPES.md" ]'
 check "V3 skills/st-pick-ui-library/SKILL.md" '[ -f "$root/skills/st-pick-ui-library/SKILL.md" ] && grep -qxF -- "disable-model-invocation: true" "$root/skills/st-pick-ui-library/SKILL.md"'

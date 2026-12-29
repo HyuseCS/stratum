@@ -53,6 +53,7 @@ C10	agent	fix, never apply it
 C10	agent	decision or goes to st-plan
 C10	agent	Offer each
 C11	agent	operator check as a gate
+C12	agent	Field citations, only when
 V1	agent	Do not install anything
 V1	agent	read-only commands
 V2	agent	named test that can fail

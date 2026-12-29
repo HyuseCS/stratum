@@ -72,7 +72,7 @@ model {
     }
     st-emil-design-eng = skill '/st-emil-design-eng' {
       #vendored
-      summary 'UI polish rules: when and how to animate, easing, springs, component details and a review checklist.'
+      summary 'UI polish rules: when and how to animate, easing, springs, component recipes and a never-ship list.'
       metadata {
         path 'skills/st-emil-design-eng'
       }

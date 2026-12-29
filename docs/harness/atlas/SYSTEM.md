@@ -120,7 +120,7 @@ Stratum is a Claude Code plugin that runs a coding task through a lane. You give
 
 - **Q-T1** **Q-T1** /st-model lists st-worker as an agent (`skills/st-model/SKILL.md:11`), but `agents/st-worker.md` does not exist and /st-status says it has no agents file (`skills/st-status/SKILL.md:36`). Should /st-model drop it?
 - **Q-T2** **Q-T2** /st-hallmark calls its command /hallmark (`skills/st-hallmark/SKILL.md:3,57`), but the skill name is st-hallmark (`:2`). Should the text say /st-hallmark?
-- **Q-T3** **Q-T3** /st-impeccable names `.claude/skills/st-impeccable/scripts` (`skills/st-impeccable/SKILL.md:19,82`), which is not this plugin's layout, and calls /impeccable, not /st-impeccable (`:84,86`). Should the paths and the command name change?
+- **Q-T3** **Q-T3** /st-impeccable calls /impeccable, not /st-impeccable (`skills/st-impeccable/reference/routing.md:9,11`). Should the command name change?
 - **Q-T4** **Q-T4** /st-ponytail-help tells you to update and read the upstream ponytail plugin, not Stratum (`skills/st-ponytail-help/SKILL.md:64,70`). Should it point at Stratum?
 
 #### G · Gates
@@ -422,7 +422,7 @@ Reference by ID. ✓ resolved (with date) · otherwise open.
 
 - **Q-T1** (T) **Q-T1** /st-model lists st-worker as an agent (`skills/st-model/SKILL.md:11`), but `agents/st-worker.md` does not exist and /st-status says it has no agents file (`skills/st-status/SKILL.md:36`). Should /st-model drop it?
 - **Q-T2** (T) **Q-T2** /st-hallmark calls its command /hallmark (`skills/st-hallmark/SKILL.md:3,57`), but the skill name is st-hallmark (`:2`). Should the text say /st-hallmark?
-- **Q-T3** (T) **Q-T3** /st-impeccable names `.claude/skills/st-impeccable/scripts` (`skills/st-impeccable/SKILL.md:19,82`), which is not this plugin's layout, and calls /impeccable, not /st-impeccable (`:84,86`). Should the paths and the command name change?
+- **Q-T3** (T) **Q-T3** /st-impeccable calls /impeccable, not /st-impeccable (`skills/st-impeccable/reference/routing.md:9,11`). Should the command name change?
 - **Q-T4** (T) **Q-T4** /st-ponytail-help tells you to update and read the upstream ponytail plugin, not Stratum (`skills/st-ponytail-help/SKILL.md:64,70`). Should it point at Stratum?
 - **Q-F1** (F) **Q-F1** The model declares `specs/NNN-feature/gaps.md` (`docs/harness/model/data.c4:168`), but no skill, agent, procedure, script, hook or template names it. The gap report comes back as findings instead (`procedures/converge.md:29`, `agents/st-close.md:47`). Should a harness file write gaps.md?
 - **Q-B1** (B) **Q-B1** The st-build agent gives the Fast-lane path as `changes/NNN-name.md` with no feature folder (`agents/st-build.md:17`), but /st-fast and the st-fast agent put it under `specs/<feature>/changes/` (`skills/st-fast/SKILL.md:14`, `agents/st-fast.md:39`). Which path is right?

@@ -6,7 +6,7 @@ keeps its original license. Full license texts are in `licenses/`. Pinned upstre
 
 | Work | Copyright | License | Stratum location | License text |
 |------|-----------|---------|------------------|--------------|
-| GitHub Spec Kit | Copyright GitHub, Inc. | MIT | `templates/`, `scripts/`, phase skills | `licenses/spec-kit.MIT.txt` |
+| GitHub Spec Kit | Copyright GitHub, Inc. | MIT | `templates/`, `procedures/`, `scripts/`, phase skills | `licenses/spec-kit.MIT.txt` |
 | vibecode-pro-max-kit | Copyright (c) 2026 vibecode | MIT | `agents/st-*.md` | `licenses/vibecode-pro-max-kit.MIT.txt` |
 | ponytail | Copyright (c) 2026 DietrichGebert | MIT | `skills/st-ponytail*`, `hooks/ponytail/` | `licenses/ponytail.MIT.txt` |
 | mattpocock/skills (grilling, grill-me) | Copyright (c) 2026 Matt Pocock | MIT | `skills/st-grill` | `licenses/mattpocock-skills.MIT.txt` |
@@ -25,6 +25,12 @@ keeps its original license. Full license texts are in `licenses/`. Pinned upstre
   given Stratum's navigation and reporting rules. The design guidance itself is unchanged.
 - **ui-ux-pro-max:** the upstream catalog manifests (`data/*.json`), `validate_data.py` and
   `scripts/tests/` are not shipped. The skill description marks it as deprecated and has no catalog counts.
+  `SKILL.md` leaves out the HTML preview and token export steps.
+- **impeccable:** the `designer --wait` step of `reference/live.md` and the `FOUNDATIONS_CONNECT` closing
+  line of `reference/new-work.md` are not shipped. `SKILL.md` says what to do when an `impeccable-*` agent
+  does not exist. One sentence differs in each of `reference/live-setup.md` (`cspChecked`),
+  `reference/new-work.md` (portrait comp) and `reference/degraded/finish-reviewer.md` (raster-only gap).
+  `scripts/live-browser.js` clears its init flag after an exit and takes no clicks while its bar is hidden.
 - **graphify skill:** Steps 0 to 9 moved from SKILL.md to `references/build.md`, unchanged.
 - **hallmark:** renamed to `st-hallmark` and given `disable-model-invocation: true`.
   `scripts/install.mjs`, `install-hook.mjs` and `lint-hook.mjs` are not shipped.
@@ -38,7 +44,8 @@ keeps its original license. Full license texts are in `licenses/`. Pinned upstre
   `process/` tree; renamed to `st-*`.
 - **ponytail:** renamed to `st-ponytail*` (`/st-ponytail...` triggers, hooks under `hooks/ponytail/`); the
   shortcut comment marker stays `ponytail:` (upstream uses `shortcut:` since #1068); the gain card
-  (`ponytail-gain`) is not shipped; the upstream band/board mod is not shipped; the codebase
+  (`ponytail-gain`), `ponytail-task-to-pr` and the upstream band/board mod are not shipped; the codebase
   map lists tracked files only (no directory walk when `git ls-files` is empty or fails) and reads at
   most 64 KiB of each file; the statusline hook ships and uses only `ponytail-statusline.sh` (the
-  upstream `.ps1` script and its Windows branch are dropped).
+  upstream `.ps1` script and its Windows branch are dropped); a default mode that cannot be saved is
+  always reported.

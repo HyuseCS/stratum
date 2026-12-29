@@ -85,7 +85,7 @@ export const NODES = [
     cond: [
       { q: '<b>Q-T1</b> /st-model lists st-worker as an agent (<code>skills/st-model/SKILL.md:11</code>), but <code>agents/st-worker.md</code> does not exist and /st-status says it has no agents file (<code>skills/st-status/SKILL.md:36</code>). Should /st-model drop it?' },
       { q: '<b>Q-T2</b> /st-hallmark calls its command /hallmark (<code>skills/st-hallmark/SKILL.md:3,57</code>), but the skill name is st-hallmark (<code>:2</code>). Should the text say /st-hallmark?' },
-      { q: '<b>Q-T3</b> /st-impeccable names <code>.claude/skills/st-impeccable/scripts</code> (<code>skills/st-impeccable/SKILL.md:19,82</code>), which is not this plugin\'s layout, and calls /impeccable, not /st-impeccable (<code>:84,86</code>). Should the paths and the command name change?' },
+      { q: '<b>Q-T3</b> /st-impeccable calls /impeccable, not /st-impeccable (<code>skills/st-impeccable/reference/routing.md:9,11</code>). Should the command name change?' },
       { q: '<b>Q-T4</b> /st-ponytail-help tells you to update and read the upstream ponytail plugin, not Stratum (<code>skills/st-ponytail-help/SKILL.md:64,70</code>). Should it point at Stratum?' },
     ] },
 
