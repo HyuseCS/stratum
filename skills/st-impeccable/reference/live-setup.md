@@ -14,7 +14,7 @@ Create `.impeccable/live/config.json` (or the `path` boot reported):
 }
 ```
 
-`files` lists literal paths or globs for the HTML files the browser actually loads (tracked or generated; `live-wrap` guards generated files separately). `exclude` (optional) omits matches such as email templates or fixtures. `cspChecked` records that CSP detection ran. Hard-excluded paths (`**/node_modules/**`, `**/.git/**`) cannot be overridden. Glob syntax uses project-root-relative forward slashes (`**` any segments, `*` within a segment, `?` one char).
+`files` lists literal paths or globs for the HTML files the browser actually loads (tracked or generated; `live-wrap` guards generated files separately). `exclude` (optional) omits matches such as email templates or fixtures. `cspChecked` records that CSP detection ran; on first setup, leave it out until the CSP step below is done. Hard-excluded paths (`**/node_modules/**`, `**/.git/**`) cannot be overridden. Glob syntax uses project-root-relative forward slashes (`**` any segments, `*` within a segment, `?` one char).
 
 | Framework | `files` | `insertBefore` | `commentSyntax` |
 |-----------|---------|----------------|-----------------|

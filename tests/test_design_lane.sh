@@ -321,4 +321,11 @@ leaves the file untouched
 and stop.
 ITEMS
 
+phrases <<'EOF'
+PR197-F30 named agents	skills/st-impeccable/SKILL.md	matching file in `reference/degraded/`
+PR197-F19 cspChecked	skills/st-impeccable/reference/live-setup.md	leave it out until
+PR197-F16 raster-only gap	skills/st-impeccable/reference/degraded/finish-reviewer.md	mark no row contradicted
+PR197-F29 portrait comp	skills/st-impeccable/reference/new-work.md	for a comp drawn portrait
+EOF
+
 exit $fail

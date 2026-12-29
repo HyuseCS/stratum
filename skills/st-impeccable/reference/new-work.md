@@ -129,7 +129,7 @@ Inspect target sizes in one capture pass per breakpoint into `.impeccable/review
 
 Validate captures before sending: clear prior files before recapturing so every capture is newer than the last edit, settle motion, shoot full-page from the top, match comp dimensions, and open every image to catch blank, wrong, or half-loaded regions (invalid captures force `disposition: recapture`).
 
-Walk the direction contract over captures: every STORY action works, code-drawn subjects read at shipped size, and Persuade surfaces explain what, why, and the primary action in seconds. On comp-led builds, run `"<skill-base-dir>/scripts/impeccable" comp-diff --comp <approved comp> --build .impeccable/review/desktop.png --spec .impeccable/build/spec.json --out-dir .impeccable/review/diff/final` and fix missing/contradicted regions. Batch material fixes and confirm once; open build-phase gates stay open until passed.
+Walk the direction contract over captures: every STORY action works, code-drawn subjects read at shipped size, and Persuade surfaces explain what, why, and the primary action in seconds. On comp-led builds, run `"<skill-base-dir>/scripts/impeccable" comp-diff --comp <approved comp> --build .impeccable/review/desktop.png --spec .impeccable/build/spec.json --out-dir .impeccable/review/diff/final` (for a comp drawn portrait, mobile-first, pass `.impeccable/review/mobile.png` as `--build`) and fix missing/contradicted regions. Batch material fixes and confirm once; open build-phase gates stay open until passed.
 
 ### Finish review handoff
 

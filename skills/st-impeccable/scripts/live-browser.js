@@ -36,7 +36,10 @@
   const EXITED_KEY = 'impeccable-live-exited';
   try {
     const [t, at] = (sessionStorage.getItem(EXITED_KEY) || '').split(' ');
-    if (t === TOKEN && Date.now() - Number(at) < 60_000) return;
+    if (t === TOKEN && Date.now() - Number(at) < 60_000) {
+      window.__IMPECCABLE_LIVE_INIT__ = false;
+      return;
+    }
   } catch { /* storage blocked */ }
 
   //
@@ -2099,6 +2102,10 @@
    * leaves the page cursor out of sync with the mode it advertises.
    */
   function setLiveState(next) {
+    if (next === 'PICKING' && liveBarHiddenByHelper) {
+      hideHighlight();
+      next = 'IDLE';
+    }
     state = next;
     window.__IMPECCABLE_LIVE_STATE__ = next;
     retryDeclinedAgentTargets();

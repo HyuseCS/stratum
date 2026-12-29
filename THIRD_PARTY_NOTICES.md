@@ -27,7 +27,10 @@ keeps its original license. Full license texts are in `licenses/`. Pinned upstre
   `scripts/tests/` are not shipped. The skill description marks it as deprecated and has no catalog counts.
   `SKILL.md` leaves out the HTML preview and token export steps.
 - **impeccable:** the `designer --wait` step of `reference/live.md` and the `FOUNDATIONS_CONNECT` closing
-  line of `reference/new-work.md` are not shipped.
+  line of `reference/new-work.md` are not shipped. `SKILL.md` says what to do when an `impeccable-*` agent
+  does not exist. One sentence differs in each of `reference/live-setup.md` (`cspChecked`),
+  `reference/new-work.md` (portrait comp) and `reference/degraded/finish-reviewer.md` (raster-only gap).
+  `scripts/live-browser.js` clears its init flag after an exit and takes no clicks while its bar is hidden.
 - **graphify skill:** Steps 0 to 9 moved from SKILL.md to `references/build.md`. The "Graphify Cloud"
   section is not shipped. The coverage check of Step B3.5 counts a PDF or an image as one unit, not in
   lines, and `references/update.md` sets the scan root before an update.

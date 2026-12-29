@@ -487,6 +487,7 @@ bash tests/test_pin_unique.sh
 node tests/test_token_weather.mjs
 node tests/test_typed_module.mjs
 node tests/test_pr_workflow.mjs
+node tests/test_live_browser.mjs
 claude plugin validate .claude-plugin/plugin.json
 ```
 

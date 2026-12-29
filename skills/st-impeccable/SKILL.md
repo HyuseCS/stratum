@@ -27,6 +27,8 @@ Core principles:
 
 **Launcher unavailable:** On the first refusal or failure, do not retry; send a separate message before the next tool call: "Context loading did not run; I'll read the existing project context directly." Read existing PRODUCT.md and DESIGN.md directly, follow steps 2 and 3 (reading `reference/craft-floor.md` before any UI edit), and continue with permitted tools.
 
+**Named agents:** When a reference names an `impeccable-*` agent and that agent type does not exist here, start a fresh general-purpose agent with the same packet and the matching file in `reference/degraded/` as its brief, minus that file's opening inline-run note. When no agent can start, follow that file inline. Say so in one line.
+
 ## Modes
 
 Choose the mode from the requested surface, not the product, and store it in the surface brief. For deeper Operate and Read guidance, see `reference/operate.md`.
