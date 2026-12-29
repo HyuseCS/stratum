@@ -8,7 +8,7 @@
   "graphify": { "repo": "Graphify-Labs/graphify", "ref": "v8", "commit": "1ecd1cd3829bd02332ef0f11e3ea66ded9602560", "path": ["graphify/skill.md", "graphify/skills/claude/references/"], "program": "graphifyy 0.9.137", "license": "Apache-2.0" },
   "token-weather": { "repo": "anthropics/claude-code-playground", "ref": "main", "commit": "569c5283d9a0a7ee7938df85bb32e4f48cbb8c86", "path": "claude-code/mods/token-weather", "license": "Apache-2.0" },
   "hallmark": { "repo": "nutlope/hallmark", "ref": "main", "commit": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92", "path": "skills/hallmark", "version": "2.0.0", "license": "MIT" },
-  "claude-powerline": { "repo": "Owloops/claude-powerline", "ref": "v1.30.3", "commit": "5f6449bd35f3ceffca872b2391db5f92462cd206", "path": "src/themes", "version": "1.30.3", "license": "MIT" },
+  "claude-powerline": { "repo": "Owloops/claude-powerline", "ref": "v1.34.1", "commit": "45112796c541f6226034ecc0edda20b0c86658e5", "path": "src/themes", "version": "1.34.1", "license": "MIT" },
   "emilkowalski-skills": { "repo": "emilkowalski/skills", "ref": "main", "commit": "3ee2f065beba5b627beba0217d79d17b9c2a8423", "path": ["skills/emil-design-eng", "skills/mobile-native", "skills/break-ui", "skills/pick-ui-library", "skills/animate-expo"], "license": "MIT" },
-  "synced": "2026-11-12"
+  "synced": "2026-12-29"
 }
