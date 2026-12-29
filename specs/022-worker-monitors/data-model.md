@@ -41,7 +41,7 @@ One of `finished`, `stopped`, `gone`, `needs you` (FR-018). Each worker state ma
 | `state working` (exit 3) | none: run `wait` again |
 | `state blocked`, `state approval`, `state unsent` that the monitor cannot settle | `needs you` |
 
-While a `needs you` waits for the user, the worker stays at its dialog or question. An approval request waits at most 300 s in the worker's hook (`hooks/st-approve.py:330`); after `pass` or that time, the worker shows its own dialog in its pane.
+While a `needs you` waits for the user, the worker stays at its dialog or question. An approval request waits at most 300 s in the worker's hook (`hooks/st-approve.py:471`, `request()`); after `pass` or that time, the worker shows its own dialog in its pane.
 
 ## Record file
 

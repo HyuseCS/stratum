@@ -141,4 +141,4 @@ The conditions and the text for a worker session stay.
 | GF13 | worker session: `cat x; ` 12,000 times and `rm <file>`: the answer comes in less than 5 s | deny |
 | GF12 | normal session, agent type `stratum:st-monitor`: `Write` to the file and `echo x > <file>` | deny, the text of today |
 
-`test_orchestrator_guard_file_write_is_silent` pins the old rule. GF1 replaces it.
+`test_orchestrator_guard_file_write_is_silent` pinned the old rule, and T005 took it out. GF1 replaces it.
