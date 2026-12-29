@@ -120,33 +120,25 @@ The conditions and the text for a worker session stay.
 
 ## C2.5 A write to a guard file in a normal session (FR-036)
 
-`hooks/st-approve.py`, PreToolUse. The two tests of `lock2()` for `git-guard.json` (the Bash words with `guard_read()`, and the edit tools with the path) become one function. `lock2()` calls it, so a worker session keeps its deny, also for the git forms below. A normal session that matches gets `permissionDecision` `ask` with the text below. In `main()` this ask comes last: after the grant lock, the worker rule and the rule for `st-monitor`, so each deny of today wins (GF7, GF10, GF12).
-
-In a normal session a Bash command that names the file asks nothing when each of its commands is one of these (D39):
-
-- a read of `guard_read()` as today (`cat`, `head`, `jq` and the others)
-- `git add`, `git commit`, `git diff`, `git log`, `git show` or `git status`, with nothing in front of `git` and nothing between `git` and that word, and with no word that starts with `--ou` (`--output`, also cut short) anywhere behind the first `git` form. With `git diff`, `git log` or `git show` in it, the command also has no `$`, `{`, `*`, `?`, `[` and no backtick, because the shell can build `--output` from them (D42)
-
-For a normal session two more rules hold. A `{`, a `[` or a `(` outside all quotes asks, also behind a read. Inside double quotes it asks when a `$` stands before it in the same word (D46, D60). A pattern with `*`, `?` or `[` right after `.stratum/` that fits `git-guard.json`, as it is written or in small letters, counts as the name of the file, so the command asks when it is no read and no plain git form (D47). The known limits are in D48.
-
-The other rules of `guard_read()` stay: a command it cannot parse, and each redirect other than to `/dev/null`, asks. So this is `guard_read()` with a second set of first words, for a normal session only. A pipe of the two kinds, as in `git diff <file> | head`, asks nothing. A try on a copy of the hook gave the right answer for 11 silent and 26 asking commands.
+`hooks/st-approve.py`, PreToolUse. `guard_write()` holds the test for `git-guard.json`: the Bash words with `guard_read()`, and the edit tools with the path. `lock2()` calls it, so a worker session keeps its deny, also for the git forms of GF8. In a normal session only an edit tool (`Edit`, `Write`, `MultiEdit` or `NotebookEdit`) on the file gets `permissionDecision` `ask` with the text below. A Bash command asks nothing there, also when it writes the file (D105). In `main()` this ask comes last: after the grant lock, the worker rule and the rule for `st-monitor`, so each deny wins (GF7, GF10, GF12).
 
 `This can change the git guard settings (.stratum/git-guard.json). Only you set them: allow it only if you asked for this change.`
 
 | Row | Case | Answer |
 |-----|------|--------|
 | GF1 | `Write`, `Edit`, `MultiEdit` and `NotebookEdit` on the file, by a relative path, an absolute path, a path in capitals, a symlink, and `Write` to `x\ud800/../<file>` (a path that cannot be encoded) | ask |
-| GF2 | Bash: `echo x > .stratum/git-guard.json`, `cp`, `mv`, `rm`, `sed -i`, `tee`, `jq ... > tmp && mv tmp ...`, `python3 -c` | ask |
+| GF2 | normal session, Bash: `echo x > .stratum/git-guard.json`, `cp`, `mv`, `rm`, `sed -i`, `tee`, `jq ... > tmp && mv tmp ...`, `python3 -c` | nothing |
 | GF3 | Bash: `cat`, `jq . `, `ls`, `grep` of the file, `grep -- --output <file>`, `cat "$HOME/<file>"`, `ls .stratum/git-*`, `Read`, `Grep`, `Glob` | nothing |
 | GF4 | `Write` to another file of `.stratum/` | nothing |
 | GF5 | worker session: the write | deny, the text of today |
-| GF6 | subagent of a normal session (`agent_id`) | ask |
+| GF6 | subagent of a normal session (`agent_id`): the edit tools on the file. A Bash write there: nothing | ask |
 | GF7 | the grant lock still wins: a write to `.stratum/st-grant.json`, and `rm .stratum/*` | deny |
 | GF8 | normal session: `git add <file>`, `git commit -m '...git-guard.json...'` with one and with two `-m`, `git add a.md && git commit -m ...`, `git diff <file>`, `git diff -- <file> \| head -5`, `git log -- <file>`, `git show HEAD:<file>`, `git status <file>`, `git commit -m "docs: git-guard.json saves $1"`, `git commit -m 'docs: ${x} in git-guard.json'`, `git commit -m "fix(040): a [b] {c} in git-guard.json"` | nothing |
-| GF9 | normal session: `git diff --output=<file>`, `git diff --outp=<file>`, `git log --output <file>`, `git show HEAD:x > <file>`, `git -C . diff <file>`, `X=1 git diff <file>`, `git checkout -- <file>`, `git restore <file>`, `git rm <file>`, `git add a && echo x > <file>`, `git diff <file> \| tee <file>`, `git diff {--output=<file>,HEAD}`, `git diff --{output=<file>,stat}`, `git show ${x:---output=<file>}`, `git log -1 $EMPTY--output=<file>`, `git diff --o[u]tput=<file>`, `git diff --o?tput=<file>`, `git diff --o*=<file>`, `>/dev/null git diff <file>`, `git commit -m "${x@P}" <file>`, `git commit -m "don't ${x@P} can't" <file>`, `git commit -m $['${x@P}'] <file>`, `git add "${x}" <file>`, `git status "${x}" <file>`, `cat "${x@P}" <file>`, `rm .stratum/git-*`, `cp a.json .stratum/git-guard.jso?`, `echo x > .stratum/git-g[u]ard.json`, `cat <file> $path['${(e):-x}']`, `cat "$path['${(e):-x}']" <file>`, `(( ls = '${(e):-x}' ))` and `(( ls = "a[x]" ))` with the file name, `cat <file> {a["b[x]"]}>/dev/null`, `git show -S ';' cat --output=<file>`, `git diff --ou=<file>`, `git show --o?tput=<file>`, `cp a.json .stratum/[!A-Z]it-guard.json`, `git commit -m "a\" ' ${x@P} '" <file>`, a write to a file that `git-guard.json` links to under another name, by its link | ask |
+| GF9 | normal session: `git diff --output=<file>`, `git show HEAD:x > <file>`, `git -C . diff <file>`, `git checkout -- <file>`, `git diff <file> \| tee <file>`, `git commit -m "$(echo x > <file>)"`, `cat "${x@P}" <file>`, `rm .stratum/git-*` | nothing |
+| GF9 | normal session: the edit tools on `git-guard.json` when it is a link to a file with another name | ask |
 | GF10 | worker session: each command of GF8 that names the file | deny, as today. A worker gets no new ask: `rm .stratum/git-*` and `cat "${x@P}" <file>` stay silent |
-| GF11 | normal session, false questions that stay: `sed -n 1p <file>`, `rg push <file>`, `test -f <file>`, `cat <file> 2>&1`, `cd /tmp && cat <file>`, `git grep -n git-guard.json`, `grep -rn git-guard.json . \| sort`, `git commit -m '...git-guard.json...' && git push` | ask |
-| GF13 | normal session: `git diff; ` 12,000 times and `rm <file>`: the answer comes in less than 5 s | ask |
+| GF11 | normal session, other reads and harmless commands: `sed -n 1p <file>`, `rg push <file>`, `test -f <file>`, `cat <file> 2>&1`, `cd /tmp && cat <file>`, `git grep -n git-guard.json`, `grep -rn git-guard.json . \| sort`, `git commit -m '...git-guard.json...' && git push` | nothing |
+| GF13 | worker session: `cat x; ` 12,000 times and `rm <file>`: the answer comes in less than 5 s | deny |
 | GF12 | normal session, agent type `stratum:st-monitor`: `Write` to the file and `echo x > <file>` | deny, the text of today |
 
-`test_orchestrator_guard_file_write_is_silent` pins the old rule. GF1 and GF2 replace it.
+`test_orchestrator_guard_file_write_is_silent` pinned the old rule, and T005 took it out. GF1 replaces it.

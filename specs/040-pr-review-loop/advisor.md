@@ -6,3 +6,10 @@ summary: Keep the single decision function and shared record. Three small change
 
 ## plan | 2026-12-23T18:20:12Z | sha256 a5f3edbb1cdd783cfc250c85814fec3ece12a8863119903f370cd1efd4055c3c | WAIVED
 reason: The plan changed only by fixes of the 32 Inspect findings: same 23 tasks, same files, same approach
+
+## change | 2026-12-28T19:16:56Z | sha256 d667f62bdd486e4dce7fd2df28339d1df66475e4e01f6af1a681fdd30a6edd0e | REVISE
+summary: The hook simplification is sound and preserves the existing deny rules. The plan misses documentation checks and drops two useful regression cases.
+- [MEDIUM] specs/040-pr-review-loop/changes/001-guard-file-question-for-edits-only.md:259-267: The planned text tests do not enforce FR-041 for DESIGN.md and the atlas. Evidence: FR-041 requires a failing test when a text still states the old rule. The five proposed rows cover only README.md and hooks.c4. DESIGN.md:269, atlas/data.mjs:172, atlas/SYSTEM.md:300 and atlas/atlas.html:161 could retain the old promise with all planned tests green. Add checks for these four files.
+- [LOW] specs/040-pr-review-loop/changes/001-guard-file-question-for-edits-only.md:223-225: GF6 and the GF9 symlink case lose their Bash coverage. Evidence: The plan removes the Bash inputs from tests/test_approve_hook.py:1393 and :1414. GF2 exercises neither a normal-session subagent nor a guard file linked to another name. Keep those inputs in separate assertSilent checks alongside the edit-tool assertions.
+- [LOW] specs/040-pr-review-loop/changes/001-guard-file-question-for-edits-only.md:111: The proposed README wording understates the edit-tool coverage and overstates Bash silence. Evidence: EDIT_TOOLS at hooks/st-approve.py:24 includes MultiEdit and NotebookEdit alongside Edit and Write. Other permission checks can still ask about Bash commands, including the commit hook described at README.md:260-267. Name all four tools and scope the silence to the guard-file question, then update LT85 accordingly.
+session: 01a2be14-2037-7ad2-8a10-ad981f75a863

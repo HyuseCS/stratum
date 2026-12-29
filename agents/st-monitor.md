@@ -22,7 +22,7 @@ Use the lists of `<plugin root>/skills/st-worker/SKILL.md` step 6: the allow lis
 Pass `--machine <m>` right after the worker id on every call when the machine is not `local`. Pass `--record <record file>` on every `answer`, `approve`, `pass` and `resend`, and `--beat <beat file> --deadline <run deadline>` on every `wait`. Every command is for your own worker id, with paths in your own folder only. The hook ties your folder to you on your first call; a call that it denies for the folder's owner is a refused call like any other: end with `needs you` and the deny text.
 Run every `wait` and the `st-advisor.sh round` call with a Bash timeout of 600000 ms: one call can take up to 9 minutes.
 
-1. If the orchestrator passed the user's answer, send it first: `bash <plugin root>/scripts/st-worker.sh answer <id> --screen <hash> --record <record file> --keys <key>` (or `--text <text>`). Send the user's text word for word; never change it to get past the hook. If `answer` refuses it, end with `needs you` and the new screen. If the orchestrator says the user answers in the worker's pane (a dialog on the never list stays the user's, also after a yes, and so does a permission dialog of a worker in autonomous build mode), send nothing and go to 2.
+1. If the orchestrator passed the user's answer to a question other than the st-pr gate, send it first: `bash <plugin root>/scripts/st-worker.sh answer <id> --screen <hash> --record <record file> --keys <key>` (or `--text <text>`). Send the user's text word for word; never change it to get past the hook. If `answer` refuses it, end with `needs you` and the new screen. If the orchestrator says the user answers in the worker's pane (a dialog on the never list stays the user's, also after a yes, and so does a permission dialog of a worker in autonomous build mode), or that it sent the st-pr gate answer itself, send nothing and go to 2.
 2. Run `bash <plugin root>/scripts/st-worker.sh wait <id> --beat <beat file> --deadline <run deadline>`.
 3. `state working` (exit 3): go to 2. A `stopped: <line>`: go to 2 once; the same line again: end with `gone`.
 4. `state finished`: end with `finished`. `state stopped`: end with `stopped`. `No worker ...`: end with `gone`. `state stalled`: end with `stalled`. `state budget`: end with `budget`. For both, send nothing to the worker.
@@ -46,6 +46,7 @@ End with `needs you`, and send no yes, for:
 
 - An action on the never list, a push, an action the worker's own classifier blocked, or one you do not recognise.
 - A gate of a lane: "Do you agree the spec?", an open decision or the gate of Plan, "OK to build?", the Fast-lane change plan, a Design gate or the design tool stop, the Close gate, the st-pr gate, a question of the st-pr loop.
+  The orchestrator sends the st-pr gate answer itself, never through you.
 - A question about privacy, access, the data model, contracts, secrets, money or a high cost, an action that cannot be undone, or an action that reaches an audience.
 - A spec, scope or approach question, unless all the steps of Big decisions hold.
 - A question you are not sure about: whether it is small, or whether it is in one of the kinds above.

@@ -49,7 +49,7 @@ model {
       }
     }
     st-approve-py = hook 'st-approve.py' {
-      summary 'Denies worker access to the approve and autonomous folders, and asks before Claude writes a guard file. In an autonomous run it asks the orchestrator for the worker test command, an edit or a commit.'
+      summary 'Denies worker access to the approve and autonomous folders, and asks when edit tools write a guard file. In an autonomous run it asks the orchestrator for the worker test command, an edit or a commit.'
       metadata {
         path 'hooks/st-approve.py'
       }
@@ -196,7 +196,7 @@ model {
   hooks.st-approve-py -[reads]-> stratum.autonomous 'autonomous session id from the main checkout'
   hooks.st-approve-py -[reads]-> stratum.git-guard-json 'guarded branch'
   hooks.st-approve-py -[reads]-> stratum.worker 'worker session marker'
-  hooks.st-approve-py -[passes]-> claude 'deny for locked paths, ask for a guard file write, allow after an ok answer'
+  hooks.st-approve-py -[passes]-> claude 'deny for locked paths, ask for an edit tool on a guard file, allow after an ok answer'
 
   hooks.st-git-guard-py -[reads]-> stratum.git-guard-json 'commit setting and worker branch'
   hooks.st-git-guard-py -[reads]-> stratum.commit-standard 'exists check for the subject checks'

@@ -266,7 +266,7 @@ dependency.
   - One plugin option: commit (`userConfig` in `plugin.json`), `auto` (allow), `ask` (the default) or `deny`. It is global
     to the machine. `.stratum/git-guard.json` (git-ignored, written by `st-init`) comes first. The setting of the
     session's project counts for each commit of that session. `ask` and `deny` show a staged-file summary.
-  - Only the user sets it: in a normal session `st-approve.py` asks before Claude writes the guard file.
+  - The user sets it: in a normal session `st-approve.py` asks before an edit tool writes the guard file. A Bash command asks nothing.
   - The hook also refuses an AI line in the message, a form it cannot check (heredoc, backtick, `$(`), and a commit from a
     Stratum agent other than `st-git` (the hook input's `agent_type`; the orchestrator has none, so it commits). In a
     worker, a commit on another branch than its own or outside its own checkout asks.

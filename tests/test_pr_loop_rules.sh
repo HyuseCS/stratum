@@ -368,8 +368,13 @@ LT77	pin	docs/commands.md	`st-model reviews <n>`
 LT77	pin	docs/commands.md	fix CI, review and fix it, and watch it until you merge
 LT78	pin	docs/workflow-architecture.svg	>Fix CI, review, fix<
 LT78	pin	docs/workflow-architecture.svg	watches the PR until you merge it
-LT85	pin	README.md	When Claude itself would write `.stratum/git-guard.json` in a normal session, you are asked first.
-LT85	pin	README.md	`sed -n`, `rg` and `test -f`
+LT85	pin	README.md	with an edit tool (`Edit`, `Write`, `MultiEdit` or `NotebookEdit`) in a normal session, you are asked first
+LT85	pin	README.md	This question does not come for a Bash command, also when it writes the file.
+LT85	gone	README.md	`sed -n`, `rg` and `test -f`
+LT85a	pin	DESIGN.md	asks before an edit tool writes the guard file
+LT85b	pin	docs/harness/atlas/data.mjs	before an edit tool writes the git guard file
+LT85c	pin	docs/harness/atlas/SYSTEM.md	before an edit tool writes the git guard file
+LT85d	pin	docs/harness/atlas/atlas.html	before an edit tool writes the git guard file
 LT87	pin	README.md	asks for the advisor mode and the review limit
 C6.6	gone	DESIGN.md	a draft that becomes ready when CI passes
 C6.6	gone	docs/commands.md	; ready when CI passes
@@ -377,8 +382,8 @@ C6.6	gone	DESIGN.md	- Push, `rebase`, and `commit --amend` always ask.
 C6.6	gone	docs/workflow-architecture.svg	Check CI if configured
 C6.6	gone	README.md	use the plugin defaults, as with `git-guard.json`
 C6.6	gone	DESIGN.md	| `.stratum/git-guard.json` | own | `st-worker.sh start` writes each worker's own. |
-LT88	pin	docs/harness/model/hooks.c4	Denies worker access to the approve and autonomous folders, and asks before Claude writes a guard file. In an autonomous run it asks the orchestrator for the worker test command, an edit or a commit.
-LT90	pin	docs/harness/model/hooks.c4	'deny for locked paths, ask for a guard file write, allow after an ok answer'
+LT88	pin	docs/harness/model/hooks.c4	Denies worker access to the approve and autonomous folders, and asks when edit tools write a guard file. In an autonomous run it asks the orchestrator for the worker test command, an edit or a commit.
+LT90	pin	docs/harness/model/hooks.c4	'deny for locked paths, ask for an edit tool on a guard file, allow after an ok answer'
 LT91	pin	docs/harness/model/skills-tools.c4	'review point, base and optional plan file or PR brief'
 LT91	pin	docs/harness/model/skills-tools.c4	skills.st-advisor -[starts]-> agents.st-review 'PR brief when Codex is off or not found'
 C6.7	gone	docs/harness/model/hooks.c4	In an autonomous run it writes a request only for
