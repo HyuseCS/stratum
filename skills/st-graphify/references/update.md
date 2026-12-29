@@ -6,26 +6,6 @@ Load this only when the user passed `--update` or `--cluster-only`. A first-time
 
 Use when you've added or modified files since the last run. Only re-extracts changed files - saves tokens and time.
 
-Run this block first to set the scan root: replace the INPUT_PATH line with the path the user gave, or leave that line empty when the user gave none (do not fill in `.`). If it prints an error, stop the update and show the user the message.
-
-```bash
-$(cat graphify-out/.graphify_python) -c "
-import sys
-from pathlib import Path
-root_file = Path('graphify-out/.graphify_root')
-given = sys.stdin.readline().rstrip('\n')
-if given and not Path(given).is_dir():
-    raise SystemExit(f'Not an existing folder: {given}')
-stored = root_file.read_text(encoding=\"utf-8-sig\").strip() if root_file.exists() else ''
-old = Path(stored).resolve() if stored and Path(stored).is_dir() else None
-if old and not given and not old.is_relative_to(Path.cwd()):
-    raise SystemExit(f'The last scan was of {old}, outside this folder. Run the update again with a path: {old}, or . for this folder.')
-root_file.write_text(str(Path(given).resolve()), encoding=\"utf-8\")
-" <<'GRAPHIFY_ROOT_EOF'
-INPUT_PATH
-GRAPHIFY_ROOT_EOF
-```
-
 ```bash
 $(cat graphify-out/.graphify_python) -c "
 import sys, json
@@ -34,12 +14,7 @@ from pathlib import Path
 
 from graphify.paths import out_path
 from graphify.watch import _read_build_excludes, _read_build_gitignore
-# Step B3.5 lists the files this run reads only partway, and the manifest write (and Step 9,
-# if it runs) keeps them unstamped. Only B3.5 rewrites the list, so drop one an earlier run
-# left: it would keep a file this run serves from the cache unstamped on every run (#4807).
-Path('graphify-out/.graphify_partial.txt').unlink(missing_ok=True)
-INPUT_PATH = Path('graphify-out/.graphify_root').read_text(encoding=\"utf-8-sig\").strip()
-result = detect_incremental(Path(INPUT_PATH), extra_excludes=_read_build_excludes(out_path()), gitignore=_read_build_gitignore(out_path()))
+result = detect_incremental(Path('INPUT_PATH'), extra_excludes=_read_build_excludes(out_path()), gitignore=_read_build_gitignore(out_path()))
 new_total = result.get('new_total', 0)
 nf = result.get('new_files', {})
 print(json.dumps({
@@ -128,7 +103,6 @@ from graphify.detect import save_manifest
 # Load new extraction and incremental state
 new_extraction = json.loads(Path('graphify-out/.graphify_extract.json').read_text(encoding=\"utf-8\"))
 incremental = json.loads(Path('graphify-out/.graphify_incremental.json').read_text(encoding=\"utf-8\"))
-INPUT_PATH = Path('graphify-out/.graphify_root').read_text(encoding=\"utf-8-sig\").strip()
 deleted = list(incremental.get('deleted_files', []))
 # prune_sources is ONLY for genuinely DELETED files. Changed/re-extracted files are
 # handled by build_merge's replace-on-re-extract (#1344): every source_file in
@@ -150,7 +124,7 @@ G = build_merge(
     [new_extraction],
     graph_path='graphify-out/graph.json',
     prune_sources=prune,
-    root=INPUT_PATH,
+    root='INPUT_PATH',
     directed=IS_DIRECTED,
 )
 print(f'[graphify update] Merged: {G.number_of_nodes()} nodes, {G.number_of_edges()} edges')
@@ -187,13 +161,7 @@ print(f'[graphify update] Merged extraction written ({len(merged_out[\"nodes\"])
 # is lost forever (#2015). Mirrors the library extract path
 # (cli._stamped_manifest_files + clear_semantic + scan_corpus).
 from graphify.cli import _stamped_manifest_files
-# A file a subagent only partly read (Step B3.5 lists it) DID produce output, so the
-# filter alone would stamp it and the next --update would never re-queue it. Pass the
-# list as Step 9 does after a full build, so it stays unstamped and is retried (#2225, #4807).
-# Leave the list on disk: Step 9 reads it too if it runs after the update.
-_pf = Path('graphify-out/.graphify_partial.txt')
-_partial = {l.strip() for l in _pf.read_text(encoding='utf-8').splitlines() if l.strip()} if _pf.exists() else set()
-_manifest_files = _stamped_manifest_files(incremental['files'], new_extraction, Path(INPUT_PATH), partial_source_files=_partial)
+_manifest_files = _stamped_manifest_files(incremental['files'], new_extraction, Path('INPUT_PATH'))
 # Changed semantic files dispatched this run but NOT stamped had their chunk fail
 # or be omitted; clear any stale semantic_hash so they are re-queued (#1948).
 _sem_types = ('document', 'paper', 'image')
@@ -203,7 +171,7 @@ _cleared = _dispatched - _stamped
 # scan_corpus = the RAW full corpus so in-root files newly excluded since last run
 # are dropped rather than masquerading as deletions; untouched rows preserved (#1908).
 _scan = {f for fl in incremental['files'].values() for f in fl}
-save_manifest(_manifest_files, root=INPUT_PATH, scan_corpus=_scan, clear_semantic=_cleared or None)
+save_manifest(_manifest_files, root='INPUT_PATH', scan_corpus=_scan, clear_semantic=_cleared or None)
 print('[graphify update] Manifest saved.')
 "
 ```

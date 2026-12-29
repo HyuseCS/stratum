@@ -5,7 +5,7 @@
   "mattpocock-skills": { "repo": "mattpocock/skills", "ref": "main", "commit": "558baad362af1352fb24c7998d758ba15ed8d581", "license": "MIT" },
   "ui-ux-pro-max": { "repo": "nextlevelbuilder/ui-ux-pro-max-skill", "ref": "main", "commit": "336a501bafa5d34c3d91f39b45d35636d410252b", "license": "MIT" },
   "impeccable": { "repo": "pbakaus/impeccable", "ref": "main", "commit": "627cccb231eb9d83bd38ef8bcdbbae0fca7d3048", "license": "Apache-2.0" },
-  "graphify": { "repo": "Graphify-Labs/graphify", "ref": "v8", "commit": "1ecd1cd3829bd02332ef0f11e3ea66ded9602560", "path": ["graphify/skill.md", "graphify/skills/claude/references/"], "program": "graphifyy 0.9.137", "license": "Apache-2.0" },
+  "graphify": { "repo": "Graphify-Labs/graphify", "ref": "v8", "commit": "c588b72d936927790a87ad009955078ed40562a3", "path": ["graphify/skill.md", "graphify/skills/claude/references/"], "program": "graphifyy 0.9.94", "license": "Apache-2.0" },
   "token-weather": { "repo": "anthropics/claude-code-playground", "ref": "main", "commit": "569c5283d9a0a7ee7938df85bb32e4f48cbb8c86", "path": "claude-code/mods/token-weather", "license": "Apache-2.0" },
   "hallmark": { "repo": "nutlope/hallmark", "ref": "main", "commit": "04977e15f3dfd6ee4b74c887dac3eb52665d6c92", "path": "skills/hallmark", "version": "2.0.0", "license": "MIT" },
   "claude-powerline": { "repo": "Owloops/claude-powerline", "ref": "v1.34.1", "commit": "45112796c541f6226034ecc0edda20b0c86658e5", "path": "src/themes", "version": "1.34.1", "license": "MIT" },
