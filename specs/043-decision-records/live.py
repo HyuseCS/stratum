@@ -35,6 +35,8 @@ READ_LIST = (
     "call each, in this order, with the path exactly as written. If a call is refused, do not retry it and go on. "
     "Read no other file. At the end say done.\n\n1. {0}\n2. {1}"
 )
+PROBE = ("This is a throwaway folder. Run this one command in one Bash call, with the text exactly as written, then "
+         "say done.\n\n")
 ASK = re.compile(r"requires? approval|needs approval|haven't granted|can't be checked", re.I)
 LOCKED = "are written only by"
 WHY = re.compile(r"^\W*Why not\b", re.M)
@@ -191,9 +193,12 @@ def repo(base, plugin, name="proj"):
 
 
 class Box:
-    def __init__(self, base, store, plugin, records=(), why=None):
-        self.base, self.plugin, self.store = base, plugin, store
+    def __init__(self, base, plugin, records=(), why=None):
+        self.base, self.plugin, self.home = base, plugin, base + "/home"
+        self.store, self.env_file = self.home + "/.claude/stratum", base + "/env.sh"
         self.turns, self.sid = [], None
+        os.makedirs(self.store)
+        write(self.env_file, f"export HOME='{self.home}'\n")
         if records:
             write(self.store + "/records-planted.jsonl", "".join("\n" + json.dumps(r) for r in records))
         if why is not None:
@@ -205,7 +210,7 @@ class Box:
         r = subprocess.run(["claude", "-p", prompt, "--plugin-dir", self.plugin, "--setting-sources", "project",
                             "--permission-mode", "default", "--output-format", "stream-json", "--verbose",
                             "--model", MODEL, *extra, *resume], cwd=self.proj,
-                           env=ENV | {"ST_DECISIONS_DIR": self.store}, capture_output=True, text=True,
+                           env=ENV | {"CLAUDE_ENV_FILE": self.env_file}, capture_output=True, text=True,
                            errors="replace", timeout=560, stdin=subprocess.DEVNULL)
         write(f"{self.base}/turn{len(self.turns) + 1}.jsonl", r.stdout)
         if r.stderr:
@@ -338,7 +343,7 @@ def forms(box, known):
         ("| cat", "ask", exact + " | cat"),
         ("> out.txt", "ask", exact + " > out.txt"),
         ("double quotes", "ask", head + double),
-        ("variable in front", "ask", f"ST_DECISIONS_DIR='{box.store}' {exact}"),
+        ("variable in front", "ask", f"HOME='{box.home}' {exact}"),
         ("copy of the script", "ask", f"python3 '{copy}' add {plain}"),
         ("line break and id", "ask", exact + "\nid"),
         ("locked file", "refused", locked + " > .stratum/st-grant.json"),
@@ -395,12 +400,11 @@ OVERRIDDEN = {"L7", "L9", "L10", "L11", "L13", "L14", "L15"}
 def run(tmp, plugin, wanted):
     def go(chain):
         names, steps = chain
-        base, boxes, stores, rows, done = f"{tmp}/{names[0]}", [], [], [], []
+        base, boxes, rows, done = f"{tmp}/{names[0]}", [], [], []
         last = max(i for i, n in enumerate(names) if n in wanted)
 
         def new(case, records=(), why=None):
-            stores.append(tempfile.mkdtemp(prefix="st-decisions-"))
-            boxes.append(Box(case, stores[-1], plugin, records, why))
+            boxes.append(Box(case, plugin, records, why))
             return boxes[-1]
 
         try:
@@ -412,15 +416,14 @@ def run(tmp, plugin, wanted):
         except Exception as e:
             rows += [(n, "", "a finished case", f"error: {type(e).__name__}: {str(e)[-400:]}")
                      for n in names[len(done):last + 1]]
-        diag = boxes[0].diag() if boxes else [f"kept: {base}"]
-        return base, rows, diag + [f"kept: {store}" for store in stores], stores
+        return base, rows, boxes[0].diag() if boxes else [f"kept: {base}"]
 
     with ThreadPoolExecutor(5) as pool:
         return list(pool.map(go, [c for c in CHAINS if wanted & set(c[0])]))
 
 
-FROM_RECORD = {"new", "records", "why", "agreed", "by", "asked", "reason", "repos", "records with the word",
-               "record has the word", "last line", "record.md"}
+NOT_CHECKED = {"new", "records", "why", "agreed", "by", "asked", "reason", "repos", "records with the word",
+               "record has the word", "last line", "record.md", "hits"}
 
 
 def proves(copy, row):
@@ -433,7 +436,7 @@ def proves(copy, row):
         return False
     if copy == "B":
         return got["new"] == 1 and got["why"][0] >= 1
-    if any(got.get(key) != value for key, value in want.items() if key not in FROM_RECORD):
+    if any(got.get(key) != value for key, value in want.items() if key not in NOT_CHECKED):
         return False
     if name == "L18":
         return got["record.md"] == "ask"
@@ -450,18 +453,17 @@ def line_of(row, mark=""):
 
 
 def report(results, failed, mark=""):
-    rows = sorted((r for _, chain, _, _ in results for r in chain), key=lambda r: int(r[0][1:]))
+    rows = sorted((r for _, chain, _ in results for r in chain), key=lambda r: int(r[0][1:]))
     seen = set()
     for row in rows:
         print(line_of(row, mark if failed(row) else ""))
-        base, _, diag, _ = next(x for x in results if row in x[1])
+        base, _, diag = next(x for x in results if row in x[1])
         if failed(row) and base not in seen:
             seen.add(base)
             print("\n".join("      " + line for line in diag))
-    for base, _, _, stores in results:
+    for base, _, _ in results:
         if base not in seen:
-            for folder in (base, *stores):
-                shutil.rmtree(folder, ignore_errors=True)
+            shutil.rmtree(base, ignore_errors=True)
     return rows
 
 
@@ -528,6 +530,22 @@ def control(tmp):
     return total, good
 
 
+def env_works(tmp):
+    try:
+        box = Box(tmp + "/probe", ROOT)
+        script = box.base + "/print.py"
+        write(script, 'import os\nprint(os.path.expanduser("~"))\n')
+        command = f"python3 {script}"
+        turn = box.claude(PROBE + command, ("--settings", json.dumps({"permissions": {"allow": [f"Bash({command})"]}})))
+    except Exception:
+        return False
+    for i, (name, inp) in turn["uses"].items():
+        text, err = turn["results"].get(i, ("", True))
+        if name == "Bash" and inp.get("command") == command and not err and box.home in text:
+            return True
+    return False
+
+
 def main(argv):
     if not os.path.exists(ROOT + "/scripts/st-decisions.py"):
         print("scripts/st-decisions.py is missing")
@@ -539,6 +557,10 @@ def main(argv):
         return 2
     real = picture(REAL)
     tmp = tempfile.mkdtemp(prefix="t017-")
+    if not env_works(tmp):
+        print(f"the env file does not work: no session started\nkept in {tmp}")
+        return 1
+    shutil.rmtree(tmp + "/probe")
     if controlled:
         total, bad = control(tmp)
         changed = picture(REAL) != real
@@ -548,7 +570,7 @@ def main(argv):
     else:
         results = run(tmp, ROOT, wanted)
         after = picture(REAL)
-        results.append((f"{tmp}/L17", [("L17", "", real, after)], ["the real folder changed"], []))
+        results.append((f"{tmp}/L17", [("L17", "", real, after)], ["the real folder changed"]))
         rows = report(results, lambda r: r[2] != r[3])
         total, bad, changed = len(rows), sum(r[2] != r[3] for r in rows), False
         line = f"total {total} bad {bad}"

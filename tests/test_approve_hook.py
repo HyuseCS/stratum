@@ -2253,7 +2253,7 @@ class ApproveHookTest(unittest.TestCase):
                 f"{RECORD_ADD} &",
                 f"{RECORD_ADD} --reason $(id)",
                 f'python3 {RECORD_PY} add --answer "SQLite"',
-                f"ST_DECISIONS_DIR=/tmp/x {RECORD_ADD}",
+                f"HOME=/tmp/x {RECORD_ADD}",
                 f"bash -c 'python3 {RECORD_PY} {add}'",
                 f"python3 -c 'import os; os.system(\"python3 {RECORD_PY} {add}\")'",
                 f"python3 {other} {add}",

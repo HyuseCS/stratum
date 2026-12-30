@@ -12,7 +12,7 @@ USAGE = ("usage: st-decisions.py add --question <text> --options <text> --recomm
          "--agreed yes|no --by user|relay|unsure [--reason <text>] [--why]\n"
          "st-decisions.py reason <id> --text <text>\n"
          "st-decisions.py setting [on|off|default|days <n>|reasons <n>|skips <n>]")
-FOLDER = os.environ.get("ST_DECISIONS_DIR") or os.path.expanduser("~/.claude/stratum")
+FOLDER = os.path.expanduser("~/.claude/stratum")
 OWN = os.path.join(FOLDER, f"records-{os.uname().nodename}.jsonl")
 IGNORE = os.path.join(FOLDER, ".gitignore")
 SETTING = os.path.join(FOLDER, "why.json")
@@ -221,11 +221,6 @@ commands = {"add": add, "reason": reason, "setting": change_setting}
 if len(sys.argv) < 2 or sys.argv[1] not in commands:
     stop(2, USAGE)
 try:
-    parent, name = os.path.split(os.path.realpath(FOLDER))
-    if os.environ.get("ST_DECISIONS_DIR") and not (
-            parent == os.path.realpath(tempfile.gettempdir()) and name.startswith("st-decisions-")):
-        stop(1, f"fault: ST_DECISIONS_DIR is only for tests: {FOLDER} is not a folder st-decisions-* "
-                "in the temporary folder. Nothing was written.")
     commands[sys.argv[1]](sys.argv[2:])
 except OSError as e:
     stop(1, f"fault: nothing was written in {FOLDER}: {e.strerror or e}")

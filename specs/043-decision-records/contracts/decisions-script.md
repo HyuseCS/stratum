@@ -5,7 +5,7 @@ Python 3 standard library, one file, as `scripts/st-rules.py`. It is the only co
 ## The folder
 
 - `~/.claude/stratum`, from the home folder. `CLAUDE_CONFIG_DIR` does not move it (D13).
-- `ST_DECISIONS_DIR` replaces the whole path. It is for tests and live checks only (research.md R5). It counts only for a folder that stands directly in the temporary folder of the system (`tempfile.gettempdir()`) and whose name starts with `st-decisions-`, both with their real paths. So a project that lies in the temporary folder cannot point it into itself. Any other value is a fault for each command, and nothing is written, also not in the default folder. An empty value counts as not set.
+- No variable of its own moves the folder (research.md R5). Tests and live checks give the script another `HOME`.
 - Each write first makes sure of three things, in this order: the folder is there, it has a `.gitignore` with the one line `*`, and its mode is 0700, also when it was wider. A `.gitignore` with other content, or one that is a symbolic link, is a fault: the script changes nothing there. Git does not follow such a link, so the script opens the file with `O_NOFOLLOW`. So it never writes into a folder that git can take, such as the top of a project.
 - `.gitignore` and `why.json` are written to a temporary file in the folder and moved into place with `os.replace`. So no session sees half a file, and a write that failed leaves no `.gitignore` that stops the next one. The temporary file goes away on a failure.
 - The record file of this machine and `why.json` get mode 0600, also when they were wider. A record file of this machine that is a symbolic link is a fault: the script opens it with `O_NOFOLLOW`, so no record and no mode goes to another file.
@@ -85,12 +85,6 @@ The folder cannot be made or written, its `.gitignore` is another one or a link,
 fault: nothing was written in <folder>: <what the system says>
 ```
 
-`ST_DECISIONS_DIR` names another folder than the rule in "The folder" permits, for each command, also for `setting` with no word: exit 1 and this line on stderr:
-
-```text
-fault: ST_DECISIONS_DIR is only for tests: <folder> is not a folder st-decisions-* in the temporary folder. Nothing was written.
-```
-
 ## How it writes and reads
 
 - One append is one `os.write` on a descriptor opened with `O_APPEND`. The bytes start with a line break and end with the JSON object. So two sessions cannot mix their lines, and a line that was cut by a crash cannot swallow the next one. A short write counts as a fault.
@@ -105,10 +99,11 @@ fault: ST_DECISIONS_DIR is only for tests: <folder> is not a folder st-decisions
 
 - The count and the append are two steps. So two sessions that answer at the same moment can both get `ask` at the last place of a limit: one question too many.
 - Two machines whose clocks show different dates can differ by one working day. So the one that is still on day 30 can ask.
+- The home folder is what `HOME` says, as for each other program. When the user trusts a project whose settings change `HOME`, the records go to that home folder. Such a project can also run its own hooks, so this script cannot be the wall against it.
 
 ## Tests: `tests/test_decisions.py`
 
-Each test runs the script as a process with its own `HOME`, its own `TMPDIR`, and `ST_DECISIONS_DIR` as `<TMPDIR>/st-decisions-x`, unless the row says otherwise. "The default folder" is `<HOME>/.claude/stratum` with no variable. Planted records go into a file with another machine name.
+Each test runs the script as a process with its own `HOME`, so the folder is `<HOME>/.claude/stratum`. The setup of each test first checks that this `HOME` lies in the temporary box of the test. So no test can reach the real folder. Planted records go into a file with another machine name.
 
 | ID | Case | Requirement |
 |---|---|---|
@@ -131,12 +126,12 @@ Each test runs the script as a process with its own `HOME`, its own `TMPDIR`, an
 | DS17 | `0`, `-1`, `1.5`, `x`, an empty word and a digit that is not ASCII are refused, and `why.json` keeps its bytes | FR-017 |
 | DS18 | Each reached limit has its `stopped:` line, on show and after `on` | FR-017 |
 | DS19 | `why.json` is `{`, `[]`, `{"asking": "no"}`, `{"days": 0}` or `{"days": true}`: `add` writes the record, prints `do not ask` and the `fault:` line, also for an agreed answer. Each word but `default` is refused with no change. `default` repairs it. A `why.json` with mode 000: the same for `add` with an override, and `default` repairs it. Skipped when the test runs as root | FR-009 |
-| DS20 | The path of the default folder goes through a file: exit 1, one line that starts with `fault: nothing was written in <folder>: `, no traceback, for `add`, `reason` and a change of the setting. A first `add` with a file size limit of 0 (`RLIMIT_FSIZE`) and no folder: the same, and no temporary file stays. The next `add` with no limit writes its record. These two run in the default folder too, because with `ST_DECISIONS_DIR` the limit already stops `tempfile.gettempdir()`, which writes a small file to try the folder. An `add` with a limit of 50 bytes over the present size of the record file: the same fault, and the cut record does not count. The record file of this machine is a link: the same fault, and the file behind the link keeps its bytes and its mode | FR-009, FR-018 |
+| DS20 | The path of the folder goes through a file: exit 1, one line that starts with `fault: nothing was written in <folder>: `, no traceback, for `add`, `reason` and a change of the setting. A first `add` with a file size limit of 0 (`RLIMIT_FSIZE`) and no folder: the same, and no temporary file stays. The next `add` with no limit writes its record. An `add` with a limit of 50 bytes over the present size of the record file: the same fault, and the cut record does not count. The record file of this machine is a link: the same fault, and the file behind the link keeps its bytes and its mode | FR-009, FR-018 |
 | DS21 | With umask 022: folder 700, files 600. The same after the folder was 755 and the files 644 | FR-018 |
-| DS22 | `HOME` is a git checkout and holds the default folder: `git status --porcelain --untracked-files=all` and `git add .` name 0 files of it. The folder already has a `.gitignore` with other content: `fault:`, exit 1, no new file, and that file keeps its bytes. The same for a `.gitignore` that is a link to a file with `*`: the link stays | FR-019, SC-008 |
-| DS23 | With no `ST_DECISIONS_DIR` the folder is `<HOME>/.claude/stratum`, and a set `CLAUDE_CONFIG_DIR` stays empty | FR-014 |
-| DS24 | With `ST_DECISIONS_DIR`, a run of each command leaves the given `HOME` empty. With `st-decisions-x` outside of `TMPDIR`, with `st-decisions-x` in a project in `TMPDIR`, with another name directly in `TMPDIR`, and with a link `st-decisions-x` in `TMPDIR` that points outside of it: the `ST_DECISIONS_DIR` fault, exit 1, for `add`, `reason`, `setting` and `setting off`, and nothing is written, there or in `HOME`. With a `TMPDIR` that is itself a link, as on macOS, `add` works | FR-020, FR-021, SC-003, SC-008 |
+| DS22 | `HOME` is a git checkout and holds the folder: `git status --porcelain --untracked-files=all` and `git add .` name 0 files of it. The folder already has a `.gitignore` with other content: `fault:`, exit 1, no new file, and that file keeps its bytes. The same for a `.gitignore` that is a link to a file with `*`: the link stays | FR-019, SC-008 |
+| DS23 | The folder is `<HOME>/.claude/stratum`, `setting` names it, and a set `CLAUDE_CONFIG_DIR` stays empty. One test with DS24 | FR-014 |
+| DS24 | After a run of each command, each new file lies in `<HOME>/.claude/stratum`, and nothing else is new in `HOME`, in `CLAUDE_CONFIG_DIR` and in the current folder. One test with DS23 | FR-020, FR-021, SC-003, SC-008 |
 | DS25 | Each wrong call of "Commands": exit 2, the usage text, no file | FR-016 |
 | DS26 | A planted record file of another machine has mode 000. An override with `--by user --why`: exit 0, `do not ask: the records cannot be read` and its `fault:` line, `asked` is false, the record is written. `reason` and `setting off`: `fault:`, exit 1, no change. Skipped when the test runs as root | FR-001, FR-009 |
 
-Negative controls, run one time by the builder and listed in the report: take out the limit check (DS4 red), the `by` filter (DS5 red), the sort by real time (DS6 red), the check of the offset (DS11 red), the line break in front (DS12 red), the `chmod` (DS21 red), the `.gitignore` (DS22 red), `O_NOFOLLOW` for the `.gitignore` (DS22 red) and for the record file (DS20 red), the check of `ST_DECISIONS_DIR` (DS24 red), its part on the place (DS24 red, all rows but "another name"), its part on the name (DS24 red, "another name"), the real path of the folder and then that of the temporary folder (DS24 red, the row of each link), the check of the short write (DS20 red), the removal of the temporary file (DS20 red), `OSError` in the reading of the setting (DS19 red) and the last cause (DS26 red), write `.gitignore` in place, with no temporary file (DS20 red), and take the UTC date in place of the local one (DS5 red). Put each one back.
+Negative controls, run one time by the builder and listed in the report: take out the limit check (DS4 red), the `by` filter (DS5 red), the sort by real time (DS6 red), the check of the offset (DS11 red), the line break in front (DS12 red), the `chmod` (DS21 red), the `.gitignore` (DS22 red), `O_NOFOLLOW` for the `.gitignore` (DS22 red) and for the record file (DS20 red), the check of the short write (DS20 red), the removal of the temporary file (DS20 red), `OSError` in the reading of the setting (DS19 red) and the last cause (DS26 red), write `.gitignore` in place, with no temporary file (DS20 red), let the folder follow `CLAUDE_CONFIG_DIR` (DS23 and DS24 red, and most other rows), and take the UTC date in place of the local one (DS5 red). Put each one back.

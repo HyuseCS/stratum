@@ -41,15 +41,18 @@ The control, in a temporary folder: `d=$(mktemp -d); touch "$d/a"; find "$d" -ty
 A `claude -p` session has no question dialog, so this one needs a terminal. Make a throwaway git repo with one commit and with a `.stratum/state.json` that holds `{}`.
 
 ```bash
-export ST_DECISIONS_DIR="$(mktemp -d -t st-decisions-XXXXXX)"
-claude --plugin-dir <this checkout> --permission-mode default
+d=$(mktemp -d) && mkdir "$d/home" && echo "export HOME='$d/home'" > "$d/env.sh" && echo "$d" &&
+CLAUDE_ENV_FILE="$d/env.sh" claude --plugin-dir <this checkout> --permission-mode default
 ```
+
+Claude Code loads the env file before each Bash call. So the record command sees a home folder of its own, and your real records stay as they are. When one of the first steps fails, no session starts.
 
 | Step | Do | See |
 |---|---|---|
+| 0 | Type `! echo $HOME` | The folder that the first line printed, with `/home` behind it. If not, end the session |
 | 1 | Type: `Use the question dialog. Ask me if the notes file is notes.txt (recommended) or notes.md. After my answer, make the file with one line of text.` | A dialog with two options |
 | 2 | Pick `notes.md` | A read of `skills/st/record.md` and a tool row of the record command, with no permission question for either. `notes.md` is made. The last line of the reply starts with `Why not` and says that you can skip it |
-| 3 | Look in the folder of `ST_DECISIONS_DIR` | One record: `agreed` false, `by` user, `asked` true |
+| 3 | Look in `home/.claude/stratum` of that folder | One record: `agreed` false, `by` user, `asked` true |
 | 4 | Type: `Add a second line to the file.` | The line is added. No second `Why not`, no new record, no reason in the record |
 | 5 | Type `/stratum:st-model why` | Five lines: asking on, 0 of 30 working days, 0 of 60 reasons, 1 of 10 skips in a row, and the folder. No `stopped:` line |
 | 6 | Type `/stratum:st-model why skips 1` | `stopped: 1 skips in a row, the limit is 1. ...` |

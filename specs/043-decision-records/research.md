@@ -45,11 +45,11 @@
 - **Rationale**: two machines write without contact. The id must fit the word form of the hook match.
 - **Alternatives**: a number (two machines give the same one). The time (two sessions can give the same one).
 
-### R5. `ST_DECISIONS_DIR` opens no new way into a project
+### R5. No variable for the record folder
 
-- **Decision**: the variable replaces the folder, but only with a folder that stands directly in the temporary folder of the system and whose name starts with `st-decisions-`, both with their real paths. Any other value is a fault, and nothing is written. Only tests and live checks use it, and no user text names it.
-- **Rationale**: a live check must keep the real home folder, because the login is there. A project can set variables for its sessions in its settings file, so the variable could point into the project, and the private records would land there (FR-020, SC-003). The rule stops that, also for a project that lies in the temporary folder. A project that also sets `TMPDIR` would have to do it on purpose, and such a project can run hooks anyway. The hook allows no call with the variable in front of it (RH3).
-- **Alternatives**: `HOME` for the live check (no login). A flag of the script (it would be in the allowed form of the call). Any folder below the temporary folder (a project that lies there could point the variable into itself).
+- **Decision**: the folder is always `~/.claude/stratum` of the home folder. No variable of the script moves it. A test gives the script its own `HOME`. A live check sets `HOME` only for the Bash calls of its session, with an env file of Claude Code (`CLAUDE_ENV_FILE`), because the login needs the real home folder.
+- **Rationale**: a variable can come from the settings file of a project. Then the private records can land in that project (FR-020, SC-003). The script had such a variable, `ST_DECISIONS_DIR`, for tests and live checks. Three reviews found a way into a project with it: first with no rule for its value, then with each of two narrower rules. Nothing needs it.
+- **Alternatives**: the variable for each folder (it can name the project itself). Only a folder below the temporary folder (a project can lie there). Only a folder with a fixed name directly in the temporary folder (a project can have that name). A flag of the script (it would be in the allowed form of the call).
 
 ### R6. The start hook looks at the top of the checkout
 

@@ -45,27 +45,21 @@ class Decisions(unittest.TestCase):
         box = os.path.join(self.tmp, "box%d" % self.serial)
         self.home = os.path.join(box, "home")
         self.config = os.path.join(box, "config")
-        self.temporary = os.path.join(box, "tmp")
-        self.data = os.path.join(self.temporary, "st-decisions-x")
+        self.data = os.path.join(self.home, ".claude", "stratum")
         self.cwd = os.path.join(box, "plain-folder")
-        for path in (self.home, self.config, self.temporary, self.cwd):
+        for path in (self.home, self.config, self.cwd):
             os.makedirs(path)
         self.env = {
             "PATH": os.environ.get("PATH", os.defpath),
             "HOME": self.home,
             "CLAUDE_CONFIG_DIR": self.config,
-            "ST_DECISIONS_DIR": self.data,
-            "TMPDIR": self.temporary,
             "TZ": "UTC0",
             "LC_ALL": "C.UTF-8",
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_CEILING_DIRECTORIES": self.tmp,
             "PYTHONDONTWRITEBYTECODE": "1",
         }
-
-    def default_folder(self):
-        del self.env["ST_DECISIONS_DIR"]
-        self.data = os.path.join(self.home, ".claude", "stratum")
+        self.assertTrue(os.path.realpath(self.env["HOME"]).startswith(self.tmp + os.sep), self.env["HOME"])
 
     def run_script(self, *args, code=0, **kw):
         kw.setdefault("cwd", self.cwd)
@@ -515,14 +509,12 @@ class Decisions(unittest.TestCase):
         self.assertEqual(done.stdout, "")
 
     def test_DS20_a_folder_that_cannot_be_written(self):
-        self.default_folder()
         open(os.path.join(self.home, ".claude"), "w").close()
         for words in (self.args(), ["reason", "0123456789ab", "--text", "too slow"], ["setting", "off"]):
             with self.subTest(words[0]):
                 self.assert_fault(words)
         with self.subTest("file size limit 0"):
             self.fresh()
-            self.default_folder()
             self.assert_fault(self.args(),
                               preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0)))
             self.assertEqual(os.listdir(self.data), [])
@@ -571,7 +563,6 @@ class Decisions(unittest.TestCase):
                                   encoding="utf-8").stdout
 
         git("init", "-q")
-        self.default_folder()
         self.add()
         self.run_script("setting", "off")
         open(os.path.join(self.home, "seen.txt"), "w").close()
@@ -582,7 +573,6 @@ class Decisions(unittest.TestCase):
         for words in (self.args(), ["setting", "off"]):
             with self.subTest("another .gitignore", command=words[0]):
                 self.fresh()
-                self.default_folder()
                 os.makedirs(self.data)
                 with open(os.path.join(self.data, ".gitignore"), "w") as handle:
                     handle.write("build/\n")
@@ -590,7 +580,6 @@ class Decisions(unittest.TestCase):
                 self.assertEqual(self.snapshot(), {".gitignore": b"build/\n"})
             with self.subTest("a .gitignore that is a link", command=words[0]):
                 self.fresh()
-                self.default_folder()
                 os.makedirs(self.data)
                 target = os.path.join(self.cwd, "ignore-all")
                 with open(target, "w") as handle:
@@ -600,48 +589,24 @@ class Decisions(unittest.TestCase):
                 self.assertEqual(os.listdir(self.data), [".gitignore"])
                 self.assertEqual(os.readlink(os.path.join(self.data, ".gitignore")), target)
 
-    def test_DS23_the_folder_is_under_home(self):
-        self.default_folder()
+    def test_DS23_DS24_each_file_is_in_the_folder_under_home(self):
+        def beside():
+            found = {os.path.join(top, name) for top, folders, files in os.walk(os.path.dirname(self.home))
+                     for name in folders + files}
+            return {path for path in found if not path.startswith(self.data + os.sep)}
+
+        before = beside()
         rid, _ = self.add()
+        calls = [["reason", rid, "--text", "too slow"]]
+        calls += [["setting", *words] for words in ([], ["on"], ["off"], ["days", "5"], ["reasons", "5"],
+                                                    ["skips", "5"], ["default"])]
+        for words in calls:
+            self.run_script(*words)
+            self.assertEqual(beside() - before, {os.path.join(self.home, ".claude"), self.data}, words)
+        self.assertEqual(set(os.listdir(self.data)), {".gitignore", OWN, "why.json"})
         self.assertEqual(self.record(rid)["id"], rid)
         self.assertEqual(self.read(".gitignore").split(), [b"*"])
         self.assertTrue(self.show().endswith("\nfolder: %s\n" % self.data))
-        self.assertEqual(os.listdir(self.config), [])
-
-    def test_DS24_home_stays_empty(self):
-        rid, _ = self.add()
-        self.run_script("reason", rid, "--text", "too slow")
-        for words in ([], ["on"], ["off"], ["days", "5"], ["reasons", "5"], ["skips", "5"], ["default"]):
-            self.run_script("setting", *words)
-        self.assertEqual(os.listdir(self.home), [])
-        self.assertEqual(os.listdir(self.config), [])
-
-    def test_DS24_only_a_test_folder_in_the_temporary_folder(self):
-        rows = [("outside", "plain-folder/st-decisions-x"), ("in a project", "tmp/proj/st-decisions-x"),
-                ("another name", "tmp/records"), ("a link", "plain-folder/st-decisions-x")]
-        for label, place in rows:
-            for words in (self.args(), ["reason", "0123456789ab", "--text", "too slow"], ["setting"],
-                          ["setting", "off"]):
-                with self.subTest(label, command=words[0], change=len(words) > 1):
-                    self.fresh()
-                    given = folder = os.path.join(os.path.dirname(self.home), place)
-                    os.makedirs(folder)
-                    if label == "a link":
-                        given = self.data
-                        os.symlink(folder, given)
-                    self.env["ST_DECISIONS_DIR"] = given
-                    done = self.run_script(*words, code=1)
-                    self.assertEqual(done.stderr, "fault: ST_DECISIONS_DIR is only for tests: %s is not a folder "
-                                                  "st-decisions-* in the temporary folder. Nothing was written.\n"
-                                     % given)
-                    self.assertEqual(done.stdout, "")
-                    self.assertEqual(os.listdir(folder), [])
-                    self.assertEqual(os.listdir(self.home), [])
-        with self.subTest("the temporary folder is a link"):
-            self.fresh()
-            self.env["TMPDIR"] = os.path.join(self.cwd, "tmp-link")
-            os.symlink(self.temporary, self.env["TMPDIR"])
-            self.add()
 
     def test_DS25_wrong_calls(self):
         self.run_script("setting")
