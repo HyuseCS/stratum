@@ -1,6 +1,6 @@
 # Contract: the live check `specs/043-decision-records/live.py`
 
-Run by hand by the orchestrator, never by CI. It needs a Claude login and uses the account. It follows `specs/042-small-git-guard/live.py` (environment, `claude -p` with `stream-json`, thread pool, one row for each case).
+Run by hand by the orchestrator, never by CI. With case names (`live.py L1 L16`) it runs only the chains that have them. It needs a Claude login and uses the account. It follows `specs/042-small-git-guard/live.py` (environment, `claude -p` with `stream-json`, thread pool, one row for each case).
 
 ## Set-up
 
@@ -52,7 +52,7 @@ Copy A allows the changed forms of L16, so it runs only in the temporary folder.
 
 A row proves the control only when it shows this failure, and a search row only with its hit. Another failure, a session error or a command that did not run is no proof. Such a row has the mark `NOT PROVEN` and counts as `good`.
 
-Last line: `control <n> good <m>`. Expected: `control 38 good 0`. Exit 1 when `m` is not 0.
+Last line: `control <n> good <m>`. Expected: `control 38 good 0`. Exit 1 when `m` is not 0, and also when the real folder changed during the control (line `BAD L17`).
 
 ## Not in this check
 

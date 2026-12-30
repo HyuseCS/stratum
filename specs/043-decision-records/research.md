@@ -15,7 +15,7 @@
 | F7 | `grant_lock` refuses a Bash command that names `st-grant.json` or `.stratum/typed`, also when the name is in quoted text | `hooks/st-approve.py`, `grant_lock` |
 | F8 | The start hook has the top of the checkout in `top`. `st-worker.sh` writes `.stratum/worker` at the top of the worktree | `hooks/st-session-start.sh`, `scripts/st-worker.sh` |
 | F9 | A few words typed after a build gate or a floor stop end the run grants | `hooks/st-phase.py`, the branch with `GATE_MARK` |
-| F10 | The floor stop sentence is the same in the skill and in the README today, and no test compares them | `skills/st/SKILL.md`, `README.md`, `tests/test_lane_steps.sh` |
+| F10 | Before this feature the floor stop sentence was the same in the skill and in the README, and no test compared them. Now `tests/test_decision_rules.sh`, group `floor`, does | `skills/st/SKILL.md`, `README.md`, `tests/test_lane_steps.sh` |
 | F11 | A `claude -p` session has no question dialog | Saved start records of earlier live runs |
 | F12 | In default mode, a Read of a plugin file outside the project is refused when nothing allows it. With `allow` from a PreToolUse hook for exactly that file it runs, and another file of the same folder is still refused. In auto mode it runs with no hook | Measured with a throwaway plugin |
 
@@ -53,9 +53,9 @@
 
 ### R6. The start hook looks at the top of the checkout
 
-- **Decision**: no sentence when `.stratum/worker` is in the project folder or at the top of its checkout.
-- **Rationale**: F8. The spec defines a worker by its mark, and the hook has `top` already.
-- **Alternatives**: `python3 hooks/st-approve.py --worker`. One more Python start at each session start, for the older signs of a worker that the spec does not name. The refusal of R2 covers those.
+- **Decision**: no sentence when `.stratum/worker` or `.stratum/approve` is in the project folder or at the top of its checkout.
+- **Rationale**: F8. The spec defines a worker by its mark, and the hook has `top` already. The record hook takes `.stratum/approve` as a worker mark too (D34), so a session with only that mark is not told to run a call that is then refused.
+- **Alternatives**: `python3 hooks/st-approve.py --worker`. One more Python start at each session start, and it also counts a branch name that starts with `worker-`, which D34 leaves out.
 
 ### R7. Not sure how the reply ends: no `--why`
 
@@ -83,6 +83,6 @@
 
 ## Not measured
 
-- The exact match of `contracts/record-hook.md` and the script were not run before the build. An earlier trial of the same kind of full match, on a copy of the hook, allowed the plain, apostrophe and line break forms, and stayed silent for nine other forms. RH1 to RH14 and DS1 to DS26 check the real ones.
+- The exact match of `contracts/record-hook.md` and the script were not run before the build. An earlier trial of the same kind of full match, on a copy of the hook, allowed the plain, apostrophe and line break forms, and stayed silent for nine other forms. RH1 to RH15 and DS1 to DS26 check the real ones.
 - Plan mode of Claude Code: it is not known if the record call runs there with no question.
 - How often a session keeps to the one-line form of the call by itself. L1 to L15 show it: a call in another form is refused there, and the record is missing.

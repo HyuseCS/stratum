@@ -86,10 +86,10 @@ Date: 2026-12-31. Verdict: PASS
 
 Closed on 2026-12-31, checked again on a trial build of the fixed contracts in a scratch folder:
 
-F1. contracts/texts.md:188 The second relation line of `st-approve-py` -> LT88, LT90, the summaries, the links and `likec4 validate` are green.
-F2. contracts/record-hook.md:34 `record_call` never raises -> RH14 is green, and red without `except ValueError` and without the text check.
-F3. contracts/decisions-script.md:113 The four new broken lines in DS11 -> each kind alone and all together are skipped. Red without the offset check.
-F4. contracts/texts.md:87 The search for a lost id -> only the last records of this repo, with the exception in FR-007.
-F5. contracts/record-hook.md:90 The negative controls -> each of the 14 makes exactly the rows of its line red.
-F6. contracts/record-hook.md:43 The monitor with no `agent_id` -> the calls are refused, and the read keeps the monitor's deny.
-F8. tasks.md:57 shellcheck of the test files -> it is in the `Test:` line of T016, and it is clean on the trial files.
+F1. contracts/texts.md, T7, the row of `model/hooks.c4`. The second relation line of `st-approve-py` -> LT88, LT90, the summaries, the links and `likec4 validate` are green.
+F2. contracts/record-hook.md, "The match". `record_call` never raises -> RH14 is green, and red without `except ValueError` and without the text check.
+F3. contracts/decisions-script.md, DS11. The four new broken lines -> each kind alone and all together are skipped. Red without the offset check.
+F4. contracts/texts.md, T2. The search for a lost id -> only the last records of this repo, with the exception in FR-007.
+F5. contracts/record-hook.md, "Negative controls" -> each of the 14 controls of that day makes exactly the rows of its line red.
+F6. contracts/record-hook.md, "The order in `main()`". The monitor with no `agent_id` -> the calls are refused, and the read keeps the monitor's deny.
+F8. tasks.md, T016. shellcheck of the test files -> it is in its `Test:` line, and it is clean on the trial files.
