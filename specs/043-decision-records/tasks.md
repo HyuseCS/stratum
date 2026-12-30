@@ -60,7 +60,7 @@ Each one starts when the task behind "after" is done. T009 to T015 share no file
 
 ## Phase 4: Wave 4, live check
 
-- [ ] T017 [US2] [private] After T008 to T015. The orchestrator runs the live check and its control (SC-002 to SC-006, SC-008). Gate for the **first release**: the merge of the PR. A bad row: stop and report it, never change the expected value to fit. Test: python3 specs/043-decision-records/live.py && python3 specs/043-decision-records/live.py control.
+- [X] T017 [US2] [private] After T008 to T015. The orchestrator runs the live check and its control (SC-002 to SC-006, SC-008). Gate for the **first release**: the merge of the PR. A bad row: stop and report it, never change the expected value to fit. Test: python3 specs/043-decision-records/live.py && python3 specs/043-decision-records/live.py control.
 
 Two more checks are gates for the **first release** too: the picture of the real folder around the one full suite run (quickstart.md step 3, SC-008), and the dialog in a terminal (quickstart.md step 4, SC-002).
 

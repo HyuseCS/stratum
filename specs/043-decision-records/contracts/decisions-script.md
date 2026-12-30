@@ -99,11 +99,11 @@ fault: nothing was written in <folder>: <what the system says>
 
 - The count and the append are two steps. So two sessions that answer at the same moment can both get `ask` at the last place of a limit: one question too many.
 - Two machines whose clocks show different dates can differ by one working day. So the one that is still on day 30 can ask.
-- The home folder is what `HOME` says, as for each other program. When the user trusts a project whose settings change `HOME`, the records go to that home folder. Such a project can also run its own hooks, so this script cannot be the wall against it.
+- The home folder is what `HOME` says, as for each other program. When the user trusts a project whose settings change `HOME`, the records go to that home folder. Tried on 2026-12-31: with such a `HOME`, Python runs a `usercustomize.py` of that project before the first line of this script. So no check in this script can be the wall against it.
 
 ## Tests: `tests/test_decisions.py`
 
-Each test runs the script as a process with its own `HOME`, so the folder is `<HOME>/.claude/stratum`. The setup of each test first checks that this `HOME` lies in the temporary box of the test. So no test can reach the real folder. Planted records go into a file with another machine name.
+Each test runs the script as a process with its own `HOME`, so the folder is `<HOME>/.claude/stratum`. The setup of each test first checks that this `HOME` lies in the temporary box of the test. So no test can reach the real folder. The environment also has `ST_DECISIONS_DIR` with another folder, so a test goes red when that variable comes back (D37). Planted records go into a file with another machine name.
 
 | ID | Case | Requirement |
 |---|---|---|

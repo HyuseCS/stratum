@@ -53,6 +53,7 @@ class Decisions(unittest.TestCase):
             "PATH": os.environ.get("PATH", os.defpath),
             "HOME": self.home,
             "CLAUDE_CONFIG_DIR": self.config,
+            "ST_DECISIONS_DIR": os.path.join(box, "elsewhere"),
             "TZ": "UTC0",
             "LC_ALL": "C.UTF-8",
             "GIT_CONFIG_NOSYSTEM": "1",
