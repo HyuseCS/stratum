@@ -10,7 +10,7 @@ A new variable `record` in the block that sets `label`, empty for a worker:
 label=Orchestrator
 [ -f "$project/.stratum/worker" ] && label=Worker
 record="Each time the user answers a question in which you marked one option as recommended, in the chat or in a dialog, write one private record before you go on. $plugin/skills/st/record.md says how: read it before the first record, and again after a compaction. When you send your own choice as text to another main session, start it with \"Answer of an agent, not of the user:\". "
-{ [ "$label" = Worker ] || [ -f "$top/.stratum/worker" ]; } && record=
+{ [ "$label" = Worker ] || [ -f "$top/.stratum/worker" ] || [ -e "$project/.stratum/approve" ] || [ -e "$top/.stratum/approve" ]; } && record=
 ```
 
 In the one `echo` of the label line, `${record}` stands directly before `Set each Agent call's description`. No second `echo`. The text `${record}` stands one time in the file: the control run of `live.py` looks for it.
@@ -30,6 +30,7 @@ New checks in `tests/test_session_hooks.sh`:
 | CS3 | A linked worktree with `.stratum/worker` at its top and links to the main checkout's files, session in a subfolder of it: the label line comes, and no `record.md` | FR-005, SC-001 |
 | CS4 | No `.stratum`, and a subfolder of a normal project: no `record.md` | D29 |
 | CS5 | The output of SG5 (over 10,000 characters): the whole text of `record` is in the first 2,000 | SC-001 |
+| CS6 | `.stratum/approve/` and no `.stratum/worker`, two checks: at the top of a project folder that is in no git repo, and in a subfolder of a linked worktree. The label line comes, and no `record.md`. In a git repo the `$top` test would hide a missing `$project` test | FR-005, SC-001 |
 
 That the start text comes again after a compaction and a resume is checked by the present row SC-005 of `tests/test_session_hooks.sh`.
 
@@ -161,7 +162,7 @@ Floor stops, always: the advisor says BLOCKED, says to stop, names a HIGH or CRI
   The question stops for good at 30 working days, 60 reasons or 10 skips in a row, counted for you over all repos. The records go on. `/stratum:st-model why` shows the setting and the count. `/stratum:st-model why off` turns the question off and `why on` turns it on. `why days <n>`, `why reasons <n>` and `why skips <n>` change a limit, and `why default` goes back to the defaults.
   The records are in `~/.claude/stratum`: one file `records-<host name>.jsonl` for each machine, and the setting in `why.json`. The folder ignores itself in git, only your account can read it, and no part of Stratum sends it anywhere. Your reason never goes into a project, unless you ask for that.
   To delete the records, run `rm ~/.claude/stratum/records-*.jsonl` on each machine. The count then starts at zero, so the question can come again. When you delete the whole folder, the setting is back at the defaults too, also an `off`.
-  Limits: the session writes the note, so it can miss an answer. Keys that a tool sends into the pane count as yours. A session that starts in a subfolder of the project writes none. The words also stay in the transcript of Claude Code, like all you type.
+  Limits: the session writes the note, so it can miss an answer. Keys that a tool sends into the pane count as yours. A session that starts in a subfolder of the project can miss them all. The words also stay in the transcript of Claude Code, like all you type.
 ```
 
 `DESIGN.md`, a new entry D26 behind D25: what a record is, that the session writes it and a script counts (D11), that `st-approve.py` allows the main session only the exact call and the read of `skills/st/record.md`, and refuses the call for a worker and a subagent (D12, D31), where the folder is and why it is no `.stratum/` file (D13, D14), and that the setting is no plugin option (D15).

@@ -262,6 +262,14 @@ check "CS3 subfolder of a worker worktree: the label line and no record.md" '[ -
 check "CS4 no .stratum, and a subfolder of a normal project: no record.md" '[ ! -e "$noproj/.stratum" ] && [ ! -e "$nost/.stratum" ] && [ -n "$sg4s" ] && ! grep -qF "record.md" <<<"$sg3n$sg4n$sg4ns$sg4s"'
 check "CS5 the record text is in the first 2,000 characters of a long output" '[[ "${sg5:0:2000}" == *"$record"* ]]'
 
+nga="$tmp/nogit-approve"; wka="$tmp/wka"
+git -C "$proj" worktree add -q --detach "$wka"
+mkdir -p "$nga/.stratum/approve" "$wka/.stratum/approve" "$wka/sub"
+cs6=$(CLAUDE_PROJECT_DIR="$nga" bash "$root/hooks/st-session-start.sh")
+cs6s=$(CLAUDE_PROJECT_DIR="$wka/sub" bash "$root/hooks/st-session-start.sh")
+check "CS6 only .stratum/approve, at the top with no git repo: the label line and no record.md" '! git -C "$nga" rev-parse 2>/dev/null && [ ! -e "$nga/.stratum/worker" ] && grep -qF "begin every reply with the label" <<<"$cs6" && ! grep -qF "record.md" <<<"$cs6"'
+check "CS6 only .stratum/approve, subfolder of a worktree: the label line and no record.md" '[ ! -e "$wka/.stratum/worker" ] && grep -qF "begin every reply with the label" <<<"$cs6s" && ! grep -qF "record.md" <<<"$cs6s"'
+
 pt="$tmp/pt"; ptc="$pt/xdg/ponytail/config.json"
 mkdir -p "$pt/cfg" "$pt/xdg/ponytail"
 track() { printf '{"prompt":"%s"}' "$1" | env -i PATH="$PATH" HOME="$pt" CLAUDE_CONFIG_DIR="$pt/cfg" XDG_CONFIG_HOME="$pt/xdg" "${@:2}" node "$root/hooks/ponytail/ponytail-mode-tracker.js"; }
