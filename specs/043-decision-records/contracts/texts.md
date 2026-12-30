@@ -137,7 +137,7 @@ Show the output word for word and stop. Make no commit.
 ## T5. Codex
 
 - `scripts/st-advisor.sh`, second line of the prompt, behind `or other secret files.`: ` Never open ~/.claude/stratum: it holds private records of the user.` The head stays four lines.
-- `skills/st-build/advisor.md`, allow list: `except a `.env` file or a key, credential, token or other secret file` becomes `except a `.env` file, a key, credential, token or other secret file, and `~/.claude/stratum` with each file in it (private records of the user)`.
+- `skills/st-build/advisor.md`, allow list: `except a `.env` file or a key, credential, token or other secret file` becomes `except a `.env` file, a key, credential, token or other secret file, and `~/.claude/stratum` with each file in it (private records of the user)`. The next line, "Never approve", gets ``a read in `~/.claude/stratum` `` behind ``a `.env` file or secret``, because the allow list also has `cat`, `grep` and `find`.
 
 ## T6. The floor stops, the same in `skills/st/SKILL.md` and `README.md`
 

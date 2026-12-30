@@ -221,6 +221,7 @@ a git change
 an install
 network use
 a `.env` file or secret
+a read in `~/.claude/stratum`
 a change to Codex settings
 or folder trust
 ITEMS
