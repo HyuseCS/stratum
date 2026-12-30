@@ -17,7 +17,7 @@ The main session writes one private record for each answer to a recommendation. 
 
 ## Constitution Check
 
-The project has no constitution and no app ordinance. The spec has no program. The limits come from D1 to D33 in `decisions.md`. No decision is open. The check after the design gives the same result.
+The project has no constitution and no app ordinance. The spec has no program. The limits come from D1 to D36 in `decisions.md`. No decision is open. The check after the design gives the same result.
 
 ## Parts
 

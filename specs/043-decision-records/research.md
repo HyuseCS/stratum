@@ -1,6 +1,6 @@
 # Research: records of the user's decisions
 
-2026-12-31, Claude Code 2.1.358, Python 3.14.10. The choices of the feature are in `decisions.md` (D1 to D33). This file has only what the plan adds.
+2026-12-31, Claude Code 2.1.358, Python 3.14.10. The choices of the feature are in `decisions.md` (D1 to D36). This file has only what the plan adds.
 
 ## Facts that the plan rests on
 
