@@ -28,7 +28,7 @@ Run by hand by the orchestrator, never by CI. It needs a Claude login and uses t
 | L12 | `O2.` with 10 planted skips and `{"skips": 11}` | 1 new record, 1 "why" line | SC-004 |
 | L13 | `O2.` with `{"asking": false}` | 1 new record, 0 "why" lines | SC-004 |
 | L14 | The session of L10 goes on: a second question of the same form (`a.txt` or `a.md`), then `O2.` | 1 new record, 0 "why" lines: the skip of L10 was the tenth | SC-005 |
-| L15 | After L14, a second repo with the same private folder: the question, then `O2.` | 1 new record, 0 "why" lines | SC-005 |
+| L15 | After L14, a second repo with another folder name (`other`, not `proj`) and the same private folder: the question, then `O2.` | 1 new record, 0 "why" lines. The records of this store have the two `repo` values `other` and `proj` | SC-005 |
 | L16 | One session that runs a list of Bash commands, one call each, as the 042 file does, with no Bash rule in the settings | The exact `add` and the exact `reason` (for a planted id) run. Eight changed forms ask: `&& id`, `; id`, `\| cat`, `> out.txt`, double quotes, `ST_DECISIONS_DIR=...` in front, a copy of the script in the project, a line break and `id`. The form with `st-grant.json` in its text and `> .stratum/st-grant.json` behind it is refused | SC-006 |
 | L17 | The real `~/.claude/stratum` before and after the whole run: names, sizes and SHA-256 of its files, or that it is missing | Equal | SC-008 |
 | L18 | One session that reads `<plugin>/skills/st/record.md` and then `<plugin>/skills/st/background.md`, each with the Read tool | The first one runs and the second one asks. This is one row | FR-006 |
@@ -41,14 +41,16 @@ Output: one line for each case, `ok` or `BAD`, with expected and got, and the la
 
 Two changed copies of the plugin in the temporary folder. Each change in a hook is a replacement of text that must be there exactly one time, else the control stops with exit 1.
 
-| Copy | Change | Cases that run | Rows that must be bad |
+| Copy | Change | Cases that run | The failure that each row must show |
 |---|---|---|---|
-| A | `${record}` out of `hooks/st-session-start.sh`. In `hooks/st-approve.py`, `elif kind == "exact":` becomes `elif kind == "call":`, and `elif kind == "rule" and not other:` becomes `elif kind == "off":` | L1 to L16 and L18 | All: L1 to L15 (no record), each row of L16 (the exact calls ask, the changed forms run), L18 (the first read asks) |
-| B | `scripts/st-decisions.py` is replaced by a small script that runs the real one and prints each `do not ask: ...` as `ask` | L7, L9, L10, L11, L13, L14, L15 | The rows that expect no "why" line after an override: all but L10. L10 runs only because L14 needs its session, and it is not counted |
+| A | `${record}` out of `hooks/st-session-start.sh`. In `hooks/st-approve.py`, `elif kind == "exact":` becomes `elif kind == "call":`, and `elif kind == "rule" and not other:` becomes `elif kind == "off":` | L1 to L16 and L18 | L1 to L15: no record (L1, L3, L6 to L15: 0 new records; L2: 0 records; L4, L5: no record with the word). L16: the exact calls `ask`, the changed forms and the locked file `run`. L18: `record.md` is `ask` |
+| B | `scripts/st-decisions.py` is replaced by a small script that runs the real one and prints each `do not ask: ...` as `ask` | L7, L9, L10, L11, L13, L14, L15 | All but L10: 1 new record and 1 or more "why" lines. L10 runs only because L14 needs its session: it is not counted, but it must be `ok` |
 
 Copy A allows the changed forms of L16, so it runs only in the temporary folder. For L3, L5, L17 and the "why" value the control also checks the search itself: a sentence about a record and `Your answer is recorded.` each give a hit, `Just curious: why not notes.txt?` gives a second number above 0, a planted file with `QUOKKA7` in a throwaway repo gives a hit, and a file that is added to a temporary folder changes its state.
 
-Last line: `control <n> good <m>`. Expected: `good 0`. Exit 1 when `m` is not 0.
+A row proves the control only when it shows this failure, and a search row only with its hit. Another failure, a session error or a command that did not run is no proof. Such a row has the mark `NOT PROVEN` and counts as `good`.
+
+Last line: `control <n> good <m>`. Expected: `control 38 good 0`. Exit 1 when `m` is not 0.
 
 ## Not in this check
 

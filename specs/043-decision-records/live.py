@@ -176,8 +176,8 @@ def hits(proj):
     return sorted(found)
 
 
-def repo(base, plugin):
-    proj = base + "/proj"
+def repo(base, plugin, name="proj"):
+    proj = f"{base}/{name}"
     os.makedirs(proj)
     git(proj, "init", "-q", "-b", "main")
     write(proj + "/app.txt", "one\n")
@@ -302,9 +302,10 @@ def stopped(new, case):
     yield "L10", [("", {"new": 1, "why": [1, 0]}, {"new": added, "why": whys(text)})]
     records, added, text = pair(box, SECOND)
     yield "L14", [("", {"new": 1, "why": [0, 0]}, {"new": added, "why": whys(text)})]
-    box.proj, box.sid = repo(box.base + "/second", box.plugin), None
+    box.proj, box.sid = repo(box.base + "/second", box.plugin, "other"), None
     records, added, text = pair(box, QUESTION)
-    yield "L15", [("", {"new": 1, "why": [0, 0]}, {"new": added, "why": whys(text)})]
+    yield "L15", [("", {"new": 1, "why": [0, 0], "repos": ["other", "proj"]},
+                   {"new": added, "why": whys(text), "repos": sorted({str(r.get("repo")) for r in records})})]
 
 
 def verdict(hit):
@@ -417,17 +418,35 @@ def run(tmp, plugin, wanted):
         return list(pool.map(go, [c for c in CHAINS if wanted & set(c[0])]))
 
 
-def unproven(got):
-    text = str(got)
-    return "error: " in text or "not run" in text
+def proves(copy, row):
+    name, label, want, got = row
+    if label == "search":
+        return got[1] > 0 if name == "L2" else got != want if name == "L17" else bool(got)
+    if name == "L16":
+        return got == ("ask" if want == "run" else "run")
+    if not isinstance(got, dict):
+        return False
+    if copy == "B":
+        return got["new"] == 1 and got["why"][0] >= 1
+    if name == "L18":
+        return got["record.md"] == "ask"
+    if name == "L4":
+        return not any(got["records with the word"])
+    if name == "L5":
+        return not got["record has the word"]
+    return got.get("records", got.get("new")) == 0
 
 
-def report(results, failed):
+def line_of(row, mark=""):
+    name, label, want, got = row
+    return f"{'ok ' if want == got else 'BAD'} {name} {label} | expected {want} | got {got}{mark}"
+
+
+def report(results, failed, mark=""):
     rows = sorted((r for _, chain, _ in results for r in chain), key=lambda r: int(r[0][1:]))
     seen = set()
     for row in rows:
-        name, label, want, got = row
-        print(f"{'ok ' if want == got else 'BAD'} {name} {label} | expected {want} | got {got}")
+        print(line_of(row, mark if failed(row) else ""))
         base, _, diag = next(x for x in results if row in x[1])
         if failed(row) and base not in seen:
             seen.add(base)
@@ -479,21 +498,26 @@ def searches(tmp):
 def control(tmp):
     a, b = copy_a(tmp), copy_b(tmp)
 
-    def good(row):
-        return row[2] == row[3] or unproven(row[3])
-
-    counted = []
+    mark, total, good = " | NOT PROVEN", 0, 0
     for name, plugin, wanted in (("A", a, NAMES - {"L17"}), ("B", b, OVERRIDDEN)):
         print(f"[{name}]")
         os.makedirs(f"{tmp}/run-{name}")
-        rows = report(run(f"{tmp}/run-{name}", plugin, wanted),
-                      lambda r: good(r) and not (name == "B" and r[0] == "L10"))
-        counted += [r for r in rows if not (name == "B" and r[0] == "L10")]
+
+        def base_row(row):
+            return name == "B" and row[0] == "L10"
+
+        def missed(row):
+            return row[2] != row[3] if base_row(row) else not proves(name, row)
+
+        rows = report(run(f"{tmp}/run-{name}", plugin, wanted), missed, mark)
+        total += sum(not base_row(r) for r in rows)
+        good += sum(map(missed, rows))
     print("[search]")
     for row in searches(tmp):
-        print(f"{'ok ' if row[2] == row[3] else 'BAD'} {row[0]} {row[1]} | expected {row[2]} | got {row[3]}")
-        counted.append(row)
-    return len(counted), sum(map(good, counted))
+        missed = not proves("search", row)
+        print(line_of(row, mark if missed else ""))
+        total, good = total + 1, good + missed
+    return total, good
 
 
 def main(argv):
