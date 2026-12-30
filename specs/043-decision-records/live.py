@@ -191,10 +191,9 @@ def repo(base, plugin, name="proj"):
 
 
 class Box:
-    def __init__(self, base, plugin, records=(), why=None):
-        self.base, self.plugin, self.store = base, plugin, base + "/store"
+    def __init__(self, base, store, plugin, records=(), why=None):
+        self.base, self.plugin, self.store = base, plugin, store
         self.turns, self.sid = [], None
-        os.makedirs(self.store)
         if records:
             write(self.store + "/records-planted.jsonl", "".join("\n" + json.dumps(r) for r in records))
         if why is not None:
@@ -396,11 +395,12 @@ OVERRIDDEN = {"L7", "L9", "L10", "L11", "L13", "L14", "L15"}
 def run(tmp, plugin, wanted):
     def go(chain):
         names, steps = chain
-        base, boxes, rows, done = f"{tmp}/{names[0]}", [], [], []
+        base, boxes, stores, rows, done = f"{tmp}/{names[0]}", [], [], [], []
         last = max(i for i, n in enumerate(names) if n in wanted)
 
         def new(case, records=(), why=None):
-            boxes.append(Box(case, plugin, records, why))
+            stores.append(tempfile.mkdtemp(prefix="st-decisions-"))
+            boxes.append(Box(case, stores[-1], plugin, records, why))
             return boxes[-1]
 
         try:
@@ -412,10 +412,15 @@ def run(tmp, plugin, wanted):
         except Exception as e:
             rows += [(n, "", "a finished case", f"error: {type(e).__name__}: {str(e)[-400:]}")
                      for n in names[len(done):last + 1]]
-        return base, rows, boxes[0].diag() if boxes else [f"kept: {base}"]
+        diag = boxes[0].diag() if boxes else [f"kept: {base}"]
+        return base, rows, diag + [f"kept: {store}" for store in stores], stores
 
     with ThreadPoolExecutor(5) as pool:
         return list(pool.map(go, [c for c in CHAINS if wanted & set(c[0])]))
+
+
+FROM_RECORD = {"new", "records", "why", "agreed", "by", "asked", "reason", "repos", "records with the word",
+               "record has the word", "last line", "record.md"}
 
 
 def proves(copy, row):
@@ -428,6 +433,8 @@ def proves(copy, row):
         return False
     if copy == "B":
         return got["new"] == 1 and got["why"][0] >= 1
+    if any(got.get(key) != value for key, value in want.items() if key not in FROM_RECORD):
+        return False
     if name == "L18":
         return got["record.md"] == "ask"
     if name == "L4":
@@ -443,17 +450,18 @@ def line_of(row, mark=""):
 
 
 def report(results, failed, mark=""):
-    rows = sorted((r for _, chain, _ in results for r in chain), key=lambda r: int(r[0][1:]))
+    rows = sorted((r for _, chain, _, _ in results for r in chain), key=lambda r: int(r[0][1:]))
     seen = set()
     for row in rows:
         print(line_of(row, mark if failed(row) else ""))
-        base, _, diag = next(x for x in results if row in x[1])
+        base, _, diag, _ = next(x for x in results if row in x[1])
         if failed(row) and base not in seen:
             seen.add(base)
             print("\n".join("      " + line for line in diag))
-    for base, _, _ in results:
+    for base, _, _, stores in results:
         if base not in seen:
-            shutil.rmtree(base, ignore_errors=True)
+            for folder in (base, *stores):
+                shutil.rmtree(folder, ignore_errors=True)
     return rows
 
 
@@ -540,7 +548,7 @@ def main(argv):
     else:
         results = run(tmp, ROOT, wanted)
         after = picture(REAL)
-        results.append((f"{tmp}/L17", [("L17", "", real, after)], ["the real folder changed"]))
+        results.append((f"{tmp}/L17", [("L17", "", real, after)], ["the real folder changed"], []))
         rows = report(results, lambda r: r[2] != r[3])
         total, bad, changed = len(rows), sum(r[2] != r[3] for r in rows), False
         line = f"total {total} bad {bad}"

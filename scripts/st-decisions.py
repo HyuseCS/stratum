@@ -221,10 +221,11 @@ commands = {"add": add, "reason": reason, "setting": change_setting}
 if len(sys.argv) < 2 or sys.argv[1] not in commands:
     stop(2, USAGE)
 try:
-    if os.environ.get("ST_DECISIONS_DIR") and not os.path.realpath(FOLDER).startswith(
-            os.path.join(os.path.realpath(tempfile.gettempdir()), "")):
-        stop(1, f"fault: ST_DECISIONS_DIR is only for tests: {FOLDER} is not in the temporary folder. "
-                "Nothing was written.")
+    parent, name = os.path.split(os.path.realpath(FOLDER))
+    if os.environ.get("ST_DECISIONS_DIR") and not (
+            parent == os.path.realpath(tempfile.gettempdir()) and name.startswith("st-decisions-")):
+        stop(1, f"fault: ST_DECISIONS_DIR is only for tests: {FOLDER} is not a folder st-decisions-* "
+                "in the temporary folder. Nothing was written.")
     commands[sys.argv[1]](sys.argv[2:])
 except OSError as e:
     stop(1, f"fault: nothing was written in {FOLDER}: {e.strerror or e}")

@@ -64,7 +64,7 @@ The feature touches a permission rule, personal data and the text for an outside
 | The reason holds a name or a secret (T004, T012) | It lands in a public project | Rules in `record.md` and four skills. No script checks this: the session follows the text. A secret value becomes `<redacted>` by the same text rule | DT6, DT7, DT9 to DT12, SC-003 live |
 | Codex is an outside service (T006, T014) | It reads the folder | The prompt and the read list forbid it. Codex can still read what its sandbox can read: this is a rule, no wall | `test_advisor.sh`, A19 |
 | A test or a live check changes the real records (T001, T008) | Lost or false data | Own `HOME` or `ST_DECISIONS_DIR`, and a picture of the real folder before and after | DS24, L17, quickstart step 3 |
-| `ST_DECISIONS_DIR` | A project points the folder into itself | The variable counts only for a folder below the temporary folder (research.md R5) | DS22, DS24, RH3 |
+| `ST_DECISIONS_DIR` | A project points the folder into itself | The variable counts only for a folder `st-decisions-*` directly in the temporary folder (research.md R5) | DS22, DS24, RH3 |
 | The floor stops (T004, T015) | A run goes on where the user must decide | Four more words, fixed in the text. No script reads them, as with the present floor stops | FS1 to FS3 |
 
 Not covered: the words of the user also stay in the transcript of Claude Code. The text of the command is in the process list while it runs (spec, Assumptions).

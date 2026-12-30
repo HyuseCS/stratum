@@ -41,7 +41,7 @@ The control, in a temporary folder: `d=$(mktemp -d); touch "$d/a"; find "$d" -ty
 A `claude -p` session has no question dialog, so this one needs a terminal. Make a throwaway git repo with one commit and with a `.stratum/state.json` that holds `{}`.
 
 ```bash
-export ST_DECISIONS_DIR="$(mktemp -d)/records"
+export ST_DECISIONS_DIR="$(mktemp -d -t st-decisions-XXXXXX)"
 claude --plugin-dir <this checkout> --permission-mode default
 ```
 
