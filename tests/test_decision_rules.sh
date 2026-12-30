@@ -18,18 +18,19 @@ pins() {
 
 g_texts() {
   local r=skills/st/record.md
-  pins DT1 $r 'One record for each question' 'said "you decide"' 'the user asks something back'
+  pins DT1 $r 'One record for each question' 'had no recommended option' 'said "you decide"' 'the user asks something back'
   pins DT2 $r "python3 '<plugin root>/scripts/st-decisions.py' add" 'nothing joined to it' 'an apostrophe as'
-  pins DT3 $r 'also with a small addition' 'no sign of another sender' 'through another session, an agent' 'Answer of an agent, not'
+  pins DT3 $r 'also with a small addition' 'takes out or replaces' 'no sign of another sender' 'through another session, an agent' 'you cannot tell' 'Answer of an agent, not'
   pins DT4 $r 'say nothing about the record'
-  pins DT5 $r 'Why not <the recommended option>?' 'directly above the next work' 'Go on with the work' 'do not ask for it' 'how the reply ends: leave' 'although the script said'
-  pins DT6 $r 'first, before a new record' 'the value of a secret' 'Never make up a reason' 'A "no" alone is no' 'Words about the earlier choice' 'last records of this repo'
+  pins DT5 $r 'no other record of this' 'Why not <the recommended option>?' 'It is the last line' 'directly above the next work' 'Go on with the work' 'do not ask for it' 'how the reply ends: leave' 'although the script said'
+  pins DT6 $r 'first, before a new record' 'the value of a secret' 'answer already says why' 'Never make up a reason' 'A "no" alone is no' 'goes to the id of' 'Words about the earlier choice' 'last records of this repo'
   pins DT7 $r 'also not in other words' 'requirement, in neutral words' 'send only the choice'
   pins DT8 $r 'starts with `fault:`' 'run it one more time' 'lifts a stop, a gate'
   pins DT9 skills/st-grill/SKILL.md 'Recommended: <recommended option>. Rejected:' 'One exception: the "why" line' 'never into this file'
   pins DT10 skills/st-design/SKILL.md 'is no such file'
   pins DT11 skills/st-handoff/SKILL.md 'reason from a private record'
-  pins DT12 skills/st-define/SKILL.md 'quote holds only the choice'
+  pins DT12 skills/st-define/SKILL.md 'quote holds only the choice' '<recommended option>. Rejected: <other>.`, with' '<recommended option>. Rejected: <other>.`, and'
+  pins DT13 skills/st-worker/SKILL.md "user's choice in the task" 'never the reason (`skills/st/record.md`)' 'goes to the monitor as'
 }
 
 floor_line() { grep -o 'Floor stops, always: .*' "$1"; }

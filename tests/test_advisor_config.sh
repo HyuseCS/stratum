@@ -291,6 +291,10 @@ g_skill() {
   check "K4 why target heading" 'has "$f" "$t10"'
   t11="st-decisions.py' setting"
   check "K4 why setting command" 'has "$f" "$t11"'
+  t12="setting days '5'"
+  check "K4 why value in its own quotes" 'has "$f" "$t12"'
+  t13='follow only Target `why`'
+  check "K4 why route" 'has "$f" "$t13"'
 
   check "FR-015 st-status has no advisor word" '[ -f "$root/skills/st-status/SKILL.md" ] && ! grep -qiw advisor "$root/skills/st-status/SKILL.md"'
 }

@@ -108,6 +108,9 @@ When the reason holds a condition that the work must meet, write the condition i
 | `skills/st-design/SKILL.md`, first paragraph | After `Do not write them to a decisions file.`: ` The private record that the session-start rule asks for is no such file.` |
 | `skills/st-handoff/SKILL.md`, `## Write it` | A new line above `Write, in plain short sentences, from this session's work:`, with an empty line after it: `Leave out the user's reason from a private record (`skills/st/record.md`), also as the `<why>` of a decision.` |
 | `skills/st-define/SKILL.md`, step 1 | After the sentence that ends in `CHANGES` lines counted.`: ` The quote holds only the choice, never the reason: that goes only into the private record (`skills/st/record.md`).` |
+| `skills/st-define/SKILL.md`, step 1, the two formats of a program decision (`- P<n>` and `CHANGES P<m>`) | Before `Rejected: <other>.`: `Recommended: <recommended option>. ` |
+| `skills/st-worker/SKILL.md`, step 6, behind `and never send the answer yourself.` | ` An answer to a recommendation goes to the monitor as the choice only, without the user's reason.` The monitor sends the text word for word, so the reason would get into the worker |
+| `skills/st-worker/SKILL.md`, step 8, the user's "no" to a big decision | `with the decision and the user's words in the task file` becomes `with the decision and the user's choice in the task file, never the reason (`skills/st/record.md`)` |
 
 ## T4. The setting in `skills/st-model/SKILL.md` and `docs/commands.md`
 
@@ -199,18 +202,19 @@ Group `texts`:
 
 | ID | File | Pins | Requirement |
 |---|---|---|---|
-| DT1 | `skills/st/record.md` | `One record for each question`, `said "you decide"`, `the user asks something back` | FR-001, FR-004 |
+| DT1 | `skills/st/record.md` | `One record for each question`, `had no recommended option`, `said "you decide"`, `the user asks something back` | FR-001, FR-004 |
 | DT2 | `skills/st/record.md` | `python3 '<plugin root>/scripts/st-decisions.py' add`, `nothing joined to it`, `an apostrophe as` | FR-007 |
-| DT3 | `skills/st/record.md` | `also with a small addition`, `no sign of another sender`, `through another session, an agent`, `Answer of an agent, not` | FR-003 |
+| DT3 | `skills/st/record.md` | `also with a small addition`, `takes out or replaces`, `no sign of another sender`, `through another session, an agent`, `you cannot tell`, `Answer of an agent, not` | FR-003 |
 | DT4 | `skills/st/record.md` | `say nothing about the record` | FR-006 |
-| DT5 | `skills/st/record.md` | `Why not <the recommended option>?`, `directly above the next work`, `Go on with the work`, `do not ask for it`, `how the reply ends: leave`, `although the script said` | FR-010, FR-011 |
-| DT6 | `skills/st/record.md` | `first, before a new record`, `the value of a secret`, `Never make up a reason`, `A "no" alone is no`, `Words about the earlier choice`, `last records of this repo` | FR-012 |
+| DT5 | `skills/st/record.md` | `no other record of this`, `Why not <the recommended option>?`, `It is the last line`, `directly above the next work`, `Go on with the work`, `do not ask for it`, `how the reply ends: leave`, `although the script said` | FR-010, FR-011 |
+| DT6 | `skills/st/record.md` | `first, before a new record`, `the value of a secret`, `answer already says why`, `Never make up a reason`, `A "no" alone is no`, `goes to the id of`, `Words about the earlier choice`, `last records of this repo` | FR-012 |
 | DT7 | `skills/st/record.md` | `also not in other words`, `requirement, in neutral words`, `send only the choice` | FR-020 |
 | DT8 | `skills/st/record.md` | ``starts with `fault:```, `run it one more time`, `lifts a stop, a gate` | FR-009, FR-024 |
 | DT9 | `skills/st-grill/SKILL.md` | `Recommended: <recommended option>. Rejected:`, `One exception: the "why" line`, `never into this file` | FR-008, FR-010, FR-020 |
 | DT10 | `skills/st-design/SKILL.md` | `is no such file` | FR-001 |
 | DT11 | `skills/st-handoff/SKILL.md` | `reason from a private record` | FR-020 |
-| DT12 | `skills/st-define/SKILL.md` | `quote holds only the choice` | FR-020 |
+| DT12 | `skills/st-define/SKILL.md` | `quote holds only the choice`, ``<recommended option>. Rejected: <other>.`, with``, ``<recommended option>. Rejected: <other>.`, and`` | FR-008, FR-020 |
+| DT13 | `skills/st-worker/SKILL.md` | `user's choice in the task`, ``never the reason (`skills/st/record.md`)``, `goes to the monitor as` | FR-020 |
 
 Group `floor`:
 
@@ -226,7 +230,7 @@ Other tests that change with the texts:
 
 | File | Change | Requirement |
 |---|---|---|
-| `tests/test_advisor_config.sh` | The row D2 is the row of T4. Group `skill` pins ``## Target `why` `` and `st-decisions.py' setting` | FR-017 |
+| `tests/test_advisor_config.sh` | The row D2 is the row of T4. Group `skill`, rows K4, pins ``## Target `why` ``, `st-decisions.py' setting`, `setting days '5'` and ``follow only Target `why` `` | FR-017 |
 | `tests/test_upstream_text_yaml.py` | The description of `st-model` of T4 | FR-017 |
 | `tests/test_advisor.sh` | Line 2 of `head.expected` and the row "FR-013 prompt rules" have the prompt line of T5 | FR-018 |
 | `tests/test_advisor_rules.sh` | Block A19 gets the item `` `~/.claude/stratum` `` | FR-018 |
