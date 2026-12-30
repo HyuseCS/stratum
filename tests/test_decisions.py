@@ -59,7 +59,6 @@ class Decisions(unittest.TestCase):
             "GIT_CONFIG_NOSYSTEM": "1",
             "GIT_CEILING_DIRECTORIES": self.tmp,
             "PYTHONDONTWRITEBYTECODE": "1",
-            "TZ": "UTC",
         }
 
     def run_script(self, *args, code=0, **kw):
@@ -245,6 +244,13 @@ class Decisions(unittest.TestCase):
             self.run_script("setting", "off")
             self.plant([self.rec(time=at(i)) for i in (1, 2, 3)])
             self.assertEqual(self.show(), self.shown("off", days=(3, 30)))
+        for name, hours in (("<+14>-14", 14), ("<-12>12", -12)):
+            with self.subTest("the local day", zone=name):
+                self.fresh()
+                self.env["TZ"] = name
+                now = datetime.now(timezone(timedelta(hours=hours)))
+                self.plant([self.rec(time=(now - timedelta(days=i)).isoformat()) for i in (0, 1)])
+                self.assertEqual(self.show(), self.shown(days=(1, 30)))
 
     def test_DS6_skips_in_real_order(self):
         with self.subTest("two offsets"):
@@ -484,6 +490,17 @@ class Decisions(unittest.TestCase):
                 self.assertTrue(self.show("default").startswith("asking: on\n"))
                 self.assertEqual(self.add()[1], "ask")
 
+    @unittest.skipIf(os.geteuid() == 0, "root reads a file with mode 000")
+    def test_DS19_a_setting_that_cannot_be_opened(self):
+        self.run_script("setting", "off")
+        setting = os.path.join(self.data, "why.json")
+        os.chmod(setting, 0)
+        rid, verdict = self.add(faults=[SETTING_FAULT % setting])
+        self.assertEqual(verdict, "do not ask: the setting file cannot be read")
+        self.assertIs(self.record(rid)["asked"], False)
+        self.assertTrue(self.show("default").startswith("asking: on\n"))
+        self.assertEqual(self.add()[1], "ask")
+
     def assert_fault(self, words, **kw):
         done = self.run_script(*words, code=1, **kw)
         lines = done.stderr.splitlines()
@@ -502,8 +519,17 @@ class Decisions(unittest.TestCase):
             self.fresh()
             self.assert_fault(self.args(),
                               preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0)))
+            self.assertEqual(os.listdir(self.data), [])
             rid, _ = self.add()
             self.assertEqual([line["id"] for line in self.lines()], [rid])
+        with self.subTest("the record is cut"):
+            self.fresh()
+            self.add()
+            size = len(self.read(OWN)) + 50
+            self.assert_fault(self.args(),
+                              preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (size, size)))
+            self.assertEqual(len(self.read(OWN)), size)
+            self.assertEqual(self.show(), self.shown(skips=(1, 10)))
 
     def test_DS21_modes(self):
         def mode(name=""):
@@ -546,6 +572,16 @@ class Decisions(unittest.TestCase):
                     handle.write("build/\n")
                 self.assert_fault(words)
                 self.assertEqual(self.snapshot(), {".gitignore": b"build/\n"})
+            with self.subTest("a .gitignore that is a link", command=words[0]):
+                self.fresh()
+                os.makedirs(self.data)
+                target = os.path.join(self.cwd, "ignore-all")
+                with open(target, "w") as handle:
+                    handle.write("*\n")
+                os.symlink(target, os.path.join(self.data, ".gitignore"))
+                self.assert_fault(words)
+                self.assertEqual(os.listdir(self.data), [".gitignore"])
+                self.assertEqual(os.readlink(os.path.join(self.data, ".gitignore")), target)
 
     def test_DS23_the_folder_is_under_home(self):
         del self.env["ST_DECISIONS_DIR"]

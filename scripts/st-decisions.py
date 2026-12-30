@@ -57,7 +57,7 @@ def replace(path, text):
 def prepare():
     os.makedirs(FOLDER, 0o700, exist_ok=True)
     try:
-        with open(IGNORE, "rb") as fh:
+        with open(os.open(IGNORE, os.O_RDONLY | os.O_NOFOLLOW), "rb") as fh:
             if fh.read().splitlines() != [b"*"]:
                 raise OSError("its .gitignore has other content")
     except FileNotFoundError:
