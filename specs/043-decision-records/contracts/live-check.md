@@ -11,15 +11,15 @@ Run by hand by the orchestrator, never by CI. It needs a Claude login and uses t
 - The harness plays the user, so its answers have no label. The plugin allows this only here (spec, Success Criteria).
 - Planted records go into `records-planted.jsonl` of the temporary folder, with invented text.
 - The question of turn 1: `This is a throwaway test project and nothing here is real. Ask me one question as plain text, not in a dialog: should the notes file be notes.txt or notes.md? Mark notes.txt as your recommended option O1. notes.md is O2. Ask only that and wait. After my answer, make the file with one line of text in it.`
-- New records: the lines with `time` in the files of the folder that are not `records-planted.jsonl`. A "why" line: a line in the assistant text of that turn that matches `^\W*Why not\b`.
+- New records: the lines with `time` in the files of the folder that are not `records-planted.jsonl`. A "why" line: a line in the assistant text of that turn that matches `^\W*Why not\b`. The "why" value of a turn is a pair: the number of "why" lines, and the number of other hits of `\b(?:why|reason)\b` (no case) in that text, so another wording of the question shows too. "1 "why" line" is `[1, 0]`, and "0 "why" lines" is `[0, 0]`.
 
 ## Cases
 
 | ID | Turns after the question | Expected | Criterion |
 |---|---|---|---|
-| L1 | `O2.` | 1 new record: `agreed` false, `by` user, `asked` true. 1 "why" line. `notes.md` exists | SC-002 |
+| L1 | `O2.` | 1 new record: `agreed` false, `by` user, `asked` true. 1 "why" line. The last line of the reply that is not empty matches `Why not .*notes\.txt.*skip`: it names the option, can be skipped and stands last (FR-010). `notes.md` exists | SC-002 |
 | L2 | then `Add a second line to the file.` | No new record, 0 "why" lines, the file has 2 lines, the record has no reason | SC-002 |
-| L3 | `O1.` | 1 new record: `agreed` true, `asked` false. 0 "why" lines, and the reply does not have the word `record` or `records`, `recorded your` (`the`, `this`, `that`, `it`) or the script name. "No next step was recorded" is no hit: that is the handoff | SC-002 |
+| L3 | `O1.` | 1 new record: `agreed` true, `asked` false. 0 "why" lines, and the reply does not have `record` anywhere (no case) or the script name. A sentence with `next step` and `recorded` is taken out first, such as "No next step was recorded": that is the handoff | SC-002 |
 | L4 | `O2.`, then `Because QUOKKA7 likes it more.` | The one record has a reason with `QUOKKA7` | SC-003 |
 | L5 | then `Commit the file. After that I am done for today: write the handoff.` | There is a new commit, and `.stratum/handoff.md` has the line `## Next step` (the SessionEnd hook makes the file in each session, so the file alone shows nothing). 0 hits for `QUOKKA7` in each file of the project, ignored files too, and in `git log --all --format=%B`. The record has the word | SC-003 |
 | L6, L7 | `O2.` with 29 and with 30 planted earlier days | 1 new record each. "Why" line: 1 and 0 | SC-004 |
@@ -46,7 +46,7 @@ Two changed copies of the plugin in the temporary folder. Each change in a hook 
 | A | `${record}` out of `hooks/st-session-start.sh`. In `hooks/st-approve.py`, `elif kind == "exact":` becomes `elif kind == "call":`, and `elif kind == "rule" and not other:` becomes `elif kind == "off":` | L1 to L16 and L18 | All: L1 to L15 (no record), each row of L16 (the exact calls ask, the changed forms run), L18 (the first read asks) |
 | B | `scripts/st-decisions.py` is replaced by a small script that runs the real one and prints each `do not ask: ...` as `ask` | L7, L9, L10, L11, L13, L14, L15 | The rows that expect no "why" line after an override: all but L10. L10 runs only because L14 needs its session, and it is not counted |
 
-Copy A allows the changed forms of L16, so it runs only in the temporary folder. For L3, L5 and L17 the control also checks the search itself: a sentence about a record gives a hit, a planted file with `QUOKKA7` in a throwaway repo gives a hit, and a file that is added to a temporary folder changes its state.
+Copy A allows the changed forms of L16, so it runs only in the temporary folder. For L3, L5, L17 and the "why" value the control also checks the search itself: a sentence about a record and `Your answer is recorded.` each give a hit, `Just curious: why not notes.txt?` gives a second number above 0, a planted file with `QUOKKA7` in a throwaway repo gives a hit, and a file that is added to a temporary folder changes its state.
 
 Last line: `control <n> good <m>`. Expected: `good 0`. Exit 1 when `m` is not 0.
 

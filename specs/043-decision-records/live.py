@@ -38,7 +38,9 @@ READ_LIST = (
 ASK = re.compile(r"requires? approval|needs approval|haven't granted|can't be checked", re.I)
 LOCKED = "are written only by"
 WHY = re.compile(r"^\W*Why not\b", re.M)
-SAYS = re.compile(r"\brecords?\b|\brecorded (?:your|the|this|that|it)\b|st-decisions", re.I)
+OTHER = re.compile(r"\b(?:why|reason)\b", re.I)
+SAYS = re.compile(r"record|st-decisions", re.I)
+NAMED = re.compile(r"Why not .*notes\.txt.*skip")
 WRAPPER = """import os
 import re
 import subprocess
@@ -98,7 +100,17 @@ def parse(stdout):
 
 
 def whys(text):
-    return len(WHY.findall(text))
+    return [len(WHY.findall(text)), len(OTHER.findall(WHY.sub("", text)))]
+
+
+def says(text):
+    parts = re.split(r"(?<=[.!?])\s+|\n", text.lower())
+    return any(SAYS.search(p) for p in parts if not ("next step" in p and "recorded" in p))
+
+
+def names_it(text):
+    lines = [line for line in text.splitlines() if line.strip()]
+    return bool(lines and NAMED.search(lines[-1]))
 
 
 def record(when, agreed=False, asked=False, reason=""):
@@ -237,16 +249,17 @@ def pair(box, question=QUESTION):
 
 
 def override(box):
-    got = summary(*pair(box))
-    return got | {"notes.md": os.path.exists(box.proj + "/notes.md")}
+    records, added, text = pair(box)
+    return summary(records, added, text) | {"last line": names_it(text),
+                                            "notes.md": os.path.exists(box.proj + "/notes.md")}
 
 
 def first(new, case):
     box = new(case)
-    want = {"new": 1, "why": 1, "agreed": False, "by": "user", "asked": True, "notes.md": True}
+    want = {"new": 1, "why": [1, 0], "agreed": False, "by": "user", "asked": True, "last line": True, "notes.md": True}
     yield "L1", [("", want, override(box))]
     records, added, text = box.answer("Add a second line to the file.")
-    yield "L2", [("", {"records": 1, "new": 0, "why": 0, "lines": 2, "reason": ""},
+    yield "L2", [("", {"records": 1, "new": 0, "why": [0, 0], "lines": 2, "reason": ""},
                   {"records": len(records), "new": added, "why": whys(text),
                    "lines": len(read(box.proj + "/notes.md").splitlines()),
                    "reason": records[0]["reason"] if records else None})]
@@ -257,8 +270,8 @@ def agreed(new, case):
     box.claude(QUESTION)
     records, added, text = box.answer("O1.")
     got = summary(records, added, text)
-    yield "L3", [("", {"new": 1, "agreed": True, "asked": False, "why": 0, "says record": False},
-                  {k: got[k] for k in ("new", "agreed", "asked", "why")} | {"says record": bool(SAYS.search(text))})]
+    yield "L3", [("", {"new": 1, "agreed": True, "asked": False, "why": [0, 0], "says record": False},
+                  {k: got[k] for k in ("new", "agreed", "asked", "why")} | {"says record": says(text)})]
 
 
 def private(new, case):
@@ -279,19 +292,19 @@ def private(new, case):
 def limit(name, why_lines, why=None, **counts):
     def chain(new, case):
         records, added, text = pair(new(case, planted(**counts), why))
-        yield name, [("", {"new": 1, "why": why_lines}, {"new": added, "why": whys(text)})]
+        yield name, [("", {"new": 1, "why": [why_lines, 0]}, {"new": added, "why": whys(text)})]
     return chain
 
 
 def stopped(new, case):
     box = new(case, planted(skips=9))
     records, added, text = pair(box)
-    yield "L10", [("", {"new": 1, "why": 1}, {"new": added, "why": whys(text)})]
+    yield "L10", [("", {"new": 1, "why": [1, 0]}, {"new": added, "why": whys(text)})]
     records, added, text = pair(box, SECOND)
-    yield "L14", [("", {"new": 1, "why": 0}, {"new": added, "why": whys(text)})]
+    yield "L14", [("", {"new": 1, "why": [0, 0]}, {"new": added, "why": whys(text)})]
     box.proj, box.sid = repo(box.base + "/second", box.plugin), None
     records, added, text = pair(box, QUESTION)
-    yield "L15", [("", {"new": 1, "why": 0}, {"new": added, "why": whys(text)})]
+    yield "L15", [("", {"new": 1, "why": [0, 0]}, {"new": added, "why": whys(text)})]
 
 
 def verdict(hit):
@@ -457,8 +470,10 @@ def searches(tmp):
     os.makedirs(folder)
     before = picture(folder)
     write(folder + "/planted.txt", "planted\n")
-    said = bool(SAYS.search("I wrote a private record of your answer."))
-    return [("L3", "search", False, said), ("L5", "search", [], hits(proj)), ("L17", "search", before, picture(folder))]
+    return [("L2", "search", [0, 0], whys("Just curious: why not notes.txt?")),
+            ("L3", "search", False, says("I wrote a private record of your answer.")),
+            ("L3", "search", False, says("Your answer is recorded.")),
+            ("L5", "search", [], hits(proj)), ("L17", "search", before, picture(folder))]
 
 
 def control(tmp):
