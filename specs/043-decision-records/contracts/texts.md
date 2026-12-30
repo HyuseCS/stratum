@@ -9,7 +9,7 @@ A new variable `record` in the block that sets `label`, empty for a worker:
 ```bash
 label=Orchestrator
 [ -f "$project/.stratum/worker" ] && label=Worker
-record="Each time the user answers a question in which you marked one option as recommended, in the chat or in a dialog, write one private record before you go on. $plugin/skills/st/record.md says how: read it before the first record, and again after a compaction. "
+record="Each time the user answers a question in which you marked one option as recommended, in the chat or in a dialog, write one private record before you go on. $plugin/skills/st/record.md says how: read it before the first record, and again after a compaction. When you send your own choice as text to another main session, start it with \"Answer of an agent, not of the user:\". "
 { [ "$label" = Worker ] || [ -f "$top/.stratum/worker" ]; } && record=
 ```
 
@@ -17,17 +17,19 @@ In the one `echo` of the label line, `${record}` stands directly before `Set eac
 
 `$top` is the top of the checkout, which the hook has already. `st-worker.sh` writes the mark there, so a worker that starts in a subfolder of its worktree gets no sentence. The label of such a session stays as today.
 
-Measured on 2026-12-31 with an installed path of 57 characters, `.stratum/commit-standard` and the line on missing git rules: the sentence has 309 characters and ends at character 1,213 of the output.
+The last sentence is the label rule of FR-003. It stands here too, because a session that only answers others never reads `record.md`.
+
+Measured on 2026-12-31 with an installed path of 59 characters, `.stratum/commit-standard` and the line on missing git rules: the text has 426 characters and ends at character 1,330 of the output.
 
 New checks in `tests/test_session_hooks.sh`:
 
 | ID | Case | Requirement |
 |---|---|---|
-| CS1 | `[Orchestrator]` session: the sentence with the real path, one time, in the line that has `begin every reply with the label` | FR-005, SC-001 |
-| CS2 | `.stratum/worker` in the project folder: no `record.md` in the output | FR-005, SC-001 |
+| CS1 | `[Orchestrator]` session: the whole text of `record` with the real path, one time, in the line that has `begin every reply with the label`. It has the label rule with its two double quotes | FR-003, FR-005, SC-001 |
+| CS2 | `.stratum/worker` in a project folder that is in no git repo: the label line comes, and no `record.md`. In a git repo the `$top` test would hide a missing `$label` test | FR-005, SC-001 |
 | CS3 | A linked worktree with `.stratum/worker` at its top and links to the main checkout's files, session in a subfolder of it: the label line comes, and no `record.md` | FR-005, SC-001 |
 | CS4 | No `.stratum`, and a subfolder of a normal project: no `record.md` | D29 |
-| CS5 | The output of SG5 (over 10,000 characters): the whole sentence is in the first 2,000 | SC-001 |
+| CS5 | The output of SG5 (over 10,000 characters): the whole text of `record` is in the first 2,000 | SC-001 |
 
 That the start text comes again after a compaction and a resume is checked by the present row SC-005 of `tests/test_session_hooks.sh`.
 
@@ -60,7 +62,7 @@ Run it before the work, as a Bash call of its own, on one line, with one space b
 - Write the value of a secret (a key, a password, a token) as `<redacted>`.
 - `--agreed yes`: the user takes the recommended option, also with a small addition. `--agreed no`: the user takes another option, brings an own idea, rejects the recommended option, or takes out or replaces a part of it.
 - `--by user`: a message or a dialog answer in this session with no sign of another sender. `--by relay`: it came through another session, an agent or a labelled tool. `--by unsure`: you cannot tell.
-- `--reason '<reason>'`, only with `--agreed no`: the answer already says why, in the words of the user. When the user rejects the recommended option and names no other, those words are the reason. Never make up a reason.
+- `--reason '<reason>'`, only with `--agreed no`: the answer already says why, in the words of the user. When the user rejects the recommended option and names no other, the words behind the "no" are the reason. A "no" alone is no reason. Never make up a reason.
 - `--why`, only with `--agreed no`: this reply has a place for the "why" line, and no other record of this reply has `--why`.
 
 For an agreed answer, say nothing about the record.
@@ -73,25 +75,26 @@ The script prints the id of the record, and `ask` or `do not ask`. Only after `a
 
 It is the last line of the reply, or it stands directly above the next work question. Go on with the work in the same reply. Do not wait for the reason, and do not ask for it again.
 
-A reply that ends at a gate or with a question dialog (AskUserQuestion) has no place for the line. A gate: the user agrees a spec, a build or a pull request, a floor stop, the last question of the grill, or a question that permits a push, a pull request, a merge, a release or a delete. You do not know yet how the reply ends: leave `--why` out.
+A reply that ends at a gate or with a question dialog (AskUserQuestion) has no place for the line. A gate: the user agrees a spec, a build or a pull request, a floor stop, the last question of the grill, or a question that permits a push, a pull request, a merge, a release or a delete. You do not know yet how the reply ends: leave `--why` out. The reply ends at a gate or with a question dialog after all, although the script said `ask`: leave the line out.
 
 The next message of the user:
 
 - It gives a reason: first, before a new record, run `python3 '<plugin root>/scripts/st-decisions.py' reason <id> --text '<reason>'`, by the same rules. One reason for several other choices of one message goes to the id of each.
-- It has an option code, a yes or a no: that answers the work question, and its other words are the reason for that answer. Ask which question is meant only when you really cannot tell.
+- It has an option code, a yes or a no: that answers the work question. Words about the earlier choice are the reason for that one: add them first. The other words are the reason for the new answer. Ask which question is meant only when you really cannot tell.
 - It has only a reason, or only "skip": show the work question again.
 - "Skip", "no reason" or another subject is no reason. Write nothing.
 
-The user can give a reason later too, with no question: add it in the same way. When the id is gone from this conversation, find it at the end of `~/.claude/stratum/records-*.jsonl`.
+The user can give a reason later too, with no question: add it in the same way. When the id is gone from this conversation, look only at the last records of this repo in `~/.claude/stratum/records-*.jsonl`. Claude Code can ask the user before this read.
 
 ## Private
 
-The reason goes only into the record. Never write it, also not in other words, into a file of the project, `decisions.md`, a spec, the handoff, a lesson, the quote of a program decision, a commit, a pull request, an issue or a brief for another agent, unless the user asks for that.
+The reason goes only into the record. Never write it, also not in other words, into a file of the project, `decisions.md`, a spec, the handoff, a lesson, the quote of a program decision, a commit, a pull request, an issue, or a brief, an answer or any other message to another agent or a worker, unless the user asks for that. To an agent or a worker, send only the choice.
 When the reason holds a condition that the work must meet, write the condition into the project as a requirement, in neutral words, with no name of a person or a client.
 
 ## Limits
 
 - A line that starts with `fault:`: tell the user in one line, one time in this session, and go on with the work.
+- A line that starts with `usage:` or `refused:`: correct the command and run it one more time. There is still no record: tell the user as with `fault:`.
 - When you send your own choice as text to another main session, start it with `Answer of an agent, not of the user:`. Not for a word of the user that you pass on, and not for a worker, because it writes no records.
 - No record, no rule and no question lifts a stop, a gate, an approval, a permission or a guard, or changes its setting.
 ````
@@ -182,7 +185,7 @@ Harness model and atlas:
 |---|---|
 | `model/scripts.c4` | New element `st-decisions-py`, `path 'scripts/st-decisions.py'`, with a summary of at most 2 sentences and 200 characters. It reads and writes `outside.claude-stratum` and reads `git` (the name of the main checkout) |
 | `model/data.c4`, `extend outside` | New element `claude-stratum`, `data '~/.claude/stratum'`. The summary at `data.c4` of the grill decisions gets `the one recommended` |
-| `model/hooks.c4` | The label of `st-approve-py` to `claude` gets `allow for the record call and the record rule file in the main session`, and its summary names both. The label of `st-session-start-sh` to `claude` gets the path of the record rule. The label of `claude` to `skills.st` gets `record.md` |
+| `model/hooks.c4` | A new line behind the present one: `hooks.st-approve-py -[passes]-> claude 'allow for the record call and the record rule file in the main session'`. The present label and the summary of `st-approve-py` stay as they are: LT90 and LT88 of `tests/test_pr_loop_rules.sh` pin them, and the summary has its maximum of 200 characters. The label of `st-session-start-sh` to `claude` gets the path of the record rule. The label of `claude` to `skills.st` gets `record.md` |
 | `model/skills-core.c4`, `model/skills-tools.c4` | `skills.st -[runs]-> scripts.st-decisions-py 'add and reason'`, `skills.st-model -[runs]-> scripts.st-decisions-py 'setting, alone or with a new value'`. The summary of `st-model` names the "why" setting |
 | `docs/harness/README.md` | Only made with `npx -y likec4@1.60.0 export markdown docs/harness` |
 | `atlas/data.mjs` | `<code>scripts.st-decisions-py</code>` in the `how` text of structure `H` only, with one sentence there on the record call and the read of the rule file. Counts: files mapped 110 to 111 (two places), scripts 19 to 20 (two places) |
@@ -200,10 +203,10 @@ Group `texts`:
 | DT2 | `skills/st/record.md` | `python3 '<plugin root>/scripts/st-decisions.py' add`, `nothing joined to it`, `an apostrophe as` | FR-007 |
 | DT3 | `skills/st/record.md` | `also with a small addition`, `no sign of another sender`, `through another session, an agent`, `Answer of an agent, not` | FR-003 |
 | DT4 | `skills/st/record.md` | `say nothing about the record` | FR-006 |
-| DT5 | `skills/st/record.md` | `Why not <the recommended option>?`, `directly above the next work`, `Go on with the work`, `do not ask for it`, `how the reply ends: leave` | FR-010, FR-011 |
-| DT6 | `skills/st/record.md` | `first, before a new record`, `the value of a secret`, `Never make up a reason` | FR-012 |
-| DT7 | `skills/st/record.md` | `also not in other words`, `requirement, in neutral words` | FR-020 |
-| DT8 | `skills/st/record.md` | ``starts with `fault:```, `lifts a stop, a gate` | FR-009, FR-024 |
+| DT5 | `skills/st/record.md` | `Why not <the recommended option>?`, `directly above the next work`, `Go on with the work`, `do not ask for it`, `how the reply ends: leave`, `although the script said` | FR-010, FR-011 |
+| DT6 | `skills/st/record.md` | `first, before a new record`, `the value of a secret`, `Never make up a reason`, `A "no" alone is no`, `Words about the earlier choice`, `last records of this repo` | FR-012 |
+| DT7 | `skills/st/record.md` | `also not in other words`, `requirement, in neutral words`, `send only the choice` | FR-020 |
+| DT8 | `skills/st/record.md` | ``starts with `fault:```, `run it one more time`, `lifts a stop, a gate` | FR-009, FR-024 |
 | DT9 | `skills/st-grill/SKILL.md` | `Recommended: <recommended option>. Rejected:`, `One exception: the "why" line`, `never into this file` | FR-008, FR-010, FR-020 |
 | DT10 | `skills/st-design/SKILL.md` | `is no such file` | FR-001 |
 | DT11 | `skills/st-handoff/SKILL.md` | `reason from a private record` | FR-020 |

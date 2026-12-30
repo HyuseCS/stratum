@@ -1,6 +1,6 @@
 # Research: records of the user's decisions
 
-2026-12-31, Claude Code 2.1.358, Python 3.14.10. The choices of the feature are in `decisions.md` (D1 to D30). This file has only what the plan adds.
+2026-12-31, Claude Code 2.1.358, Python 3.14.10. The choices of the feature are in `decisions.md` (D1 to D33). This file has only what the plan adds.
 
 ## Facts that the plan rests on
 
@@ -83,6 +83,6 @@
 
 ## Not measured
 
-- The exact match of `contracts/record-hook.md` and the script were not run before the build. An earlier trial of the same kind of full match, on a copy of the hook, allowed the plain, apostrophe and line break forms, and stayed silent for nine other forms. RH1 to RH13 and DS1 to DS25 check the real ones.
+- The exact match of `contracts/record-hook.md` and the script were not run before the build. An earlier trial of the same kind of full match, on a copy of the hook, allowed the plain, apostrophe and line break forms, and stayed silent for nine other forms. RH1 to RH14 and DS1 to DS26 check the real ones.
 - Plan mode of Claude Code: it is not known if the record call runs there with no question.
 - How often a session keeps to the one-line form of the call by itself. L1 to L15 show it: a call in another form is refused there, and the record is missing.

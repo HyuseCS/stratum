@@ -17,7 +17,7 @@ The main session writes one private record for each answer to a recommendation. 
 
 ## Constitution Check
 
-The project has no constitution and no app ordinance. The spec has no program. The limits come from D1 to D30 in `decisions.md`. No decision is open. The check after the design gives the same result.
+The project has no constitution and no app ordinance. The spec has no program. The limits come from D1 to D33 in `decisions.md`. No decision is open. The check after the design gives the same result.
 
 ## Parts
 
@@ -58,7 +58,7 @@ The feature touches a permission rule, personal data and the text for an outside
 |---|---|---|---|
 | The hook allows a command with no question (T002, T010) | A second command, a redirect or another script gets in with it | A full match of the whole text, values only as `\w+` or in single quotes, the real path of this plugin's script, only three keys in the tool input. The user's own deny and ask rules still win | RH1 to RH5, RH9, RH10, SC-006 live |
 | The hook allows a Read outside the project with no question (T002, T010) | Another file is read with it | Only the main session, only when the real path is `skills/st/record.md` of this plugin. That file is public text and holds no data of the user | RH11 to RH13, L18 |
-| The allow stands before the lock on the grant file names | A record call that also writes such a file | A full match has no redirect, and the script writes only in its folder. Each other form meets the lock as today | RH2, RH4 |
+| The allow stands before the lock on the grant file names | A record call that also writes such a file | A full match has no redirect, and the script writes only in its folder. Each other form meets the lock as today. The new lines never raise, so odd input still reaches the locks | RH2, RH4, RH14 |
 | A worker or a subagent writes records in the user's name (T002, T010) | False records, which a later phase would learn from | The hook refuses it. This is a check of the text: a path that is put together at run time gets past it, as with the other locks of this file | RH6 to RH8 |
 | The records are personal (T001, T009) | Another account reads them, or git takes them | Folder 0700, files 0600, a `.gitignore` with `*`. A folder whose `.gitignore` is another one is a fault | DS21, DS22 |
 | The reason holds a name or a secret (T004, T012) | It lands in a public project | Rules in `record.md` and four skills. No script checks this: the session follows the text. A secret value becomes `<redacted>` by the same text rule | DT6, DT7, DT9 to DT12, SC-003 live |
@@ -72,3 +72,24 @@ Not covered: the words of the user also stay in the transcript of Claude Code. T
 ## Requirements that no test can prove
 
 FR-001, FR-003, FR-004, FR-006, FR-010, FR-011 and FR-020 tell the session what to do. A text test shows only that the rule is there. The live cases L1 to L15 show that a session follows it in the cases that they run. These have no live case: `relay` and `unsure`, one message with several answers, a gate at the end of a reply, and a secret value. The issue measures missed answers after one month (A8).
+
+## Validate
+
+Date: 2026-12-31. Verdict: PASS
+
+| Check | Verdict | Findings |
+|-------|---------|----------|
+| 1. Setup and dependencies | PASS | none |
+| 2. Test coverage per requirement | PASS | none open. F3, F5, F8 closed |
+| 3. Breaking changes | PASS | none open. F1 closed |
+| 4. Security and privacy | PASS | none open. F2, F4, F6 closed |
+
+Closed on 2026-12-31, checked again on a trial build of the fixed contracts in a scratch folder:
+
+F1. contracts/texts.md:188 The second relation line of `st-approve-py` -> LT88, LT90, the summaries, the links and `likec4 validate` are green.
+F2. contracts/record-hook.md:34 `record_call` never raises -> RH14 is green, and red without `except ValueError` and without the text check.
+F3. contracts/decisions-script.md:113 The four new broken lines in DS11 -> each kind alone and all together are skipped. Red without the offset check.
+F4. contracts/texts.md:87 The search for a lost id -> only the last records of this repo, with the exception in FR-007.
+F5. contracts/record-hook.md:90 The negative controls -> each of the 14 makes exactly the rows of its line red.
+F6. contracts/record-hook.md:43 The monitor with no `agent_id` -> the calls are refused, and the read keeps the monitor's deny.
+F8. tasks.md:57 shellcheck of the test files -> it is in the `Test:` line of T016, and it is clean on the trial files.

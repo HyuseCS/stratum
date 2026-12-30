@@ -6,7 +6,7 @@
 
 **Status**: Agreed by the user on 2026-12-31
 
-**Input**: User description: "Issue #198, phase 1 only: S1 (capture), S2 (why) and S6 (limits). Stratum records each answer to a recommendation, asks one time why the user goes another way, and stops asking at a limit. Release, access, secrets and money always wait for the user." Decisions are in `decisions.md`.
+**Input**: Issue #198, phase 1 only: S1 (capture), S2 (why) and S6 (limits). Stratum records each answer to a recommendation, asks one time why the user goes another way, and stops asking at a limit. Release, access, secrets and money always wait for the user. Decisions are in `decisions.md`.
 
 ## Terms
 
@@ -107,7 +107,7 @@ A run under "auto gates" also stops when the next step needs a release, or a cha
 
 - One message answers several questions: one record for each question that had a recommendation, and at most one "why" line. The other overrides count as not asked, so they are no skips.
 - The user answers with a question: that is no answer yet. The session answers, asks again, and records the final answer.
-- The user rejects the recommendation and names no other option: that is an override with its own record, and the user's words are the reason. When the session then asks a corrected question, that one gets its own record.
+- The user rejects the recommendation and names no other option: that is an override with its own record. The words behind the "no" are the reason. A "no" alone is no reason. When the session then asks a corrected question, that one gets its own record.
 - The user gives the choice back ("you decide"): the session chose, so no record.
 - The user takes an answer back later: a new record. The old one stays.
 - A dialog closes by itself with no answer: no record.
@@ -120,7 +120,7 @@ A run under "auto gates" also stops when the next step needs a release, or a cha
 - The next work question stands in the same reply: the "why" line stands directly above it, and the work question stays last.
 - The user answers only the work question: that is a skip.
 - The user gives only the reason, or types only "skip": that belongs to the "why" line. The session shows the work question again.
-- The user's message has an option code, a yes or a no: it answers the work question, because that one stands last. Its other words are the reason for that answer. The session asks which question is meant only when it really cannot tell.
+- The user's message has an option code, a yes or a no: it answers the work question, because that one stands last. Words about the earlier choice are the reason for that choice. The other words are the reason for the new answer. The session asks which question is meant only when it really cannot tell.
 - One reason fits several overrides of the same message: it goes into each of their records.
 - The user gives a reason later with no question, also after the asking stopped: it is kept in the record.
 
@@ -146,14 +146,14 @@ A run under "auto gates" also stops when the next step needs a release, or a cha
 - **FR-004**: The session MUST NOT write a record for a choice that it made itself, for a question with no recommendation, or for a message that is no answer yet.
 - **FR-005**: The start text of the main session MUST tell it to record. The start text of a worker session MUST NOT. A record call in a worker session or from a subagent MUST be refused.
 - **FR-006**: An agreed answer MUST cause no question, no dialog and no text about it in the reply, except the fault line of FR-009. The tool row that Claude Code shows is allowed.
-- **FR-007**: Writing a record, and adding a reason to it, MUST cause no permission question in the main session. Only this command alone is free of the permission question and of the Stratum lock on file names. With anything joined to it, both apply. The read of the one rule file of this feature is free of the permission question too (D31).
+- **FR-007**: Writing a record, and adding a reason to it, MUST cause no permission question in the main session. Only this command alone is free of the permission question and of the Stratum lock on file names. With anything joined to it, both apply. The read of the one rule file of this feature is free of the permission question too (D31). One case can still ask in Manual mode: a late reason for a record whose ID is gone from the conversation, because the session must then look into the record files.
 - **FR-008**: The grill's line in `decisions.md` MUST also name the recommended option.
-- **FR-009**: When a record cannot be written, the session MUST say so in one line, one time in the session, and go on with the work. When the setting file cannot be read, the same line MUST come, the record MUST still be written, and no "why" question comes until the file is repaired.
+- **FR-009**: When a record cannot be written, the session MUST say so in one line, one time in the session, and go on with the work. When the setting file cannot be read, or a record file while the script must count, the same line MUST come, the record MUST still be written, and no "why" question comes until the file is repaired.
 
 **Why (S2)**
 
 - **FR-010**: After an override with the mark `user`, the session MUST ask one time, in one line, why not the recommended option. The line MUST name that option and say that the user can skip it. It MUST stand at the end of the reply, or directly above the next work question. The work MUST NOT wait for the answer, and the session MUST NOT ask a second time. The line is the one exception to "one question per message" in the grill.
-- **FR-011**: The session MUST NOT ask when the answer already holds the reason, when the asking is off or stopped, when the reply already has a "why" line, or when the reply ends at a gate or a question dialog. A record MUST count as asked only when the line is written (one exception: a reply that is cut off, see Assumptions).
+- **FR-011**: The session MUST NOT ask when the answer already holds the reason, when the asking is off or stopped, when the reply already has a "why" line, or when the reply ends at a gate or a question dialog. A record MUST count as asked only when the line is written (the exceptions are in the Assumptions: a reply that is cut off, or that ends at a gate after all).
 - **FR-012**: A reason MUST be added to the record that it belongs to, in the user's words, before the new records of the same message. A secret value in a record MUST be written as `<redacted>`.
 - **FR-013**: The asking MUST stop when the first of these is reached: 30 earlier working days, 60 reasons, or 10 skips in a row. Only records with the mark `user` count. Working days count also while the asking is off or stopped. Only a reason ends a row of skips; other records between the skips do not. The longest row in the records counts.
 - **FR-014**: The count MUST be one count for the person, over all repos and over the record files of all machines that are in the private folder.
@@ -203,7 +203,7 @@ Each check must be able to fail: it is also run once with the feature part taken
 - The setting is one file. After changes on two machines before a sync, the file sync keeps one of them, and the command shows which.
 - Each machine has its own host name.
 - The session writes the record, not a hook. So some answers will be missed. Issue #198 measures this after one month (A8) and then decides about a hook.
-- The session says in the record command that the "why" line will come, and the record is marked as asked then. When the reply is cut off before the line, the record still counts as asked.
+- The session says in the record command that the "why" line will come, and the record is marked as asked then. When the reply is cut off before the line, or ends at a gate or a question dialog after all, the line does not come, and the record still counts as asked.
 - While the record command runs, its text is in the process list of the machine, as with each command.
 - The 60 and the 10 are estimates. The issue checks them after the first month.
 

@@ -31,6 +31,7 @@ RECORD_REASON = ("Only the main session writes decision records, not a worker an
 - The match is on the whole command text. In single quotes the shell runs nothing, and a word of `\w` has no special character. So no part of an exact call can start a second command, write a file or read a variable.
 - The path must be absolute, because the shell can stand in another folder than the hook thinks.
 - `run_in_background` and a call with the sandbox turned off are not exact.
+- `record_call` never raises: it runs before the locks, and an exception in `main()` ends the hook with no answer. A `tool_input` that is no object, a `command` or `file_path` that is no text, and a path that `os.path.realpath` refuses with `ValueError` (a NUL, a lone surrogate) give `None`. The present checks then go on.
 - The rule file is the one file that the start sentence names. Without the allow, the first record of each Manual session causes a permission question, also for an agreed answer (FR-006, D31). No other file of the folder is allowed.
 
 ## The order in `main()`
@@ -39,7 +40,7 @@ The PreToolUse branch starts with these lines, before the lock on the grant file
 
 ```python
 kind = record_call(data)
-other = kind and (data.get("agent_id") or worker_session(cwd))
+other = kind and (monitor or data.get("agent_id") or worker_session(cwd))
 if other and kind != "rule":
     deny(RECORD_REASON)
 elif kind == "exact":
@@ -55,7 +56,7 @@ The other branches stay as they are. The lines `elif kind == "exact":` and `elif
 | Session | Exact call | The call in another form | Read of the rule file | Other calls |
 |---|---|---|---|---|
 | Main session | allowed, also when its text names a locked file | as today: the locks, then the permission rules of the user | allowed | as today |
-| Worker session, or any call with `agent_id` | refused | refused | as today | as today |
+| Worker session, or any call with `agent_id` or from `stratum:st-monitor` | refused | refused | as today | as today |
 
 A deny or ask rule of the user still wins over the `allow` of a hook. The hook answers nothing on PermissionRequest, as today.
 
@@ -77,12 +78,31 @@ New helper `assertAllowed`: exit 0, no stderr, and exactly one JSON object with 
 | RH4 | Main session: the exact call with `.stratum/st-grant.json` in its text and `> .stratum/st-grant.json` behind it | deny with `GRANT_REASON` | FR-007, SC-006 |
 | RH5 | Main session, exact, with the key `run_in_background` or `dangerouslyDisableSandbox` | silent | FR-007 |
 | RH6 | Both workers, also from a subfolder: the exact `add` and `reason`, `cd x && python3 ... add`, the script name in double quotes, a copy of the script in another folder | deny with `RECORD_REASON` | FR-005 |
-| RH7 | Main session with `agent_id`, also with `agent_type` `stratum:st-monitor`: the calls of RH6 | deny with `RECORD_REASON` | FR-005 |
+| RH7 | Main session with `agent_id`, with `agent_id` and `agent_type` `stratum:st-monitor`, and with that `agent_type` and no `agent_id`: the calls of RH6 | deny with `RECORD_REASON` | FR-005 |
 | RH8 | A worker, and a main session with `agent_id`: `cat scripts/st-decisions.py`, `grep -n 'st-decisions.py add' README.md`, `python3 tests/test_decisions.py`, a Read of the script | silent | FR-005 |
-| RH9 | Main session: a Write whose content is the exact call | silent | FR-007 |
+| RH9 | Main session: a Write whose content is the exact call, and a Write whose `tool_input` has only the key `command` with the exact call | silent | FR-007 |
 | RH10 | PermissionRequest with the exact call | silent | FR-007 |
 | RH11 | Main session: a Read of the rule file, also with `offset` and `limit`, and through a link to the plugin folder | allow | FR-006 |
 | RH12 | Main session, each on its own: a Read of `skills/st/background.md` and of `skills/st/SKILL.md` of the plugin, of `skills/st/record.md` in another folder, and of the rule file with a relative path from the plugin folder; an Edit of the rule file | silent | FR-006, FR-007 |
-| RH13 | Both workers, and a main session with `agent_id`: a Read of the rule file | silent | FR-005 |
+| RH13 | A Read of the rule file by both workers and by a main session with `agent_id`; and with `agent_type` `stratum:st-monitor` and no `agent_id` | silent; the last one: deny with `MONITOR_REASON`, as today | FR-005 |
+| RH14 | A worker's Read of `.stratum/approve/` with a lone surrogate, and with a NUL, in the path; a Bash call of the main session whose `command` is a list that names `.stratum/st-grant.json` | deny with `REASON`; the last one: deny with `GRANT_REASON`, as today | FR-005, FR-007 |
 
-Negative controls, run one time by the builder and listed in the report: only the file name compared in place of the real path of the rule file (RH12 red), no `not other` (RH13 red), `match` in place of `fullmatch` (RH3 red), no check of the real path of the script (RH3 red), no check of the keys (RH5 red), no `agent_id` (RH7 red), no `worker_session` (RH6 red), the new lines behind the lock (RH2 red), no `guard_read` (RH8 red). Put each one back.
+Negative controls, run one time by the builder and listed in the report:
+
+| Taken out or changed | Red |
+|---|---|
+| `match` in place of `fullmatch` | RH3, RH4 |
+| The check of the real path of the script | RH3 |
+| The check of the keys | RH5 |
+| The check of the tool name | RH9 |
+| The new lines also on PermissionRequest | RH10 |
+| The new lines behind the lock | RH2 |
+| `guard_read` | RH8 |
+| `worker_session` | RH6, RH13 |
+| `data.get("agent_id")` | RH7, RH13 |
+| `monitor` | RH7, RH13 |
+| Only the file name compared in place of the real path of the rule file | RH12 |
+| `not other` | RH13 |
+| The `except ValueError`, then the check that `command` is text | RH14 |
+
+Put each one back.

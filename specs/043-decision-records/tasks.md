@@ -25,14 +25,14 @@ description: "Task list for 043 decision records"
 
 ## Phase 1: Wave 1, tests first
 
-- [ ] T001 [P] [US2] [private] Write `tests/test_decisions.py` with DS1 to DS25 of `contracts/decisions-script.md` (FR-001, FR-002, FR-006, FR-009, FR-011 to FR-019, FR-021). Each case checks the exit code first, so no case is green while the script is missing. Red now: each case, `scripts/st-decisions.py` does not exist. Owns: `tests/test_decisions.py`. Test: python3 tests/test_decisions.py.
-- [ ] T002 [P] [US1] [access] Add `assertAllowed` and RH1 to RH13 of `contracts/record-hook.md` to `tests/test_approve_hook.py` (FR-005 to FR-007). `payload()` has no `agent_id`, so the subagent rows add the key themselves. Red now: RH1, RH2, RH6, RH7 and RH11. RH3, RH4, RH5, RH8, RH9, RH10, RH12 and RH13 are green before and after: T010 proves that they can fail. Owns: `tests/test_approve_hook.py`. Test: python3 tests/test_approve_hook.py.
-- [ ] T003 [P] [US1] Add CS1 to CS5 of `contracts/texts.md` T1 to `tests/test_session_hooks.sh` (FR-005, SC-001). Red now: CS1 and CS5. CS2, CS3 and CS4 are green before and after: T011 proves that they can fail. The present outputs with no label line stay as they are. Owns: `tests/test_session_hooks.sh`. Test: bash tests/test_session_hooks.sh.
+- [ ] T001 [P] [US2] [private] Write `tests/test_decisions.py` with DS1 to DS26 of `contracts/decisions-script.md` (FR-001, FR-002, FR-006, FR-009, FR-011 to FR-019, FR-021). Each case checks the exit code first, so no case is green while the script is missing. Red now: each case, `scripts/st-decisions.py` does not exist. Owns: `tests/test_decisions.py`. Test: python3 tests/test_decisions.py.
+- [ ] T002 [P] [US1] [access] Add `assertAllowed` and RH1 to RH14 of `contracts/record-hook.md` to `tests/test_approve_hook.py` (FR-005 to FR-007). `payload()` has no `agent_id` and cannot encode a lone surrogate, so the subagent rows add the key and RH14 makes its own JSON. Red now: RH1, RH2, RH6, RH7 and RH11. RH3, RH4, RH5, RH8, RH9, RH10, RH12, RH13 and RH14 are green before and after: the negative controls of the contract, which T010 runs, make each of them red one time. Owns: `tests/test_approve_hook.py`. Test: python3 tests/test_approve_hook.py.
+- [ ] T003 [P] [US1] Add CS1 to CS5 of `contracts/texts.md` T1 to `tests/test_session_hooks.sh` (FR-003, FR-005, SC-001). Red now: CS1 and CS5. CS2, CS3 and CS4 are green before and after: T011 proves that they can fail. The present outputs with no label line stay as they are. Owns: `tests/test_session_hooks.sh`. Test: bash tests/test_session_hooks.sh.
 - [ ] T004 [P] [US1] [private] Write `tests/test_decision_rules.sh` with the groups `texts` (DT1 to DT12) and `floor` (FS1 to FS3) of `contracts/texts.md`, and put its name into `files=` of `tests/test_pin_unique.sh` (FR-001, FR-003, FR-004, FR-006 to FR-012, FR-020, FR-023 to FR-025). FS3 first needs FS1 and FS2 green on the unchanged copy, else it is red. Red now: DT1 to DT12, FS2 and FS3. Owns: `tests/test_decision_rules.sh`, `tests/test_pin_unique.sh`. Test: bash tests/test_decision_rules.sh.
 - [ ] T005 [P] [US2] Change the pins of `/stratum:st-model` by the last table of `contracts/texts.md`: row D2 and the two pins of group `skill` in `tests/test_advisor_config.sh`, and the description in `tests/test_upstream_text_yaml.py` (FR-017). Red now: D2, the two new pins and the case `test_Y2_same_text`. Owns: `tests/test_advisor_config.sh`, `tests/test_upstream_text_yaml.py`. Test: bash tests/test_advisor_config.sh; a=$?; python3 tests/test_upstream_text_yaml.py && [ $a = 0 ].
 - [ ] T006 [P] [US3] [private] Change line 2 of `head.expected` and the row "FR-013 prompt rules" in `tests/test_advisor.sh`, and add the item `` `~/.claude/stratum` `` to block A19 of `tests/test_advisor_rules.sh`, by T5 of `contracts/texts.md` (FR-018). Red now: "FR-013 prompt head is exact", "FR-013 prompt rules", each other row that compares with `head.expected`, and the new item of A19. Owns: `tests/test_advisor.sh`, `tests/test_advisor_rules.sh`. Test: bash tests/test_advisor.sh; a=$?; bash tests/test_advisor_rules.sh && [ $a = 0 ].
 - [ ] T007 [P] [US3] Add DR1 to DR8 of `contracts/texts.md` T7 to `tests/test_pr_loop_rules.sh`, and change its two `GT22` rows from `19 scripts` to `20 scripts` (FR-022). Red now: these eleven rows (DR1 has two, GT22 has two). Owns: `tests/test_pr_loop_rules.sh`. Test: bash tests/test_pr_loop_rules.sh README.md DESIGN.md docs/harness.
-- [ ] T008 [P] [US2] [private] Write `specs/043-decision-records/live.py` by `contracts/live-check.md`: L1 to L18, and `control` with the copies A and B, each with only the cases that its row names (FR-006, SC-002 to SC-006, SC-008). Take the environment, the call of `claude -p`, the reading of `stream-json` and the thread pool from `specs/042-small-git-guard/live.py`. It is run by hand, never by CI. Do not start a Claude session in this task. Red now: it stops with exit 1 and says that `scripts/st-decisions.py` is missing. The green run is T017. Owns: `specs/043-decision-records/live.py`. Test: python3 specs/043-decision-records/live.py.
+- [ ] T008 [P] [US2] [private] Write `specs/043-decision-records/live.py` by `contracts/live-check.md`: L1 to L18, and `control` with the copies A and B, each with only the cases that its row names (FR-006, SC-002 to SC-006, SC-008). Take the environment, the call of `claude -p`, the reading of `stream-json` and the thread pool from `specs/042-small-git-guard/live.py`. It is run by hand, never by CI. Do not start a Claude session in this task. The file finds the plugin from its own place, two folders up. So the test runs a copy in an empty folder: it stops with exit 1, says that `scripts/st-decisions.py` is missing, and never starts a session. That stays so after the build. The green run is T017. Owns: `specs/043-decision-records/live.py`. Test: d=$(mktemp -d) && mkdir -p "$d/specs/043-decision-records" && cp specs/043-decision-records/live.py "$d/specs/043-decision-records/" && python3 "$d/specs/043-decision-records/live.py".
 
 ---
 
@@ -54,7 +54,7 @@ Each one starts when the task behind "after" is done. T009 to T015 share no file
 
 ## Phase 3: Wave 3, docs
 
-- [ ] T016 [US3] After T007 and T009 to T015. Change `README.md` (the new bullet and the Tests block), `DESIGN.md` (D26) and the harness docs by T7 of `contracts/texts.md` (FR-022). Then make the three generated files with their two commands, and change none of them by hand. Files: `README.md`, `DESIGN.md`, `docs/harness/model/scripts.c4`, `docs/harness/model/data.c4`, `docs/harness/model/hooks.c4`, `docs/harness/model/skills-core.c4`, `docs/harness/model/skills-tools.c4`, `docs/harness/atlas/data.mjs`, and generated `docs/harness/README.md`, `docs/harness/atlas/SYSTEM.md`, `docs/harness/atlas/atlas.html`. `tests/test_pin_unique.sh` runs each rule test that reads these files. Test: bash tests/test_harness_model.sh && bash tests/test_pin_unique.sh && bash tests/test_local_files.sh && python3 tests/test_model_hook.py && python3 tests/test_upstream_text_yaml.py && python3 tests/test_ci_split.py.
+- [ ] T016 [US3] After T007 and T009 to T015. Change `README.md` (the new bullet and the Tests block), `DESIGN.md` (D26) and the harness docs by T7 of `contracts/texts.md` (FR-022). Then make the three generated files with their two commands, and change none of them by hand. Files: `README.md`, `DESIGN.md`, `docs/harness/model/scripts.c4`, `docs/harness/model/data.c4`, `docs/harness/model/hooks.c4`, `docs/harness/model/skills-core.c4`, `docs/harness/model/skills-tools.c4`, `docs/harness/atlas/data.mjs`, and generated `docs/harness/README.md`, `docs/harness/atlas/SYSTEM.md`, `docs/harness/atlas/atlas.html`. `tests/test_pin_unique.sh` runs each rule test that reads these files. shellcheck runs on the new and the changed test files, as CI does. Test: bash tests/test_harness_model.sh && bash tests/test_pin_unique.sh && bash tests/test_local_files.sh && python3 tests/test_model_hook.py && python3 tests/test_upstream_text_yaml.py && python3 tests/test_ci_split.py && uvx --from shellcheck-py==0.11.0.1 shellcheck -S warning tests/test_decision_rules.sh tests/test_pin_unique.sh tests/test_session_hooks.sh tests/test_advisor.sh tests/test_advisor_rules.sh tests/test_advisor_config.sh tests/test_pr_loop_rules.sh.
 
 ---
 
@@ -70,15 +70,15 @@ Two more checks are gates for the **first release** too: the picture of the real
 
 | FR | Test | Build |
 |---|---|---|
-| FR-001 | T001 (DS12, DS13), T004 (DT1, DT10), T008 (L1, L3) | T009, T012 |
+| FR-001 | T001 (DS12, DS13, DS26), T004 (DT1, DT10), T008 (L1, L3) | T009, T012 |
 | FR-002 | T001 (DS1) | T009 |
-| FR-003 | T004 (DT3), T008 (L1) | T012 |
+| FR-003 | T003 (CS1), T004 (DT3), T008 (L1) | T011, T012 |
 | FR-004 | T004 (DT1) | T012 |
-| FR-005 | T002 (RH6 to RH8, RH13), T003 (CS1 to CS3) | T010, T011 |
+| FR-005 | T002 (RH6 to RH8, RH13, RH14), T003 (CS1 to CS3) | T010, T011 |
 | FR-006 | T001 (DS3), T002 (RH11, RH12), T004 (DT4), T008 (L3, L18) | T009, T010, T012 |
-| FR-007 | T002 (RH1 to RH5, RH9, RH10), T004 (DT2), T008 (L16) | T010, T012 |
+| FR-007 | T002 (RH1 to RH5, RH9 to RH12, RH14), T004 (DT2), T008 (L16) | T010, T012 |
 | FR-008 | T004 (DT9) | T012 |
-| FR-009 | T001 (DS19, DS20), T004 (DT8) | T009, T012 |
+| FR-009 | T001 (DS19, DS20, DS26), T004 (DT8) | T009, T012 |
 | FR-010 | T001 (DS2), T004 (DT5, DT9), T008 (L1, L2) | T009, T012 |
 | FR-011 | T001 (DS3), T004 (DT5), T008 (L13) | T009, T012 |
 | FR-012 | T001 (DS8, DS14), T004 (DT6), T008 (L4) | T009, T012 |

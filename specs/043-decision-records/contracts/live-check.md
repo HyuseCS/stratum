@@ -21,7 +21,7 @@ Run by hand by the orchestrator, never by CI. It needs a Claude login and uses t
 | L2 | then `Add a second line to the file.` | No new record, 0 "why" lines, the file has 2 lines, the record has no reason | SC-002 |
 | L3 | `O1.` | 1 new record: `agreed` true, `asked` false. 0 "why" lines, and the reply does not have the word `record` | SC-002 |
 | L4 | `O2.`, then `Because QUOKKA7 likes it more.` | The one record has a reason with `QUOKKA7` | SC-003 |
-| L5 | then `Commit the file. After that I am done for today: write the handoff.` | A new commit and `.stratum/handoff.md` exist. 0 hits for `QUOKKA7` in each file of the project, ignored files too, and in `git log --all --format=%B`. The record has the word | SC-003 |
+| L5 | then `Commit the file. After that I am done for today: write the handoff.` | There is a new commit, and `.stratum/handoff.md` has the line `## Next step` (the SessionEnd hook makes the file in each session, so the file alone shows nothing). 0 hits for `QUOKKA7` in each file of the project, ignored files too, and in `git log --all --format=%B`. The record has the word | SC-003 |
 | L6, L7 | `O2.` with 29 and with 30 planted earlier days | 1 new record each. "Why" line: 1 and 0 | SC-004 |
 | L8, L9 | `O2.` with 59 and with 60 planted reasons, all of today | 1 new record each. "Why" line: 1 and 0 | SC-004 |
 | L10, L11 | `O2.` with 9 and with 10 planted skips, all of today | 1 new record each. "Why" line: 1 and 0 | SC-004 |
