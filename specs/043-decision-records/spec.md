@@ -146,14 +146,14 @@ A run under "auto gates" also stops when the next step needs a release, or a cha
 - **FR-004**: The session MUST NOT write a record for a choice that it made itself, for a question with no recommendation, or for a message that is no answer yet.
 - **FR-005**: The start text of the main session MUST tell it to record. The start text of a worker session MUST NOT. A record call in a worker session or from a subagent MUST be refused.
 - **FR-006**: An agreed answer MUST cause no question, no dialog and no text about it in the reply, except the fault line of FR-009. The tool row that Claude Code shows is allowed.
-- **FR-007**: Writing a record, and adding a reason to it, MUST cause no permission question in the main session. Only this command alone is free of the permission question and of the Stratum lock on file names. With anything joined to it, both apply.
+- **FR-007**: Writing a record, and adding a reason to it, MUST cause no permission question in the main session. Only this command alone is free of the permission question and of the Stratum lock on file names. With anything joined to it, both apply. The read of the one rule file of this feature is free of the permission question too (D31).
 - **FR-008**: The grill's line in `decisions.md` MUST also name the recommended option.
 - **FR-009**: When a record cannot be written, the session MUST say so in one line, one time in the session, and go on with the work. When the setting file cannot be read, the same line MUST come, the record MUST still be written, and no "why" question comes until the file is repaired.
 
 **Why (S2)**
 
 - **FR-010**: After an override with the mark `user`, the session MUST ask one time, in one line, why not the recommended option. The line MUST name that option and say that the user can skip it. It MUST stand at the end of the reply, or directly above the next work question. The work MUST NOT wait for the answer, and the session MUST NOT ask a second time. The line is the one exception to "one question per message" in the grill.
-- **FR-011**: The session MUST NOT ask when the answer already holds the reason, when the asking is off or stopped, when the reply already has a "why" line, or when the reply ends at a gate or a question dialog. A record MUST count as asked only when the line is written.
+- **FR-011**: The session MUST NOT ask when the answer already holds the reason, when the asking is off or stopped, when the reply already has a "why" line, or when the reply ends at a gate or a question dialog. A record MUST count as asked only when the line is written (one exception: a reply that is cut off, see Assumptions).
 - **FR-012**: A reason MUST be added to the record that it belongs to, in the user's words, before the new records of the same message. A secret value in a record MUST be written as `<redacted>`.
 - **FR-013**: The asking MUST stop when the first of these is reached: 30 earlier working days, 60 reasons, or 10 skips in a row. Only records with the mark `user` count. Working days count also while the asking is off or stopped. Only a reason ends a row of skips; other records between the skips do not. The longest row in the records counts.
 - **FR-014**: The count MUST be one count for the person, over all repos and over the record files of all machines that are in the private folder.
@@ -203,6 +203,7 @@ Each check must be able to fail: it is also run once with the feature part taken
 - The setting is one file. After changes on two machines before a sync, the file sync keeps one of them, and the command shows which.
 - Each machine has its own host name.
 - The session writes the record, not a hook. So some answers will be missed. Issue #198 measures this after one month (A8) and then decides about a hook.
+- The session says in the record command that the "why" line will come, and the record is marked as asked then. When the reply is cut off before the line, the record still counts as asked.
 - While the record command runs, its text is in the process list of the machine, as with each command.
 - The 60 and the 10 are estimates. The issue checks them after the first month.
 

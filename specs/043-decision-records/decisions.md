@@ -39,3 +39,4 @@ The user can undo each one. "Measured" means a run on Claude Code 2.1.358 on 202
 - D28: The review prompt and the read list for Codex name the private folder as not allowed, because Codex is another company's service.
 - D29: A session that starts in a subfolder of a project gets no capture sentence. It gets none of the other Stratum reply rules today either.
 - D30: When the user changes an answer later, or when the session corrects its recommendation and asks again, that is a new answer with its own record. The old record stays. Nothing links the two yet.
+- D31 (Plan): The hook also allows the main session to read one file, the rule file of this feature in the plugin. Measured: in Manual mode a session cannot read a plugin file without a permission question, and with the hook it can. Without this, the first record of each session would cause a question, also for an agreed answer, against FR-006. Rejected: the whole rule in the session start text (D26).
