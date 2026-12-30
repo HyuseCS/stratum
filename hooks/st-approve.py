@@ -68,6 +68,16 @@ MONITOR_SUBS = {"wait": ("--beat",), "answer": ("--screen", "--record"), "approv
                 "pass": ("--record",), "resend": ("--record",)}
 MONITOR_ONCE = ("--record", "--beat", "--screen", "--machine", "--request")
 MONITOR_CHARS = re.compile(r"[A-Za-z0-9 _./:=@%+,'\"-]*")
+RECORD_SCRIPT = os.path.join(PLUGIN, "scripts", "st-decisions.py")
+RECORD_RULE = os.path.join(PLUGIN, "skills", "st", "record.md")
+RECORD_TEXT = r"(?:\w+|'[^']*'(?:\\''[^']*')*)"
+RECORD_CALL = re.compile(
+    r"python3 (/[\w./+-]+|'/[^']+') (?:"
+    rf"add(?: --(?:question|options|recommended|answer|agreed|by|reason) {RECORD_TEXT}| --why)+"
+    rf"|reason \w+ --text {RECORD_TEXT})", re.A)
+RECORD_NAME = re.compile(r"st-decisions\.py\s+(?:add|reason)\b")
+RECORD_REASON = ("Only the main session writes decision records, not a worker and not a subagent. "
+                 "Go on with your task without the record.")
 
 
 def git(args, cwd):
@@ -295,6 +305,29 @@ def guard_read(command):
                 return False
             start = False
     return True
+
+
+def record_call(data):
+    tool = data.get("tool_name")
+    ti = data.get("tool_input")
+    if not isinstance(ti, dict):
+        return None
+    try:
+        if tool == "Read":
+            path = ti.get("file_path")
+            if isinstance(path, str) and os.path.isabs(path) and os.path.realpath(path) == RECORD_RULE:
+                return "rule"
+            return None
+        command = ti.get("command")
+        if tool != "Bash" or not isinstance(command, str):
+            return None
+        call = RECORD_CALL.fullmatch(command)
+        if call and set(ti) <= {"command", "description", "timeout"} \
+                and os.path.realpath(call.group(1).strip("'")) == RECORD_SCRIPT:
+            return "exact"
+        return "call" if RECORD_NAME.search(strip_quotes(command)) and not guard_read(command) else None
+    except ValueError:
+        return None
 
 
 def split_commands(command):
@@ -641,7 +674,15 @@ def main():
         monitor = event == "PreToolUse" and data.get("agent_type") == MONITOR
         cwd = os.path.realpath(data.get("cwd") if isinstance(data.get("cwd"), str) else os.getcwd())
         if event == "PreToolUse":
-            if grant_lock(data, cwd):
+            kind = record_call(data)
+            other = kind and (monitor or data.get("agent_id") or worker_session(cwd))
+            if other and kind != "rule":
+                deny(RECORD_REASON)
+            elif kind == "exact":
+                decide("allow", "Stratum decision record")
+            elif kind == "rule" and not other:
+                decide("allow", "Stratum decision record rule")
+            elif grant_lock(data, cwd):
                 deny(GRANT_REASON)
             elif (worker := worker_session(cwd)) and lock2(data, cwd):
                 deny(REASON)
