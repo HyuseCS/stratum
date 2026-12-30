@@ -1,6 +1,6 @@
 ---
 name: st-model
-description: "Set the model or effort a Stratum agent uses in this project, saved in .stratum/models.json. Use for \"make st-close use opus\", \"put st-test on high effort\", \"put st-close back on its default\". Also shows or sets the Codex advisor's mode, model and effort in .stratum/advisor.json: \"advisor model gpt-5 effort high\", \"put the advisor on low effort\". Also shows or sets how many reviews one PR may get before st-pr asks, in .stratum/review-limit: \"set the review limit to 3\"."
+description: "Set the model or effort a Stratum agent uses in this project, saved in .stratum/models.json. Use for \"make st-close use opus\", \"put st-test on high effort\", \"put st-close back on its default\". Also shows or sets the Codex advisor's mode, model and effort in .stratum/advisor.json: \"advisor model gpt-5 effort high\", \"put the advisor on low effort\". Also shows or sets how many reviews one PR may get before st-pr asks, in .stratum/review-limit: \"set the review limit to 3\". Also shows or sets when Stratum stops asking why you went against a recommendation, for you in all repos: \"stop asking me why\"."
 ---
 
 # /stratum:st-model <agent> <value>...
@@ -21,7 +21,7 @@ Agents: `st-build`, `st-close`, `st-design`, `st-fast`, `st-git`, `st-impeccable
 Take the agent and values from the arguments or the user's words. "Its default" with no key
 named means `default`.
 
-`advisor` is not an agent. When the first word is `advisor`, or the user asks to see or set the Codex advisor's mode, model or effort, follow only the section Target `advisor` below, not steps 1 to 6. `reviews` is no agent either: for that first word, or when the user asks to see or set the review limit, follow only Target `reviews`.
+`advisor` is not an agent. When the first word is `advisor`, or the user asks to see or set the Codex advisor's mode, model or effort, follow only the section Target `advisor` below, not steps 1 to 6. `reviews` is no agent either: for that first word, or when the user asks to see or set the review limit, follow only Target `reviews`. `why` is no agent either: for that first word, or when the user asks to see, stop or start the "why" question, follow only Target `why`.
 
 1. Unknown agent, unknown value, no value, or conflicting values (two models, two efforts, or
    `default` with another value): change nothing, show the agents, models, efforts and `default`
@@ -67,5 +67,14 @@ The limit is how many reviews one PR may get before `st-pr` asks. Run from the r
 
 - `reviews` shows it: `bash <plugin root>/scripts/st-pr-loop.sh limit`
 - `reviews <n>` sets it: `bash <plugin root>/scripts/st-pr-loop.sh limit <n>`, with `<n>` as the user wrote it, in single quotes.
+
+Show the output word for word and stop. Make no commit.
+
+## Target `why`
+
+When the user goes against a recommendation, the session asks one time why. This target shows or sets when that asking stops, for this user in all repos.
+
+- `why` shows it: `python3 '<plugin root>/scripts/st-decisions.py' setting`
+- `why on`, `why off`, `why default`, `why days <n>`, `why reasons <n>` and `why skips <n>` set it: the same command with the words after `why` behind it, such as `setting days '5'`, with `<n>` as the user wrote it, in single quotes.
 
 Show the output word for word and stop. Make no commit.

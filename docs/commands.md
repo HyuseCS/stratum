@@ -21,7 +21,7 @@ Every Stratum skill and agent. The [README](../README.md) shows how to start.
 | `st-status` | Feature, phase, lane, tasks done, git guard options, next gate, missing tools, duplicate installs, days since the last upstream sync, model overrides. |
 | `st-shape arrow\|rounded\|slanted\|blocks\|flat` | Set the statusline shape. |
 | `st-theme <name>` | Set the color theme of the statusline and Token Weather. |
-| `st-model <agent> <value>...`, `st-model advisor [<key> <value>]...`, `st-model reviews <n>` | Set an agent's model or effort for this project. Plain words work too: "make st-close use opus". With `advisor`: show or set the Codex advisor's mode, model and effort in `.stratum/advisor.json`. With `reviews`: show or set how many reviews one PR may get before `st-pr` asks, in `.stratum/review-limit`. |
+| `st-model <agent> <value>...`, `st-model advisor [<key> <value>]...`, `st-model reviews <n>`, `st-model why [<word> [<n>]]` | Set an agent's model or effort for this project. Plain words work too: "make st-close use opus". With `advisor`: show or set the Codex advisor's mode, model and effort in `.stratum/advisor.json`. With `reviews`: show or set how many reviews one PR may get before `st-pr` asks, in `.stratum/review-limit`. With `why`: show or set when Stratum stops asking why you went against a recommendation, for you in all repos. |
 | `st-handoff` | Write the session handoff. |
 | `st-init` | Set up a project. |
 | `st-update [folder]` | Audit the project's Stratum files in every checkout, then update the install, statusline and harness lines after one OK. |

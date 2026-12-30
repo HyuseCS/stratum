@@ -123,7 +123,7 @@ New last section:
 When the user goes against a recommendation, the session asks one time why. This target shows or sets when that asking stops, for this user in all repos.
 
 - `why` shows it: `python3 '<plugin root>/scripts/st-decisions.py' setting`
-- `why on`, `why off`, `why default`, `why days <n>`, `why reasons <n>` and `why skips <n>` set it: the same command with these words behind it, with `<n>` as the user wrote it, in single quotes.
+- `why on`, `why off`, `why default`, `why days <n>`, `why reasons <n>` and `why skips <n>` set it: the same command with the words after `why` behind it, such as `setting days '5'`, with `<n>` as the user wrote it, in single quotes.
 
 Show the output word for word and stop. Make no commit.
 ````
