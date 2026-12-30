@@ -36,6 +36,12 @@ model {
         path 'scripts/st-codex-agent.sh'
       }
     }
+    st-decisions-py = script 'st-decisions.py' {
+      summary 'Writes one private record for each answer of the user to a recommendation. Counts the records, says if the session may ask why, and shows or changes that setting.'
+      metadata {
+        path 'scripts/st-decisions.py'
+      }
+    }
     st-design-check-sh = script 'st-design-check.sh' {
       summary 'Checks the design tools: Node 18 or later, puppeteer-core and Chrome or Chromium. With the custom flag it also checks FigCraft.'
       metadata {
@@ -158,6 +164,10 @@ model {
   scripts.st-codex-agent-sh -[passes]-> scripts.st-advisor-sh 'answer JSON in the answer file and the Codex tab line'
   scripts.st-advisor-config-sh -[reads]-> stratum.advisor-json 'mode, model and effort, from the worktree or the main checkout'
   scripts.st-advisor-config-sh -[writes]-> stratum.advisor-json 'mode, model and effort that pass the advisor rules'
+
+  scripts.st-decisions-py -[reads]-> outside.claude-stratum 'records of each machine and the "why" setting'
+  scripts.st-decisions-py -[writes]-> outside.claude-stratum 'record or reason of this machine, the "why" setting and the .gitignore'
+  scripts.st-decisions-py -[reads]-> git 'name of the main checkout'
 
   scripts.st-design-check-sh -[runs]-> scripts.st-figcraft-sh 'check, with --custom'
 

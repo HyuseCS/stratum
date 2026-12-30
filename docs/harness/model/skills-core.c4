@@ -88,6 +88,7 @@ model {
   skills.st -[passes]-> git 'commit of the exact files of a brief-mode fix'
   skills.st -[runs]-> scripts.st-verify-sh 'test command and touched files'
   skills.st -[runs]-> scripts.st-worker-sh 'autonomous-off and roster file'
+  skills.st -[runs]-> scripts.st-decisions-py 'add and reason'
   skills.st -[starts]-> skills.st-worker 'tasks for workers in autonomous build mode'
   skills.st -[starts]-> skills.st-pr 'branch to open a PR for'
   skills.st -[passes]-> github 'PR merge with gh pr merge'

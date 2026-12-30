@@ -289,6 +289,11 @@ read the `.c4` text, or run `npx -y likec4@1.60.0 export json docs/harness`.
   `.stratum/st-gates.json`, which you edit by hand, sets the user stops: `{ "risk-high": true, "move-up": true }`. `risk-high` stops every gate of a `risk: high` run, and `move-up` stops at a lane move-up. Only the value `false` turns a stop off; a missing key or a missing or broken file leaves it on. With move-up off, the run moves up without asking, and the new lane starts with no grant.
   At an open gate, only "yes" or "yes, commit auto" keeps the grants: any other answer, an option code or a question ends them.
   Limits: the Bash write lock on the grant, gates and typed-stamp files matches text, so a path built at run time passes. Keys sent into the main session's pane (for example a `herdr send-keys` that an agent runs) read as typed and can grant. The typed stamp comes from the plugin module API, which is early access: if it changes, no grant is made. If you leave a build with no gate open, the commit grant stays on until your next typed lane command, a lane change or the session end.
+- **Decision records.** Each time you answer a question that had a recommended option, the session writes one private note: the time, the repo, the question, the options, the recommended option, your answer, if you agreed, who answered, if it asked you why, and your reason when you gave one. You see only the tool row of the command. When you go another way, the reply asks one time, in one line, why not the recommended option. You can skip it, and the work does not wait.
+  The question stops for good at 30 working days, 60 reasons or 10 skips in a row, counted for you over all repos. The records go on. `/stratum:st-model why` shows the setting and the count. `/stratum:st-model why off` turns the question off and `why on` turns it on. `why days <n>`, `why reasons <n>` and `why skips <n>` change a limit, and `why default` goes back to the defaults.
+  The records are in `~/.claude/stratum`: one file `records-<host name>.jsonl` for each machine, and the setting in `why.json`. The folder ignores itself in git, only your account can read it, and no part of Stratum sends it anywhere. Your reason never goes into a project, unless you ask for that.
+  To delete the records, run `rm ~/.claude/stratum/records-*.jsonl` on each machine. The count then starts at zero, so the question can come again. When you delete the whole folder, the setting is back at the defaults too, also an `off`.
+  Limits: the session writes the note, so it can miss an answer. Keys that a tool sends into the pane count as yours. A session that starts in a subfolder of the project writes none. The words also stay in the transcript of Claude Code, like all you type.
 - **Worker guard.** `st-worker` writes the worker's guard file with `commit: auto` and its
   branch. A commit runs without a question only while that branch is checked out in the worker's
   folder. `st-worker.sh close` deletes the file, and refuses while the branch has an open PR.
@@ -437,6 +442,7 @@ python3 tests/test_git_rules.py
 python3 tests/test_model_hook.py
 python3 tests/test_phase_hook.py
 python3 tests/test_approve_hook.py
+python3 tests/test_decisions.py
 python3 tests/test_upstream_text_yaml.py
 python3 tests/test_ci_split.py
 bash tests/test_advisor.sh
@@ -452,6 +458,7 @@ bash tests/test_pr_skill.sh
 bash tests/test_pr_loop.sh
 bash tests/test_pr_watch.sh
 bash tests/test_pr_loop_rules.sh
+bash tests/test_decision_rules.sh
 bash tests/test_session_hooks.sh
 bash tests/test_shortcuts.sh
 bash tests/test_state.sh
