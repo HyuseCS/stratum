@@ -1,6 +1,6 @@
 # Research: records of the user's decisions
 
-2026-12-31, Claude Code 2.1.358, Python 3.14.10. The choices of the feature are in `decisions.md` (D1 to D36). This file has only what the plan adds.
+2026-12-31, Claude Code 2.1.358, Python 3.14.10. The choices of the feature are in `decisions.md` (D1 to D38). This file has only what the plan adds.
 
 ## Facts that the plan rests on
 
@@ -47,8 +47,8 @@
 
 ### R5. `ST_DECISIONS_DIR` opens no new way into a project
 
-- **Decision**: the variable replaces the folder. Only tests and live checks use it, and no user text names it.
-- **Rationale**: a live check must keep the real home folder, because the login is there. A project can set variables for its sessions in its settings file, so the variable could point into the project. Then the folder still ignores itself, and the script stops with a fault when a `.gitignore` with other content is there, as at the top of a project. The hook allows no call with the variable in front of it (RH3).
+- **Decision**: the variable replaces the folder, but only with a folder below the temporary folder of the system, both with their real paths. Any other value is a fault, and nothing is written. Only tests and live checks use it, and no user text names it.
+- **Rationale**: a live check must keep the real home folder, because the login is there. A project can set variables for its sessions in its settings file, so the variable could point into the project, and the private records would land there (FR-020, SC-003). The temporary folder stops that. A project that also sets `TMPDIR` would have to do it on purpose, and such a project can run hooks anyway. The hook allows no call with the variable in front of it (RH3).
 - **Alternatives**: `HOME` for the live check (no login). A flag of the script (it would be in the allowed form of the call).
 
 ### R6. The start hook looks at the top of the checkout

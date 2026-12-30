@@ -17,7 +17,7 @@ The main session writes one private record for each answer to a recommendation. 
 
 ## Constitution Check
 
-The project has no constitution and no app ordinance. The spec has no program. The limits come from D1 to D36 in `decisions.md`. No decision is open. The check after the design gives the same result.
+The project has no constitution and no app ordinance. The spec has no program. The limits come from D1 to D38 in `decisions.md`. No decision is open. The check after the design gives the same result.
 
 ## Parts
 
@@ -36,7 +36,7 @@ The project has no constitution and no app ordinance. The spec has no program. T
 - Add no comment that tells what the code or the change does. No code in this plan has one.
 - Each text of `contracts/texts.md` goes in word for word. A text that must change goes back to the orchestrator first, because tests pin it.
 - The smallest change that makes the tests green. No option, helper file or setting that the contracts do not name.
-- Test data is invented. A test sets its own `HOME` and `CLAUDE_CONFIG_DIR`, and its own `ST_DECISIONS_DIR` where it runs the script.
+- Test data is invented. A test that runs the script sets its own `HOME`, `CLAUDE_CONFIG_DIR` and `ST_DECISIONS_DIR`. The approve hook writes nothing in the home folder, so its tests keep their present environment.
 
 ## Files
 
@@ -64,7 +64,7 @@ The feature touches a permission rule, personal data and the text for an outside
 | The reason holds a name or a secret (T004, T012) | It lands in a public project | Rules in `record.md` and four skills. No script checks this: the session follows the text. A secret value becomes `<redacted>` by the same text rule | DT6, DT7, DT9 to DT12, SC-003 live |
 | Codex is an outside service (T006, T014) | It reads the folder | The prompt and the read list forbid it. Codex can still read what its sandbox can read: this is a rule, no wall | `test_advisor.sh`, A19 |
 | A test or a live check changes the real records (T001, T008) | Lost or false data | Own `HOME` or `ST_DECISIONS_DIR`, and a picture of the real folder before and after | DS24, L17, quickstart step 3 |
-| `ST_DECISIONS_DIR` | A project points the folder into itself | research.md R5 | DS22, RH3 |
+| `ST_DECISIONS_DIR` | A project points the folder into itself | The variable counts only for a folder below the temporary folder (research.md R5) | DS22, DS24, RH3 |
 | The floor stops (T004, T015) | A run goes on where the user must decide | Four more words, fixed in the text. No script reads them, as with the present floor stops | FS1 to FS3 |
 
 Not covered: the words of the user also stay in the transcript of Claude Code. The text of the command is in the process list while it runs (spec, Assumptions).

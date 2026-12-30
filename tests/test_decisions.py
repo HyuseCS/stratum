@@ -54,6 +54,7 @@ class Decisions(unittest.TestCase):
             "HOME": self.home,
             "CLAUDE_CONFIG_DIR": self.config,
             "ST_DECISIONS_DIR": self.data,
+            "TMPDIR": tempfile.gettempdir(),
             "TZ": "UTC0",
             "LC_ALL": "C.UTF-8",
             "GIT_CONFIG_NOSYSTEM": "1",
@@ -517,6 +518,8 @@ class Decisions(unittest.TestCase):
                 self.assert_fault(words)
         with self.subTest("file size limit 0"):
             self.fresh()
+            del self.env["ST_DECISIONS_DIR"]
+            self.data = os.path.join(self.home, ".claude", "stratum")
             self.assert_fault(self.args(),
                               preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (0, 0)))
             self.assertEqual(os.listdir(self.data), [])
@@ -530,6 +533,18 @@ class Decisions(unittest.TestCase):
                               preexec_fn=lambda: resource.setrlimit(resource.RLIMIT_FSIZE, (size, size)))
             self.assertEqual(len(self.read(OWN)), size)
             self.assertEqual(self.show(), self.shown(skips=(1, 10)))
+        with self.subTest("the record file is a link"):
+            self.fresh()
+            self.run_script("setting", "on")
+            target = os.path.join(self.cwd, "another-file")
+            with open(target, "w") as handle:
+                handle.write("not a record\n")
+            os.chmod(target, 0o644)
+            os.symlink(target, os.path.join(self.data, OWN))
+            self.assert_fault(self.args())
+            with open(target) as handle:
+                self.assertEqual(handle.read(), "not a record\n")
+            self.assertEqual(stat.S_IMODE(os.stat(target).st_mode), 0o644)
 
     def test_DS21_modes(self):
         def mode(name=""):
@@ -599,6 +614,27 @@ class Decisions(unittest.TestCase):
             self.run_script("setting", *words)
         self.assertEqual(os.listdir(self.home), [])
         self.assertEqual(os.listdir(self.config), [])
+
+    def test_DS24_only_in_the_temporary_folder(self):
+        for linked in (False, True):
+            for words in (self.args(), ["reason", "0123456789ab", "--text", "too slow"], ["setting"],
+                          ["setting", "off"]):
+                with self.subTest(words[0], linked=linked, change=len(words) > 1):
+                    self.fresh()
+                    outside = os.path.join(self.cwd, "private")
+                    os.mkdir(outside)
+                    inside = os.path.join(self.config, "tmp")
+                    os.mkdir(inside)
+                    given = os.path.join(inside, "link") if linked else outside
+                    if linked:
+                        os.symlink(outside, given)
+                    self.env.update(TMPDIR=inside, ST_DECISIONS_DIR=given)
+                    done = self.run_script(*words, code=1)
+                    self.assertEqual(done.stderr, "fault: ST_DECISIONS_DIR is only for tests: %s is not in the "
+                                                  "temporary folder. Nothing was written.\n" % given)
+                    self.assertEqual(done.stdout, "")
+                    self.assertEqual(os.listdir(outside), [])
+                    self.assertEqual(os.listdir(self.home), [])
 
     def test_DS25_wrong_calls(self):
         self.run_script("setting")
