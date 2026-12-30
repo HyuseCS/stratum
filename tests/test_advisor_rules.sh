@@ -146,6 +146,7 @@ or list a folder anywhere
 except a `.env` file
 a key, credential, token
 or other secret file
+`~/.claude/stratum`
 run one command only
 with no `;`
 `&&`
