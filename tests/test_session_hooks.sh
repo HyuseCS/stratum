@@ -241,6 +241,27 @@ check "SG5 the output is over 10,000 characters" '[ "${#sg5}" -gt 10000 ]'
 check "SG5 the check line is in the first 2,000 characters" '[[ "${sg5:0:2000}" == *"Stratum git rules: "* ]]'
 check "SG5 the push rule and the commit form are in the first 2,000 characters" '[[ "${sg5:0:2000}" == *"Push only in three cases"*"$commitline"* ]]'
 
+record="Each time the user answers a question in which you marked one option as recommended, in the chat or in a dialog, write one private record before you go on. $root/skills/st/record.md says how: read it before the first record, and again after a compaction. When you send your own choice as text to another main session, start it with \"Answer of an agent, not of the user:\"."
+recordnext="$record Set each Agent call's description"
+check "CS1 orchestrator: the record text one time, in the label line, before the description rule" '[ "$(grep -oF -- "$record" <<<"$sg4" | wc -l)" = 1 ] && grep -F "begin every reply with the label" <<<"$sg4" | grep -qF -- "$recordnext"'
+
+ng="$tmp/nogit"
+mkdir -p "$ng/.stratum"
+touch "$ng/.stratum/worker"
+cs2=$(CLAUDE_PROJECT_DIR="$ng" bash "$root/hooks/st-session-start.sh")
+check "CS2 worker with no git repo: the label line and no record.md" '! git -C "$ng" rev-parse 2>/dev/null && grep -qF "begin every reply with the label [Worker]." <<<"$cs2" && ! grep -qF "record.md" <<<"$cs2"'
+
+wkt="$tmp/wkt"
+git -C "$proj" worktree add -q --detach "$wkt"
+mkdir -p "$wkt/.stratum" "$wkt/sub"
+touch "$wkt/.stratum/worker"
+CLAUDE_PROJECT_DIR="$wkt" bash "$root/hooks/st-session-start.sh" >/dev/null
+cs3=$(CLAUDE_PROJECT_DIR="$wkt/sub" bash "$root/hooks/st-session-start.sh")
+check "CS3 subfolder of a worker worktree: the label line and no record.md" '[ -L "$wkt/.stratum/constitution.md" ] && grep -qF "begin every reply with the label" <<<"$cs3" && ! grep -qF "record.md" <<<"$cs3"'
+
+check "CS4 no .stratum, and a subfolder of a normal project: no record.md" '[ ! -e "$noproj/.stratum" ] && [ ! -e "$nost/.stratum" ] && [ -n "$sg4s" ] && ! grep -qF "record.md" <<<"$sg3n$sg4n$sg4ns$sg4s"'
+check "CS5 the record text is in the first 2,000 characters of a long output" '[[ "${sg5:0:2000}" == *"$record"* ]]'
+
 pt="$tmp/pt"; ptc="$pt/xdg/ponytail/config.json"
 mkdir -p "$pt/cfg" "$pt/xdg/ponytail"
 track() { printf '{"prompt":"%s"}' "$1" | env -i PATH="$PATH" HOME="$pt" CLAUDE_CONFIG_DIR="$pt/cfg" XDG_CONFIG_HOME="$pt/xdg" "${@:2}" node "$root/hooks/ponytail/ponytail-mode-tracker.js"; }
