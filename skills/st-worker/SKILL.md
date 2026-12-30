@@ -7,7 +7,7 @@ description: Run tasks in worker sessions, a `claude` in its own herdr pane and 
 
 Plugin root is two levels up from this skill's base directory.
 
-Make no herdr call yourself. Run only `scripts/st-worker.sh`, git and the `st-review` skill.
+Make no herdr call yourself. Run only `scripts/st-worker.sh`, git, the `st-review` skill and the record command of `skills/st/record.md`.
 
 Watch each agent you summon. Answer its permission prompt when the answer keeps it in its brief. Bring every other prompt to the user with the exact text. The worker lists are in step 6, under `approval`.
 

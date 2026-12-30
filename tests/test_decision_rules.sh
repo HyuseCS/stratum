@@ -30,7 +30,7 @@ g_texts() {
   pins DT10 skills/st-design/SKILL.md 'is no such file'
   pins DT11 skills/st-handoff/SKILL.md 'reason from a private record'
   pins DT12 skills/st-define/SKILL.md 'quote holds only the choice' '<recommended option>. Rejected: <other>.`, with' '<recommended option>. Rejected: <other>.`, and'
-  pins DT13 skills/st-worker/SKILL.md "user's choice in the task" 'never the reason (`skills/st/record.md`)' 'goes to the monitor as'
+  pins DT13 skills/st-worker/SKILL.md "user's choice in the task" 'never the reason (`skills/st/record.md`)' 'goes to the monitor as' 'and the record command of'
 }
 
 floor_line() { grep -o 'Floor stops, always: .*' "$1"; }

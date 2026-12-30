@@ -110,6 +110,7 @@ When the reason holds a condition that the work must meet, write the condition i
 | `skills/st-handoff/SKILL.md`, `## Write it` | A new line above `Write, in plain short sentences, from this session's work:`, with an empty line after it: `Leave out the user's reason from a private record (`skills/st/record.md`), also as the `<why>` of a decision.` |
 | `skills/st-define/SKILL.md`, step 1 | After the sentence that ends in `CHANGES` lines counted.`: ` The quote holds only the choice, never the reason: that goes only into the private record (`skills/st/record.md`).` |
 | `skills/st-define/SKILL.md`, step 1, the two formats of a program decision (`- P<n>` and `CHANGES P<m>`) | Before `Rejected: <other>.`: `Recommended: <recommended option>. ` |
+| `skills/st-worker/SKILL.md`, the line on allowed commands | `git and the `st-review` skill.` becomes `git, the `st-review` skill and the record command of `skills/st/record.md`.` Else this skill forbids the record |
 | `skills/st-worker/SKILL.md`, step 6, behind `and never send the answer yourself.` | ` An answer to a recommendation goes to the monitor as the choice only, without the user's reason.` The monitor sends the text word for word, so the reason would get into the worker |
 | `skills/st-worker/SKILL.md`, step 8, the user's "no" to a big decision | `with the decision and the user's words in the task file` becomes `with the decision and the user's choice in the task file, never the reason (`skills/st/record.md`)` |
 
@@ -215,7 +216,7 @@ Group `texts`:
 | DT10 | `skills/st-design/SKILL.md` | `is no such file` | FR-001 |
 | DT11 | `skills/st-handoff/SKILL.md` | `reason from a private record` | FR-020 |
 | DT12 | `skills/st-define/SKILL.md` | `quote holds only the choice`, ``<recommended option>. Rejected: <other>.`, with``, ``<recommended option>. Rejected: <other>.`, and`` | FR-008, FR-020 |
-| DT13 | `skills/st-worker/SKILL.md` | `user's choice in the task`, ``never the reason (`skills/st/record.md`)``, `goes to the monitor as` | FR-020 |
+| DT13 | `skills/st-worker/SKILL.md` | `user's choice in the task`, ``never the reason (`skills/st/record.md`)``, `goes to the monitor as`, `and the record command of` | FR-020 |
 
 Group `floor`:
 
