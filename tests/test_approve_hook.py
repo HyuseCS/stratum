@@ -45,6 +45,9 @@ RECORD_REASON = ("Only the main session writes decision records, not a worker an
                  "Go on with your task without the record.")
 RECORD_ADD = f"python3 {RECORD_PY} add --question 'Which store' --answer 'SQLite' --by user"
 RECORD_REASON_CALL = f"python3 {RECORD_PY} reason d1 --text 'smaller setup'"
+RECORD_SPLIT = [f"python3 {RECORD_PY} ad\\\nd --answer 'SQLite'",
+                f"python3 {RECORD_PY[:-1]}\\\ny add --answer 'SQLite'",
+                f"python3 {RECORD_PY} rea\\\nson d1 --text 'smaller setup'"]
 SLOW_CREATE = ("import os, runpy, sys, time\n"
                "real = os.open\n"
                "def slow(path, flags, *args, **kw):\n"
@@ -2205,7 +2208,7 @@ class ApproveHookTest(unittest.TestCase):
         name_quoted = os.path.join(os.path.dirname(RECORD_PY), '"st-decisions.py"')
         return [RECORD_ADD, RECORD_REASON_CALL, f"cd x && {RECORD_ADD}",
                 f"python3 {name_quoted} add --answer 'SQLite'",
-                f"python3 {self.script_copy()} add --answer 'SQLite'"]
+                f"python3 {self.script_copy()} add --answer 'SQLite'", *RECORD_SPLIT]
 
     def test_RH1_exact_call_allowed(self):
         folder = self.main_session()
@@ -2260,6 +2263,7 @@ class ApproveHookTest(unittest.TestCase):
                 f"{RECORD_ADD} # x",
                 f"python3 scripts/st-decisions.py {add}",
                 f"python3 ~/plugin/scripts/st-decisions.py {add}",
+                *RECORD_SPLIT,
                 f"python3 {RECORD_PY} setting on"):
             with self.subTest("RH3", command=command):
                 self.assertSilent(self.pre_bash(command, folder, env={}))
@@ -2329,12 +2333,15 @@ class ApproveHookTest(unittest.TestCase):
         skill = os.path.dirname(RECORD_MD)
         other = os.path.join(self.tmp, "other", "skills", "st", "record.md")
         write(other)
+        link = os.path.join(self.tmp, "link")
+        os.symlink(skill, link)
         plugin = os.path.realpath(PLUGIN)
         for tool, ti, cwd in (
                 ("Read", {"file_path": os.path.join(skill, "background.md")}, folder),
                 ("Read", {"file_path": os.path.join(skill, "SKILL.md")}, folder),
                 ("Read", {"file_path": other}, folder),
                 ("Read", {"file_path": "skills/st/record.md"}, plugin),
+                ("Read", {"file_path": link + "/../st/record.md"}, folder),
                 ("Edit", {"file_path": RECORD_MD, "old_string": "a", "new_string": "b"}, folder)):
             with self.subTest("RH12", tool=tool, ti=ti):
                 self.assertSilent(self.pre(tool, ti, cwd, env={}))
@@ -2361,6 +2368,16 @@ class ApproveHookTest(unittest.TestCase):
                 body = {"hook_event_name": "PreToolUse", "session_id": "S1", "cwd": cwd,
                         "tool_name": tool, "tool_input": ti}
                 self.assertDenied(self.run_hook(json.dumps(body).encode(), cwd, env={}), reason)
+
+    def test_RH15_branch_name_alone_is_no_worker_here(self):
+        folder = self.make_branch_repo("pool", "worker-pool-fix")
+        os.makedirs(os.path.join(folder, ".stratum"))
+        with self.subTest("RH15", call="exact"):
+            self.assertAllowed(self.pre_bash(RECORD_ADD, folder, env={}))
+        with self.subTest("RH15", call="rule"):
+            self.assertAllowed(self.pre("Read", {"file_path": RECORD_MD}, folder, env={}))
+        with self.subTest("RH15", call="lock"):
+            self.assertDenied(self.pre_bash("echo f > .stratum/worker", folder, env={}))
 
 
 if __name__ == "__main__":

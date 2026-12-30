@@ -126,15 +126,15 @@ def up(folder):
         folder = os.path.dirname(folder)
 
 
-def worker_session(cwd):
+def worker_session(cwd, branch=True):
     folders = [cwd] + ([os.environ["CLAUDE_PROJECT_DIR"]] if os.environ.get("CLAUDE_PROJECT_DIR") else [])
     chain = list(dict.fromkeys(d for f in folders for d in up(os.path.realpath(f))))
     if any(os.path.lexists(os.path.join(d, ".stratum", "approve")) for d in chain):
         return True
     if any(os.path.isfile(m) and not os.path.islink(m) for m in (os.path.join(d, ".stratum", "worker") for d in chain)):
         return True
-    return any((git(["symbolic-ref", "--short", "HEAD"], d) or "").startswith("worker-")
-               for d in chain if os.path.exists(os.path.join(d, ".git")))
+    return branch and any((git(["symbolic-ref", "--short", "HEAD"], d) or "").startswith("worker-")
+                          for d in chain if os.path.exists(os.path.join(d, ".git")))
 
 
 def locked_path(p):
@@ -315,7 +315,8 @@ def record_call(data):
     try:
         if tool == "Read":
             path = ti.get("file_path")
-            if isinstance(path, str) and os.path.isabs(path) and os.path.realpath(path) == RECORD_RULE:
+            if isinstance(path, str) and os.path.isabs(path) and os.path.normpath(path) == path \
+                    and os.path.realpath(path) == RECORD_RULE:
                 return "rule"
             return None
         command = ti.get("command")
@@ -325,7 +326,8 @@ def record_call(data):
         if call and set(ti) <= {"command", "description", "timeout"} \
                 and os.path.realpath(call.group(1).strip("'")) == RECORD_SCRIPT:
             return "exact"
-        return "call" if RECORD_NAME.search(strip_quotes(command)) and not guard_read(command) else None
+        text = strip_quotes(command + "\n" + JOIN.sub(r"\1", command))
+        return "call" if RECORD_NAME.search(text) and not guard_read(command) else None
     except ValueError:
         return None
 
@@ -675,7 +677,7 @@ def main():
         cwd = os.path.realpath(data.get("cwd") if isinstance(data.get("cwd"), str) else os.getcwd())
         if event == "PreToolUse":
             kind = record_call(data)
-            other = kind and (monitor or data.get("agent_id") or worker_session(cwd))
+            other = kind and (monitor or data.get("agent_id") or worker_session(cwd, branch=False))
             if other and kind != "rule":
                 deny(RECORD_REASON)
             elif kind == "exact":
