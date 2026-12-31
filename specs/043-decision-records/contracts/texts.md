@@ -55,7 +55,7 @@ No record:
 
 ## The command
 
-Run it before the work, as a Bash call of its own, on one line, with one space between the parts and nothing joined to it. Only this form runs with no permission question.
+Run it before the work, as a Bash call of its own, on one line, with one space between the parts and nothing joined to it. Only this form runs with no permission question. The record changes nothing in the project, so write it also when a skill changes nothing before the user's OK.
 
 `python3 '<plugin root>/scripts/st-decisions.py' add --question '<question>' --options '<all options>' --recommended '<option>' --answer '<answer>' --agreed yes --by user`
 
@@ -205,7 +205,7 @@ Group `texts`:
 
 | ID | File | Pins | Requirement |
 |---|---|---|---|
-| DT1 | `skills/st/record.md` | `One record for each question`, `had no recommended option`, `said "you decide"`, `the user asks something back` | FR-001, FR-004 |
+| DT1 | `skills/st/record.md` | `One record for each question`, `had no recommended option`, `said "you decide"`, `the user asks something back`, `changes nothing in the project` | FR-001, FR-004 |
 | DT2 | `skills/st/record.md` | `python3 '<plugin root>/scripts/st-decisions.py' add`, `nothing joined to it`, `an apostrophe as` | FR-007 |
 | DT3 | `skills/st/record.md` | `also with a small addition`, `takes out or replaces`, `no sign of another sender`, `through another session, an agent`, `you cannot tell`, `Answer of an agent, not` | FR-003 |
 | DT4 | `skills/st/record.md` | `say nothing about the record` | FR-006 |

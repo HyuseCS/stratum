@@ -18,7 +18,7 @@ pins() {
 
 g_texts() {
   local r=skills/st/record.md
-  pins DT1 $r 'One record for each question' 'had no recommended option' 'said "you decide"' 'the user asks something back'
+  pins DT1 $r 'One record for each question' 'had no recommended option' 'said "you decide"' 'the user asks something back' 'changes nothing in the project'
   pins DT2 $r "python3 '<plugin root>/scripts/st-decisions.py' add" 'nothing joined to it' 'an apostrophe as'
   pins DT3 $r 'also with a small addition' 'takes out or replaces' 'no sign of another sender' 'through another session, an agent' 'you cannot tell' 'Answer of an agent, not'
   pins DT4 $r 'say nothing about the record'

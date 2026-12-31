@@ -16,7 +16,7 @@ No record:
 
 ## The command
 
-Run it before the work, as a Bash call of its own, on one line, with one space between the parts and nothing joined to it. Only this form runs with no permission question.
+Run it before the work, as a Bash call of its own, on one line, with one space between the parts and nothing joined to it. Only this form runs with no permission question. The record changes nothing in the project, so write it also when a skill changes nothing before the user's OK.
 
 `python3 '<plugin root>/scripts/st-decisions.py' add --question '<question>' --options '<all options>' --recommended '<option>' --answer '<answer>' --agreed yes --by user`
 
