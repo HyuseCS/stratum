@@ -31,6 +31,7 @@ g_texts() {
   pins DT11 skills/st-handoff/SKILL.md 'reason from a private record'
   pins DT12 skills/st-define/SKILL.md 'quote holds only the choice' '<recommended option>. Rejected: <other>.`, with' '<recommended option>. Rejected: <other>.`, and'
   pins DT13 skills/st-worker/SKILL.md "user's choice in the task" 'never the reason (`skills/st/record.md`)' 'goes to the monitor as' 'and the record command of'
+  pins DT14 skills/st-init/SKILL.md 'follow `<plugin root>/skills/st/record.md`' 'only in a session that'
 }
 
 floor_line() { grep -o 'Floor stops, always: .*' "$1"; }

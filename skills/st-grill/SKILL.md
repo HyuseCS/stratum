@@ -5,7 +5,7 @@ description: Grill the user relentlessly about a plan, decision, or idea. Use wh
 
 Interview the user until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
 
-The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask **one question per message**, picked from the frontier. One exception: the "why" line of `skills/st/record.md`, when the session-start rule sends you there. Ask the questions that change the most first.
+The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask **one question per message**, picked from the frontier. One exception: the "why" line of `skills/st/record.md`, when this session follows that file. Ask the questions that change the most first.
 
 Format every question like so:
 

@@ -44,7 +44,7 @@ The project has no constitution and no app ordinance. The spec has no program. T
 |---|---|
 | New | `scripts/st-decisions.py`, `skills/st/record.md`, `tests/test_decisions.py`, `tests/test_decision_rules.sh`, `specs/043-decision-records/live.py` |
 | Code | `hooks/st-approve.py`, `hooks/st-session-start.sh`, `scripts/st-advisor.sh` (one prompt line) |
-| Skills | `skills/st/SKILL.md`, `skills/st-grill/SKILL.md`, `skills/st-design/SKILL.md`, `skills/st-handoff/SKILL.md`, `skills/st-define/SKILL.md`, `skills/st-worker/SKILL.md`, `skills/st-model/SKILL.md`, `skills/st-build/advisor.md` |
+| Skills | `skills/st/SKILL.md`, `skills/st-grill/SKILL.md`, `skills/st-design/SKILL.md`, `skills/st-handoff/SKILL.md`, `skills/st-define/SKILL.md`, `skills/st-worker/SKILL.md`, `skills/st-init/SKILL.md`, `skills/st-model/SKILL.md`, `skills/st-build/advisor.md` |
 | Docs | `README.md`, `DESIGN.md`, `docs/commands.md`, `docs/harness/model/scripts.c4`, `data.c4`, `hooks.c4`, `skills-core.c4`, `skills-tools.c4`, `docs/harness/atlas/data.mjs`, the generated `docs/harness/README.md`, `atlas.html` and `SYSTEM.md`, and one sentence in `specs/037-goal-loop-batch3/contracts/interfaces.md` |
 | Tests | `tests/test_approve_hook.py`, `test_session_hooks.sh`, `test_advisor.sh`, `test_advisor_rules.sh`, `test_advisor_config.sh`, `test_upstream_text_yaml.py`, `test_pr_loop_rules.sh`, `test_pin_unique.sh` |
 
