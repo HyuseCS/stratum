@@ -116,7 +116,7 @@ A run under "auto gates" also stops when the next step needs a release, or a cha
 
 **The "why" line**
 
-- The reply ends at a gate or a question dialog: no "why" line, and no skip is counted.
+- The reply ends at a gate or a question dialog: no "why" line, and no skip is counted. One exception: the reply turned into such a reply after the record was written (see the Assumptions).
 - The next work question stands in the same reply: the "why" line stands directly above it, and the work question stays last.
 - The user answers only the work question: that is a skip.
 - The user gives only the reason, or types only "skip": that belongs to the "why" line. The session shows the work question again.
