@@ -55,6 +55,8 @@ def replace(path, text):
 
 
 def prepare():
+    if os.path.islink(FOLDER):
+        raise OSError("the folder is a link")
     os.makedirs(FOLDER, 0o700, exist_ok=True)
     try:
         with open(os.open(IGNORE, os.O_RDONLY | os.O_NOFOLLOW), "rb") as fh:
@@ -82,7 +84,8 @@ def usable(line):
         found = json.loads(line.decode())
         if not isinstance(found, dict) or not isinstance(found.get("id"), str):
             return None
-        if "time" in found and datetime.fromisoformat(found["time"]).utcoffset() is None:
+        if "time" in found and (datetime.fromisoformat(found["time"]).utcoffset() is None
+                                or not isinstance(found.get("by"), str)):
             return None
     except (ValueError, TypeError, RecursionError):
         return None

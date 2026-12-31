@@ -389,6 +389,16 @@ class Decisions(unittest.TestCase):
                 self.plant([self.rec(asked=True, time=at(1))])
                 self.assertEqual(self.show(), self.shown(days=(2, 30), skips=(2, 10)))
                 self.assertEqual(self.add()[1], "ask")
+        for kind in ("no by", "a by that is a number"):
+            with self.subTest(kind):
+                self.fresh()
+                good = self.rec(asked=True)
+                bad = dict(good, by=7)
+                if kind == "no by":
+                    del bad["by"]
+                self.plant([good], "records-first.jsonl")
+                self.plant([bad], "records-second.jsonl")
+                self.assertEqual(self.show(), self.shown(days=(1, 30), skips=(1, 10)))
 
     def test_DS12_a_cut_last_line(self):
         self.run_script("setting")
@@ -541,6 +551,31 @@ class Decisions(unittest.TestCase):
             with open(target) as handle:
                 self.assertEqual(handle.read(), "not a record\n")
             self.assertEqual(stat.S_IMODE(os.stat(target).st_mode), 0o644)
+        far = self.rec()
+        for words in (self.args(), ["reason", far["id"], "--text", "too slow"], ["setting", "off"]):
+            with self.subTest("the folder is a link", command=words[0]):
+                self.fresh()
+                target = os.path.join(self.cwd, "another-folder")
+                os.mkdir(target)
+                os.mkdir(os.path.dirname(self.data))
+                os.symlink(target, self.data)
+                self.plant([far])
+                os.chmod(target, 0o755)
+                before = self.snapshot()
+                done = self.run_script(*words, code=1)
+                self.assertEqual(done.stderr,
+                                 "fault: nothing was written in %s: the folder is a link\n" % self.data)
+                self.assertEqual(done.stdout, "")
+                self.assertEqual(self.snapshot(), before)
+                self.assertEqual(stat.S_IMODE(os.stat(target).st_mode), 0o755)
+        with self.subTest("the .claude folder is a link"):
+            self.fresh()
+            target = os.path.join(self.cwd, "another-folder")
+            os.mkdir(target)
+            os.symlink(target, os.path.dirname(self.data))
+            rid, _ = self.add()
+            self.assertEqual([line["id"] for line in self.lines()], [rid])
+            self.assertEqual(os.listdir(target), ["stratum"])
 
     def test_DS21_modes(self):
         def mode(name=""):
