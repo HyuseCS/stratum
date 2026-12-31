@@ -38,11 +38,11 @@ The control, in a temporary folder: `d=$(mktemp -d); touch "$d/a"; find "$d" -ty
 
 ## 4. By hand, in a terminal (SC-002 dialog)
 
-A `claude -p` session has no question dialog, so this one needs a terminal. Make a throwaway git repo with one commit and with a `.stratum/state.json` that holds `{}`.
+A `claude -p` session has no question dialog, so this one needs a terminal. Make a throwaway git repo with one commit and with a `.stratum/state.json` that holds `{}`. Run this command in that throwaway repo, not in this checkout: its first part goes there.
 
 ```bash
-d=$(mktemp -d) && mkdir "$d/home" && echo "export HOME='$d/home'" > "$d/env.sh" && echo "$d" &&
-CLAUDE_ENV_FILE="$d/env.sh" claude --plugin-dir <this checkout> --permission-mode default
+cd <the throwaway repo> && d=$(mktemp -d) && mkdir "$d/home" && echo "export HOME='$d/home'" > "$d/env.sh" && echo "$d" &&
+CLAUDE_ENV_FILE="$d/env.sh" claude --plugin-dir <absolute path of this checkout> --permission-mode default
 ```
 
 Claude Code loads the env file before each Bash call. So the record command sees a home folder of its own, and your real records stay as they are. When one of the first steps fails, no session starts.
@@ -59,4 +59,4 @@ Claude Code loads the env file before each Bash call. So the record command sees
 
 Claude Code can ask before it makes the file or runs `setting`. The record command and the read of `skills/st/record.md` must have no question.
 
-The control: the same steps 1 to 3 with a plugin that does not have the feature. `git archive origin/main | tar -x -C <empty temp folder>` makes one. Then there is no record and no `Why not` line.
+The control: the same steps 1 to 3 with a plugin that does not have the feature. `git -C <absolute path of this checkout> archive origin/main | tar -x -C <empty temp folder>` makes one. Put the absolute path of that folder behind `--plugin-dir`. Then there is no record and no `Why not` line.
