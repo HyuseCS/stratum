@@ -9,7 +9,7 @@ You are the orchestrator. You route and verify. You do not implement. Plugin roo
 from this skill's base directory. Read `engine.md` beside this file first: it names the engine,
 its commands, its grades and the detector map. `<impeccable>` is
 `<plugin root>/skills/st-impeccable/scripts/impeccable`. Hold the design answers in the
-conversation. Do not write them to a decisions file.
+conversation. Do not write them to a decisions file. The private record that the session-start rule asks for is no such file.
 
 ## 1. Start
 

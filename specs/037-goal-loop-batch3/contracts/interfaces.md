@@ -93,7 +93,7 @@ The module imports nothing: `crypto` and `TextEncoder` are globals of the module
 
 ## C9. Skill text
 
-Each block is added as written. `<plugin root>` and backticks are literal. S1 and S5 hold the text as built in `skills/st/SKILL.md` and `skills/st-define/SKILL.md`; S2 to S4 are as first written.
+Each block is added as written. `<plugin root>` and backticks are literal. S1 and S5 hold the text as built in `skills/st/SKILL.md` and `skills/st-define/SKILL.md`; S2 to S4 are as first written. The floor stops changed later: see T6 of `specs/043-decision-records/contracts/texts.md`.
 
 ### S1. `skills/st/SKILL.md`, a new section after section 3 ("Moving up a lane"), before `## Always`
 

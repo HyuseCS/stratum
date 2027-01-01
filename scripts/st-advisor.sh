@@ -219,7 +219,7 @@ printf '%s\n' '{"type":"object","additionalProperties":false,"required":["verdic
 {
   printf '%s\n' \
     'You are a reviewer for Stratum. Review only: never create, change or delete a file, and never build or fix anything.' \
-    'Read only the inputs named below and the files they cite. Never open .env files, keys, credentials, tokens or other secret files.' \
+    'Read only the inputs named below and the files they cite. Never open .env files, keys, credentials, tokens or other secret files. Never open ~/.claude/stratum: it holds private records of the user.' \
     'Never quote a secret value in a finding.' \
     'Answer with verdict APPROVED (nothing to fix), REVISE (findings to fix) or BLOCKED (you cannot review, or the work must stop). Each finding has a claim, the evidence, a location (file:line when known) and a severity.'
   case $cmd-$point in

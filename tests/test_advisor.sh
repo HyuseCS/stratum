@@ -75,12 +75,12 @@ EOF
 check "FR-003 schema" 'cmp -s "$tmp/schema.json" "$tmp/schema.expected"'
 cat > "$tmp/head.expected" <<'EOF'
 You are a reviewer for Stratum. Review only: never create, change or delete a file, and never build or fix anything.
-Read only the inputs named below and the files they cite. Never open .env files, keys, credentials, tokens or other secret files.
+Read only the inputs named below and the files they cite. Never open .env files, keys, credentials, tokens or other secret files. Never open ~/.claude/stratum: it holds private records of the user.
 Never quote a secret value in a finding.
 Answer with verdict APPROVED (nothing to fix), REVISE (findings to fix) or BLOCKED (you cannot review, or the work must stop). Each finding has a claim, the evidence, a location (file:line when known) and a severity.
 EOF
 check "FR-013 prompt head is exact" 'head -n4 "$tmp/prompt" | cmp -s - "$tmp/head.expected"'
-check "FR-013 prompt rules" 'grep -qxF "You are a reviewer for Stratum. Review only: never create, change or delete a file, and never build or fix anything." "$tmp/prompt" && grep -qxF "Read only the inputs named below and the files they cite. Never open .env files, keys, credentials, tokens or other secret files." "$tmp/prompt"'
+check "FR-013 prompt rules" 'grep -qxF "You are a reviewer for Stratum. Review only: never create, change or delete a file, and never build or fix anything." "$tmp/prompt" && grep -qxF "Read only the inputs named below and the files they cite. Never open .env files, keys, credentials, tokens or other secret files. Never open ~/.claude/stratum: it holds private records of the user." "$tmp/prompt"'
 check "FR-013 prompt: never quote a secret" 'grep -qxF "Never quote a secret value in a finding." "$tmp/prompt"'
 check "FR-009 plan prompt names paths, no plan text" 'grep -qxF "Inputs: specs/001-demo/spec.md, specs/001-demo/plan.md, specs/001-demo/tasks.md" "$tmp/prompt" && ! grep -qF PLANBODY7f3a "$tmp/prompt"'
 check "D27 plan prompt: advice-only Point line, no Risks line" 'grep -qxF "Point: plan. Advise only on how the plan could be built better or done differently for a better outcome: a simpler or better approach, tasks to cut or merge. Do not check correctness, coverage or risks: the Inspect phase does that." "$tmp/prompt" && ! grep -qF "Risks:" "$tmp/prompt"'

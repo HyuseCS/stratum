@@ -214,7 +214,7 @@ model {
       }
     }
     decisions-md = datafile 'specs/NNN-feature/decisions.md' {
-      summary 'The grill decisions of the feature, with the option picked and the one rejected. /st-grill writes it.'
+      summary 'The grill decisions of the feature, with the option picked, the one recommended and the one rejected. /st-grill writes it.'
       metadata {
         data 'specs/NNN-feature/decisions.md'
       }
@@ -490,6 +490,12 @@ model {
       summary 'The Claude memory folder of a checkout. st-worktree.sh links the worktree memory to the main checkout one.'
       metadata {
         data '~/.claude/projects/PROJECT/memory'
+      }
+    }
+    claude-stratum = datafile '~/.claude/stratum' {
+      summary 'The private decision records of the user, one file per machine, and the "why" setting. st-decisions.py reads and writes it.'
+      metadata {
+        data '~/.claude/stratum'
       }
     }
   }

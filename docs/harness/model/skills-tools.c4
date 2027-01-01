@@ -91,7 +91,7 @@ model {
       }
     }
     st-model = skill '/st-model' {
-      summary 'Sets the model or effort of one Stratum agent in .stratum/models.json, the advisor mode, model and effort in .stratum/advisor.json, or the review limit of a PR in .stratum/review-limit.'
+      summary 'Sets the model or effort of one agent in .stratum/models.json, the advisor in .stratum/advisor.json, the review limit of a PR in .stratum/review-limit, or the "why" setting of the decision records.'
       metadata {
         path 'skills/st-model'
       }
@@ -259,6 +259,7 @@ model {
   skills.st-model -[passes]-> user 'model and effort line of the agent'
   skills.st-model -[runs]-> scripts.st-advisor-config-sh 'advisor and its key words'
   skills.st-model -[runs]-> scripts.st-pr-loop-sh 'limit, alone or with the new number'
+  skills.st-model -[runs]-> scripts.st-decisions-py 'setting, alone or with a new value'
 
   skills.st-shape -[writes]-> stratum.powerline-json 'shape'
   skills.st-shape -[passes]-> user 'shape line'

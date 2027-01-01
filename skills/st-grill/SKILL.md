@@ -5,7 +5,7 @@ description: Grill the user relentlessly about a plan, decision, or idea. Use wh
 
 Interview the user until you reach a shared understanding. Map this as a **design tree**: every decision branches into the decisions that hang off it.
 
-The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask **one question per message**, picked from the frontier. Ask the questions that change the most first.
+The **frontier** is every decision whose prerequisites are already settled: the questions you can ask _now_ without guessing at answers you haven't heard yet. Ask **one question per message**, picked from the frontier. One exception: the "why" line of `skills/st/record.md`, when this session follows that file. Ask the questions that change the most first.
 
 Format every question like so:
 
@@ -26,7 +26,7 @@ Codes `Q`, `O` and `D` are stable for the whole session: never reuse or renumber
 
 After each answer:
 
-- Record it as a decision in the decisions file before asking the next question: `- D13 (Q12): <chosen option and what it means>. Rejected: <the other option>.` The file is the decisions file your caller names, else `<feature dir>/decisions.md` when `.stratum/state.json` names a feature directory, else `.stratum/decisions.md`. Create it if missing.
+- Record it as a decision in the decisions file before asking the next question: `- D13 (Q12): <chosen option and what it means>. Recommended: <recommended option>. Rejected: <the other option>.` The file is the decisions file your caller names, else `<feature dir>/decisions.md` when `.stratum/state.json` names a feature directory, else `.stratum/decisions.md`. Create it if missing. The user's reason for another choice goes only into the private record of `skills/st/record.md`, never into this file.
 - If the answer is a question back, answer it first, then ask again.
 - If the answer shows your recommendation was wrong, say so, correct it, and ask again.
 

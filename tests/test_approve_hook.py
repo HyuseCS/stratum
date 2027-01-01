@@ -39,6 +39,15 @@ ID_B = "afedcba9876543210"
 WORKER_SH = os.path.join(os.path.realpath(PLUGIN), "scripts", "st-worker.sh")
 ADVISOR_SH = os.path.join(os.path.realpath(PLUGIN), "scripts", "st-advisor.sh")
 LOCK_SH = os.path.join(os.path.realpath(PLUGIN), "scripts", "st-lock.sh")
+RECORD_PY = os.path.join(os.path.realpath(PLUGIN), "scripts", "st-decisions.py")
+RECORD_MD = os.path.join(os.path.realpath(PLUGIN), "skills", "st", "record.md")
+RECORD_REASON = ("Only the main session writes decision records, not a worker and not a subagent. "
+                 "Go on with your task without the record.")
+RECORD_ADD = f"python3 {RECORD_PY} add --question 'Which store' --answer 'SQLite' --by user"
+RECORD_REASON_CALL = f"python3 {RECORD_PY} reason d1 --text 'smaller setup'"
+RECORD_SPLIT = [f"python3 {RECORD_PY} ad\\\nd --answer 'SQLite'",
+                f"python3 {RECORD_PY[:-1]}\\\ny add --answer 'SQLite'",
+                f"python3 {RECORD_PY} rea\\\nson d1 --text 'smaller setup'"]
 SLOW_CREATE = ("import os, runpy, sys, time\n"
                "real = os.open\n"
                "def slow(path, flags, *args, **kw):\n"
@@ -588,6 +597,12 @@ class ApproveHookTest(unittest.TestCase):
             "permissionDecision": "deny",
             "permissionDecisionReason": reason,
         }})
+
+    def assertAllowed(self, run):
+        self.assertEqual((run.rc, run.err, run.reqs, run.leftover), (0, "", {}, []))
+        self.assertTrue(run.out.strip(), "no output")
+        out = json.loads(run.out)["hookSpecificOutput"]
+        self.assertEqual((out["hookEventName"], out["permissionDecision"]), ("PreToolUse", "allow"))
 
     def main_session(self):
         folder = self.make_branch_repo("mainsess", "main")
@@ -2178,6 +2193,191 @@ class ApproveHookTest(unittest.TestCase):
     def test_push_stays_on_the_never_list(self):
         self.assertEqual(self.never("git push origin repo-feat"), 0)
         self.assertEqual(self.never("git push -u origin repo-feat"), 0)
+
+    def plugin_link(self):
+        link = os.path.join(self.tmp, "plug")
+        os.symlink(os.path.realpath(PLUGIN), link)
+        return link
+
+    def script_copy(self):
+        path = os.path.join(self.tmp, "copy", "scripts", "st-decisions.py")
+        write(path)
+        return path
+
+    def record_refused_calls(self):
+        name_quoted = os.path.join(os.path.dirname(RECORD_PY), '"st-decisions.py"')
+        return [RECORD_ADD, RECORD_REASON_CALL, f"cd x && {RECORD_ADD}",
+                f"python3 {name_quoted} add --answer 'SQLite'",
+                f"python3 {self.script_copy()} add --answer 'SQLite'", *RECORD_SPLIT]
+
+    def test_RH1_exact_call_allowed(self):
+        folder = self.main_session()
+        linked = os.path.join(self.plugin_link(), "scripts", "st-decisions.py")
+        add = f"python3 {RECORD_PY} add"
+        inputs = [{"command": c} for c in (
+            RECORD_ADD,
+            f"python3 '{RECORD_PY}' add --answer 'SQLite'",
+            f"{add} --question 'Which store' --options 'a, b' --recommended a --answer b --agreed no --by user "
+            "--reason 'less code'",
+            f"{add} --answer 'the user'\\''s choice'",
+            f"{add} --answer 'first line\nsecond line'",
+            f"{add} --answer 'costs $5'",
+            f"{add} --answer 'use `id` here'",
+            f"{add} --answer 'run $(id) later'",
+            f"{add} --answer SQLite --why",
+            RECORD_REASON_CALL,
+            f"python3 {linked} add --answer 'SQLite'")]
+        inputs.append({"command": RECORD_ADD, "description": "Record the answer", "timeout": 5000})
+        for ti in inputs:
+            with self.subTest("RH1", ti=ti):
+                self.assertAllowed(self.pre("Bash", ti, folder, env={}))
+
+    def test_RH2_exact_call_that_names_locked_files(self):
+        folder = self.main_session()
+        for text in ("edit .stratum/typed by hand", "keep st-grant.json", ".stratum/typed and st-grant.json"):
+            command = f"python3 {RECORD_PY} add --question '{text}' --answer no"
+            with self.subTest("RH2", command=command):
+                self.assertAllowed(self.pre_bash(command, folder, env={}))
+
+    def test_RH3_other_forms_are_silent(self):
+        folder = self.main_session()
+        add = "add --answer SQLite"
+        other = os.path.join(os.path.dirname(RECORD_PY), "st-other.py")
+        for command in (
+                f"{RECORD_ADD} && id",
+                f"{RECORD_ADD}; id",
+                f"{RECORD_ADD}\nid",
+                f"{RECORD_ADD} | cat",
+                f"{RECORD_ADD} > /tmp/x",
+                f"{RECORD_ADD} < /tmp/x",
+                f"{RECORD_ADD} &",
+                f"{RECORD_ADD} --reason $(id)",
+                f'python3 {RECORD_PY} add --answer "SQLite"',
+                f"HOME=/tmp/x {RECORD_ADD}",
+                f"bash -c 'python3 {RECORD_PY} {add}'",
+                f"python3 -c 'import os; os.system(\"python3 {RECORD_PY} {add}\")'",
+                f"python3 {other} {add}",
+                f"python3 {self.script_copy()} {add}",
+                f"{RECORD_ADD} --force yes",
+                f"python3 {RECORD_PY} add --answer 'a''b'",
+                f"{RECORD_ADD} # x",
+                f"python3 scripts/st-decisions.py {add}",
+                f"python3 ~/plugin/scripts/st-decisions.py {add}",
+                *RECORD_SPLIT,
+                f"python3 {RECORD_PY} setting on"):
+            with self.subTest("RH3", command=command):
+                self.assertSilent(self.pre_bash(command, folder, env={}))
+
+    def test_RH4_redirect_to_a_grant_file_stays_locked(self):
+        folder = self.main_session()
+        command = (f"python3 {RECORD_PY} add --answer 'see .stratum/st-grant.json' "
+                   "> .stratum/st-grant.json")
+        self.assertDenied(self.pre_bash(command, folder, env={}), GRANT_REASON)
+
+    def test_RH5_other_input_keys_are_silent(self):
+        folder = self.main_session()
+        for key in ("run_in_background", "dangerouslyDisableSandbox"):
+            with self.subTest("RH5", key=key):
+                self.assertSilent(self.pre("Bash", {"command": RECORD_ADD, key: True}, folder, env={}))
+
+    def test_RH6_worker_call_refused(self):
+        calls = self.record_refused_calls()
+        for wt in (self.make_worker(), self.make_marker_worker()):
+            for cwd in (wt, os.path.join(wt, "src")):
+                for command in calls:
+                    with self.subTest("RH6", cwd=cwd, command=command):
+                        self.assertDenied(self.pre_bash(command, cwd, env={}), RECORD_REASON)
+
+    def test_RH7_subagent_call_refused(self):
+        folder = self.main_session()
+        calls = self.record_refused_calls()
+        for agent_id, agent_type in ((ID_A, None), (ID_A, MONITOR), (None, MONITOR)):
+            for command in calls:
+                with self.subTest("RH7", agent_id=agent_id, agent_type=agent_type, command=command):
+                    run = self.monitor("Bash", {"command": command}, agent_id, agent_type, folder)
+                    self.assertDenied(run, RECORD_REASON)
+
+    def test_RH8_reads_and_tests_stay_silent(self):
+        folder = self.main_session()
+        wt = self.make_worker()
+        calls = [("Bash", {"command": c}) for c in (
+            "cat scripts/st-decisions.py", "grep -n 'st-decisions.py add' README.md",
+            "python3 tests/test_decisions.py")]
+        calls.append(("Read", {"file_path": RECORD_PY}))
+        for tool, ti in calls:
+            with self.subTest("RH8", session="worker", ti=ti):
+                self.assertSilent(self.pre(tool, ti, wt, env={}))
+            with self.subTest("RH8", session="subagent", ti=ti):
+                self.assertSilent(self.monitor(tool, ti, ID_A, None, folder))
+
+    def test_RH9_write_of_the_call_is_silent(self):
+        folder = self.main_session()
+        for ti in ({"file_path": os.path.join(folder, "notes.md"), "content": RECORD_ADD}, {"command": RECORD_ADD}):
+            with self.subTest("RH9", ti=ti):
+                self.assertSilent(self.pre("Write", ti, folder, env={}))
+
+    def test_RH10_permission_request_is_silent(self):
+        folder = self.main_session()
+        self.assertSilent(self.bash(RECORD_ADD, folder, env={}))
+
+    def test_RH11_read_of_the_rule_file_allowed(self):
+        folder = self.main_session()
+        linked = os.path.join(self.plugin_link(), "skills", "st", "record.md")
+        for ti in ({"file_path": RECORD_MD}, {"file_path": RECORD_MD, "offset": 1, "limit": 5},
+                   {"file_path": linked}):
+            with self.subTest("RH11", ti=ti):
+                self.assertAllowed(self.pre("Read", ti, folder, env={}))
+
+    def test_RH12_other_reads_and_edit_are_silent(self):
+        folder = self.main_session()
+        skill = os.path.dirname(RECORD_MD)
+        other = os.path.join(self.tmp, "other", "skills", "st", "record.md")
+        write(other)
+        link = os.path.join(self.tmp, "link")
+        os.symlink(skill, link)
+        plugin = os.path.realpath(PLUGIN)
+        for tool, ti, cwd in (
+                ("Read", {"file_path": os.path.join(skill, "background.md")}, folder),
+                ("Read", {"file_path": os.path.join(skill, "SKILL.md")}, folder),
+                ("Read", {"file_path": other}, folder),
+                ("Read", {"file_path": "skills/st/record.md"}, plugin),
+                ("Read", {"file_path": link + "/../st/record.md"}, folder),
+                ("Edit", {"file_path": RECORD_MD, "old_string": "a", "new_string": "b"}, folder)):
+            with self.subTest("RH12", tool=tool, ti=ti):
+                self.assertSilent(self.pre(tool, ti, cwd, env={}))
+
+    def test_RH13_rule_read_outside_the_main_session(self):
+        folder = self.main_session()
+        ti = {"file_path": RECORD_MD}
+        for wt in (self.make_worker(), self.make_marker_worker()):
+            with self.subTest("RH13", worker=wt):
+                self.assertSilent(self.pre("Read", ti, wt, env={}))
+        with self.subTest("RH13", session="subagent"):
+            self.assertSilent(self.monitor("Read", ti, ID_A, None, folder))
+        with self.subTest("RH13", session="monitor without agent_id"):
+            self.assertMonitorDeny(self.monitor("Read", ti, None, MONITOR, folder))
+
+    def test_RH14_odd_input_still_reaches_the_locks(self):
+        folder = self.main_session()
+        wt = self.make_worker()
+        rows = [("Read", {"file_path": os.path.join(wt, ".stratum", "approve", "x" + bad)}, wt, DENY_REASON)
+                for bad in ("\ud800", "\x00")]
+        rows.append(("Bash", {"command": ["echo x > .stratum/st-grant.json"]}, folder, GRANT_REASON))
+        for tool, ti, cwd, reason in rows:
+            with self.subTest("RH14", ti=ascii(ti)):
+                body = {"hook_event_name": "PreToolUse", "session_id": "S1", "cwd": cwd,
+                        "tool_name": tool, "tool_input": ti}
+                self.assertDenied(self.run_hook(json.dumps(body).encode(), cwd, env={}), reason)
+
+    def test_RH15_branch_name_alone_is_no_worker_here(self):
+        folder = self.make_branch_repo("pool", "worker-pool-fix")
+        os.makedirs(os.path.join(folder, ".stratum"))
+        with self.subTest("RH15", call="exact"):
+            self.assertAllowed(self.pre_bash(RECORD_ADD, folder, env={}))
+        with self.subTest("RH15", call="rule"):
+            self.assertAllowed(self.pre("Read", {"file_path": RECORD_MD}, folder, env={}))
+        with self.subTest("RH15", call="lock"):
+            self.assertDenied(self.pre_bash("echo f > .stratum/worker", folder, env={}))
 
 
 if __name__ == "__main__":

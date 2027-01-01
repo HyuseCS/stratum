@@ -12,6 +12,7 @@ step 13 needs it.
 
 1. **Data files.** Create `.stratum/` and `specs/`. Write `.stratum/state.json` as
    `{"feature_directory": null, "phase": null, "lane": null}`.
+   From now on in this session, read and follow `<plugin root>/skills/st/record.md`: the start text names it only in a session that starts with `.stratum/`.
    If `.stratum/commit-standard` is missing, ask one question: "Turn on the commit subject check (optional, default no)? The git guard then denies a commit subject that is not `type(scope): what`, like `fix(019): handle empty list`."
    Yes: write the empty file `.stratum/commit-standard`. It is committed. No: write nothing. Say how to change it later: add or delete the file.
 2. **Git ignore.** Run `bash <plugin root>/scripts/st-update.sh items`. For each row with the

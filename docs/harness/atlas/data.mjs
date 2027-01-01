@@ -4,19 +4,19 @@ export const META = {
   artifactUrl: '',
   sourcePath: 'docs/harness/atlas/data.mjs',
   buildCmd: 't=$(mktemp -d) && cp ~/.claude/skills/system-atlas/assets/build.mjs ~/.claude/skills/system-atlas/assets/template.html docs/harness/atlas/data.mjs "$t" && node "$t/build.mjs" && cp "$t/atlas.html" "$t/SYSTEM.md" docs/harness/atlas/ && rm -rf "$t"',
-  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '110' }, { k: 'Lanes', v: '4' }],
+  stats: [{ k: 'System', v: 'Stratum harness' }, { k: 'Plugin files mapped', v: '111' }, { k: 'Lanes', v: '4' }],
   intro: `_**This file is generated from \`docs/harness/atlas/data.mjs\`.** The interactive atlas is built from the same data. The facts come from the LikeC4 model in \`docs/harness/model/\` and \`docs/harness/views/\`._`,
-  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, the orchestrator commits the exact files of each finished step, and hooks guard git and track the phase. This atlas groups the 110 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.`,
+  onePara: `Stratum is a Claude Code plugin that runs a coding task through a lane. You give /st a task in plain words. It picks the Full, Fast, Quick or Design lane, runs skills that start agents, writes the work to files under \`specs/\` and \`.stratum/\`, and asks you at each gate. Codex and /advisor give a second opinion at set points, the orchestrator commits the exact files of each finished step, and hooks guard git and track the phase. This atlas groups the 111 skill, agent, hook, statusline, script and procedure files of the LikeC4 model into 24 structures. Its 8 open questions are gaps between harness files.`,
   costModel: [],
   deepDive: '',
   platformGives: 'Claude Code loads the plugin and gives skills (slash commands), subagents, hook events, the status line command and /advisor.',
-  weOwn: 'The 45 skills, 16 agents, 19 hook files, 3 statusline files, 19 scripts, 8 procedures and the templates. The lanes, gates and advisor points live in those files.',
+  weOwn: 'The 45 skills, 16 agents, 19 hook files, 3 statusline files, 20 scripts, 8 procedures and the templates. The lanes, gates and advisor points live in those files.',
   filesystem: `skills/           45 skill folders, one SKILL.md each
 agents/           16 agent files
 hooks/            commands.json, hooks.json and 9 hook files
 hooks/ponytail/   8 ponytail hook files
 statusline/       st-statusline.sh, powerline.json, themes.json
-scripts/          19 scripts
+scripts/          20 scripts
 procedures/       8 step files
 templates/        spec, plan, tasks, constitution, pr, models.json, git-rules.json
 docs/harness/     the LikeC4 model and views, and this atlas`,
@@ -170,7 +170,7 @@ export const NODES = [
   { id: 'H', code: 'H', name: 'Approve, phase and model hooks', short: 'RULE HOOKS', group: 'guard', gx: 12, gy: 16, w: 2, d: 2, h: 44, kind: 'gate',
     one: 'Hooks that track the phase, set each agent\'s model, and answer permissions for workers.',
     what: 'When a phase skill starts, one hook writes the phase down and warns if it is out of order. Another sets the model and effort of each agent from the project settings. A third stops workers from touching files they do not own and, in an autonomous run, lets the orchestrator answer their permission requests. It also asks you before an edit tool writes the git guard file in a normal session.',
-    how: '<code>hooks/st-phase.py</code> (PreToolUse matcher Skill|Agent, PostToolUse matcher Bash|Write|Edit|MultiEdit|Agent, Stop, every prompt, SessionStart matcher resume|clear, and SessionEnd) writes <code>.stratum/state.json</code>: phase, lane and skill, risk, the new feature folder, phase done and the label clear. The module <code>hooks/st-typed.mjs</code> (every prompt) writes the typed stamp that <code>hooks/st-phase.py</code> reads. <code>hooks/st-models.py</code> (matcher Agent) reads <code>.stratum/models.json</code>. <code>hooks/st-approve.py</code> (file tools and every PermissionRequest) reads <code>.stratum/approve</code> and <code>.stratum/autonomous</code>. LikeC4 ids: <code>hooks.st-phase-py</code>, <code>hooks.st-typed-mjs</code>, <code>hooks.st-models-py</code>, <code>hooks.st-approve-py</code>.' },
+    how: '<code>hooks/st-phase.py</code> (PreToolUse matcher Skill|Agent, PostToolUse matcher Bash|Write|Edit|MultiEdit|Agent, Stop, every prompt, SessionStart matcher resume|clear, and SessionEnd) writes <code>.stratum/state.json</code>: phase, lane and skill, risk, the new feature folder, phase done and the label clear. The module <code>hooks/st-typed.mjs</code> (every prompt) writes the typed stamp that <code>hooks/st-phase.py</code> reads. <code>hooks/st-models.py</code> (matcher Agent) reads <code>.stratum/models.json</code>. <code>hooks/st-approve.py</code> (file tools and every PermissionRequest) reads <code>.stratum/approve</code> and <code>.stratum/autonomous</code>. In the main session it also allows, with no question, the exact call of <code>scripts/st-decisions.py</code> that writes a decision record and the read of its rule file <code>skills/st/record.md</code>, and it refuses that call for a worker and a subagent. LikeC4 ids: <code>hooks.st-phase-py</code>, <code>hooks.st-typed-mjs</code>, <code>hooks.st-models-py</code>, <code>hooks.st-approve-py</code>, <code>scripts.st-decisions-py</code>.' },
 
   { id: 'M', code: 'M', name: 'Handoff', short: 'HANDOFF', group: 'mem', gx: 0, gy: 4, w: 2, d: 2, h: 28, kind: 'store',
     one: 'The note that lets the next session start where this one stopped.',

@@ -287,6 +287,14 @@ g_skill() {
   check "K3 no question of its own rule" 'has "$f" "Ask no question of your"'
   check "K3 mode answer rerun rule" 'has "$f" "step 2 again with \`mode" && has "$f" "No answer: write nothing."'
   check "K3 Claude advisor unchanged rule" 'has "$f" "does not change the Claude"'
+  t10='## Target `why`'
+  check "K4 why target heading" 'has "$f" "$t10"'
+  t11="st-decisions.py' setting"
+  check "K4 why setting command" 'has "$f" "$t11"'
+  t12="setting days '5'"
+  check "K4 why value in its own quotes" 'has "$f" "$t12"'
+  t13='follow only Target `why`'
+  check "K4 why route" 'has "$f" "$t13"'
 
   check "FR-015 st-status has no advisor word" '[ -f "$root/skills/st-status/SKILL.md" ] && ! grep -qiw advisor "$root/skills/st-status/SKILL.md"'
 }
@@ -303,7 +311,7 @@ g_init() {
 
 g_readme() {
   f=$root/README.md
-  d2='| `st-model <agent> <value>...`, `st-model advisor [<key> <value>]...`, `st-model reviews <n>` | Set an agent'\''s model or effort for this project. Plain words work too: "make st-close use opus". With `advisor`: show or set the Codex advisor'\''s mode, model and effort in `.stratum/advisor.json`. With `reviews`: show or set how many reviews one PR may get before `st-pr` asks, in `.stratum/review-limit`. |'
+  d2='| `st-model <agent> <value>...`, `st-model advisor [<key> <value>]...`, `st-model reviews <n>`, `st-model why [<word> [<n>]]` | Set an agent'\''s model or effort for this project. Plain words work too: "make st-close use opus". With `advisor`: show or set the Codex advisor'\''s mode, model and effort in `.stratum/advisor.json`. With `reviews`: show or set how many reviews one PR may get before `st-pr` asks, in `.stratum/review-limit`. With `why`: show or set when Stratum stops asking why you went against a recommendation, for you in all repos. |'
   d3='  Run `/stratum:st-model advisor` to see the mode, the model and the effort, and `/stratum:st-model advisor mode <mode>`, `model <name>`, `effort <level>` or `default` to set them. It checks each value with the rules of `scripts/st-advisor.sh` and never writes a file that a point would block. It does not commit: commit `.stratum/advisor.json` to share it.'
   n=$(grep -nF -- 'Optional `model` and `effort` keys in the same file' "$f" | head -1 | cut -d: -f1)
   a=$(grep -nxF -- 'bash tests/test_advisor.sh' "$f" | head -1 | cut -d: -f1)

@@ -458,10 +458,19 @@ GT22	pin	docs/harness/atlas/data.mjs	Looks only at commits
 GT22	pin	docs/harness/atlas/SYSTEM.md	Looks only at commits
 GT22	gone	docs/harness/atlas/data.mjs	18 shell scripts
 GT22	gone	docs/harness/atlas/SYSTEM.md	18 shell scripts
-GT22	pin	docs/harness/atlas/data.mjs	19 scripts
-GT22	pin	docs/harness/atlas/SYSTEM.md	19 scripts
+GT22	pin	docs/harness/atlas/data.mjs	20 scripts
+GT22	pin	docs/harness/atlas/SYSTEM.md	20 scripts
 GT22	pin	docs/harness/atlas/data.mjs	git-rules.json
 GT22	pin	docs/harness/atlas/SYSTEM.md	git-rules.json
+DR1	pin	README.md	~/.claude/stratum
+DR1	pin	README.md	records-<host name>.jsonl
+DR2	pin	README.md	/stratum:st-model why off
+DR3	pin	README.md	rm ~/.claude/stratum/records-*.jsonl
+DR4	pin	README.md	The count then starts at zero
+DR5	pin	README.md	the question, the options, the recommended option, your answer
+DR6	pin	DESIGN.md	scripts/st-decisions.py
+DR7	pin	docs/harness/model/scripts.c4	st-decisions-py
+DR8	pin	docs/harness/model/data.c4	~/.claude/stratum
 ROWS
 
 for i in "${!args[@]}"; do

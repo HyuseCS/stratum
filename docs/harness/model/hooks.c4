@@ -197,6 +197,7 @@ model {
   hooks.st-approve-py -[reads]-> stratum.git-guard-json 'guarded branch'
   hooks.st-approve-py -[reads]-> stratum.worker 'worker session marker'
   hooks.st-approve-py -[passes]-> claude 'deny for locked paths, ask for an edit tool on a guard file, allow after an ok answer'
+  hooks.st-approve-py -[passes]-> claude 'allow for the record call and the record rule file in the main session'
 
   hooks.st-git-guard-py -[reads]-> stratum.git-guard-json 'commit setting and worker branch'
   hooks.st-git-guard-py -[reads]-> stratum.commit-standard 'exists check for the subject checks'
@@ -224,8 +225,8 @@ model {
   hooks.st-session-start-sh -[writes]-> stratum.lessons-md 'worktree link to the main checkout file'
   hooks.st-session-start-sh -[writes]-> stratum.templates 'worktree link to the main checkout folder'
   hooks.st-session-start-sh -[runs]-> scripts.st-rules-py 'check with the project folder'
-  hooks.st-session-start-sh -[passes]-> claude 'line on missing git rules, session handoff, its summary rule, Stratum reply rules and the path of the background-run rule'
-  claude -[reads]-> skills.st 'background.md rule when the user asks for a background run'
+  hooks.st-session-start-sh -[passes]-> claude 'line on missing git rules, session handoff, its summary rule, Stratum reply rules and the paths of the background-run rule and the record rule'
+  claude -[reads]-> skills.st 'background.md rule when the user asks for a background run, record.md rule before the first decision record'
 
   hooks.token-weather-mjs -[writes]-> stratum.weather-json 'compaction threshold and mean token growth'
 

@@ -18,6 +18,8 @@ description: Write the session handoff to .stratum/handoff.md so the next sessio
 Write `<project>/.stratum/handoff.md` with the Write tool, never through Bash. Keep the facts block between `<!-- st-facts:start -->` and
 `<!-- st-facts:end -->` if one exists (a hook maintains it); replace everything above it.
 
+Leave out the user's reason from a private record (`skills/st/record.md`), also as the `<why>` of a decision.
+
 Write, in plain short sentences, from this session's work:
 
 ````markdown
